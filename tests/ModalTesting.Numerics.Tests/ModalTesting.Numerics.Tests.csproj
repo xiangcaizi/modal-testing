@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\ModalTesting.Numerics\ModalTesting.Numerics.csproj" />
+    <ProjectReference Include="..\..\src\ModalTesting.Storage\ModalTesting.Storage.csproj" />
+    <None Include="..\..\data\fixtures\synthetic\*.frf" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\fixtures\synthetic\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\fixtures\reference\hmc-x-metric.frf" Link="Fixtures\hmc-x-metric.frf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

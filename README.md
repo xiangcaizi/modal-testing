@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-当前版本 0.3.0，采用 .NET 10 / WPF。已实现 FRF 导入、缺失单位确认、SI 单位换算、四种曲线、频段选择及数据表；新增 CMP 参考参数导入、原始/SI 参数表、多测点系数和单位制确认。包含五个产品项目和三个测试项目；采集、模态拟合和工程保存尚未实现。
+当前版本 0.4.0，采用 .NET 10 / WPF。已实现 FRF 导入、缺失单位确认、SI 单位换算、四种曲线、频段选择及数据表；支持 CMP 参考参数导入、原始/SI 参数表、多测点系数和单位制确认；新增局部孤立模态拟合、曲线叠加、残差和质量提示。包含五个产品项目和四个测试项目；真实采集、多模态拟合和工程保存尚未实现。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。硬件型号尚未确定。
 
@@ -22,7 +22,7 @@ code ModalTesting.code-workspace
 - `F5`：选择“模态测试: 桌面调试”，启动程序并支持 C# 断点。
 - “终端 → 运行任务 → 项目: 运行桌面程序”：直接运行主窗口。
 - “项目: 检查开发环境”：核对工具和 SDK；该检查不替代编译。
-- “项目: 测试”：运行 Core、Storage 和导入流程的自动测试。
+- “项目: 测试”：运行 Core、Storage、Numerics 和导入/拟合流程的自动测试。
 
 SDK 安装前已经运行的 VS Code 可能仍使用旧 PATH。保存其他工作后，完全退出并重新打开 VS Code。详细安装、运行、调试步骤见[开发环境说明](docs/development.md)。
 
@@ -48,6 +48,10 @@ dotnet run --project src/ModalTesting.Desktop
 
 CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/reference/hmc-x-metric.cmp` 查看三阶参考结果。CMP 与 FRF 分别保留来源，不自动配对。详见 [CMP 使用说明](docs/user-guide/cmp-import.md)、[格式约定](docs/formats/cmp.md)和[验收记录](docs/requirements/cmp-import.md)。
 
+## 试用基础拟合
+
+基础拟合可导入 `data/fixtures/synthetic/isolated-mode-clean.frf`，保持 350—650 Hz 并点击“拟合当前频段”，应得到约 503.25 Hz、2% 阻尼。操作步骤见[拟合使用说明](docs/user-guide/modal-fitting.md)，适用范围和 109 项测试记录见[拟合验收](docs/requirements/isolated-mode-fitting.md)。
+
 ## 目录入口
 
 | 路径 | 用途 |
@@ -69,6 +73,6 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 下一里程碑
 
-FRF 界面验收已由用户确认完成，CMP 导入和参数表已实现。下一步使用合成孤立模态真值开发基础拟合，再实现工程保存重开。真实采集和硬件验证仍是 V1 发布的必要条件。
+FRF 界面验收已由用户确认完成，CMP 导入和基础孤立模态拟合已实现。下一步实现带版本的工程保存重开，保留单位来源、FRF、CMP 和拟合参数及其频段。多模态、真实采集和硬件验证仍是 V1 发布的必要条件。
 
 详见[实施规划](analysis/复刻项目实施规划.md)及[开发环境说明](docs/development.md)。

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic analytical truth; not acquired data",
+  "generator": "tools/validation/generate_modal_fixtures.py",
+  "files": [
+    {
+      "file": "isolated-mode-clean.frf",
+      "points": 601,
+      "sha256": "b9bc04ed708533f1393f6cdda2985d909930a677c0a144f87a5ddd194cca6679",
+      "truth": {
+        "frequency_hz": 503.25,
+        "damping_ratio": 0.02,
+        "mass_kg": 2.0,
+        "background_real_m_per_n": 2e-09,
+        "background_imag_m_per_n": -1e-09
+      }
+    },
+    {
+      "file": "isolated-mode-noisy.frf",
+      "points": 601,
+      "sha256": "6e5fcf3ba03dbd7984639f2505094e35bcec6e00af654f8c0ce13cbb96766812",
+      "truth": {
+        "frequency_hz": 503.25,
+        "damping_ratio": 0.02,
+        "mass_kg": 2.0,
+        "background_real_m_per_n": 2e-09,
+        "background_imag_m_per_n": -1e-09,
+        "seed": 20261104,
+        "noise_component_sigma": 2.502991376378633e-09
+      }
+    },
+    {
+      "file": "overlapping-modes.frf",
+      "points": 601,
+      "sha256": "341d7f8dcfa7ed3a5b4dd49e12847a41e494881c029a16cb0a3ac90ef70cd652",
+      "truth": {
+        "modes": [
+          {
+            "frequency_hz": 480,
+            "damping_ratio": 0.02,
+            "mass_kg": 2
+          },
+          {
+            "frequency_hz": 520,
+            "damping_ratio": 0.018,
+            "mass_kg": 2.5
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Text;
 using ModalTesting.Core.Models;
 using ModalTesting.Core.Units;
 using ModalTesting.Storage.Formats;
@@ -32,6 +31,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
         FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);
         ResetZoomCommand = new RelayCommand(() => { Plot?.ResetAllAxes(); Plot?.InvalidatePlot(false); }, () => HasData && !IsBusy);
+        FitCommand = new RelayCommand(() => _ = FitCurrentRangeAsync(), () => CanFit);
+        ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -52,7 +53,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public bool IsBusy
     {
         get => isBusy;
-        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); RefreshCommands(); }
+        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); Changed(nameof(CanFit)); RefreshCommands(); }
     }
     public string ErrorMessage
     {
@@ -98,6 +99,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             // Replace the displayed dataset only after the entire import and unit conversion succeed.
             var response = import.ResolveUnit(unit);
             Data = response;
+            ClearFit();
             foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
                 Changed(property);
             FullRange();
@@ -134,6 +136,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         }
         appliedMinimum = minimum;
         appliedMaximum = maximum;
+        Changed(nameof(FitBandLabel));
         ErrorMessage = "";
         RebuildPlot();
         StatusText = $"显示频段：{minimum:G8} — {maximum:G8} Hz；原始数据保留。";
@@ -146,6 +149,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         appliedMaximum = Data.MaximumFrequencyHz;
         StartFrequency = appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);
         EndFrequency = appliedMaximum.ToString("G17", CultureInfo.InvariantCulture);
+        Changed(nameof(FitBandLabel));
         ErrorMessage = "";
         RebuildPlot();
         StatusText = "已显示全频段。";
@@ -196,12 +200,32 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             series.Points.Add(new DataPoint(point.FrequencyHz, value));
         }
         model.Series.Add(series);
+        if (FitResult is not null && ReferenceEquals(FitResult.Input, Data))
+        {
+            var fitSeries = new LineSeries { Title = "拟合", Color = OxyColor.Parse("#D76B16"), StrokeThickness = 2,
+                LineStyle = LineStyle.Dash, CanTrackerInterpolatePoints = false,
+                TrackerFormatString = "拟合频率: {2:0.######} Hz\n" + SelectedCurve.Label + ": {4:G8} " + unit };
+            foreach (var sample in FitResult.Samples)
+            {
+                if (sample.FrequencyHz < appliedMinimum || sample.FrequencyHz > appliedMaximum) continue;
+                var value = SelectedCurve.Kind switch
+                {
+                    CurveKind.Real => sample.Value.Real,
+                    CurveKind.Imaginary => sample.Value.Imaginary,
+                    CurveKind.Phase => sample.PhaseDegrees,
+                    _ => sample.Magnitude
+                };
+                fitSeries.Points.Add(new DataPoint(sample.FrequencyHz, value));
+            }
+            model.Series.Add(fitSeries);
+        }
         Plot = model;
     }
 
     private void RefreshCommands()
     {
         ApplyRangeCommand.Refresh(); FullRangeCommand.Refresh(); ResetZoomCommand.Refresh();
+        FitCommand.Refresh(); ClearFitCommand.Refresh();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

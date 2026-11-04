@@ -27,7 +27,7 @@
 
 `global.json` 固定 SDK 10.0.403，并允许同一功能带的后续补丁。Desktop 目标为 `net10.0-windows`，四个类库为 `net10.0`。通用编译属性位于 `Directory.Build.props`。
 
-图表采用 [OxyPlot.Wpf 2.2.0](https://www.nuget.org/packages/OxyPlot.Wpf/2.2.0)，仅 Desktop 引用；Core 和 Storage 无第三方运行时依赖。测试使用 xUnit。各项目 `packages.lock.json` 纳入版本管理，复核依赖可执行 `dotnet restore ModalTesting.sln --locked-mode`。
+图表采用 [OxyPlot.Wpf 2.2.0](https://www.nuget.org/packages/OxyPlot.Wpf/2.2.0)，仅 Desktop 引用；Core、Storage 和 Numerics 无第三方运行时依赖。测试使用 xUnit。各项目 `packages.lock.json` 纳入版本管理，复核依赖可执行 `dotnet restore ModalTesting.sln --locked-mode`。
 
 采集设备尚未确定，设备 SDK 的运行时与进程位数兼容性仍须在接入前确认。当前不预先绑定 x86/x64 或供应商类型。
 
@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前可导入 FRF 和 CMP、确认缺失单位、查看四种曲线、频响数据表以及原始/SI 模态参数与多测点系数。导入异步读取，失败或取消保留当前数据。采集、模态拟合和工程保存尚未实现。
+当前可导入 FRF 和 CMP、确认缺失单位、查看四种曲线、频响数据表以及原始/SI 模态参数与多测点系数。支持位移/力 FRF 的局部孤立模态拟合、曲线叠加、残差和质量提示。导入和拟合异步执行，失败或取消保留当前数据及已有结果；成功换入新 FRF 会清除旧拟合。真实采集、多模态拟合和工程保存尚未实现。
 
 ## 断点调试
 
@@ -69,7 +69,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有三个测试项目验证单位与数据约束、FRF/CMP 样例与异常解析、导入状态、绘图数据、参数和阶次切换。集成测试引用 WPF Desktop，需 Windows；它们检查 ViewModel 和图表数据，不等同于鼠标/文件对话框的 GUI 验收。CMP 阶段共 89 项测试；实际窗口证据见 [CMP 验收](requirements/cmp-import.md)。
+现有四个测试项目验证单位与数据约束、FRF/CMP 解析、独立真值的频率和阻尼恢复、质量提示，以及导入/拟合状态和图表数据。基础拟合阶段共 109 项：Core 23、Storage 57、Numerics 15、Integration 14。集成测试引用 WPF Desktop，需 Windows；它们检查 ViewModel 和图表数据，不等同于鼠标/文件对话框的 GUI 验收。自动测试与实际窗口证据见[基础拟合验收](requirements/isolated-mode-fitting.md)，历史记录见 [CMP 验收](requirements/cmp-import.md)。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

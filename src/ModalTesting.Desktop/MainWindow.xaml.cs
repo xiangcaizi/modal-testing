@@ -50,7 +50,11 @@ public partial class MainWindow : Window
         finally { importCancellation = null; }
     }
 
-    private void CancelImport_Click(object sender, RoutedEventArgs e) => importCancellation?.Cancel();
+    private void CancelImport_Click(object sender, RoutedEventArgs e)
+    {
+        importCancellation?.Cancel();
+        viewModel.CancelFit();
+    }
 
     private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
     {
@@ -79,6 +83,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         importCancellation?.Cancel();
+        viewModel.CancelFit();
         base.OnClosed(e);
     }
 
@@ -88,7 +93,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 · FRF 与 CMP 数据查看\n\n支持 FRF 曲线、CMP 参考参数、单位确认与 SI 换算。\n采集、模态拟合和工程保存尚未实现。",
+            "模态测试 · 基础模态拟合\n\n支持 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n可查看拟合参数、叠加曲线与残差。\n真实采集、多模态拟合和工程保存尚未实现。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
