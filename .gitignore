@@ -1,0 +1,43 @@
+# Build and generated output
+**/bin/
+**/obj/
+/artifacts/*
+!/artifacts/README.md
+**/TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Local IDE state; shared .vscode configuration is tracked
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/*.local.json
+
+# Original archives and reproducible extracted reference data
+/material/*
+!/material/README.md
+!/material/manifest.json
+/analysis/reference/
+/analysis/text/
+
+# Raw experiments, local exports, and cache
+/data/measurements/*
+!/data/measurements/README.md
+*.log
+*.tmp
+*.bak
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Machine-specific settings
+.env
+.env.*
+!.env.example
+*.local.json

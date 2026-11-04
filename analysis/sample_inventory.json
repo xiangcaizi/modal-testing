@@ -1,0 +1,1479 @@
+{
+  "summary": {
+    "frf_count": 56,
+    "frf_with_units": 50,
+    "frf_without_units": 6,
+    "all_numeric_finite": true,
+    "all_increasing": true,
+    "all_uniform": true,
+    "cmp_count": 33,
+    "hmc_x_reference": [
+      {
+        "cmp_frequency": 1268.09505737606,
+        "cmp_zeta": 0.0217692812379006,
+        "raw_peak_hz": 1270.0,
+        "rough_half_power_zeta": 0.02047244094488189
+      },
+      {
+        "cmp_frequency": 2092.71905515442,
+        "cmp_zeta": 0.0192527423164978,
+        "raw_peak_hz": 2096.0,
+        "rough_half_power_zeta": 0.02194656488549618
+      },
+      {
+        "cmp_frequency": 2781.93876667614,
+        "cmp_zeta": 0.0183182838474138,
+        "raw_peak_hz": 2786.0,
+        "rough_half_power_zeta": 0.017587939698492462
+      }
+    ]
+  },
+  "frf": [
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_X.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_X50.frf",
+      "rows": 100,
+      "frequency_start": 0.0,
+      "frequency_end": 99.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_Y.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_Y50.frf",
+      "rows": 100,
+      "frequency_start": 0.0,
+      "frequency_end": 99.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_MachineZ.frf",
+      "rows": 2001,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_TestMaFRFZ.frf",
+      "rows": 801,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 2.5,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "in/lbf",
+        "Imag",
+        "in/lbf"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MachineZ.frf",
+      "rows": 2001,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzx.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzy.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzz.frf",
+      "rows": 900,
+      "frequency_start": 101.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_X.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_X50.frf",
+      "rows": 100,
+      "frequency_start": 0.0,
+      "frequency_end": 99.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_Y.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_Y50.frf",
+      "rows": 100,
+      "frequency_start": 0.0,
+      "frequency_end": 99.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_MachineZ.frf",
+      "rows": 2001,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_TestMaFRFZ.frf",
+      "rows": 801,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 2.5,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\TestMaFRFZ.frf",
+      "rows": 801,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 2.5,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF41.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF42.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF43.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF44.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF45.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF46.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF47.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\1D Modal Analysis\\MET_Lathe_TF48.frf",
+      "rows": 2500,
+      "frequency_start": 0.0,
+      "frequency_end": 4998.0,
+      "df": 2.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\2D Modal Analysis\\MET_VMC_21.frf",
+      "rows": 1001,
+      "frequency_start": 0.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\2D Modal Analysis\\MET_VMC_22.frf",
+      "rows": 1001,
+      "frequency_start": 0.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\2D Modal Analysis\\MET_VMC_23.frf",
+      "rows": 1001,
+      "frequency_start": 0.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\2D Modal Analysis\\MET_VMC_24.frf",
+      "rows": 1001,
+      "frequency_start": 0.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\2D Modal Analysis\\MET_VMC_25.frf",
+      "rows": 1001,
+      "frequency_start": 0.0,
+      "frequency_end": 1000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Curve Fitting at the tool\\MET_HMC_d20mm_f4_X.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Curve Fitting at the tool\\MET_HMC_d20mm_f4_Y.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Curve Fitting at the workpiece\\MET_WpFRFX.frf",
+      "rows": 801,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 2.5,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Curve Fitting at the workpiece\\MET_WpFRFY.frf",
+      "rows": 801,
+      "frequency_start": 0.0,
+      "frequency_end": 2000.0,
+      "df": 2.5,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Flexible Tool Measurement\\MET_VMC_H12.frf",
+      "rows": 8001,
+      "frequency_start": 0.0,
+      "frequency_end": 8000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Flexible Tool Measurement\\MET_VMC_H21.frf",
+      "rows": 8001,
+      "frequency_start": 0.0,
+      "frequency_end": 8000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Flexible Tool Measurement\\MET_VMC_H22.frf",
+      "rows": 8001,
+      "frequency_start": 0.0,
+      "frequency_end": 8000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": [
+        "Freq",
+        "Hz",
+        "Real",
+        "m/N",
+        "Imag",
+        "m/N"
+      ]
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\MalTF\\FRF files\\HMC_d20mm_f4_X.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\MalTF\\FRF files\\HMC_d20mm_f4_X11.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\MalTF\\FRF files\\HMC_d20mm_f4_X21.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\MalTF\\FRF files\\HMC_d20mm_f4_Y.frf",
+      "rows": 5001,
+      "frequency_start": 0.0,
+      "frequency_end": 5000.0,
+      "df": 1.0,
+      "uniform_spacing": true,
+      "strictly_increasing": true,
+      "finite": true,
+      "units": []
+    }
+  ],
+  "cmp": [
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        359.713300624858
+      ],
+      "zeta": [
+        0.0254107454471392
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        369.153037852127
+      ],
+      "zeta": [
+        0.00885693947383282
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gxz.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        363.803601315937
+      ],
+      "zeta": [
+        0.0342380531604556
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        369.153037852127
+      ],
+      "zeta": [
+        0.00885693947383282
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        359.713300624858
+      ],
+      "zeta": [
+        0.0254107454471392
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gyz.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        366.481373942367
+      ],
+      "zeta": [
+        0.0127570627756754
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        362.42763349218
+      ],
+      "zeta": [
+        0.0176205397565896
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        366.481373942367
+      ],
+      "zeta": [
+        0.0127570627756754
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_Gzz.cmp",
+      "modes": 2,
+      "points": 1,
+      "frequencies": [
+        227.823351212208,
+        368.483603008886
+      ],
+      "zeta": [
+        0.0341593729028265,
+        0.0155340760959336
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_X.cmp",
+      "modes": 5,
+      "points": 1,
+      "frequencies": [
+        481.16706318917,
+        895.468479722865,
+        1270.95527234499,
+        2099.15300812061,
+        2786.18700585814
+      ],
+      "zeta": [
+        0.0199099789327736,
+        0.0283083942302865,
+        0.0184357694984466,
+        0.0223045293120378,
+        0.0174990435133933
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_HMC_d20mm_f4_Y.cmp",
+      "modes": 5,
+      "points": 1,
+      "frequencies": [
+        585.917366784548,
+        877.504357832241,
+        1283.02536511224,
+        2058.78873173908,
+        2773.05806564995
+      ],
+      "zeta": [
+        0.0317514895847304,
+        0.0251012221806381,
+        0.0246820505600311,
+        0.0259280713176514,
+        0.022755990023327
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\IMP_MachineZ.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        562.793964976879
+      ],
+      "zeta": [
+        0.0188450366502148
+      ],
+      "unit": "IMPERIAL"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MachineZ.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        562.793964976879
+      ],
+      "zeta": [
+        0.0188450366502148
+      ],
+      "unit": "unknown"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        359.713300624858
+      ],
+      "zeta": [
+        0.0254107454471392
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        369.153037852127
+      ],
+      "zeta": [
+        0.00885693947383282
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gxz.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        363.803601315937
+      ],
+      "zeta": [
+        0.0342380531604556
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        369.153037852127
+      ],
+      "zeta": [
+        0.00885693947383282
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        359.713300624858
+      ],
+      "zeta": [
+        0.0254107454471392
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gyz.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        366.481373942367
+      ],
+      "zeta": [
+        0.0127570627756754
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzx.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        362.42763349218
+      ],
+      "zeta": [
+        0.0176205397565896
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzy.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        366.481373942367
+      ],
+      "zeta": [
+        0.0127570627756754
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_Gzz.cmp",
+      "modes": 2,
+      "points": 1,
+      "frequencies": [
+        227.823351212208,
+        368.483603008886
+      ],
+      "zeta": [
+        0.0341593729028265,
+        0.0155340760959336
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_X.cmp",
+      "modes": 5,
+      "points": 1,
+      "frequencies": [
+        481.16706318917,
+        895.468479722865,
+        1270.95527234499,
+        2099.15300812061,
+        2786.18700585814
+      ],
+      "zeta": [
+        0.0199099789327736,
+        0.0283083942302865,
+        0.0184357694984466,
+        0.0223045293120378,
+        0.0174990435133933
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_HMC_d20mm_f4_Y.cmp",
+      "modes": 5,
+      "points": 1,
+      "frequencies": [
+        585.917366784548,
+        877.504357832241,
+        1283.02536511224,
+        2058.78873173908,
+        2773.05806564995
+      ],
+      "zeta": [
+        0.0317514895847304,
+        0.0251012221806381,
+        0.0246820505600311,
+        0.0259280713176514,
+        0.022755990023327
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\MET_MachineZ.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        562.793964976879
+      ],
+      "zeta": [
+        0.0188450366502148
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\TestMaModX.cmp",
+      "modes": 6,
+      "points": 2,
+      "frequencies": [
+        496.823212108427,
+        665.610557697369,
+        877.446281024321,
+        2202.10778677979,
+        2793.78681381871,
+        3838.0735212859
+      ],
+      "zeta": [
+        0.102674318212747,
+        0.0525921479767408,
+        0.0630722573213019,
+        0.0162133324916772,
+        0.0270568242192351,
+        0.00701552482726611
+      ],
+      "unit": "unknown"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\TestMaModY.cmp",
+      "modes": 7,
+      "points": 2,
+      "frequencies": [
+        742.336173125159,
+        1572.76469460795,
+        2035.19426827501,
+        2306.69755925622,
+        2672.40912716147,
+        2876.69866215022,
+        3836.64808131817
+      ],
+      "zeta": [
+        0.099033109844608,
+        0.0402305457244133,
+        0.0209031925466141,
+        0.0210777463055181,
+        0.0163711145904738,
+        0.0148440292625019,
+        0.00622081795551552
+      ],
+      "unit": "unknown"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\CutPro Resources\\TestMaModZ.cmp",
+      "modes": 6,
+      "points": 2,
+      "frequencies": [
+        496.823212108427,
+        665.610557697369,
+        877.446281024321,
+        2202.10778677979,
+        2793.78681381871,
+        3838.0735212859
+      ],
+      "zeta": [
+        0.102674318212747,
+        0.0525921479767408,
+        0.0630722573213019,
+        0.0162133324916772,
+        0.0270568242192351,
+        0.00701552482726611
+      ],
+      "unit": "unknown"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Flexible Tool Measurement\\MET_H11.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        838.454262744874
+      ],
+      "zeta": [
+        0.012519728140901
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Modal Parameter Files\\MET_HMC_d20mm_f4_X.cmp",
+      "modes": 3,
+      "points": 1,
+      "frequencies": [
+        1268.09505737606,
+        2092.71905515442,
+        2781.93876667614
+      ],
+      "zeta": [
+        0.0217692812379006,
+        0.0192527423164978,
+        0.0183182838474138
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Modal Parameter Files\\MET_HMC_d20mm_f4_Y.cmp",
+      "modes": 3,
+      "points": 1,
+      "frequencies": [
+        1282.73587155883,
+        2058.90475755748,
+        2767.00397731666
+      ],
+      "zeta": [
+        0.0114463370747703,
+        0.0236560248920655,
+        0.0255853053844201
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Modal Parameter Files\\MET_Wp_X.cmp",
+      "modes": 4,
+      "points": 1,
+      "frequencies": [
+        268.694384180765,
+        477.753335359435,
+        602.05736951365,
+        812.422305639575
+      ],
+      "zeta": [
+        0.0166978828105117,
+        0.0408235156792982,
+        0.0212656651410169,
+        0.0270727023045247
+      ],
+      "unit": "METRIC"
+    },
+    {
+      "path": "analysis\\reference\\CutPro\\Examples\\Modal Analysis\\Modal Parameter Files\\MET_Wp_Y.cmp",
+      "modes": 1,
+      "points": 1,
+      "frequencies": [
+        562.630343940097
+      ],
+      "zeta": [
+        0.0195037983310395
+      ],
+      "unit": "METRIC"
+    }
+  ]
+}

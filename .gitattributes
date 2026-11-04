@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.code-workspace text eol=lf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.xaml text eol=lf
+*.py text eol=lf
+*.ps1 text eol=crlf
+# Reference fixture hashes describe the original bytes.
+*.frf -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.cmp -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.zip binary
+*.png binary
+*.pdf binary
