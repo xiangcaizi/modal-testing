@@ -9,6 +9,8 @@ namespace ModalTesting.Desktop;
 
 public partial class MainWindow : Window
 {
+    public static RoutedUICommand ImportCmpCommand { get; } = new("导入 CMP", nameof(ImportCmpCommand), typeof(MainWindow),
+        new InputGestureCollection { new KeyGesture(Key.O, ModifierKeys.Control | ModifierKeys.Shift) });
     private readonly MainWindowViewModel viewModel = new();
     private CancellationTokenSource? importCancellation;
 
@@ -50,6 +52,30 @@ public partial class MainWindow : Window
 
     private void CancelImport_Click(object sender, RoutedEventArgs e) => importCancellation?.Cancel();
 
+    private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (!viewModel.CanImport) return;
+        var dialog = new OpenFileDialog
+        {
+            Title = "导入 CMP 模态参数文件", Filter = "CMP 模态参数 (*.cmp)|*.cmp",
+            CheckFileExists = true, Multiselect = false
+        };
+        var samples = Path.Combine(Environment.CurrentDirectory, "data", "fixtures", "reference");
+        if (Directory.Exists(samples)) dialog.InitialDirectory = samples;
+        if (dialog.ShowDialog(this) != true) return;
+        using var cancellation = new CancellationTokenSource();
+        importCancellation = cancellation;
+        try
+        {
+            await viewModel.ImportCmpAsync(dialog.FileName, import =>
+            {
+                var unitDialog = new CmpUnitSelectionWindow(Path.GetFileName(import.Source)) { Owner = this };
+                return unitDialog.ShowDialog() == true ? unitDialog.SelectedUnit : null;
+            }, cancellation.Token);
+        }
+        finally { importCancellation = null; }
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         importCancellation?.Cancel();
@@ -62,7 +88,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 · FRF 数据查看\n\n支持 FRF 导入、单位确认、频响曲线和数据表。\n采集、模态拟合和工程保存尚未实现。",
+            "模态测试 · FRF 与 CMP 数据查看\n\n支持 FRF 曲线、CMP 参考参数、单位确认与 SI 换算。\n采集、模态拟合和工程保存尚未实现。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

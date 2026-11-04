@@ -15,11 +15,11 @@ namespace ModalTesting.Desktop.ViewModels;
 public enum CurveKind { Magnitude, Phase, Real, Imaginary }
 public sealed record CurveOption(CurveKind Kind, string Label);
 
-public sealed class MainWindowViewModel : INotifyPropertyChanged
+public sealed partial class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly FrfReader reader = new();
     private bool isBusy;
-    private string errorMessage = "", statusText = "就绪，请导入 FRF 文件。";
+    private string errorMessage = "", statusText = "就绪，可导入 FRF 或 CMP 文件。";
     private string startFrequency = "", endFrequency = "";
     private int selectedTab;
     private CurveOption selectedCurve;
@@ -47,7 +47,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string UnitSummary => Data is null ? ""
         : $"原始单位：{Data.SourceUnit.Symbol}（{(Data.UnitOrigin == UnitOrigin.FileHeader ? "文件声明" : "用户指定")}）  ·  显示单位：{Data.SourceUnit.SiSymbol}";
     public string TableUnit => Data?.SourceUnit.SiSymbol ?? "";
-    public string MeasurementStatus => Data is null ? "数据：未导入" : $"数据：导入的 FRF，共 {Data.Samples.Count:N0} 点";
+    public string MeasurementStatus => $"FRF：{(Data is null ? "未导入" : $"{Data.Samples.Count:N0} 点")}  ·  CMP：{(ModalData is null ? "未导入" : $"{ModalData.Modes.Count} 阶")}";
 
     public bool IsBusy
     {

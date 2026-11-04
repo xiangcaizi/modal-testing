@@ -2,7 +2,7 @@
 
 WPF 主窗口、采集页、分析页、工程树、图表和振型显示。启动时装配设备、计算与存储服务。
 
-当前已实现主窗口、导航、FRF 导入与缺失单位对话框、四种曲线、频段选择及完整数据表。导入状态和图表数据位于 ViewModels，视图位于 Views；MainWindow 仅处理文件/单位窗口与应用生命周期。采集、拟合和工程保存尚未实现。
+当前已实现主窗口、导航、FRF/CMP 导入与缺失单位对话框、四种曲线、频段选择、频响数据表、模态参数和逐阶测点系数。导入状态和展示数据位于 ViewModels，视图位于 Views；MainWindow 仅处理文件/单位窗口与应用生命周期。采集、拟合和工程保存尚未实现。
 
 后续按需增加 Views、ViewModels、Controls、Resources、Bootstrap。数值计算放在 Numerics，文件读写放在 Storage。
 

@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前可导入 FRF、确认缺失单位、查看四种曲线和完整数据表。导入异步读取，失败或取消保留当前数据。采集、CMP 读取、模态拟合和工程保存尚未实现。
+当前可导入 FRF 和 CMP、确认缺失单位、查看四种曲线、频响数据表以及原始/SI 模态参数与多测点系数。导入异步读取，失败或取消保留当前数据。采集、模态拟合和工程保存尚未实现。
 
 ## 断点调试
 
@@ -69,7 +69,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有三个测试项目验证单位与数据约束、FRF 样例/异常解析、导入状态和绘图数据。集成测试引用 WPF Desktop，需 Windows；它们检查 ViewModel 和图表数据，不等同于鼠标/文件对话框的 GUI 验收。
+现有三个测试项目验证单位与数据约束、FRF/CMP 样例与异常解析、导入状态、绘图数据、参数和阶次切换。集成测试引用 WPF Desktop，需 Windows；它们检查 ViewModel 和图表数据，不等同于鼠标/文件对话框的 GUI 验收。CMP 阶段共 89 项测试；实际窗口证据见 [CMP 验收](requirements/cmp-import.md)。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

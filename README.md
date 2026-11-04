@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-当前版本 0.2.0，采用 .NET 10 / WPF。已实现 FRF 导入、缺失单位确认、SI 单位换算、幅值/相位/实部/虚部曲线、显示频段选择及数据表。包含五个产品项目和三个测试项目；采集、CMP 读取、模态拟合和工程保存尚未实现。
+当前版本 0.3.0，采用 .NET 10 / WPF。已实现 FRF 导入、缺失单位确认、SI 单位换算、四种曲线、频段选择及数据表；新增 CMP 参考参数导入、原始/SI 参数表、多测点系数和单位制确认。包含五个产品项目和三个测试项目；采集、模态拟合和工程保存尚未实现。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。硬件型号尚未确定。
 
@@ -44,6 +44,10 @@ dotnet run --project src/ModalTesting.Desktop
 
 详见[使用说明](docs/user-guide/frf-import.md)、[格式约定](docs/formats/frf.md)和[验收记录](docs/requirements/frf-import.md)。
 
+## 试用 CMP 导入
+
+CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/reference/hmc-x-metric.cmp` 查看三阶参考结果。CMP 与 FRF 分别保留来源，不自动配对。详见 [CMP 使用说明](docs/user-guide/cmp-import.md)、[格式约定](docs/formats/cmp.md)和[验收记录](docs/requirements/cmp-import.md)。
+
 ## 目录入口
 
 | 路径 | 用途 |
@@ -65,6 +69,6 @@ dotnet run --project src/ModalTesting.Desktop
 
 ## 下一里程碑
 
-在现有 FRF 导入和查看能力上，继续实现 CMP 参数读取、基于合成真值验证的基础拟合、参数表以及工程保存重开。真实采集和硬件验证仍是 V1 发布的必要条件。
+FRF 界面验收已由用户确认完成，CMP 导入和参数表已实现。下一步使用合成孤立模态真值开发基础拟合，再实现工程保存重开。真实采集和硬件验证仍是 V1 发布的必要条件。
 
 详见[实施规划](analysis/复刻项目实施规划.md)及[开发环境说明](docs/development.md)。
