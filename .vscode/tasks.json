@@ -2,6 +2,16 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "项目: 测试",
+      "type": "process",
+      "command": "dotnet",
+      "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
+      "args": ["test", "ModalTesting.sln", "--configuration", "Debug", "--verbosity", "minimal"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "项目: 编译",
       "type": "process",
       "command": "dotnet",

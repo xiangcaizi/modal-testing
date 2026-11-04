@@ -6,7 +6,7 @@
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 
-“终端 → 运行任务”提供环境检查、Debug 编译、Release 编译、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug。
+“终端 → 运行任务”提供环境检查、Debug 编译、Release 编译、测试、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug。
 
 ## 当前环境
 
@@ -25,7 +25,9 @@
 
 环境检查使用 Python 标准库，不需要额外安装依赖；因此不依赖本机 PowerShell 的脚本执行策略。
 
-`global.json` 固定 SDK 10.0.403，并允许同一功能带的后续补丁。Desktop 目标为 `net10.0-windows`，四个类库为 `net10.0`。通用编译属性位于 `Directory.Build.props`。目前没有第三方 NuGet 依赖。
+`global.json` 固定 SDK 10.0.403，并允许同一功能带的后续补丁。Desktop 目标为 `net10.0-windows`，四个类库为 `net10.0`。通用编译属性位于 `Directory.Build.props`。
+
+图表采用 [OxyPlot.Wpf 2.2.0](https://www.nuget.org/packages/OxyPlot.Wpf/2.2.0)，仅 Desktop 引用；Core 和 Storage 无第三方运行时依赖。测试使用 xUnit。各项目 `packages.lock.json` 纳入版本管理，复核依赖可执行 `dotnet restore ModalTesting.sln --locked-mode`。
 
 采集设备尚未确定，设备 SDK 的运行时与进程位数兼容性仍须在接入前确认。当前不预先绑定 x86/x64 或供应商类型。
 
@@ -50,10 +52,11 @@ code --install-extension ms-dotnettools.csdevkit
 dotnet --version
 dotnet build ModalTesting.sln --configuration Debug
 dotnet build ModalTesting.sln --configuration Release
+dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前会显示“模态测试”主窗口，可切换三个页面、打开关于对话框和退出。页面中的未实现说明是真实状态；尚不能采集、导入 FRF、拟合模态或保存工程。
+当前可导入 FRF、确认缺失单位、查看四种曲线和完整数据表。导入异步读取，失败或取消保留当前数据。采集、CMP 读取、模态拟合和工程保存尚未实现。
 
 ## 断点调试
 
@@ -66,9 +69,9 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-基础阶段检查构建、GUI 启动与断点调试。当前没有业务单元测试项目；不使用零测试的 `dotnet test` 作为功能通过证据。后续先为 FRF 解析、单位转换和数值算法加入有实际输入输出的测试。
+现有三个测试项目验证单位与数据约束、FRF 样例/异常解析、导入状态和绘图数据。集成测试引用 WPF Desktop，需 Windows；它们检查 ViewModel 和图表数据，不等同于鼠标/文件对话框的 GUI 验收。
 
-`bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)。
+`bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 
 VS Code 的 C# 能力与扩展说明见 [官方文档](https://code.visualstudio.com/docs/languages/csharp)。工作区配置方式见 [工作区说明](https://code.visualstudio.com/docs/editing/workspaces/workspaces)。
 

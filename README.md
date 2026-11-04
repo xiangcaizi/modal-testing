@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-项目已建立 .NET 10 / WPF 基础工程：五个项目、可运行的中文主窗口、VS Code 编译与调试配置。主窗口提供工程概览、敲击采集和模态分析页面入口；采集、文件导入、数值算法和工程保存尚未实现。
+当前版本 0.2.0，采用 .NET 10 / WPF。已实现 FRF 导入、缺失单位确认、SI 单位换算、幅值/相位/实部/虚部曲线、显示频段选择及数据表。包含五个产品项目和三个测试项目；采集、CMP 读取、模态拟合和工程保存尚未实现。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。硬件型号尚未确定。
 
@@ -18,10 +18,11 @@ code ModalTesting.code-workspace
 
 安装 `global.json` 指定的 .NET SDK（10.0.403，允许同一功能带的新补丁）及推荐的 C# Dev Kit 扩展，然后打开工作区：
 
-- `Ctrl+Shift+B`：编译五个项目。
+- `Ctrl+Shift+B`：编译解决方案。
 - `F5`：选择“模态测试: 桌面调试”，启动程序并支持 C# 断点。
 - “终端 → 运行任务 → 项目: 运行桌面程序”：直接运行主窗口。
 - “项目: 检查开发环境”：核对工具和 SDK；该检查不替代编译。
+- “项目: 测试”：运行 Core、Storage 和导入流程的自动测试。
 
 SDK 安装前已经运行的 VS Code 可能仍使用旧 PATH。保存其他工作后，完全退出并重新打开 VS Code。详细安装、运行、调试步骤见[开发环境说明](docs/development.md)。
 
@@ -29,15 +30,26 @@ SDK 安装前已经运行的 VS Code 可能仍使用旧 PATH。保存其他工�
 
 ```powershell
 dotnet build ModalTesting.sln
+dotnet test ModalTesting.sln
 dotnet run --project src/ModalTesting.Desktop
 ```
+
+## 试用 FRF 导入
+
+1. 按 `F5` 运行，点击“导入 FRF…”或按 `Ctrl+O`。
+2. 选择 `data/fixtures/reference/hmc-x-metric.frf`；应导入 5001 点、0—5000 Hz，原始单位为 m/N。
+3. 在“模态分析”页设置频段为 1000—3000 Hz 并应用，切换幅值、相位、实部和虚部。
+4. 用滚轮缩放、右键拖动、按住左键查看数据点；“数据表”保留完整频段的 SI 数值。
+5. 导入 `hmc-x-legacy.frf` 时，必须明确选择原始单位。仅对这个已知配对样例选择 m/N；不要将该选择用于来源不明的文件。
+
+详见[使用说明](docs/user-guide/frf-import.md)、[格式约定](docs/formats/frf.md)和[验收记录](docs/requirements/frf-import.md)。
 
 ## 目录入口
 
 | 路径 | 用途 |
 | --- | --- |
 | [src](src/README.md) | 五个源码模块的职责和依赖 |
-| [tests](tests/README.md) | 计划中的自动验证范围 |
+| [tests](tests/README.md) | 自动验证与待实现的验证范围 |
 | [docs](docs/README.md) | 实施中维护的需求、架构、算法和使用说明 |
 | [data](data/README.md) | 固定样例、演示工程和本地实测数据 |
 | [tools](tools/README.md) | 开发环境、资料和验证辅助工具 |
@@ -53,6 +65,6 @@ dotnet run --project src/ModalTesting.Desktop
 
 ## 下一里程碑
 
-建立验收矩阵与数据模型，并实现“导入 FRF → 显示曲线 → 选择频段 → 基础拟合 → 保存重开”。目前目录中的说明文件用于确定职责，实际功能状态以代码和验收记录为准。
+在现有 FRF 导入和查看能力上，继续实现 CMP 参数读取、基于合成真值验证的基础拟合、参数表以及工程保存重开。真实采集和硬件验证仍是 V1 发布的必要条件。
 
 详见[实施规划](analysis/复刻项目实施规划.md)及[开发环境说明](docs/development.md)。

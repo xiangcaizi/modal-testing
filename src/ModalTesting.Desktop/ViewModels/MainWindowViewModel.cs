@@ -1,0 +1,212 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Units;
+using ModalTesting.Storage.Formats;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Series;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public enum CurveKind { Magnitude, Phase, Real, Imaginary }
+public sealed record CurveOption(CurveKind Kind, string Label);
+
+public sealed class MainWindowViewModel : INotifyPropertyChanged
+{
+    private readonly FrfReader reader = new();
+    private bool isBusy;
+    private string errorMessage = "", statusText = "就绪，请导入 FRF 文件。";
+    private string startFrequency = "", endFrequency = "";
+    private int selectedTab;
+    private CurveOption selectedCurve;
+    private PlotModel? plot;
+    private double appliedMinimum, appliedMaximum;
+
+    public MainWindowViewModel()
+    {
+        selectedCurve = Curves[0];
+        ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
+        FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);
+        ResetZoomCommand = new RelayCommand(() => { Plot?.ResetAllAxes(); Plot?.InvalidatePlot(false); }, () => HasData && !IsBusy);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public FrequencyResponse? Data { get; private set; }
+    public IReadOnlyList<FrfSample> DataRows => Data?.Samples ?? Array.Empty<FrfSample>();
+    public bool HasData => Data is not null;
+    public bool CanImport => !IsBusy;
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+    public string FileName => Data is null ? "尚未导入频响数据" : Path.GetFileName(Data.Source);
+    public string SourcePath => Data?.Source ?? "";
+    public string Summary => Data is null ? "请选择一个 FRF 文件，或打开仓库中的参考样例。"
+        : $"{Data.Samples.Count:N0} 点  ·  {Data.MinimumFrequencyHz:G8} — {Data.MaximumFrequencyHz:G8} Hz";
+    public string UnitSummary => Data is null ? ""
+        : $"原始单位：{Data.SourceUnit.Symbol}（{(Data.UnitOrigin == UnitOrigin.FileHeader ? "文件声明" : "用户指定")}）  ·  显示单位：{Data.SourceUnit.SiSymbol}";
+    public string TableUnit => Data?.SourceUnit.SiSymbol ?? "";
+    public string MeasurementStatus => Data is null ? "数据：未导入" : $"数据：导入的 FRF，共 {Data.Samples.Count:N0} 点";
+
+    public bool IsBusy
+    {
+        get => isBusy;
+        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); RefreshCommands(); }
+    }
+    public string ErrorMessage
+    {
+        get => errorMessage;
+        private set { Set(ref errorMessage, value); Changed(nameof(HasError)); }
+    }
+    public string StatusText { get => statusText; private set => Set(ref statusText, value); }
+    public string StartFrequency { get => startFrequency; set => Set(ref startFrequency, value); }
+    public string EndFrequency { get => endFrequency; set => Set(ref endFrequency, value); }
+    public int SelectedTab { get => selectedTab; set => Set(ref selectedTab, value); }
+    public PlotModel? Plot { get => plot; private set => Set(ref plot, value); }
+    public CurveOption SelectedCurve
+    {
+        get => selectedCurve;
+        set { if (value is not null && Set(ref selectedCurve, value) && HasData) RebuildPlot(); }
+    }
+    public IReadOnlyList<CurveOption> Curves { get; } = Array.AsReadOnly(new[]
+    {
+        new CurveOption(CurveKind.Magnitude, "幅值"), new CurveOption(CurveKind.Phase, "相位"),
+        new CurveOption(CurveKind.Real, "实部"), new CurveOption(CurveKind.Imaginary, "虚部")
+    });
+    public RelayCommand ApplyRangeCommand { get; }
+    public RelayCommand FullRangeCommand { get; }
+    public RelayCommand ResetZoomCommand { get; }
+
+    public async Task ImportAsync(string path, Func<FrfImport, FrfUnit?> chooseUnit, CancellationToken cancellationToken = default)
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        ErrorMessage = "";
+        StatusText = "正在读取 FRF…";
+        try
+        {
+            var import = await reader.ReadFileAsync(path, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var unit = import.HeaderUnit ?? chooseUnit(import);
+            if (unit is null)
+            {
+                StatusText = "已取消导入，当前数据保持不变。";
+                return;
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            // Replace the displayed dataset only after the entire import and unit conversion succeed.
+            var response = import.ResolveUnit(unit);
+            Data = response;
+            foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
+                Changed(property);
+            FullRange();
+            SelectedTab = 2;
+            StatusText = $"已导入 {FileName}。";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "已取消导入，当前数据保持不变。";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or ArgumentException)
+        {
+            ErrorMessage = $"无法导入“{Path.GetFileName(path)}”：{error.Message}";
+            StatusText = HasData ? $"导入失败，仍显示 {FileName}。" : "导入失败，尚无数据。";
+        }
+        finally { IsBusy = false; }
+    }
+
+    private void ApplyRange()
+    {
+        if (Data is null) return;
+        if (!double.TryParse(StartFrequency, NumberStyles.Float, CultureInfo.InvariantCulture, out var minimum) ||
+            !double.TryParse(EndFrequency, NumberStyles.Float, CultureInfo.InvariantCulture, out var maximum) ||
+            !double.IsFinite(minimum) || !double.IsFinite(maximum) || minimum >= maximum ||
+            minimum < Data.MinimumFrequencyHz || maximum > Data.MaximumFrequencyHz)
+        {
+            ErrorMessage = "请输入数据范围内的起止频率（Hz，小数点为 .），且起始频率小于结束频率。";
+            return;
+        }
+        if (Data.Samples.Count(p => p.FrequencyHz >= minimum && p.FrequencyHz <= maximum) < 2)
+        {
+            ErrorMessage = "所选频段至少需要包含两个数据点。";
+            return;
+        }
+        appliedMinimum = minimum;
+        appliedMaximum = maximum;
+        ErrorMessage = "";
+        RebuildPlot();
+        StatusText = $"显示频段：{minimum:G8} — {maximum:G8} Hz；原始数据保留。";
+    }
+
+    private void FullRange()
+    {
+        if (Data is null) return;
+        appliedMinimum = Data.MinimumFrequencyHz;
+        appliedMaximum = Data.MaximumFrequencyHz;
+        StartFrequency = appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);
+        EndFrequency = appliedMaximum.ToString("G17", CultureInfo.InvariantCulture);
+        ErrorMessage = "";
+        RebuildPlot();
+        StatusText = "已显示全频段。";
+    }
+
+    private void RebuildPlot()
+    {
+        if (Data is null) return;
+        var phase = SelectedCurve.Kind == CurveKind.Phase;
+        var unit = phase ? "°" : Data.SourceUnit.SiSymbol;
+        var model = new PlotModel
+        {
+            Title = $"频率响应 · {SelectedCurve.Label}", TitleFontSize = 16,
+            DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12,
+            Culture = CultureInfo.InvariantCulture, Background = OxyColors.White,
+            PlotAreaBorderColor = OxyColor.Parse("#CFD8E3")
+        };
+        model.Axes.Add(new LinearAxis
+        {
+            Position = AxisPosition.Bottom, Title = "频率 (Hz)",
+            Minimum = appliedMinimum, Maximum = appliedMaximum,
+            AbsoluteMinimum = appliedMinimum, AbsoluteMaximum = appliedMaximum,
+            MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5")
+        });
+        model.Axes.Add(new LinearAxis
+        {
+            Position = AxisPosition.Left, Title = $"{SelectedCurve.Label} ({unit})",
+            Minimum = phase ? -180 : double.NaN, Maximum = phase ? 180 : double.NaN,
+            StringFormat = phase ? "0" : "G4",
+            MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5")
+        });
+        var series = new LineSeries
+        {
+            Title = SelectedCurve.Label, Color = OxyColor.Parse("#2469A8"), StrokeThickness = 1.5,
+            CanTrackerInterpolatePoints = false,
+            TrackerFormatString = "频率: {2:0.######} Hz\n" + SelectedCurve.Label + ": {4:G8} " + unit
+        };
+        foreach (var point in Data.Samples)
+        {
+            if (point.FrequencyHz < appliedMinimum || point.FrequencyHz > appliedMaximum) continue;
+            var value = SelectedCurve.Kind switch
+            {
+                CurveKind.Real => point.Value.Real,
+                CurveKind.Imaginary => point.Value.Imaginary,
+                CurveKind.Phase => point.PhaseDegrees,
+                _ => point.Magnitude
+            };
+            series.Points.Add(new DataPoint(point.FrequencyHz, value));
+        }
+        model.Series.Add(series);
+        Plot = model;
+    }
+
+    private void RefreshCommands()
+    {
+        ApplyRangeCommand.Refresh(); FullRangeCommand.Refresh(); ResetZoomCommand.Refresh();
+    }
+    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value; Changed(name); return true;
+    }
+}

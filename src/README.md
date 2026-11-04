@@ -4,6 +4,6 @@
 
 Desktop 负责界面和服务装配；Core 定义模型、单位、接口及流程；Numerics、Acquisition、Storage 只引用 Core，通过统一接口协作。
 
-当前 Desktop 实现基础窗口与导航，其余四个类库为可编译的模块边界，尚未填入业务实现。没有引入供应商 SDK 或第三方运行时包。
+当前 Core 实现不可变频响数据与单位定义；Storage 实现 FRF 解析；Desktop 实现导入流程与交互图表。Numerics 和 Acquisition 仍为模块边界。Desktop 使用 OxyPlot 绘图，没有引入供应商 SDK。
 
 引入硬件 SDK 时，先确认其 .NET 及进程位数要求；不要让设备供应商类型进入 Core。
