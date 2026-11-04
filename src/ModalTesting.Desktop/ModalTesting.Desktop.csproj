@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModalTesting.Core\ModalTesting.Core.csproj" />
+    <ProjectReference Include="..\ModalTesting.Numerics\ModalTesting.Numerics.csproj" />
+    <ProjectReference Include="..\ModalTesting.Acquisition\ModalTesting.Acquisition.csproj" />
+    <ProjectReference Include="..\ModalTesting.Storage\ModalTesting.Storage.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

@@ -1,4 +1,5 @@
 {
+  "dotnet.defaultSolution": "ModalTesting.sln",
   "files.encoding": "utf8",
   "files.eol": "\n",
   "files.insertFinalNewline": true,

@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "模态测试: 桌面调试",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "项目: 编译",
+      "program": "${workspaceFolder}/src/ModalTesting.Desktop/bin/Debug/net10.0-windows/ModalTesting.Desktop.dll",
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true
+    }
+  ]
+}

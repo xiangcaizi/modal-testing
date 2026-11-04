@@ -2,6 +2,34 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "项目: 编译",
+      "type": "process",
+      "command": "dotnet",
+      "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
+      "args": ["build", "ModalTesting.sln", "--configuration", "Debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "项目: 编译 Release",
+      "type": "process",
+      "command": "dotnet",
+      "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
+      "args": ["build", "ModalTesting.sln", "--configuration", "Release"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "项目: 运行桌面程序",
+      "type": "process",
+      "command": "dotnet",
+      "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
+      "args": ["run", "--project", "src/ModalTesting.Desktop/ModalTesting.Desktop.csproj", "--configuration", "Debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "项目: 检查开发环境",
       "type": "process",
       "command": "python",
