@@ -59,7 +59,7 @@ assert all(r["response_unit"] == "m/s²/N" and r["average_count"] == "2" for r i
 multi_folder = root / "artifacts/validation/multi-point"
 multi = json.loads((multi_folder / "report.json").read_text(encoding="utf-8"))
 project = json.loads((multi_folder / "five-point-example.mtproj").read_text(encoding="utf-8"))
-assert project["version"] == 8 and len(project["measurements"]) == 5
+assert project["version"] == 9 and len(project["measurements"]) == 5
 assert [m["id"] for m in project["measurements"]] == multi["Order"]
 assert project["selectedMeasurementId"] == multi["Order"][2]
 for point in range(5):
@@ -78,6 +78,49 @@ for point in range(5):
         assert math.isclose(float(row["damping_ratio"]), multi["DampingRatios"][mode], abs_tol=1e-5)
         assert math.isclose(float(row["static_compliance_m_per_n"]), multi["Coefficients"][point][mode], rel_tol=1e-4)
     verified.append({"file": "../multi-point/" + path.name, "rows": 2, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+
+# Shared-modal truth is independently evaluated here, without reading expected values from the fitter report.
+shared_folder = root / "artifacts/validation/shared-modal"
+shared = json.loads((shared_folder / "five-point-shared.mtproj").read_text(encoding="utf-8"))
+assert shared["version"] == 9 and len(shared["sharedModal"]["channels"]) == 5
+shared_rows = {}
+for name in ("Parameters", "Shapes", "Comparison"):
+    path = shared_folder / (name + ".csv")
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert rows and all(None not in r and None not in r.values() for r in rows)
+    assert all(r["schema"] == "shared-modal-export-v1" and r["reference_confirmed"] == "true" for r in rows)
+    assert all(r["input_fingerprint"] == shared["sharedModal"]["inputFingerprint"] for r in rows)
+    shared_rows[name] = rows
+    verified.append({"file": "../shared-modal/" + path.name, "rows": len(rows), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+frequencies = [120, 175]
+damping = [.02, .025]
+shapes = [[.35, .7, 1, .75, .4], [.8, 1, .2, -1, -.9]]
+assert len(shared_rows["Parameters"]) == 2 and len(shared_rows["Shapes"]) == 10 and len(shared_rows["Comparison"]) == 2205
+for j, row in enumerate(shared_rows["Parameters"]):
+    assert math.isclose(float(row["frequency_hz"]), frequencies[j], abs_tol=.001)
+    assert math.isclose(float(row["damping_ratio"]), damping[j], abs_tol=1e-5)
+for row in shared_rows["Shapes"]:
+    i, j = int(row["response_point"][1:]) - 1, int(row["mode_number"]) - 1
+    sign = -1 if i == 2 else 1
+    coefficient = sign * shapes[j][i] * (1 - j * .15) / ((1.7 + j * .5) * (2 * math.pi * frequencies[j]) ** 2)
+    assert math.isclose(float(row["coefficient_m_per_n"]), coefficient, rel_tol=1e-4)
+    assert math.isclose(float(row["axis_corrected_coefficient_m_per_n"]), coefficient * sign, rel_tol=1e-4)
+    assert math.isclose(float(row["relative_component"]), shapes[j][i], abs_tol=1e-4)
+    assert row["measurement_id"] == shared["measurements"][i]["id"]
+    assert row["anchor_measurement_id"] == shared["measurements"][[2, 1][j]]["id"]
+for row in shared_rows["Comparison"]:
+    i = int(row["response_point"][1:]) - 1
+    w = 2 * math.pi * float(row["frequency_hz"])
+    expected = sum(((-1 if i == 2 else 1) * shapes[j][i] * (1 - j * .15) /
+                    complex((1.7 + j * .5) * ((2 * math.pi * frequencies[j]) ** 2 - w * w),
+                            2 * damping[j] * (1.7 + j * .5) * 2 * math.pi * frequencies[j] * w)) for j in range(2))
+    measured = complex(float(row["measured_real_m_per_n"]), float(row["measured_imaginary_m_per_n"]))
+    fitted = complex(float(row["fitted_real_m_per_n"]), float(row["fitted_imaginary_m_per_n"]))
+    residual = complex(float(row["residual_real_m_per_n"]), float(row["residual_imaginary_m_per_n"]))
+    assert abs(measured - expected) < 1e-18
+    assert abs(measured - fitted - residual) < 1e-18
+    assert abs(residual) < 1e-10
 
 result = {"files_verified": len(verified), "h1_gap_rows_preserved": len(gaps), "files": verified}
 (folder / "exports-check.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

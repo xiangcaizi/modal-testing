@@ -7,4 +7,5 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../../src/ModalTesting.Desktop/ModalTesting.Desktop.csproj" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/MultiPointFixture.cs" Link="TestSupport/MultiPointFixture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../tests/Shared/SharedModalFixture.cs" Link="TestSupport/SharedModalFixture.cs" /></ItemGroup>
 </Project>

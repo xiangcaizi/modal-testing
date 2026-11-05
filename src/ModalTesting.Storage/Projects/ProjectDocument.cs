@@ -8,7 +8,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     FrfDocument? Frf, CmpDocument? Cmp, FitDocument? Fit, FrfViewState? View, int? SelectedModeNumber,
     AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null,
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
-    MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null);
+    MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
 internal sealed record JointFitDocument(string Algorithm, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
     JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary);
@@ -45,3 +45,9 @@ internal sealed record RawVoltageDocument(Guid Id, DateTimeOffset CompletedUtc, 
 internal sealed record MeasurementDocument(Guid Id, string Name, MeasurementPoint Response, MeasurementPoint Excitation,
     FrfDocument? Frf, FitDocument? Fit, FrfViewState? View, AcquisitionDocument? Acquisition,
     SpectralDocument? Spectral, SpectralFitDocument? SpectralFit, MultiModeDocument? MultiMode);
+
+internal sealed record SharedModalDocument(string Algorithm, string Normalization, MultiModeSource Source, bool ReferenceConfirmed,
+    Guid[] MeasurementIds, string InputFingerprint, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
+    SharedPoleDocument[] Modes, SharedChannelDocument[] Channels);
+internal sealed record SharedPoleDocument(double FrequencyHz, double DampingRatio);
+internal sealed record SharedChannelDocument(Guid MeasurementId, double[] Coefficients, double BackgroundReal, double BackgroundImaginary);

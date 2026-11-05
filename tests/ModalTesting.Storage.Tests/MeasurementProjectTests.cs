@@ -33,7 +33,7 @@ public sealed class MeasurementProjectTests : IDisposable
         Assert.Same(copy.Measurements[0].Data.Frf, copy.Measurements[0].Data.MultiMode!.Fit.Input);
         Assert.Same(copy.Spectra, copy.MultiMode!.SpectralInput!.Spectrum);
         var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
-        Assert.Equal(8, (int)root["version"]!); Assert.Null(root["frf"]); Assert.Null(root["multiMode"]);
+        Assert.Equal(ProjectStore.FormatVersion, (int)root["version"]!); Assert.Null(root["frf"]); Assert.Null(root["multiMode"]);
     }
     [Theory]
     [InlineData("empty")] [InlineData("null-item")] [InlineData("duplicate-id")] [InlineData("duplicate-name")]

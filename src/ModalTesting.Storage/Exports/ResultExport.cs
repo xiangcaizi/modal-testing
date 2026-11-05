@@ -8,14 +8,14 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Storage.Exports;
 
-public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit }
-public enum ExportContent { Curve, Comparison, Parameters, Stability }
+public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes }
+public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
     FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null);
 
 /// <summary>A prepared immutable project snapshot; no computation or UI state is changed by export.</summary>
-public sealed class ResultExport
+public sealed partial class ResultExport
 {
     public const string Schema = "modal-result-export-v2";
     private readonly Func<IEnumerable<object?[]>> rows;
@@ -35,6 +35,8 @@ public sealed class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
+        if (request.Source == ExportSource.SharedModes) return PrepareShared(project, request);
+        if (request.Content == ExportContent.Shapes) throw new ArgumentException("振型仅适用于共同模态结果。");
         if (request.Format == ExportFormat.Frf && request.Content != ExportContent.Curve)
             throw new ArgumentException("FRF 只能保存复数曲线；参数、残差比较和检查记录请选择 CSV。");
         var single = request.Source switch { ExportSource.ImportedFit => project.Fit, ExportSource.ImpactFit => project.SpectralFit?.Fit, _ => null };

@@ -18,4 +18,6 @@ FRF 界面验收已由用户确认完成；后续功能的自动测试和开发�
 
 0.13.0 完成[单/多模态统一入口与来源隔离](unified-modal-analysis.md)，Debug/Release 各 470 项通过，保持工程格式 7 和既有算法。
 
-0.14.0 完成[多测点工程与五点自动验证](multi-point-projects.md)，Debug/Release 各 497 项通过；共享模态和振型仍待实现。
+0.14.0 完成[多测点工程与五点自动验证](multi-point-projects.md)，Debug/Release 各 497 项通过；该阶段之后的共同模态工作见下节。
+
+0.15.0 完成[共同模态与相对实振型验收](shared-modal-fitting.md)，Debug/Release 各 545 项通过；29 个导出文件经独立读取验证。结构连线/动画与实机验收仍待完成。

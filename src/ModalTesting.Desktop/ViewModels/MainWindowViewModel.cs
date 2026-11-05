@@ -44,6 +44,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshExportState();
         InitializeAnalysis();
         InitializeMeasurements();
+        InitializeSharedModal();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -253,6 +254,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshMultiCommands();
         RefreshAnalysisCommands();
         RefreshMeasurementCommands();
+        RefreshSharedCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

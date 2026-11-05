@@ -19,3 +19,5 @@
 0.13.0 将单/多模态及两种输入整合到[统一模态分析](unified-modal-analysis.md)，旧版使用说明仅保留作阶段记录。
 
 0.14.0 新增[多测点工程](multi-point-projects.md)，按测量项保存输入和拟合结果，CSV 保留测点关联。
+
+0.15.0 新增[共同模态](shared-modal-fitting.md)，同时拟合多个测点，查看同轴相对实振型、逐点重构并导出 CSV。

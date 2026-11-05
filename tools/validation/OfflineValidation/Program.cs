@@ -28,6 +28,7 @@ internal static class Program
                 Directory.CreateDirectory("artifacts/validation/assistant"); var report = new List<object>();
                 await ValidateSingleModes(report);
                 await ValidateMeasurements(report);
+                await ValidateSharedModes(report);
                 foreach (var file in new[] { "overlapping-modes.frf", "joint-noisy.frf", "joint-four.frf" })
                 {
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
@@ -50,6 +51,43 @@ internal static class Program
             catch (Exception error) { Console.Error.WriteLine(error); app.Shutdown(1); }
         };
         app.Run();
+    }
+
+    private static async Task ValidateSharedModes(List<object> report)
+    {
+        var directory = Path.GetFullPath("artifacts/validation/shared-modal"); Directory.CreateDirectory(directory);
+        var items = SharedModalFixture.Create();
+        var path = Path.Combine(directory, "five-point-shared.mtproj");
+        await new ModalTesting.Storage.Projects.ProjectStore().SaveFileAsync(path, new(items, items[2].Definition.Id));
+        var model = new MainWindowViewModel();
+        if (!await model.OpenProjectAsync(path)) throw new InvalidOperationException(model.ErrorMessage);
+        model.SharedReferenceConfirmed = true; await model.FitSharedAsync();
+        if (model.HasError || model.SharedModal is null) throw new InvalidOperationException(model.ErrorMessage);
+        if (!await model.SaveProjectAsync(path)) throw new InvalidOperationException(model.ErrorMessage);
+        var copy = new MainWindowViewModel();
+        if (!await copy.OpenProjectAsync(path) || copy.SharedModal!.Input.Fingerprint != model.SharedModal.Input.Fingerprint)
+            throw new InvalidOperationException("Shared modal restore mismatch.");
+        var r = copy.SharedModal!;
+        for (var j = 0; j < 2; j++)
+        {
+            if (Math.Abs(r.Modes[j].FrequencyHz - SharedModalFixture.Frequencies[j]) > .001 || Math.Abs(r.Modes[j].DampingRatio - SharedModalFixture.Damping[j]) > 1e-5)
+                throw new InvalidOperationException("Common pole mismatch.");
+            for (var i = 0; i < 5; i++) if (Math.Abs(r.Shapes[j].Components[i] - SharedModalFixture.Shape(i, j)) > 1e-4)
+                throw new InvalidOperationException("Relative shape mismatch.");
+        }
+        copy.ExportSharedCommand.Execute(null);
+        foreach (var content in copy.ExportContents.ToArray())
+        { copy.SelectedExportContent = content; if (!await copy.ExportResultsAsync(Path.Combine(directory, content.Kind + ".csv"), true)) throw new InvalidOperationException(copy.ErrorMessage); }
+        await Render(copy, Path.Combine(directory, "shared-top.png"), 1200, 1000, 0, sharedPage: true);
+        copy.SelectedSharedMode = copy.SharedModes[1];
+        await Render(copy, Path.Combine(directory, "shared-shape.png"), 1200, 1000, 560, sharedPage: true);
+        await Render(copy, Path.Combine(directory, "shared-compact.png"), 940, 680, 0, sharedPage: true);
+        await Render(copy, Path.Combine(directory, "shared-reconstruction.png"), 940, 680, 1400, sharedPage: true);
+        var evidence = new { FrequenciesHz = r.Modes.Select(m => m.FrequencyHz), DampingRatios = r.Modes.Select(m => m.DampingRatio),
+            RelativeShapes = r.Shapes.Select(s => s.Components), r.RelativeErrorPercent, r.Input.Fingerprint, SaveReopenVerified = true,
+            Fixture = "independent analytic modal matrix; real coefficients, P3 negative Z; no hardware/FFT validation" };
+        await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
+        report.Add(new { Sample = "shared-five-point", Evidence = evidence });
     }
 
     private static async Task ValidateMeasurements(List<object> report)
@@ -131,7 +169,7 @@ internal static class Program
         await Render(restored, name + "-top.png", 1200, 1000, 0);
         await Render(restored, name + "-checks.png", 940, 680, 1000);
         restored.SelectedExportSource = restored.ExportSources.Single(s => s.Kind == ExportSource.JointFit);
-        foreach (var content in Enum.GetValues<ExportContent>())
+        foreach (var content in Enum.GetValues<ExportContent>().Where(c => c != ExportContent.Shapes))
         {
             restored.SelectedExportContent = restored.ExportContents.Single(c => c.Kind == content);
             if (!await restored.ExportResultsAsync(Path.GetFullPath($"artifacts/validation/assistant/{name}-{content}.csv"), true)) throw new InvalidOperationException(restored.ErrorMessage);
@@ -151,12 +189,12 @@ internal static class Program
         }
     }
 
-    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false, bool overviewPage = false)
+    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false, bool overviewPage = false, bool sharedPage = false)
     {
-        model.SelectedTab = overviewPage ? 0 : exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
+        model.SelectedTab = sharedPage ? 7 : overviewPage ? 0 : exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        UserControl? view = overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
+        UserControl? view = sharedPage ? Descendants(root).OfType<SharedModalView>().Single() : overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
         var viewer = overviewPage ? Descendants(root).OfType<ScrollViewer>().First(v => Descendants(v).OfType<MeasurementSetupView>().Any()) : (ScrollViewer)view!.Content;
         viewer.ScrollToVerticalOffset(scroll);
         root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

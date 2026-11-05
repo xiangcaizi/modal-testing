@@ -149,6 +149,7 @@ public sealed partial class MainWindowViewModel
         }
         finally { refreshingMeasurements = false; }
         RefreshMeasurementCommands();
+        RefreshSharedSelections();
     }
     private void RefreshMeasurementCommands()
     { AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }

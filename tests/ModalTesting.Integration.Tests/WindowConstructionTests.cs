@@ -173,6 +173,36 @@ public sealed class WindowConstructionTests
         window.DataContext = null; window.Close();
     });
 
+    [Fact]
+    public Task SharedSelectorsAndPlotsBindAfterRestoreAndClearOnInvalidation() => OnDispatcher(async () =>
+    {
+        var directory = System.IO.Directory.CreateTempSubdirectory("shared-wpf-").FullName;
+        try
+        {
+            var items = ModalTesting.TestSupport.SharedModalFixture.Create();
+            var path = System.IO.Path.Combine(directory, "result.mtproj");
+            await new ModalTesting.Storage.Projects.ProjectStore().SaveFileAsync(path,
+                new(items, items[2].Definition.Id, sharedModal: ModalTesting.TestSupport.SharedModalFixture.Exact(items)));
+            var model = new MainWindowViewModel(); var view = new SharedModalView { DataContext = model };
+            view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
+            Assert.True(await model.OpenProjectAsync(path), model.ErrorMessage);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var modes = Assert.IsType<ComboBox>(view.FindName("ModeSelector"));
+            var points = Assert.IsType<ComboBox>(view.FindName("PointSelector"));
+            var plot = Assert.IsType<PlotView>(view.FindName("ShapePlot"));
+            Assert.Same(model.SharedShapePlot, plot.Model); Assert.NotNull(plot.Model);
+            modes.SelectedItem = model.SharedModes[1]; points.SelectedItem = model.SharedPoints[4];
+            await Dispatcher.Yield(DispatcherPriority.DataBind);
+            Assert.Equal(2, model.SelectedSharedMode!.Number); Assert.Equal(items[4].Definition.Id, model.SelectedSharedPoint!.Id);
+            Assert.Equal(-1, model.SharedShapeRows[3].RelativeComponent);
+            model.MeasurementSetup.Name = "renamed included point"; Assert.True(model.ApplyMeasurement());
+            await Dispatcher.Yield(DispatcherPriority.DataBind);
+            Assert.Null(plot.Model); Assert.Empty(modes.Items); Assert.Empty(points.Items);
+            view.DataContext = null;
+        }
+        finally { System.IO.Directory.Delete(directory, true); }
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
