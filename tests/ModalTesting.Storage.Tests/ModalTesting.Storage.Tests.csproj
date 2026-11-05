@@ -26,4 +26,5 @@
     <ProjectReference Include="..\..\src\ModalTesting.Storage\ModalTesting.Storage.csproj" />
   </ItemGroup>
 
+  <ItemGroup><Compile Include="../Shared/AnalyticSpectrum.cs" Link="TestSupport/AnalyticSpectrum.cs" /></ItemGroup>
 </Project>

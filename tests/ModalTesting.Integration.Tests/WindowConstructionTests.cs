@@ -60,6 +60,24 @@ public sealed class WindowConstructionTests
         Assert.Null(h1.Model); Assert.Null(coherence.Model);
     });
 
+    [Fact]
+    public Task SpectralFitBindingsRestoreCurvesThenHideThemOnInvalidation() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new SpectraView { DataContext = model };
+        view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
+        var overlay = Assert.IsType<PlotView>(view.FindName("SpectralFitView"));
+        var residual = Assert.IsType<PlotView>(view.FindName("SpectralFitResidualView"));
+        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        await model.ComputeSpectraAsync(); await model.FitSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
+        await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Same(model.SpectralFitPlot, overlay.Model); Assert.NotNull(overlay.Model); Assert.NotNull(residual.Model);
+        Assert.Equal(Visibility.Visible, ((StackPanel)overlay.Parent).Visibility);
+        model.ResetImpactReviewCommand.Execute(null); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Null(overlay.Model); Assert.Null(residual.Model);
+        Assert.Equal(Visibility.Collapsed, ((StackPanel)overlay.Parent).Visibility);
+        view.DataContext = null;
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

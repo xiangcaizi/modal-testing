@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel
     public string ModalSummary => ModalData is null ? "导入 CMP 后可查看已有模态结果。"
         : $"{ModalData.Modes.Count} 阶实模态  ·  {ModalData.LocationsMetres.Count} 个测点  ·  来源：导入的参考结果";
     public string ModalUnitSummary => ModalData is null ? ""
-        : $"原始单位制：{ModalData.SourceUnit.Label}（{(ModalData.UnitOrigin == UnitOrigin.FileHeader ? "文件声明" : "用户指定")}）";
+        : $"原始单位制：{ModalData.SourceUnit.Label}（{UnitOriginLabel(ModalData.UnitOrigin)}）";
     public ModalParameterRow? SelectedMode
     {
         get => selectedMode;

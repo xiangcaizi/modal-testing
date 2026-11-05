@@ -1,7 +1,7 @@
 # 自动验证
 
-已建立五个 xUnit 测试项目：Core（单位、数据约束和工程关联）、Storage（FRF/CMP 解析、工程往返、版本兼容和写入保护）、Numerics（独立合成真值、频率/阻尼与质量提示）、Acquisition（模拟、触发、连续性、取消、回放及 NI 任务生命周期替身测试）、Integration（导入/拟合/采集/工程流程、图表、窗口加载与表格绑定）。0.8.0 共 296 项：Core 54、Storage 127、Numerics 28、Acquisition 46、Integration 41。保留谱分析独立 DFT/能量/相位/相干真值，新增硬件电压接入的离线异常、实际采样率、保存重开及兼容验证。运行 `dotnet test ModalTesting.sln` 或 VS Code“项目: 测试”。
+已建立五个 xUnit 测试项目：Core（单位、数据约束和工程关联）、Storage（FRF/CMP 解析、工程往返、版本兼容和写入保护）、Numerics（独立合成真值、频率/阻尼与质量提示）、Acquisition（模拟、触发、连续性、取消、回放及 NI 任务生命周期替身测试）、Integration（导入/拟合/采集/工程流程、图表、窗口加载与表格绑定）。0.9.0 共 333 项：Core 65、Storage 141、Numerics 31、Acquisition 46、Integration 50。新增敲击 H1 复数转换、独立解析模态真值、源结果关联与失效、版本 5 保存及旧版兼容。运行 `dotnet test ModalTesting.sln` 或 VS Code“项目: 测试”。
 
-Integration 为 Windows 下的 ViewModel 和 WPF 控件验证，不操作真实设备或原生文件对话框。开发侧界面检查见各阶段记录；新增[电压接入验收](../docs/requirements/hardware-voltage.md)。Acquisition 测试不需要硬件或 WPF，注入的 NI 替身不会加载厂商 DLL。
+Integration 为 Windows 下的 ViewModel 和 WPF 控件验证，不操作真实设备或原生文件对话框。开发侧界面检查见[敲击拟合验收](../docs/requirements/spectral-modal-fitting.md)和[电压接入验收](../docs/requirements/hardware-voltage.md)。Acquisition 测试不需要硬件或 WPF，注入的 NI 替身不会加载厂商 DLL。Shared/AnalyticSpectrum.cs 为链接到三个测试项目的独立解析谱样例；其中原始冲激只用于合法的来源关联，不宣称解析谱由该冲激 FFT 得到。
 
 固定样本位于 data/fixtures。合成真值、外部参考和真实测量分别标记来源；硬件测试须显式启动。

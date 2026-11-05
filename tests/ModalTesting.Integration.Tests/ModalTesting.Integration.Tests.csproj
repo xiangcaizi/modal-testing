@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ModalTesting.Desktop\ModalTesting.Desktop.csproj" />
+    <None Include="../../data/fixtures/synthetic/isolated-mode-clean.frf" Link="Fixtures/isolated-mode-clean.frf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

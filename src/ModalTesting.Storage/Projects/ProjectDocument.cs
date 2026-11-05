@@ -6,7 +6,9 @@ namespace ModalTesting.Storage.Projects;
 // Dedicated wire records: domain getters and calculated SI values are never serialized implicitly.
 internal sealed record ProjectDocument(string Format, int Version, string ApplicationVersion, DateTimeOffset SavedUtc,
     FrfDocument? Frf, CmpDocument? Cmp, FitDocument? Fit, FrfViewState? View, int? SelectedModeNumber,
-    AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null);
+    AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null,
+    SpectralFitDocument? SpectralFit = null);
+internal sealed record SpectralFitDocument(string Conversion, string SourceFingerprint, FitDocument Fit);
 internal sealed record SampleDocument(double FrequencyHz, double Real, double Imaginary);
 internal sealed record FrfDocument(string Source, string Unit, UnitOrigin UnitOrigin, SampleDocument[] Samples);
 internal sealed record ModeDocument(double FrequencyHz, double DampingRatio, double? Mass, double? Stiffness, double[] Shape);

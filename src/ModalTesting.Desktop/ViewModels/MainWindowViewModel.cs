@@ -53,7 +53,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public string Summary => Data is null ? "请选择一个 FRF 文件，或打开仓库中的参考样例。"
         : $"{Data.Samples.Count:N0} 点  ·  {Data.MinimumFrequencyHz:G8} — {Data.MaximumFrequencyHz:G8} Hz";
     public string UnitSummary => Data is null ? ""
-        : $"原始单位：{Data.SourceUnit.Symbol}（{(Data.UnitOrigin == UnitOrigin.FileHeader ? "文件声明" : "用户指定")}）  ·  显示单位：{Data.SourceUnit.SiSymbol}";
+        : $"原始单位：{Data.SourceUnit.Symbol}（{UnitOriginLabel(Data.UnitOrigin)}）  ·  显示单位：{Data.SourceUnit.SiSymbol}";
+    private static string UnitOriginLabel(UnitOrigin origin) => origin switch
+    { UnitOrigin.FileHeader => "文件声明", UnitOrigin.UserSelection => "用户指定", UnitOrigin.Derived => "计算转换", _ => "未知" };
     public string TableUnit => Data?.SourceUnit.SiSymbol ?? "";
     public string MeasurementStatus => $"FRF：{(Data is null ? "未导入" : $"{Data.Samples.Count:N0} 点")}  ·  CMP：{(ModalData is null ? "未导入" : $"{ModalData.Modes.Count} 阶")}";
 

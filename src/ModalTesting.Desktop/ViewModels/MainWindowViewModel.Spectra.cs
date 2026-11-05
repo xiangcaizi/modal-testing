@@ -57,6 +57,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ResetSpectralZoomCommand { get; private set; } = null!;
     private void InitializeSpectra()
     {
+        InitializeSpectralFitting();
         spectralCurve = Curves[0];
         ComputeSpectraCommand = new(() => _ = ComputeSpectraAsync(), () => !IsBusy && impacts.Any(e => e.Decision == ImpactDecision.Accepted));
         ResetSpectralZoomCommand = new(() => { H1Plot?.ResetAllAxes(); H1Plot?.InvalidatePlot(false);
@@ -72,7 +73,7 @@ public sealed partial class MainWindowViewModel
             var session = new AcquisitionSession(acquisitionSettings, impacts); var options = spectralOptions;
             var result = await Task.Run(() => new ImpactSpectrumAnalyzer().Analyze(session, options, cancellation.Token), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            spectra = result; RefreshSpectra(); MarkProjectChanged(); SelectedTab = 4;
+            ClearSpectralFit(); spectra = result; RefreshSpectra(); MarkProjectChanged(); SelectedTab = 4;
             StatusText = $"已完成 {result.AverageCount} 次谱平均；H1 单位为加速度/力。";
         }
         catch (OperationCanceledException) { StatusText = "已取消频谱计算；当前记录和已有有效结果保留。"; }
@@ -82,7 +83,7 @@ public sealed partial class MainWindowViewModel
     public void CancelSpectra() => spectraCancellation?.Cancel();
     private void InvalidateSpectra()
     {
-        spectra = null; RefreshSpectra();
+        ClearSpectralFit(); spectra = null; RefreshSpectra();
     }
     private void RefreshSpectralInputs()
     {
@@ -92,6 +93,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreSpectra(ModalProject project)
     {
         spectralOptions = project.SpectralOptions; spectra = project.Spectra; spectralCurve = Curves[0];
+        RestoreSpectralFit(project);
         Changed(nameof(SelectedSpectralWindow)); Changed(nameof(RemovePreTriggerMean)); Changed(nameof(SpectralCurve)); RefreshSpectra();
     }
     private void RefreshSpectra()
@@ -99,7 +101,7 @@ public sealed partial class MainWindowViewModel
         foreach (var property in new[] { nameof(Spectra), nameof(HasSpectra), nameof(SpectralRows), nameof(SpectralSummary), nameof(SpectralWarnings) }) Changed(property);
         RebuildSpectralPlots(); RefreshSpectralCommands();
     }
-    private void RefreshSpectralCommands() { ComputeSpectraCommand?.Refresh(); ResetSpectralZoomCommand?.Refresh(); }
+    private void RefreshSpectralCommands() { ComputeSpectraCommand?.Refresh(); ResetSpectralZoomCommand?.Refresh(); RefreshSpectralFitCommands(); }
     private void RebuildSpectralPlots()
     {
         if (spectra is null) { H1Plot = null; CoherencePlot = null; return; }

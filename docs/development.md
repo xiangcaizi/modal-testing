@@ -69,7 +69,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有五个测试项目共 242 项：Core 48、Storage 112、Numerics 28、Acquisition 20、Integration 34。新增块边界、预触发、数据缺失、停止、独立模拟响应真值、回放一致性、历史标定保护、复核、采集工程往返及版本兼容。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口加载和表格双向绑定，不等同于鼠标/文件对话框 GUI 验收。新增独立 DFT/Parseval、延迟相位、谱加权、相干下降及谱结果保存与失效验证。当前证据见[频响与相干验收](requirements/impact-spectra.md)、[模拟采集与回放验收](requirements/simulated-acquisition.md)，历史记录见[工程验收](requirements/project-persistence.md)、[基础拟合验收](requirements/isolated-mode-fitting.md)及 [CMP 验收](requirements/cmp-import.md)。
+现有五个测试项目共 333 项：Core 65、Storage 141、Numerics 31、Acquisition 46、Integration 50。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换与单模态拟合、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。当前证据见[敲击拟合验收](requirements/spectral-modal-fitting.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

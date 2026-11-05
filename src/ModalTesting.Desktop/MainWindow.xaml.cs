@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         viewModel.CancelProjectOperation();
         viewModel.CancelAcquisition();
         viewModel.CancelSpectra();
+        viewModel.CancelSpectralFit();
         viewModel.CancelVoltage();
     }
 
@@ -91,6 +92,7 @@ public partial class MainWindow : Window
         viewModel.CancelProjectOperation();
         viewModel.CancelAcquisition();
         viewModel.CancelSpectra();
+        viewModel.CancelSpectralFit();
         base.OnClosed(e);
     }
 
@@ -100,7 +102,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 0.8.0\n\n支持模拟敲击、复核、谱平均、H1 频响与相干、工程保存与回放。\n保留 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n新增 USB-4431 原始电压采集，实机验收待完成。\n传感器标定接入和多模态拟合尚未实现。",
+            "模态测试 0.9.0\n\n支持模拟敲击、复核、H1 频响与相干、局部模态拟合及工程保存重开。\n敲击拟合保留转换频段、曲线、残差与来源。\n保留 FRF/CMP 导入及 USB-4431 原始电压采集。\n传感器标定接入、多模态拟合及实机验收待完成。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

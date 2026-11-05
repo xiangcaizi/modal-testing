@@ -28,7 +28,7 @@ public sealed class VoltageProjectTests : IDisposable
         Assert.Equal(record.Info.Device.SerialNumber, copy.Info.Device.SerialNumber); Assert.Equal(record.Info.Device.InputChannels, copy.Info.Device.InputChannels);
         Assert.Equal(record.Samples, copy.Samples); Assert.Equal(record.TimeSeconds(255), copy.TimeSeconds(255));
         var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
-        Assert.Equal(4, (int)root["version"]!); Assert.Null(root["acquisition"]);
+        Assert.Equal(ProjectStore.FormatVersion, (int)root["version"]!); Assert.Null(root["acquisition"]);
         Assert.Null(root["rawVoltage"]!["settings"]!["channel1"]!["voltsPerUnit"]);
     }
     [Theory]

@@ -3,7 +3,7 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Core.Models;
 
-public enum UnitOrigin { FileHeader, UserSelection }
+public enum UnitOrigin { FileHeader, UserSelection, Derived }
 
 public readonly record struct FrfSample(double FrequencyHz, Complex Value)
 {

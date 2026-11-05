@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 5;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -104,14 +104,13 @@ public sealed partial class ProjectStore
             frf is null ? null : new FrfDocument(frf.Source, frf.SourceUnit.Symbol, frf.UnitOrigin, Samples(frf.OriginalSamples)),
             cmp is null ? null : new CmpDocument(cmp.Source, cmp.SourceUnit.Identifier, cmp.UnitOrigin, cmp.OriginalLocations.ToArray(),
                 cmp.OriginalModes.Select(m => new ModeDocument(m.FrequencyHz, m.DampingRatio, m.Mass, m.Stiffness, m.Shape.ToArray())).ToArray()),
-            fit is null ? null : new FitDocument(SingleModeFitResult.Algorithm, fit.MinimumFrequencyHz, fit.MaximumFrequencyHz,
-                fit.FrequencyHz, fit.DampingRatio, fit.StaticCompliance, fit.Background.Real, fit.Background.Imaginary,
-                fit.RelativeError, fit.VariationError, Samples(fit.Samples), fit.Warnings.ToArray()),
+            fit is null ? null : ToDocument(fit),
             project.View, project.SelectedModeNumber, ToDocument(project.Acquisition),
             new SpectralDocument(project.SpectralOptions.Window, project.SpectralOptions.RemovePreTriggerMean,
                 project.Spectra is not { } spectra ? null : new SpectralResultDocument(SpectralAnalysis.Algorithm, spectra.InputFingerprint, spectra.RecordIds.ToArray(),
                     spectra.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())),
-            ToDocument(project.VoltageRecord));
+            ToDocument(project.VoltageRecord), project.SpectralFit is not { } spectralFit ? null :
+                new SpectralFitDocument(SpectralFitInput.Conversion, spectralFit.Input.SourceFingerprint, ToDocument(spectralFit.Fit)));
     }
 
     private static ModalProject FromDocument(ProjectDocument document)
@@ -138,13 +137,20 @@ public sealed partial class ProjectStore
             if (spectra.InputFingerprint != result.InputFingerprint) throw new FormatException("谱结果与原始记录或处理设置的校验不一致，请使用未修改的工程。");
         }
         return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, acquisition, spectralOptions, spectra,
-            FromDocument(document.RawVoltage));
+            FromDocument(document.RawVoltage), FromDocument(document.SpectralFit, spectra));
     }
 
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or 3 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version is not (1 or 2 or 3 or 4 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 5 && document.SpectralFit is not null) throw new FormatException("版本 1—4 工程不能包含敲击频响拟合结果。");
+        if (document.SpectralFit is { } spectralFit)
+        {
+            if (spectralFit.Conversion != SpectralFitInput.Conversion || document.Spectral?.Result is null || spectralFit.Fit is null)
+                throw new FormatException("敲击拟合的转换版本、来源或结果无效。");
+            ValidateFit(spectralFit.Fit);
+        }
         if (document.Version < 4 && document.RawVoltage is not null) throw new FormatException("版本 1—3 工程不能包含硬件原始电压记录。");
         ValidateVoltage(document.RawVoltage);
         if (document.Version == 1 && document.Acquisition is not null) throw new FormatException("版本 1 工程不能包含采集记录。");
@@ -174,13 +180,7 @@ public sealed partial class ProjectStore
                 c.Modes.Any(m => m is null || m.Shape is null || m.Shape.Length != c.Locations.Length))
                 throw new FormatException("CMP 阶次、测点数或振型数组无效或超限。");
         }
-        if (document.Fit is { } r)
-        {
-            if (r.Algorithm != SingleModeFitResult.Algorithm) throw new FormatException("不支持的拟合算法版本。");
-            CheckSamples(r.Samples, 12, 20_000);
-            if (r.Warnings is null || r.Warnings.Length > 32) throw new FormatException("拟合质量提示无效。");
-            foreach (var warning in r.Warnings) CheckText(warning, "拟合质量提示");
-        }
+        if (document.Fit is { } r) ValidateFit(r);
     }
 
     private static void CheckText(string? value, string label)

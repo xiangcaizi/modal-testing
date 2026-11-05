@@ -11,7 +11,8 @@ public sealed class ModalProject
 {
     public ModalProject(FrequencyResponse? frf, ModalParameters? cmp, SingleModeFitResult? fit,
         FrfViewState? view, int? selectedModeNumber, AcquisitionSession? acquisition = null,
-        SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null, VoltageRecord? voltageRecord = null)
+        SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null, VoltageRecord? voltageRecord = null,
+        SpectralModeFit? spectralFit = null)
     {
         if ((frf is null) != (view is null)) throw new ArgumentException("FRF 与显示频段必须同时存在或同时缺省。");
         if (view is not null && (!double.IsFinite(view.MinimumHz) || !double.IsFinite(view.MaximumHz) ||
@@ -32,7 +33,9 @@ public sealed class ModalProject
         if (spectra is not null && (acquisition is null || !spectra.Matches(acquisition) || spectra.Options != SpectralOptions))
             throw new ArgumentException("频谱结果与已接受记录或处理设置不一致，请重新计算。");
         Frf = frf; Cmp = cmp; Fit = fit; View = view; SelectedModeNumber = selectedModeNumber; Acquisition = acquisition;
-        Spectra = spectra; VoltageRecord = voltageRecord;
+        if (spectralFit is not null && !ReferenceEquals(spectralFit.Input.Spectrum, spectra))
+            throw new ArgumentException("敲击拟合与当前谱结果不一致，请重新拟合。");
+        Spectra = spectra; VoltageRecord = voltageRecord; SpectralFit = spectralFit;
     }
 
     public FrequencyResponse? Frf { get; }
@@ -44,4 +47,5 @@ public sealed class ModalProject
     public SpectralOptions SpectralOptions { get; }
     public SpectralAnalysis? Spectra { get; }
     public VoltageRecord? VoltageRecord { get; }
+    public SpectralModeFit? SpectralFit { get; }
 }
