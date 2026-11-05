@@ -1,5 +1,6 @@
 using System.IO;
 using System.Numerics;
+using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
 using OxyPlot.Series;
 

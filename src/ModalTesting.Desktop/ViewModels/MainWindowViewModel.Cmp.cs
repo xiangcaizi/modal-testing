@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel
                 : Array.AsReadOnly(ModalData.LocationsMetres.Select((location, i) =>
                     new ModalShapeRow(i + 1, location, ModalData.OriginalLocations[i], value.Si.Shape[i])).ToArray());
             Changed(nameof(ShapeRows));
+            MarkProjectChanged();
         }
     }
 
@@ -64,6 +65,7 @@ public sealed partial class MainWindowViewModel
             // Let bound selectors replace their item collections before choosing the first new mode.
             SelectedMode = rows[0];
             SelectedTab = 3;
+            MarkProjectChanged();
             StatusText = $"已导入 {ModalFileName} 的参考参数。";
         }
         catch (OperationCanceledException)

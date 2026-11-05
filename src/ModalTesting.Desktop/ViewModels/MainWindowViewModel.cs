@@ -11,7 +11,6 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public enum CurveKind { Magnitude, Phase, Real, Imaginary }
 public sealed record CurveOption(CurveKind Kind, string Label);
 
 public sealed partial class MainWindowViewModel : INotifyPropertyChanged
@@ -53,7 +52,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public bool IsBusy
     {
         get => isBusy;
-        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); Changed(nameof(CanFit)); RefreshCommands(); }
+        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); Changed(nameof(CanFit)); Changed(nameof(CanSaveProject)); RefreshCommands(); }
     }
     public string ErrorMessage
     {
@@ -68,7 +67,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public CurveOption SelectedCurve
     {
         get => selectedCurve;
-        set { if (value is not null && Set(ref selectedCurve, value) && HasData) RebuildPlot(); }
+        set { if (value is not null && Curves.Contains(value) && Set(ref selectedCurve, value) && HasData) { RebuildPlot(); MarkProjectChanged(); } }
     }
     public IReadOnlyList<CurveOption> Curves { get; } = Array.AsReadOnly(new[]
     {
@@ -104,6 +103,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
                 Changed(property);
             FullRange();
             SelectedTab = 2;
+            MarkProjectChanged();
             StatusText = $"已导入 {FileName}。";
         }
         catch (OperationCanceledException)
@@ -134,17 +134,20 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             ErrorMessage = "所选频段至少需要包含两个数据点。";
             return;
         }
+        var changed = appliedMinimum != minimum || appliedMaximum != maximum;
         appliedMinimum = minimum;
         appliedMaximum = maximum;
         Changed(nameof(FitBandLabel));
         ErrorMessage = "";
         RebuildPlot();
+        if (changed) MarkProjectChanged();
         StatusText = $"显示频段：{minimum:G8} — {maximum:G8} Hz；原始数据保留。";
     }
 
     private void FullRange()
     {
         if (Data is null) return;
+        var changed = appliedMinimum != Data.MinimumFrequencyHz || appliedMaximum != Data.MaximumFrequencyHz;
         appliedMinimum = Data.MinimumFrequencyHz;
         appliedMaximum = Data.MaximumFrequencyHz;
         StartFrequency = appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);
@@ -152,6 +155,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         Changed(nameof(FitBandLabel));
         ErrorMessage = "";
         RebuildPlot();
+        if (changed) MarkProjectChanged();
         StatusText = "已显示全频段。";
     }
 

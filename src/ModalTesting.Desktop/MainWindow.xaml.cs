@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     {
         importCancellation?.Cancel();
         viewModel.CancelFit();
+        viewModel.CancelProjectOperation();
     }
 
     private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
@@ -84,6 +85,7 @@ public partial class MainWindow : Window
     {
         importCancellation?.Cancel();
         viewModel.CancelFit();
+        viewModel.CancelProjectOperation();
         base.OnClosed(e);
     }
 
@@ -93,7 +95,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 · 基础模态拟合\n\n支持 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n可查看拟合参数、叠加曲线与残差。\n真实采集、多模态拟合和工程保存尚未实现。",
+            "模态测试 · 工程保存与重开\n\n支持 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n可将数据、单位和结果保存为独立工程。\n真实采集和多模态拟合尚未实现。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

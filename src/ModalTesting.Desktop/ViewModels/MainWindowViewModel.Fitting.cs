@@ -51,6 +51,7 @@ public sealed partial class MainWindowViewModel
             FitResult = result;
             RefreshFitState();
             RebuildPlot();
+            MarkProjectChanged();
             StatusText = result.NeedsReview ? "拟合完成，存在需要复核的质量提示。" : "拟合完成，可查看参数、叠加曲线和残差。";
         }
         catch (OperationCanceledException) { StatusText = "已取消拟合，原有结果保持不变。"; }
@@ -66,9 +67,11 @@ public sealed partial class MainWindowViewModel
 
     private void ClearFit()
     {
+        var changed = FitResult is not null;
         FitResult = null;
         RefreshFitState();
         if (HasData) RebuildPlot();
+        if (changed) MarkProjectChanged();
     }
 
     private void RefreshFitState()

@@ -1,0 +1,45 @@
+# 自有工程格式 .mtproj
+
+应用版本：0.5.0；工程格式版本：1。实现位于 `Storage/Projects/ProjectStore.cs`，快照模型为 `Core/Models/ModalProject.cs`。
+
+## 容器和版本
+
+工程为单个 UTF-8 JSON 文件，不是 CutPro 的工作空间格式。最多 64 MiB、JSON 深度最多 32；不接受注释、尾逗号、重复属性、未知属性、缺失必填字段或非有限数。字段名区分大小写，采用 camelCase。
+
+根对象包含以下字段，允许为空的字段仍须显式出现：
+
+| 字段 | 内容 |
+| --- | --- |
+| format | 固定 `modal-testing-project` |
+| version | 整数 `1`；未知版本拒绝，不尝试猜测或自动降级 |
+| applicationVersion | 写入程序的程序集版本 |
+| savedUtc | 带零时区偏移的有效保存时间 |
+| frf | 原始 FRF 数据和单位来源；无数据时 null |
+| cmp | 原始 CMP 参数、位置和单位来源；无数据时 null |
+| fit | 本软件局部拟合结果；没有结果时 null |
+| view | 已应用显示频段和曲线类型；无 FRF 时 null |
+| selectedModeNumber | 当前 CMP 选中阶次，从 1 起；未选中时 null |
+
+未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知算法标识也拒绝加载，以免用不同模型解释旧参数。
+
+## 数据定义
+
+`frf`：`source` 保存来源文字，`unit` 为支持的单位符号，`unitOrigin` 为 `FileHeader` 或 `UserSelection`；`samples` 是 `{frequencyHz, real, imaginary}` 对象数组，数值为**原文件单位下的值**，2—200000 点。重新打开时按保留的单位换算到 SI，避免再次缩放已经归一化的数据。
+
+`cmp`：`source`、`unit`（METRIC / IMPERIAL）、`unitOrigin`、`locations`、`modes`。每阶包含 `frequencyHz`、`dampingRatio`、`mass`、`stiffness`、`shape`。质量和刚度同时为数值或同时 null；带符号数值、原始测点位置和系数保留。使用原单位存储，重开时计算 SI 值。最多 10000 阶、10000 点及 200000 个振型系数。
+
+`fit`：`algorithm` 固定 `isolated-receptance-v1`，另存 `minimumHz`、`maximumHz`、`frequencyHz`、`dampingRatio`、`compliance`、`backgroundReal`、`backgroundImaginary`、`relativeError`、`variationError`、`samples`、`warnings`。柔度、背景和重构响应为 m/N；误差和阻尼保存比值，不保存百分数。拟合点数 12—20000，每点须与输入频段中的实际频率一一对应。重开后拟合结果绑定到同一份恢复的 FRF，残差重新由输入减重构计算。
+
+`view` 包含 `minimumHz`、`maximumHz` 和 `curve`（Magnitude / Phase / Real / Imaginary），须位于 FRF 范围内且包含至少两个点。显示频段可以不同于结果的拟合频段；两者分别保存。文本框中尚未应用的编辑、鼠标缩放/拖动、当前页签不保存。
+
+所有数据数组直接包含在工程中。`source` 仅作溯源展示，读取工程时不会访问这个路径；移动工程或移除原始 FRF/CMP 不影响重开。当前一次保存一份 FRF、一份独立 CMP 和最多一个局部拟合结果；没有自动 FRF/CMP 配对。
+
+## 读写和异常
+
+读取完成 JSON、单位、数值、点数及关联关系校验后，界面才一次替换当前工程。读取失败或取消保留当前数据、工程路径和未保存状态。保存结果按记录恢复，不自动重新识别或宣称获得新的精度验证；重新拟合必须显式启动。
+
+写入先生成完整内容，再在目标同一目录创建独占、唯一名称的临时文件。内容写完并刷新到磁盘后检查取消令牌：目标存在时使用 `File.Replace`，新目标使用不覆盖的 `File.Move`。替换失败不回退为删除旧文件再写。临时文件尽力清理；若清理因占用失败，它不会被当作工程加载。提交文件替换以后才到来的取消不再报告“未保存”。
+
+当前面向 Windows 本地文件系统，没有自动备份、多进程冲突合并或网络存储断电保证。另存为可用于保留不同实验阶段。工程文件仍需常规备份；本格式没有防篡改签名。
+
+实现参考微软关于 [严格 JSON 与重复属性](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/libraries)和 [File.Replace](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.replace?view=net-10.0) 的说明。实际写入保护与往返验证见[工程验收](../requirements/project-persistence.md)。
