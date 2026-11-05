@@ -3,6 +3,8 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using ModalTesting.Core.Models;
+using ModalTesting.Core.Acquisition;
+using ModalTesting.Acquisition.NiDaqmx;
 using ModalTesting.Core.Units;
 using ModalTesting.Storage.Formats;
 using OxyPlot;
@@ -24,8 +26,11 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private PlotModel? plot;
     private double appliedMinimum, appliedMaximum;
 
-    public MainWindowViewModel()
+    public MainWindowViewModel() : this(new NiDaqmxDeviceProvider()) { }
+
+    public MainWindowViewModel(IVoltageDeviceProvider voltageProvider)
     {
+        this.voltageProvider = voltageProvider ?? throw new ArgumentNullException(nameof(voltageProvider));
         selectedCurve = Curves[0];
         ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
         FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);
@@ -34,6 +39,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
         InitializeAcquisition();
         InitializeSpectra();
+        InitializeVoltage();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -234,6 +240,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         FitCommand.Refresh(); ClearFitCommand.Refresh();
         RefreshAcquisitionCommands();
         RefreshSpectralCommands();
+        RefreshVoltageCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

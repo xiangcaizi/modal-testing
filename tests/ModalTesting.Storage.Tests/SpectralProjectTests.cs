@@ -45,7 +45,19 @@ public sealed class SpectralProjectTests : IDisposable
         root["version"] = 2; root.AsObject().Remove("spectral"); await File.WriteAllTextAsync(FilePath, root.ToJsonString());
         var project = await store.ReadFileAsync(FilePath);
         Assert.Null(project.Spectra); Assert.Equal(SpectralOptions.Default, project.SpectralOptions); Assert.Single(project.Acquisition!.Entries);
-        await store.SaveFileAsync(FilePath, project); Assert.Equal(3, (int)JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!["version"]!);
+        await store.SaveFileAsync(FilePath, project); Assert.Equal(ProjectStore.FormatVersion, (int)JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!["version"]!);
+    }
+
+    [Fact]
+    public async Task VersionThreeSpectraKeepTheirOriginalFingerprintAndValues()
+    {
+        var original = Project(); await store.SaveFileAsync(FilePath, original);
+        var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        root["version"] = 3; root.AsObject().Remove("rawVoltage");
+        await File.WriteAllTextAsync(FilePath, root.ToJsonString());
+        var restored = await store.ReadFileAsync(FilePath);
+        Assert.Equal(original.Spectra!.InputFingerprint, restored.Spectra!.InputFingerprint);
+        Assert.Equal(original.Spectra.Bins, restored.Spectra.Bins); Assert.Null(restored.VoltageRecord);
     }
 
     [Theory]

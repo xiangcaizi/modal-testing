@@ -29,7 +29,7 @@
 
 图表采用 [OxyPlot.Wpf 2.2.0](https://www.nuget.org/packages/OxyPlot.Wpf/2.2.0)，仅 Desktop 引用；Core、Storage 和 Numerics 无第三方运行时依赖。测试使用 xUnit。各项目 `packages.lock.json` 纳入版本管理，复核依赖可执行 `dotnet restore ModalTesting.sln --locked-mode`。
 
-采集设备已确定为 NI USB-4431。本机 NI-DAQmx 26.8.0 已安装，独立的 .NET 10 x64 探针已通过 C API 完成设备查询与官方自检，见[硬件接入记录](hardware/ni-usb-4431.md)。真实采集接口与资源释放仍待验证；产品工程尚未接入硬件适配器。NI 安装包与缓存位置见[缓存迁移说明](hardware/ni-cache-migration.md)。
+采集设备已确定为 NI USB-4431。本机 NI-DAQmx 26.8.0 已安装，独立的 .NET 10 x64 探针已通过 C API 完成设备查询与官方自检，见[硬件接入记录](hardware/ni-usb-4431.md)。0.8.0 在 Acquisition 中加入 Windows x64 的 C API 电压适配层，原生边界可替换，自动测试不加载 NI 驱动。设备枚举按用户点击触发，启动程序不自动创建采集任务。实机验收仍待完成，见[电压接入说明](hardware/voltage-acquisition.md)。NI 安装包与缓存位置见[缓存迁移说明](hardware/ni-cache-migration.md)。
 
 ## 在新电脑配置
 
@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前 0.7.0 支持 FRF/CMP 导入、单位确认与 SI 显示、局部位移/力模态拟合、图表与残差、工程保存重开。新增双通道模拟敲击、预触发、复核、时域图和工程原始记录回放；新增平均 H1 与相干，工程格式版本 3 向后兼容读取版本 1/2。后台操作可取消，失败保留已有完整数据。真实采集和多模态拟合尚未实现。
+当前 0.8.0 支持 FRF/CMP 导入、单位确认与 SI 显示、局部位移/力模态拟合、图表与残差、工程保存重开、模拟敲击与回放、平均 H1 与相干。新增独立 USB-4431 电压页及工程记录，格式版本 4 向后兼容读取版本 1/2/3。后台操作可取消，失败保留已有完整数据。硬件采集尚待实机验收，真实传感器标定/敲击接入和多模态拟合尚未实现。
 
 ## 断点调试
 

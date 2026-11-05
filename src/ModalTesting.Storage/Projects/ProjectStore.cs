@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -24,7 +24,8 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<SignalQuantity>(allowIntegerValues: false),
             new JsonStringEnumConverter<CaptureOrigin>(allowIntegerValues: false),
             new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false),
-            new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false),
+            new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -109,7 +110,8 @@ public sealed partial class ProjectStore
             project.View, project.SelectedModeNumber, ToDocument(project.Acquisition),
             new SpectralDocument(project.SpectralOptions.Window, project.SpectralOptions.RemovePreTriggerMean,
                 project.Spectra is not { } spectra ? null : new SpectralResultDocument(SpectralAnalysis.Algorithm, spectra.InputFingerprint, spectra.RecordIds.ToArray(),
-                    spectra.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())));
+                    spectra.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())),
+            ToDocument(project.VoltageRecord));
     }
 
     private static ModalProject FromDocument(ProjectDocument document)
@@ -135,13 +137,16 @@ public sealed partial class ProjectStore
                 new SpectralDensity(b.Force, b.Response, new Complex(b.CrossReal, b.CrossImaginary))));
             if (spectra.InputFingerprint != result.InputFingerprint) throw new FormatException("谱结果与原始记录或处理设置的校验不一致，请使用未修改的工程。");
         }
-        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, acquisition, spectralOptions, spectra);
+        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, acquisition, spectralOptions, spectra,
+            FromDocument(document.RawVoltage));
     }
 
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1、2、{FormatVersion}。");
+        if (document.Version is not (1 or 2 or 3 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 4 && document.RawVoltage is not null) throw new FormatException("版本 1—3 工程不能包含硬件原始电压记录。");
+        ValidateVoltage(document.RawVoltage);
         if (document.Version == 1 && document.Acquisition is not null) throw new FormatException("版本 1 工程不能包含采集记录。");
         if (document.Version < 3 && document.Spectral is not null) throw new FormatException("版本 1/2 工程不能包含谱处理设置或结果。");
         if (document.Spectral is { } spectral)

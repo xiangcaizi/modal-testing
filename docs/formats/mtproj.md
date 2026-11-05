@@ -1,17 +1,17 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.7.0；写入工程格式版本：3，兼容读取版本 1/2。实现位于 `Storage/Projects/ProjectStore.cs` 及采集扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.8.0；写入工程格式版本：4，兼容读取版本 1/2/3。实现位于 `Storage/Projects/ProjectStore.cs` 及采集扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
 工程为单个 UTF-8 JSON 文件，不是 CutPro 的工作空间格式。最多 64 MiB、JSON 深度最多 32；不接受注释、尾逗号、重复属性、未知属性、缺失必填字段或非有限数。字段名区分大小写，采用 camelCase。
 
-根对象包含以下字段，除兼容旧版的 `acquisition` 与 `spectral` 外，允许为空的字段仍须显式出现：
+根对象包含以下字段，除兼容旧版的 `acquisition`、`spectral` 与 `rawVoltage` 外，允许为空的字段仍须显式出现：
 
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `3`；支持读取 `1`、`2` 和 `3`，未知版本拒绝 |
+| version | 写入整数 `4`；支持读取 `1`、`2`、`3` 和 `4`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -20,10 +20,10 @@
 | view | 已应用显示频段和曲线类型；无 FRF 时 null |
 | selectedModeNumber | 当前 CMP 选中阶次，从 1 起；未选中时 null |
 | acquisition | 版本 2 的已应用采集设置与原始记录；可 null 或缺省，表示无采集内容 |
-
 | spectral | 版本 3 的谱处理选项与结果；可 null 或缺省，表示默认选项且无谱结果 |
+| rawVoltage | 版本 4 的一条完整 USB-4431 电压记录；可 null 或缺省，表示无硬件电压记录 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral。保存一律写入版本 3，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 3。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage。保存一律写入版本 4，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 4。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 数据定义
 
@@ -39,7 +39,7 @@
 
 每条记录含 `id`（非空且会话内唯一 GUID）、`capturedUtc`、`origin`（Simulation / Replay）、`source`、本条 `settings`、`startSample`（原流内起始序号）、`samples`（`{forceVolts,responseVolts}` 原始双通道电压数组）、`decision`（Pending / Accepted / Rejected）、`reason`。拒绝原因非空且不超过 500 字符，其他状态原因须为空。点数须等于本条设置，触发前一采样低于阈值且触发点达到阈值，数值有限且不超过对应电压量程。质量提示、SI 显示和触发序号在重开时由原始记录计算，不保存冗余结果；来源说明不影响回放算法。
 
-最多 100 条原始记录、合计 100 万个双通道点，独立受全文件 64 MiB 上限约束。采集当前选中行、模拟场景及运行状态不保存；重开默认选择最后一条。不支持真实硬件来源枚举，待实际适配时扩展版本定义。
+最多 100 条原始记录、合计 100 万个双通道点，独立受全文件 64 MiB 上限约束。采集当前选中行、模拟场景及运行状态不保存；重开默认选择最后一条。该敲击集合仍只支持模拟/回放来源；硬件未标定电压单独存入 rawVoltage，不冒充已标定敲击。
 
 所有数据数组直接包含在工程中。`source` 仅作溯源展示，读取工程时不会访问这个路径；移动工程或移除原始 FRF/CMP 不影响重开。当前一次保存一份 FRF、一份独立 CMP、最多一个局部拟合结果以及上述敲击记录；另保存一组由敲击生成的平均谱；没有自动 FRF/CMP 配对。
 
@@ -58,3 +58,11 @@
 `spectral` 含 `window`（Rectangular / PeriodicHann）、`removePreTriggerMean` 和可空 `result`。结果含 `algorithm`（impact-h1-v1）、`inputFingerprint`（SHA-256）、按原会话顺序的 `recordIds` 及 `bins`。每个 bin 是 `{force,response,crossReal,crossImaginary}`，均为单边平均谱密度 SI/Hz；数组长度为 floor(N/2)+1，频率由 k fs/N 恢复。H1/相干、缺口和质量提示由平均谱重新派生，不保存重复数值。
 
 来源 ID 须恰好等于全部已接受记录；输入兼容、非过载、谱有限非负及互谱约束均须通过。指纹覆盖处理选项及所有输入记录，改动原始波形或标定却保留旧谱会拒绝加载。该校验不是签名；载入不重新执行 FFT，也不证明缓存结果未被修改。修改已接受集合或选项时 Desktop 清空旧谱，重新计算后保存新结果。H1 曲线类型、缩放和所选页签不保存。详见[算法规格](../algorithms/impact-spectra.md)。
+
+## 版本 4 硬件原始电压
+
+`rawVoltage` 含 `id`、`completedUtc`、`device`、`settings`、`actualRateHz` 和 `samples`。设备包含 `name`、`product`（USB-4431）、`serialNumber`、`isSimulated`（必须 false）与 `inputChannels`。设置包含 `deviceName`、`channel1`、`channel2`、`requestedRateHz` 和 `sampleCount`；两输入均有 `physicalChannel`、`coupling`（DC/AC）、`rangeVolts`（当前固定 10）、`excitationAmps`（当前固定 0）。
+
+样本为 `{channel1Volts,channel2Volts}` 有限电压对，顺序对应两个输入，必须恰好等于 sampleCount（256—262144）。保留超量程电压并重新派生过载提示，不裁剪。请求和实际采样率均为 double、1000—102400 Hz；横轴按 `i / actualRateHz` 恢复。完成时间不是首个样本的绝对时间。全部字段必填，不猜测灵敏度或缺失采样率。
+
+设备必须与设置同名、两通道不同且属于设备；不接受模拟来源。原有敲击模型和谱指纹编码没有变化。硬件电压不参与旧谱的平均与校验，也不会在打开工程时访问设备或启动采集。整个工程仍受 64 MiB 上限约束。

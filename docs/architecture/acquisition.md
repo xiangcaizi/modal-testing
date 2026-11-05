@@ -46,3 +46,5 @@ Desktop 在后台任务执行接收和分段，通过 UI 上下文报告状态�
 厂商资料说明了敲击触发/预触发设置与连击复核的实际需求：[SVIBS 锤击设置](https://www.svibs.com/resources/ARTeMIS_Modal_Help/DAQ_Hammer_Setup_Dlg.html)、[Endevco 连击影响](https://www.endevco.com/our-resources/ask-the-experts/modal-testing-double-impact)。本阶段的具体阈值与模型是本项目自己的可测试定义，未宣称复现厂商内部算法。异步流与取消约定参考 [Microsoft 异步流说明](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/generate-consume-asynchronous-stream)。
 
 0.7.0 已增加窗函数、自/互谱及平均、H1 FRF 和多次记录相干；测量组兼容条件、输入指纹与拒绝/撤销后的结果失效规则见[频谱算法规格](../algorithms/impact-spectra.md)。加速度/力不能直接作为位移/力传入当前拟合器。
+
+0.8.0 新增独立的 `IVoltageDeviceProvider` / `IVoltageStream`，供未标定的 USB-4431 电压接入使用，不复用含默认灵敏度的敲击设置。`VoltageStreamInfo` 保存请求与实际采样率，`VoltageRecord` 保存完整电压；NI 句柄与原生类型留在 Acquisition。见[生命周期、离线测试与实机验收说明](../hardware/voltage-acquisition.md)。

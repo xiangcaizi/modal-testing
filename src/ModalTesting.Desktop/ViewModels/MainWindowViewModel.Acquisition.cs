@@ -75,7 +75,7 @@ public sealed partial class MainWindowViewModel
         CaptureState.Armed => "等待触发", CaptureState.Recording => "已触发，正在记录", CaptureState.Review => "记录完整，请复核",
         CaptureState.Stopped => "已停止，未完成的记录已丢弃", CaptureState.Faulted => "本次未完成，请查看提示", _ => "就绪"
     };
-    public string DeviceStatus => IsAcquiring ? "数据源：" + activeSourceLabel : "设备：未连接（可模拟/回放）";
+    public string DeviceStatus => IsVoltageCapturing ? "数据源：USB-4431 原始电压" : IsAcquiring ? "数据源：" + activeSourceLabel : "硬件状态见“硬件电压”页";
     private string activeSourceLabel = "模拟";
     public string AcquisitionSummary => $"{impacts.Count} 条记录 · 接受 {impacts.Count(e => e.Decision == ImpactDecision.Accepted)} · 拒绝 {impacts.Count(e => e.Decision == ImpactDecision.Rejected)} · 待复核 {impacts.Count(e => e.Decision == ImpactDecision.Pending)}";
     public string AppliedSetupSummary => $"已应用：{acquisitionSettings.SampleRateHz} Hz / {acquisitionSettings.SampleCount} 点 / 预触发 {acquisitionSettings.PreTriggerSamples} 点 / 阈值 {acquisitionSettings.TriggerNewtons:G6} N；记录时长 {acquisitionSettings.SampleCount / (double)acquisitionSettings.SampleRateHz:G4} s。";

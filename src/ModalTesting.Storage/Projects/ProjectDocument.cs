@@ -6,7 +6,7 @@ namespace ModalTesting.Storage.Projects;
 // Dedicated wire records: domain getters and calculated SI values are never serialized implicitly.
 internal sealed record ProjectDocument(string Format, int Version, string ApplicationVersion, DateTimeOffset SavedUtc,
     FrfDocument? Frf, CmpDocument? Cmp, FitDocument? Fit, FrfViewState? View, int? SelectedModeNumber,
-    AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null);
+    AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null);
 internal sealed record SampleDocument(double FrequencyHz, double Real, double Imaginary);
 internal sealed record FrfDocument(string Source, string Unit, UnitOrigin UnitOrigin, SampleDocument[] Samples);
 internal sealed record ModeDocument(double FrequencyHz, double DampingRatio, double? Mass, double? Stiffness, double[] Shape);
@@ -24,3 +24,10 @@ internal sealed record AcquisitionDocument(SettingsDocument Settings, ImpactDocu
 internal sealed record SpectralDocument(SpectralWindow Window, bool RemovePreTriggerMean, SpectralResultDocument? Result);
 internal sealed record SpectralResultDocument(string Algorithm, string InputFingerprint, Guid[] RecordIds, SpectralDensityDocument[] Bins);
 internal sealed record SpectralDensityDocument(double Force, double Response, double CrossReal, double CrossImaginary);
+internal sealed record VoltageDeviceDocument(string Name, string Product, string SerialNumber, bool IsSimulated, string[] InputChannels);
+internal sealed record VoltageInputDocument(string PhysicalChannel, InputCoupling Coupling, double RangeVolts, double ExcitationAmps);
+internal sealed record VoltageCaptureDocument(string DeviceName, VoltageInputDocument Channel1, VoltageInputDocument Channel2,
+    double RequestedRateHz, int SampleCount);
+internal sealed record RawVoltageSampleDocument(double Channel1Volts, double Channel2Volts);
+internal sealed record RawVoltageDocument(Guid Id, DateTimeOffset CompletedUtc, VoltageDeviceDocument Device,
+    VoltageCaptureDocument Settings, double ActualRateHz, RawVoltageSampleDocument[] Samples);

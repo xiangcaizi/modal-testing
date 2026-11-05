@@ -1,0 +1,41 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.VoltageAcquisitionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:oxy="http://oxyplot.org/wpf">
+    <UserControl.Resources>
+        <Style TargetType="Button"><Setter Property="Padding" Value="12,7" /><Setter Property="Margin" Value="0,0,8,8" /></Style>
+        <Style TargetType="TextBox"><Setter Property="Padding" Value="5,3" /><Setter Property="Margin" Value="0,4,12,10" /></Style>
+        <Style TargetType="ComboBox"><Setter Property="Padding" Value="5,3" /><Setter Property="Margin" Value="0,4,12,10" /></Style>
+        <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="22,12">
+            <TextBlock Text="硬件电压采集" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <Border Background="#FFF3D9" BorderBrush="#E6CE93" BorderThickness="1" Padding="12" Margin="0,0,0,12">
+                <TextBlock Text="USB-4431 接入验证 · 实机验收待完成。输入固定为 ±10 V、IEPE 关闭；记录单位为 V，尚未换算为力或加速度。" />
+            </Border>
+            <TextBlock Text="{Binding VoltageDeviceStatus}" Margin="0,0,0,10" AutomationProperties.Name="硬件连接状态" />
+            <WrapPanel>
+                <Button Content="刷新设备" Command="{Binding RefreshVoltageDevicesCommand}" />
+                <Button Content="采集完整记录" Command="{Binding CaptureVoltageCommand}" />
+                <Button Content="停止" Command="{Binding StopVoltageCommand}" />
+            </WrapPanel>
+            <StackPanel IsEnabled="{Binding CanImport}">
+                <TextBlock Text="采集设备" />
+                <ComboBox ItemsSource="{Binding VoltageDevices}" SelectedItem="{Binding SelectedVoltageDevice}" DisplayMemberPath="DisplayName" />
+                <UniformGrid Columns="3">
+                    <StackPanel><TextBlock Text="输入通道 1" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel1}" /></StackPanel>
+                    <StackPanel><TextBlock Text="输入通道 2" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel2}" /></StackPanel>
+                    <StackPanel><TextBlock Text="两路耦合" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" /></StackPanel>
+                </UniformGrid>
+                <UniformGrid Columns="2">
+                    <StackPanel><TextBlock Text="请求采样率 (1000—102400 Hz)" /><TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                    <StackPanel><TextBlock Text="每通道点数 (256—262144)" /><TextBox Text="{Binding VoltageCount, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                </UniformGrid>
+            </StackPanel>
+            <TextBlock Text="本页保留最近一次完整电压记录；新采集成功后替换，取消或失败时保留原记录。使用“文件 → 保存工程”保存；需要保留多次记录时请分别另存工程。" Foreground="#566278" Margin="0,0,0,12" />
+            <TextBlock Text="{Binding VoltageRecordSummary}" Margin="0,0,0,12" />
+            <oxy:PlotView Model="{Binding VoltagePlot}" Height="340" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ModalTesting.Acquisition.Tests" />
     <ProjectReference Include="..\ModalTesting.Core\ModalTesting.Core.csproj" />
   </ItemGroup>
 
