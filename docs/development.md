@@ -29,7 +29,7 @@
 
 图表采用 [OxyPlot.Wpf 2.2.0](https://www.nuget.org/packages/OxyPlot.Wpf/2.2.0)，仅 Desktop 引用；Core、Storage 和 Numerics 无第三方运行时依赖。测试使用 xUnit。各项目 `packages.lock.json` 纳入版本管理，复核依赖可执行 `dotnet restore ModalTesting.sln --locked-mode`。
 
-采集设备已确定为 NI USB-4431，首次连接时驱动未就绪，见[硬件接入记录](hardware/ni-usb-4431.md)。设备 SDK 的运行时与进程位数兼容性仍须在接入前确认。当前不预先绑定 x86/x64 或供应商类型。
+采集设备已确定为 NI USB-4431。本机 NI-DAQmx 26.8.0 已安装，独立的 .NET 10 x64 探针已通过 C API 完成设备查询与官方自检，见[硬件接入记录](hardware/ni-usb-4431.md)。真实采集接口与资源释放仍待验证；产品工程尚未接入硬件适配器。NI 安装包与缓存位置见[缓存迁移说明](hardware/ni-cache-migration.md)。
 
 ## 在新电脑配置
 
