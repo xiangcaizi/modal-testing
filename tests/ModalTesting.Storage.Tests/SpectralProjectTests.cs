@@ -41,7 +41,7 @@ public sealed class SpectralProjectTests : IDisposable
     public async Task VersionTwoRawRecordsOpenWithoutInventingComputedResults()
     {
         await store.SaveFileAsync(FilePath, Project());
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         root["version"] = 2; root.AsObject().Remove("spectral"); await File.WriteAllTextAsync(FilePath, root.ToJsonString());
         var project = await store.ReadFileAsync(FilePath);
         Assert.Null(project.Spectra); Assert.Equal(SpectralOptions.Default, project.SpectralOptions); Assert.Single(project.Acquisition!.Entries);
@@ -52,7 +52,7 @@ public sealed class SpectralProjectTests : IDisposable
     public async Task VersionThreeSpectraKeepTheirOriginalFingerprintAndValues()
     {
         var original = Project(); await store.SaveFileAsync(FilePath, original);
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         root["version"] = 3; root.AsObject().Remove("rawVoltage");
         await File.WriteAllTextAsync(FilePath, root.ToJsonString());
         var restored = await store.ReadFileAsync(FilePath);
@@ -66,7 +66,7 @@ public sealed class SpectralProjectTests : IDisposable
     [InlineData("missing-density")] [InlineData("missing-option")] [InlineData("raw-change")] [InlineData("option-change")]
     public async Task InconsistentOrCorruptSpectraAreRejected(string defect)
     {
-        await store.SaveFileAsync(FilePath, Project()); var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        await store.SaveFileAsync(FilePath, Project()); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         var spectral = root["spectral"]!; var result = spectral["result"]!;
         switch (defect)
         {

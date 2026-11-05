@@ -16,7 +16,7 @@ def read_csv(name):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
     assert rows and all(None not in r and None not in r.values() for r in rows), name
-    assert all(r["schema"] == "modal-result-export-v1" for r in rows), name
+    assert all(r["schema"] == "modal-result-export-v2" for r in rows), name
     verified.append({"file": name, "rows": len(rows), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     return rows
 
@@ -55,6 +55,30 @@ assert len(h1) == 32768 // 2 + 1
 gaps = [r for r in h1 if r["availability"] == "力谱不足"]
 assert gaps and all(r[k] == "" for r in gaps for k in ("real", "imaginary", "magnitude", "phase_deg", "coherence"))
 assert all(r["response_unit"] == "m/s²/N" and r["average_count"] == "2" for r in h1)
+# Independently check measurement metadata, order and signed modal coefficients in the new collection.
+multi_folder = root / "artifacts/validation/multi-point"
+multi = json.loads((multi_folder / "report.json").read_text(encoding="utf-8"))
+project = json.loads((multi_folder / "five-point-example.mtproj").read_text(encoding="utf-8"))
+assert project["version"] == 8 and len(project["measurements"]) == 5
+assert [m["id"] for m in project["measurements"]] == multi["Order"]
+assert project["selectedMeasurementId"] == multi["Order"][2]
+for point in range(5):
+    path = multi_folder / f"point-{point + 1}-parameters.csv"
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 2
+    for mode, row in enumerate(rows):
+        assert row["schema"] == "modal-result-export-v2"
+        assert row["measurement_id"] == multi["Order"][point]
+        assert row["response_point"] == f"P{point + 1}" and row["excitation_point"] == "F1"
+        assert row["response_direction"] == ("NegativeZ" if point == 2 else "PositiveZ")
+        assert row["excitation_direction"] == "PositiveZ"
+        assert math.isclose(float(row["response_x_m"]), (point + 1) / 5, abs_tol=1e-12)
+        assert math.isclose(float(row["frequency_hz"]), multi["FrequenciesHz"][mode], abs_tol=.001)
+        assert math.isclose(float(row["damping_ratio"]), multi["DampingRatios"][mode], abs_tol=1e-5)
+        assert math.isclose(float(row["static_compliance_m_per_n"]), multi["Coefficients"][point][mode], rel_tol=1e-4)
+    verified.append({"file": "../multi-point/" + path.name, "rows": 2, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+
 result = {"files_verified": len(verified), "h1_gap_rows_preserved": len(gaps), "files": verified}
 (folder / "exports-check.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print(f"Verified {len(verified)} files; {len(gaps)} H1 gap rows retained as empty cells.")

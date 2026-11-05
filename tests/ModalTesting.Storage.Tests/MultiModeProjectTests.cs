@@ -27,7 +27,7 @@ public sealed class MultiModeProjectTests : IDisposable
     [InlineData("null-mode")] [InlineData("null-fit")] [InlineData("band")]
     public async Task InvalidOrStaleSpectralJointResultIsRejected(string defect)
     {
-        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(true)); var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(true)); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(path))!;
         var multi = root["multiMode"]!; var fit = multi["fit"]!;
         switch (defect)
         {
@@ -52,7 +52,7 @@ public sealed class MultiModeProjectTests : IDisposable
     [Fact]
     public async Task ChangedImportedInputIsRejected()
     {
-        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(false)); var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(false)); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(path))!;
         root["frf"]!["samples"]![0]!["real"] = .01;
         await File.WriteAllTextAsync(path, root.ToJsonString()); await Assert.ThrowsAsync<FormatException>(() => store.ReadFileAsync(path));
     }
@@ -60,7 +60,7 @@ public sealed class MultiModeProjectTests : IDisposable
     public async Task VersionFiveStillOpensWithoutInventingJointResult()
     {
         var p = AnalyticSpectrum.MultiProject(false); await store.SaveFileAsync(path, new(p.Frf, null, null, p.View, null));
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!; root["version"] = 5; root.AsObject().Remove("multiMode");
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(path))!; root["version"] = 5; root.AsObject().Remove("multiMode");
         await File.WriteAllTextAsync(path, root.ToJsonString()); var copy = await store.ReadFileAsync(path);
         Assert.NotNull(copy.Frf); Assert.Null(copy.MultiMode);
     }

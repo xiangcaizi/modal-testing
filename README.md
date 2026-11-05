@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-当前版本 0.13.0，采用 .NET 10 / WPF。单/多模态已整合为统一分析页面。已贯通模拟采集、H1、单/多模态拟合、候选推荐与扰动检查、工程保存及 FRF/CSV 导出。CSV 保留来源、质量提示和空值，可导出参数、残差比较和检查摘要。Debug/Release 各 470 项测试通过，另独立读取验证 21 个导出文件。保留 USB-4431 原始电压适配层；CMP 导出、完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
+当前版本 0.14.0，采用 .NET 10 / WPF。支持多测点工程，每项独立保留 FRF、敲击、H1 和单/多模态结果，统一分析页面随测量项切换。已贯通模拟采集、H1、单/多模态拟合、候选推荐与扰动检查、工程保存及 FRF/CSV 导出。CSV 保留来源、质量提示和空值，可导出参数、残差比较和检查摘要。Debug/Release 各 497 项测试通过，另独立读取验证 26 个导出文件。保留 USB-4431 原始电压适配层；CMP 导出、完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。采集卡已确定为 NI USB-4431；NI-DAQmx 26.8.0 安装后已通过设备识别与官方自检，电压适配层待实机验证，传感器及标定参数待确认，见[硬件接入记录](docs/hardware/ni-usb-4431.md)。
 
@@ -54,6 +54,12 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 基础拟合可导入 `data/fixtures/synthetic/isolated-mode-clean.frf`，保持 350—650 Hz，选择单模态并点击“开始拟合”，应得到约 503.25 Hz、2% 阻尼。操作步骤见[统一分析说明](docs/user-guide/unified-modal-analysis.md)，适用范围和 109 项历史测试记录见[拟合验收](docs/requirements/isolated-mode-fitting.md)。
 
+## 多测点工程
+
+顶部“新增测量项”建立空白项，“测点信息”设置名称、编号、方向和米制坐标。已有 FRF 时再次导入会新增项，旧数据和结果保留。CSV 增加测点关联，CMP 和硬件原始电压仍是工程公共内容。见[使用说明](docs/user-guide/multi-point-projects.md)、[数据模型](docs/architecture/measurements.md)及[自动验证记录](docs/requirements/multi-point-projects.md)。
+
+开发侧离线工具生成 `artifacts/validation/multi-point/five-point-example.mtproj`，包含 5 个点的 120/175 Hz 两模态合成数据和已拟合结果。它验证独立测量的保存与关联；共同模态和振型识别尚未实现。
+
 ## 保存与重开工程
 
 工程保存使用 Ctrl+S，重开使用 Ctrl+Alt+O；原有 Ctrl+O 继续导入 FRF。工程直接包含数据与结果，不依赖外部源文件仍在原路径。详见[工程使用说明](docs/user-guide/projects.md)、[格式约定](docs/formats/mtproj.md)和[139 项测试及阶段验收](docs/requirements/project-persistence.md)。
@@ -84,7 +90,7 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 进入“硬件电压”页点击“刷新设备”。未连接采集卡时显示未连接状态，模拟采集和回放仍可使用。连接后可选择两路输入，采集固定点数的原始电压，核对实际采样率并保存工程。当前固定 ±10 V、IEPE 关闭；只记录 V，实机验收及传感器标定接入仍待完成。详见[使用说明](docs/user-guide/hardware-voltage.md)和[接入与实机验收清单](docs/hardware/voltage-acquisition.md)。
 
-0.13.0 继续写入 `.mtproj` 版本 7，仍可读取版本 1—6；与 0.11.0 工程格式相同。0.10.0 及更早程序不能读取版本 7，需继续使用这些旧程序时请另存副本。
+0.14.0 写入 `.mtproj` 版本 8，兼容读取版本 1—7；0.13.0 及更早程序不能读取版本 8，需继续使用旧程序时请另存副本。
 
 ## 目录入口
 

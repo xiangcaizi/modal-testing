@@ -17,7 +17,7 @@ public sealed record ResultExportRequest(ExportSource Source, ExportContent Cont
 /// <summary>A prepared immutable project snapshot; no computation or UI state is changed by export.</summary>
 public sealed class ResultExport
 {
-    public const string Schema = "modal-result-export-v1";
+    public const string Schema = "modal-result-export-v2";
     private readonly Func<IEnumerable<object?[]>> rows;
     private ResultExport(ResultExportRequest request, string[] headers, Func<IEnumerable<object?[]>> rows,
         IReadOnlyList<FrfSample>? frf, FrfUnit unit, string description)
@@ -69,10 +69,16 @@ public sealed class ResultExport
         var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).ToList();
         if (joint?.Assessment is { IsStable: false }) warnings.Add("扰动检查需复核。");
         var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
+        var measurement = project.SelectedMeasurement.Definition;
+        var response = measurement.Response; var excitation = measurement.Excitation;
         object?[] metadata = [Schema, request.Source.ToString(), source, fingerprint, algorithm,
-            isFit && spectrum is not null ? SpectralFitInput.Conversion : "", unit.Symbol, low, high, spectrum?.AverageCount, string.Join("\n", warnings)];
+            isFit && spectrum is not null ? SpectralFitInput.Conversion : "", unit.Symbol, low, high, spectrum?.AverageCount, string.Join("\n", warnings),
+            measurement.Id.ToString("D"), measurement.Name, response.Code, response.Direction.ToString(), response.XMetres, response.YMetres, response.ZMetres,
+            excitation.Code, excitation.Direction.ToString(), excitation.XMetres, excitation.YMetres, excitation.ZMetres];
         if (metadata.OfType<string>().Any(s => s.Length > 16000)) throw new ArgumentException("导出来源或提示文本超过 16000 字符上限。");
-        string[] common = ["schema", "source_kind", "source", "input_fingerprint", "algorithm", "conversion", "response_unit", "band_minimum_hz", "band_maximum_hz", "average_count", "warnings"];
+        string[] common = ["schema", "source_kind", "source", "input_fingerprint", "algorithm", "conversion", "response_unit", "band_minimum_hz", "band_maximum_hz", "average_count", "warnings",
+            "measurement_id", "measurement_name", "response_point", "response_direction", "response_x_m", "response_y_m", "response_z_m",
+            "excitation_point", "excitation_direction", "excitation_x_m", "excitation_y_m", "excitation_z_m"];
         object?[] Row(params object?[] values) => [.. metadata, .. values];
         string[] headers; Func<IEnumerable<object?[]>> rows;
         IReadOnlyList<FrfSample>? frf = null;

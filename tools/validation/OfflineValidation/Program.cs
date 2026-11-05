@@ -11,6 +11,8 @@ using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
 using ModalTesting.Storage.Exports;
 using ModalTesting.Storage.Formats;
+using ModalTesting.Core.Models;
+using ModalTesting.TestSupport;
 
 // Run from the repository root. Renders actual WPF controls offscreen; never closes or operates user windows.
 internal static class Program
@@ -25,6 +27,7 @@ internal static class Program
             {
                 Directory.CreateDirectory("artifacts/validation/assistant"); var report = new List<object>();
                 await ValidateSingleModes(report);
+                await ValidateMeasurements(report);
                 foreach (var file in new[] { "overlapping-modes.frf", "joint-noisy.frf", "joint-four.frf" })
                 {
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
@@ -47,6 +50,48 @@ internal static class Program
             catch (Exception error) { Console.Error.WriteLine(error); app.Shutdown(1); }
         };
         app.Run();
+    }
+
+    private static async Task ValidateMeasurements(List<object> report)
+    {
+        var directory = Path.GetFullPath("artifacts/validation/multi-point"); Directory.CreateDirectory(directory);
+        var vm = new MainWindowViewModel(); var ids = new List<Guid>();
+        for (var point = 0; point < 5; point++)
+        {
+            await vm.ImportAsync(await MultiPointFixture.WriteAsync(directory, point), _ => null);
+            if (vm.HasError || vm.Measurements.Count != point + 1) throw new InvalidOperationException(vm.ErrorMessage);
+            var d = MultiPointFixture.Definition(point, vm.CurrentMeasurement!.Id); ids.Add(d.Id);
+            var setup = vm.MeasurementSetup; setup.Name = d.Name; setup.ResponsePoint = d.Response.Code; setup.ResponseDirection = d.Response.Direction;
+            setup.ResponseX = d.Response.XMetres!.Value.ToString("G17", System.Globalization.CultureInfo.InvariantCulture); setup.ResponseY = "0"; setup.ResponseZ = "0";
+            setup.ExcitationPoint = "F1"; setup.ExcitationDirection = MeasurementDirection.PositiveZ;
+            setup.ExcitationX = "0"; setup.ExcitationY = "0"; setup.ExcitationZ = "0";
+            if (!vm.ApplyMeasurement()) throw new InvalidOperationException(vm.ErrorMessage);
+            vm.AnalysisMethod = vm.AnalysisMethods[1]; vm.AnalysisMinimum = "95"; vm.AnalysisMaximum = "205"; vm.AnalysisSeeds = "120, 175";
+            await vm.RunAnalysisAsync();
+            if (vm.HasError || vm.AnalysisRows.Count != 2) throw new InvalidOperationException(vm.ErrorMessage);
+            for (var mode = 0; mode < 2; mode++)
+                if (Math.Abs(vm.MultiMode!.Fit.Modes[mode].StaticCompliance / MultiPointFixture.Compliance(point, mode) - 1) > 1e-4)
+                    throw new InvalidOperationException("Point/sign/compliance mismatch.");
+        }
+        vm.SelectedMeasurement = vm.Measurements[2];
+        var projectPath = Path.Combine(directory, "five-point-example.mtproj");
+        if (!await vm.SaveProjectAsync(projectPath)) throw new InvalidOperationException(vm.ErrorMessage);
+        var copy = new MainWindowViewModel();
+        if (!await copy.OpenProjectAsync(projectPath) || copy.CurrentMeasurement!.Id != ids[2]) throw new InvalidOperationException("Collection restore mismatch.");
+        foreach (var point in new[] { 4, 0, 2, 1, 3 })
+        {
+            copy.SelectedMeasurement = copy.Measurements.Single(m => m.Id == ids[point]); copy.ExportAnalysisCommand.Execute(null);
+            if (!await copy.ExportResultsAsync(Path.Combine(directory, $"point-{point + 1}-parameters.csv"), true)) throw new InvalidOperationException(copy.ErrorMessage);
+        }
+        copy.SelectedMeasurement = copy.Measurements[2];
+        await Render(copy, Path.Combine(directory, "measurement-analysis.png"), 1200, 1000, 0);
+        await Render(copy, Path.Combine(directory, "measurement-setup.png"), 1200, 1000, 350, overviewPage: true);
+        await Render(copy, Path.Combine(directory, "measurement-setup-compact.png"), 940, 680, 430, overviewPage: true);
+        var evidence = new { Count = 5, FrequenciesHz = new[] { 120, 175 }, DampingRatios = new[] { .02, .025 },
+            NegativeDirectionPoint = "P3", Order = ids, Coefficients = Enumerable.Range(0, 5).Select(p => new[] { MultiPointFixture.Compliance(p, 0), MultiPointFixture.Compliance(p, 1) }).ToArray(),
+            SaveReopenVerified = true, IndependentPointFitsOnly = true };
+        await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
+        report.Add(new { Sample = "five-point-collection", Evidence = evidence });
     }
 
     private static async Task ValidateSingleModes(List<object> report)
@@ -106,15 +151,16 @@ internal static class Program
         }
     }
 
-    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false)
+    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false, bool overviewPage = false)
     {
-        model.SelectedTab = exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
+        model.SelectedTab = overviewPage ? 0 : exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        UserControl view = exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
-        ((ScrollViewer)view.Content).ScrollToVerticalOffset(scroll);
+        UserControl? view = overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
+        var viewer = overviewPage ? Descendants(root).OfType<ScrollViewer>().First(v => Descendants(v).OfType<MeasurementSetupView>().Any()) : (ScrollViewer)view!.Content;
+        viewer.ScrollToVerticalOffset(scroll);
         root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        if (exportPage && !((Button)view.FindName("SaveExportButton")).IsEnabled) throw new InvalidOperationException("Export command is disabled despite valid data.");
+        if (exportPage && !((Button)view!.FindName("SaveExportButton")).IsEnabled) throw new InvalidOperationException("Export command is disabled despite valid data.");
         var background = new DrawingVisual(); using (var d = background.RenderOpen()) d.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32); bitmap.Render(background); bitmap.Render(root);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));

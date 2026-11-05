@@ -64,7 +64,7 @@ public sealed class AcquisitionProjectTests : IDisposable
     public async Task CorruptAcquisitionIsRejectedWithoutGuessingDefaults(string defect)
     {
         await store.SaveFileAsync(PathFor, Project());
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(PathFor))!;
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(PathFor))!;
         var acquisition = root["acquisition"]!; var record = acquisition["records"]![0]!;
         switch (defect)
         {

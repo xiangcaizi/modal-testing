@@ -1,0 +1,36 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.MeasurementSetupView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" CornerRadius="8" Padding="20">
+        <StackPanel IsEnabled="{Binding CanImport}">
+            <TextBlock Text="测点与测量信息" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <TextBlock Text="{Binding MeasurementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock Text="测量项名称（工程内唯一）" />
+            <TextBox Text="{Binding MeasurementSetup.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,12" Padding="6" MaxLength="80" />
+            <TextBlock Text="响应测点" FontWeight="SemiBold" Margin="0,10,0,6" />
+            <WrapPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="测点编号" /><TextBox Text="{Binding MeasurementSetup.ResponsePoint, UpdateSourceTrigger=PropertyChanged}" Width="150" Padding="6" MaxLength="80" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="正方向" /><ComboBox ItemsSource="{Binding MeasurementDirections}" DisplayMemberPath="Label" SelectedValuePath="Kind"
+                    SelectedValue="{Binding MeasurementSetup.ResponseDirection}" Width="95" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="X (m)" /><TextBox Text="{Binding MeasurementSetup.ResponseX, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="Y (m)" /><TextBox Text="{Binding MeasurementSetup.ResponseY, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="Z (m)" /><TextBox Text="{Binding MeasurementSetup.ResponseZ, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+            </WrapPanel>
+            <TextBlock Text="激励 / 参考点" FontWeight="SemiBold" Margin="0,10,0,6" />
+            <WrapPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="测点编号" /><TextBox Text="{Binding MeasurementSetup.ExcitationPoint, UpdateSourceTrigger=PropertyChanged}" Width="150" Padding="6" MaxLength="80" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="正方向" /><ComboBox ItemsSource="{Binding MeasurementDirections}" DisplayMemberPath="Label" SelectedValuePath="Kind"
+                    SelectedValue="{Binding MeasurementSetup.ExcitationDirection}" Width="95" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="X (m)" /><TextBox Text="{Binding MeasurementSetup.ExcitationX, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="Y (m)" /><TextBox Text="{Binding MeasurementSetup.ExcitationY, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+                <StackPanel Margin="0,0,12,8"><TextBlock Text="Z (m)" /><TextBox Text="{Binding MeasurementSetup.ExcitationZ, UpdateSourceTrigger=PropertyChanged}" Width="85" Padding="6" /></StackPanel>
+            </WrapPanel>
+            <TextBlock Text="坐标使用同一工程坐标系，单位为 m；未知时三个坐标全部留空。方向只记录约定，不改变原始曲线正负号。采集页的通道信息独立保留，请按实际接线填写。"
+                       TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,12" />
+            <Button Content="应用测点信息" Command="{Binding ApplyMeasurementCommand}" HorizontalAlignment="Left" Padding="16,8" />
+            <TextBlock Text="{Binding MeasurementIdentity}" FontSize="11" Foreground="#566278" Margin="0,12,0,0" />
+            <TextBlock Text="每个测量项保留自己的 FRF、敲击记录和拟合结果。已有 FRF 时再次导入会新增测量项。编辑信息后需先应用，再保存工程。"
+                       TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 7;
+    public const int FormatVersion = 8;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -27,7 +27,8 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false),
             new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false),
             new JsonStringEnumConverter<MultiModeSource>(allowIntegerValues: false),
-            new JsonStringEnumConverter<JointTrialKind>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<JointTrialKind>(allowIntegerValues: false),
+            new JsonStringEnumConverter<MeasurementDirection>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -96,12 +97,12 @@ public sealed partial class ProjectStore
     private static IEnumerable<FrfSample> Samples(SampleDocument[] samples) =>
         samples.Select(s => new FrfSample(s.FrequencyHz, new Complex(s.Real, s.Imaginary)));
 
-    private static ProjectDocument ToDocument(ModalProject project)
+    private static ProjectDocument ToLegacyDocument(ModalProject project)
     {
         var frf = project.Frf;
         var cmp = project.Cmp;
         var fit = project.Fit;
-        return new ProjectDocument(Format, FormatVersion,
+        return new ProjectDocument(Format, 7,
             typeof(ProjectStore).Assembly.GetName().Version?.ToString() ?? "unknown", DateTimeOffset.UtcNow,
             frf is null ? null : new FrfDocument(frf.Source, frf.SourceUnit.Symbol, frf.UnitOrigin, Samples(frf.OriginalSamples)),
             cmp is null ? null : new CmpDocument(cmp.Source, cmp.SourceUnit.Identifier, cmp.UnitOrigin, cmp.OriginalLocations.ToArray(),
@@ -119,6 +120,7 @@ public sealed partial class ProjectStore
     private static ModalProject FromDocument(ProjectDocument document)
     {
         ValidateDocument(document);
+        if (document.Version == 8) return FromMeasurements(document);
         var frf = document.Frf is { } f ? new FrequencyResponse(Samples(f.Samples),
             FrfUnit.Parse(f.Unit) ?? throw new FormatException("不支持的 FRF 单位。"), f.UnitOrigin, f.Source) : null;
         var cmp = document.Cmp is { } c ? new ModalParameters(c.Modes.Select(m => new ModalMode(m.FrequencyHz,
@@ -146,7 +148,8 @@ public sealed partial class ProjectStore
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or 3 or 4 or 5 or 6 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        ValidateMeasurements(document);
         if (document.Version < 7 && document.MultiMode?.Assessment is not null) throw new FormatException("版本 1—6 工程不能包含稳定性检查记录。");
         if (document.Version < 6 && document.MultiMode is not null) throw new FormatException("版本 1—5 工程不能包含多模态联合拟合。");
         ValidateMultiMode(document.MultiMode);

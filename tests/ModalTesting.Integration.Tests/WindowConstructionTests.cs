@@ -121,15 +121,18 @@ public sealed class WindowConstructionTests
         var panel = Assert.IsType<StackPanel>(view.FindName("ResultPanel"));
         var table = Assert.IsType<DataGrid>(view.FindName("ModesTable"));
         await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
+        // User input runs after the import's queued binding transfers, not in its completion callback.
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.False(model.IsBusy); Assert.Same(model.AnalysisMethod, method.SelectedItem);
         method.SelectedItem = model.AnalysisMethods[1]; model.AnalysisSeeds = "470, 530";
-        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.True(run.IsEnabled); Assert.Equal(Visibility.Visible, options.Visibility);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); Assert.True(run.IsEnabled); Assert.Equal(Visibility.Visible, options.Visibility);
         run.Command.Execute(null); while (model.IsBusy) await Task.Delay(20);
-        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(model.HasError, model.ErrorMessage);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); Assert.False(model.HasError, model.ErrorMessage);
         Assert.Equal(2, table.Items.Count); Assert.Equal(Visibility.Visible, panel.Visibility);
-        source.SelectedItem = model.MultiSources[1]; await Dispatcher.Yield(DispatcherPriority.DataBind);
+        source.SelectedItem = model.MultiSources[1]; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Assert.False(run.IsEnabled); Assert.Equal(Visibility.Collapsed, panel.Visibility); Assert.Empty(table.Items);
         source.SelectedItem = model.MultiSources[0]; method.SelectedItem = model.AnalysisMethods[0];
-        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Equal(Visibility.Collapsed, options.Visibility);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); Assert.Equal(Visibility.Collapsed, options.Visibility);
         Assert.Empty(table.Items); Assert.NotNull(model.MultiMode); view.DataContext = null;
     });
 
@@ -150,6 +153,24 @@ public sealed class WindowConstructionTests
         Assert.True(MainWindow.ExportResultsCommand.CanExecute(null, window));
         model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Empty(sources.Items); Assert.False(button.IsEnabled); view.DataContext = null;
         Assert.False(MainWindow.ExportResultsCommand.CanExecute(null, window)); window.Close();
+    });
+
+    [Fact]
+    public Task MeasurementSelectorKeepsItsBindingAcrossAddRenameAndSwitch() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
+        root.Measure(new Size(940, 680)); root.Arrange(new Rect(0, 0, 940, 680)); root.UpdateLayout();
+        var selector = Assert.IsType<ComboBox>(window.FindName("MeasurementSelector"));
+        var first = model.CurrentMeasurement!.Id;
+        Assert.True(model.AddMeasurement()); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        var second = model.CurrentMeasurement!.Id; Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
+        model.MeasurementSetup.Name = "P2 response"; Assert.True(model.ApplyMeasurement()); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Same(model.SelectedMeasurement, selector.SelectedItem); Assert.Equal("P2 response", ((MeasurementChoice)selector.SelectedItem).Name);
+        selector.SelectedItem = model.Measurements.Single(m => m.Id == first); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(first, model.CurrentMeasurement!.Id); Assert.Equal("测量 1", model.MeasurementSetup.Name);
+        selector.SelectedItem = model.Measurements.Single(m => m.Id == second); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal("P2 response", model.MeasurementSetup.Name); Assert.NotNull(BindingOperations.GetBinding(selector, Selector.SelectedItemProperty));
+        window.DataContext = null; window.Close();
     });
 
     private static async Task OnDispatcher(Func<Task> action)

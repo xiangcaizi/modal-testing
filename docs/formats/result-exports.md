@@ -1,6 +1,6 @@
-# FRF / CSV 结果导出（0.12.0）
+# FRF / CSV 结果导出（0.14.0）
 
-实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。工程格式仍为 7。
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 8，导出使用选中测量项。
 
 ## 来源和内容
 
@@ -30,7 +30,9 @@ UTF-8 BOM、CRLF、逗号分隔，独立表头且所有数据行列数一致。�
 
 所有 CSV 每行包含相同的来源列：
 
-`schema` 固定 `modal-result-export-v1`；`source_kind`；`source`；`input_fingerprint`；`algorithm`；`conversion`；`response_unit`；`band_minimum_hz`；`band_maximum_hz`；`average_count`；`warnings`。
+`schema` 固定 `modal-result-export-v2`；`source_kind`；`source`；`input_fingerprint`；`algorithm`；`conversion`；`response_unit`；`band_minimum_hz`；`band_maximum_hz`；`average_count`；`warnings`。
+
+0.14.0 追加 `measurement_id/measurement_name`、`response_point/response_direction/response_x_m/response_y_m/response_z_m` 和 `excitation_point/excitation_direction/excitation_x_m/excitation_y_m/excitation_z_m`。坐标单位 m，未知值为空；方向使用 Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ。这些字段只记录已应用的测点信息，不改变曲线符号。旧 CSV v1 不含这些关联字段，程序不提供 CSV 导入。
 
 - `algorithm` 为 `imported-frf`、`impact-h1-v1`、`isolated-receptance-v1` 或 `joint-receptance-v1`。转换 H1 的拟合附 `accelerance-to-receptance-v1`；原始 H1 不做积分。
 - 原始 FRF 指纹覆盖导出方案标识、源名称/单位/单位来源和完整 SI 频率/复数数据；原始 H1 指纹覆盖方案标识、谱算法、原记录/处理指纹和所有谱密度。联合和敲击单模态复用已有来源指纹。指纹用于来源比对，不是签名，也不是导出文件校验和。

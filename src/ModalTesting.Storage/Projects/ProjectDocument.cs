@@ -7,7 +7,8 @@ namespace ModalTesting.Storage.Projects;
 internal sealed record ProjectDocument(string Format, int Version, string ApplicationVersion, DateTimeOffset SavedUtc,
     FrfDocument? Frf, CmpDocument? Cmp, FitDocument? Fit, FrfViewState? View, int? SelectedModeNumber,
     AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null,
-    SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null);
+    SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
+    MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
 internal sealed record JointFitDocument(string Algorithm, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
     JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary);
@@ -40,3 +41,7 @@ internal sealed record VoltageCaptureDocument(string DeviceName, VoltageInputDoc
 internal sealed record RawVoltageSampleDocument(double Channel1Volts, double Channel2Volts);
 internal sealed record RawVoltageDocument(Guid Id, DateTimeOffset CompletedUtc, VoltageDeviceDocument Device,
     VoltageCaptureDocument Settings, double ActualRateHz, RawVoltageSampleDocument[] Samples);
+
+internal sealed record MeasurementDocument(Guid Id, string Name, MeasurementPoint Response, MeasurementPoint Excitation,
+    FrfDocument? Frf, FitDocument? Fit, FrfViewState? View, AcquisitionDocument? Acquisition,
+    SpectralDocument? Spectral, SpectralFitDocument? SpectralFit, MultiModeDocument? MultiMode);

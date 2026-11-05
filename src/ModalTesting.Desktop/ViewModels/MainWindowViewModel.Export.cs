@@ -37,9 +37,9 @@ public sealed partial class MainWindowViewModel
     public bool CanEditExportRange => exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1;
     public bool CanChooseExportUnit => exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
     public string ExportExtension => exportFormat.Kind == ExportFormat.Frf ? ".frf" : ".csv";
-    public string SuggestedExportName => $"modal-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
+    public string SuggestedExportName => $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
     public string ExportSummary => exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
-        $"{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
+        $"{MeasurementSummary}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
         (CanEditExportRange ? "默认完整输入；可填写导出频段，图表缩放不会裁剪导出数据。" : "使用当前结果已提交的完整拟合频段，未提交的分析文字不影响导出。") + "\n" +
         (exportFormat.Kind == ExportFormat.Frf ? "FRF 仅含复数曲线及单位。来源、质量提示、参数和检查详情请使用 CSV 或工程文件。" : "CSV 保留来源和质量提示；无效 H1、不可用相干及零幅值相位留空，不补零。");
     private object? ExportIdentity(ExportSource kind) => kind switch

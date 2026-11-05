@@ -4,6 +4,7 @@
     <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhen" /></UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,16">
+            <TextBlock Text="{Binding MeasurementSummary}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
             <TextBlock Text="模态分析" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,8" />
             <TextBlock Text="选择数据、频段及拟合方式，在这里查看参数、重构曲线和残差。" Foreground="#566278" Margin="0,0,0,14" />
             <StackPanel IsEnabled="{Binding CanImport}">

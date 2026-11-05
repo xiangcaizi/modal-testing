@@ -1,17 +1,17 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.12.0；写入工程格式版本：7，兼容读取版本 1—6。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.14.0；写入工程格式版本：8，兼容读取版本 1—7。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
 工程为单个 UTF-8 JSON 文件，不是 CutPro 的工作空间格式。最多 64 MiB、JSON 深度最多 32；不接受注释、尾逗号、重复属性、未知属性、缺失必填字段或非有限数。字段名区分大小写，采用 camelCase。
 
-根对象包含以下字段，除兼容旧版的 `acquisition`、`spectral`、`rawVoltage`、`spectralFit` 与 `multiMode` 外，允许为空的字段仍须显式出现：
+旧版根对象包含以下字段；版本 8 将逐项测量字段移入 measurements（见下节），根级对应字段为 null。除兼容旧版的 `acquisition`、`spectral`、`rawVoltage`、`spectralFit` 与 `multiMode` 外，允许为空的字段仍须显式出现：
 
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `7`；支持读取 `1`—`7`，未知版本拒绝 |
+| version | 写入整数 `8`；支持读取 `1`—`8`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,17 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 7，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 7。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 8，不自动覆盖原文件，仍由用户显式保存/另存为。0.13.0 及更早程序不支持版本 8。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+
+## 版本 8 测量集合
+
+新增根字段 `measurements`（1—128 项）和 `selectedMeasurementId`（必须匹配其中一项）。数组顺序保留；每项含必填 `id`、`name`、`response`、`excitation`、`frf`、`fit`、`view`、`acquisition`、`spectral`、`spectralFit`、`multiMode`，后七项的数据结构与历史版本相同，可 null。
+
+`id` 为非空且唯一 GUID，`name` 为最多 80 字的单行非空名称，忽略大小写后仍须唯一。两个测点对象都含 `code`（最多 80 字，可空字符串表示未设置）、`direction`（Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ）和 `xMetres/yMetres/zMetres`（三个有限数值或全部 null）。方向缺省时为 Unknown，坐标缺省时为 null。坐标使用工程共同笛卡尔坐标系，不自动根据方向翻转曲线。
+
+根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用格式 8。
+
+限制为每项最多 100 条原始敲击、100 万双通道点，同时整个工程受 64 MiB 总限额约束。并非每项可以分别写到 64 MiB。所有已保存结果保持原数值，不在迁移时重算。实现和状态切换见[测量集合架构](../architecture/measurements.md)。
 
 ## 数据定义
 
@@ -43,7 +53,7 @@
 
 最多 100 条原始记录、合计 100 万个双通道点，独立受全文件 64 MiB 上限约束。采集当前选中行、模拟场景及运行状态不保存；重开默认选择最后一条。该敲击集合仍只支持模拟/回放来源；硬件未标定电压单独存入 rawVoltage，不冒充已标定敲击。
 
-所有数据数组直接包含在工程中。`source` 仅作溯源展示，读取工程时不会访问这个路径；移动工程或移除原始 FRF/CMP 不影响重开。当前一次保存一份 FRF、一份独立 CMP、最多一个导入 FRF 局部拟合结果以及上述敲击记录；另保存一组由敲击生成的平均谱及最多一个敲击拟合；没有自动 FRF/CMP 配对。
+所有数据数组直接包含在工程中。`source` 仅作溯源展示，读取工程时不会访问这个路径；移动工程或移除原始 FRF/CMP 不影响重开。每个测量项保存一份 FRF、最多一个导入 FRF 局部拟合、敲击记录、一组平均谱、最多一个敲击拟合及一份联合结果；整个工程保留一份独立 CMP，没有自动 FRF/CMP 配对。
 
 ## 读写和异常
 

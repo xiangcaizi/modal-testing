@@ -76,6 +76,15 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+        <Border DockPanel.Dock="Top" Background="White" Padding="28,10" BorderBrush="#DFE5ED" BorderThickness="0,0,0,1">
+            <WrapPanel IsEnabled="{Binding CanImport}">
+                <TextBlock Text="当前测量" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ComboBox x:Name="MeasurementSelector" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}"
+                          DisplayMemberPath="Name" Width="230" Padding="6" Margin="0,0,12,0" />
+                <Button Content="新增测量项" Command="{Binding AddMeasurementCommand}" Padding="12,6" Margin="0,0,10,0" />
+                <Button Content="测点信息" Command="{Binding EditMeasurementCommand}" Padding="12,6" />
+            </WrapPanel>
+        </Border>
         <Border DockPanel.Dock="Top" Background="#FFF1ED" BorderBrush="#E8B9AE" BorderThickness="0,0,0,1" Padding="24,10"
                 Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
             <TextBlock Text="{Binding ErrorMessage}" Foreground="#9C2C17" TextWrapping="Wrap" AutomationProperties.Name="错误提示" />
@@ -110,6 +119,7 @@
                                            Style="{StaticResource Description}" />
                             </StackPanel>
                         </Border>
+                        <views:MeasurementSetupView Margin="0,20,0,0" />
                         <TextBlock Text="计划中的工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />

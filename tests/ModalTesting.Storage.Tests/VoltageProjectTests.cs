@@ -27,8 +27,8 @@ public sealed class VoltageProjectTests : IDisposable
         Assert.Equal(record.Info.Settings, copy.Info.Settings); Assert.Equal(record.Info.ActualRateHz, copy.Info.ActualRateHz);
         Assert.Equal(record.Info.Device.SerialNumber, copy.Info.Device.SerialNumber); Assert.Equal(record.Info.Device.InputChannels, copy.Info.Device.InputChannels);
         Assert.Equal(record.Samples, copy.Samples); Assert.Equal(record.TimeSeconds(255), copy.TimeSeconds(255));
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
-        Assert.Equal(ProjectStore.FormatVersion, (int)root["version"]!); Assert.Null(root["acquisition"]);
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
+        Assert.Equal(7, (int)root["version"]!); Assert.Null(root["acquisition"]);
         Assert.Null(root["rawVoltage"]!["settings"]!["channel1"]!["voltsPerUnit"]);
     }
     [Theory]
@@ -38,7 +38,7 @@ public sealed class VoltageProjectTests : IDisposable
     [InlineData("null-sample")] [InlineData("old-version")] [InlineData("bad-coupling")]
     public async Task InvalidOrIncompleteHardwareProvenanceIsRejected(string defect)
     {
-        await store.SaveFileAsync(FilePath, Project()); var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        await store.SaveFileAsync(FilePath, Project()); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         var record = root["rawVoltage"]!; var settings = record["settings"]!;
         switch (defect)
         {

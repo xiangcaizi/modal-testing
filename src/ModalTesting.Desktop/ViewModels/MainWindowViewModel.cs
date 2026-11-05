@@ -43,6 +43,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeMultiMode();
         RefreshExportState();
         InitializeAnalysis();
+        InitializeMeasurements();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -110,6 +111,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             cancellationToken.ThrowIfCancellationRequested();
             // Replace the displayed dataset only after the entire import and unit conversion succeed.
             var response = import.ResolveUnit(unit);
+            PrepareFrfImport();
             Data = response;
             InvalidateMultiMode(MultiModeSource.ImportedFrf);
             ClearFit();
@@ -250,6 +252,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshVoltageCommands();
         RefreshMultiCommands();
         RefreshAnalysisCommands();
+        RefreshMeasurementCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

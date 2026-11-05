@@ -35,7 +35,7 @@ public sealed class SpectralFitProjectTests : IDisposable
     public async Task VersionFourRemainsReadableWithoutInventingFit()
     {
         await store.SaveFileAsync(FilePath, AnalyticSpectrum.CreateProject());
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         root["version"] = 4; root.AsObject().Remove("spectralFit");
         await File.WriteAllTextAsync(FilePath, root.ToJsonString());
         var restored = await store.ReadFileAsync(FilePath);
@@ -48,7 +48,7 @@ public sealed class SpectralFitProjectTests : IDisposable
     [InlineData("outside-peak")] [InlineData("damping")] [InlineData("null-fit")] [InlineData("changed-band")]
     public async Task StaleOrCorruptFitIsRejected(string defect)
     {
-        await store.SaveFileAsync(FilePath, Project()); var root = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;
+        await store.SaveFileAsync(FilePath, Project()); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(FilePath))!;
         var spectralFit = root["spectralFit"]!; var fit = spectralFit["fit"]!;
         switch (defect)
         {

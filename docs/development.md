@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug --artifacts-path artifacts/is
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前 0.13.0 通过统一“模态分析”页面提供单/多模态拟合，支持 FRF/CMP 导入、单位确认、单/双模态模拟与回放、平均 H1 与相干、单模态和 2—4 阶联合拟合、候选初值推荐及四次扰动检查，以及图表/残差/来源、工程保存重开和 FRF/CSV 导出。保留独立 USB-4431 电压页；格式版本 7 兼容读取版本 1—6。后台操作可取消，失败保留已有完整数据。完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
+当前 0.14.0 通过统一“模态分析”页面提供单/多模态拟合，支持 FRF/CMP 导入、单位确认、单/双模态模拟与回放、平均 H1 与相干、单模态和 2—4 阶联合拟合、候选初值推荐及四次扰动检查，以及图表/残差/来源、工程保存重开和 FRF/CSV 导出。保留独立 USB-4431 电压页；格式版本 8 兼容读取版本 1—7。后台操作可取消，失败保留已有完整数据。完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
 
 ## 断点调试
 
@@ -73,7 +73,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有五个测试项目共 470 项：Core 77、Storage 209、Numerics 57、Acquisition 47、Integration 80。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。统一入口证据见[统一分析验收](requirements/unified-modal-analysis.md)，导出证据见[结果导出验收](requirements/result-export.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
+现有五个测试项目共 497 项：Core 79、Storage 229、Numerics 57、Acquisition 47、Integration 85。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。统一入口证据见[统一分析验收](requirements/unified-modal-analysis.md)，导出证据见[结果导出验收](requirements/result-export.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
 
 从项目根目录运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release --artifacts-path artifacts/isolated-build` 可自动完成固定样例和双模态时域流程、保存重开及 WPF 离屏渲染，产物在 `artifacts/validation/assistant/`。此工具不操作已有窗口。
 
@@ -96,3 +96,5 @@ VS Code 的 C# 能力与扩展说明见 [官方文档](https://code.visualstudio
 - 默认分支为 `main`。远程仓库地址在明确托管位置后设置。
 
 初始目录说明不作为实现完成证据；验收文档应记录实际通过的检查。
+
+0.14.0 多测点集合、五点合成输入、符号/方向/点序/结果归属、全部旧版本迁移与实际选择器绑定证据见[多测点验收](requirements/multi-point-projects.md)。

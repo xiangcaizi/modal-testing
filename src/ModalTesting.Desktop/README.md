@@ -21,3 +21,5 @@ Desktop 依赖 OxyPlot.Wpf 2.2.0。格式解析由 Storage 完成，原始单位
 0.12.0 新增 ExportView 与 `MainWindowViewModel.Export.cs`，管理当前来源、内容、格式、单位和导出频段；MainWindow.Export 处理系统保存对话框。导出按当前快照写入，取消/失败不修改工程或目标旧文件。MainWindow 支持注入 ViewModel，离屏验证与路由命令使用同一实例。
 
 0.13.0 用 ModalAnalysisView 与 MainWindowViewModel.Analysis 统一来源、频段、拟合方式、曲线和导出跳转。原单模态/联合算法及工程结果结构保留，旧 FrfAnalysisView 和 MultiModeView 移除，SpectraView 仅提供谱计算与跳转。当前结果按来源/方法过滤；输入预览与已提交结果使用不同图模型，编辑草稿不改写已有结果。
+
+0.14.0 新增 MainWindowViewModel.Measurements 和 MeasurementSetupView；顶部选择测量项，概要编辑编号/方向/坐标。保存前冻结当前项，切换恢复其数据与会话草稿；忙碌期间禁止切换。新 FRF 不覆盖已有项，CMP/原始硬件电压保持工程公共内容。

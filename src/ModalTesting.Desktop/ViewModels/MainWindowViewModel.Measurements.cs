@@ -1,0 +1,155 @@
+using System.Globalization;
+using ModalTesting.Core.Acquisition;
+using ModalTesting.Core.Models;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed record MeasurementChoice(Guid Id, string Name);
+public sealed record DirectionOption(MeasurementDirection Kind, string Label);
+public sealed class MeasurementSetup
+{
+    public string Name { get; set; } = "";
+    public string ResponsePoint { get; set; } = "";
+    public string ExcitationPoint { get; set; } = "";
+    public MeasurementDirection ResponseDirection { get; set; }
+    public MeasurementDirection ExcitationDirection { get; set; }
+    public string ResponseX { get; set; } = "";
+    public string ResponseY { get; set; } = "";
+    public string ResponseZ { get; set; } = "";
+    public string ExcitationX { get; set; } = "";
+    public string ExcitationY { get; set; } = "";
+    public string ExcitationZ { get; set; } = "";
+    private static double? Coordinate(string text) => string.IsNullOrWhiteSpace(text) ? null : double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+    public MeasurementDefinition ToDefinition(Guid id) => new(id, Name.Trim(),
+        new(ResponsePoint.Trim(), ResponseDirection, Coordinate(ResponseX), Coordinate(ResponseY), Coordinate(ResponseZ)),
+        new(ExcitationPoint.Trim(), ExcitationDirection, Coordinate(ExcitationX), Coordinate(ExcitationY), Coordinate(ExcitationZ)));
+    public static MeasurementSetup From(MeasurementDefinition d) => new()
+    {
+        Name = d.Name, ResponsePoint = d.Response.Code, ExcitationPoint = d.Excitation.Code,
+        ResponseDirection = d.Response.Direction, ExcitationDirection = d.Excitation.Direction,
+        ResponseX = Text(d.Response.XMetres), ResponseY = Text(d.Response.YMetres), ResponseZ = Text(d.Response.ZMetres),
+        ExcitationX = Text(d.Excitation.XMetres), ExcitationY = Text(d.Excitation.YMetres), ExcitationZ = Text(d.Excitation.ZMetres)
+    };
+    private static string Text(double? value) => value?.ToString("G", CultureInfo.InvariantCulture) ?? "";
+}
+
+public sealed partial class MainWindowViewModel
+{
+    private readonly List<Measurement> measurements = [];
+    private MeasurementChoice? selectedMeasurement;
+    private bool refreshingMeasurements;
+    private sealed record MeasurementDrafts(MeasurementSetup Metadata, AcquisitionSetup Acquisition,
+        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve);
+    private readonly Dictionary<Guid, MeasurementDrafts> measurementDrafts = [];
+    public IReadOnlyList<MeasurementChoice> Measurements { get; private set; } = [];
+    public MeasurementChoice? SelectedMeasurement
+    {
+        get => selectedMeasurement;
+        set { if (!IsBusy && !refreshingMeasurements && value is not null && Measurements.Contains(value) && value.Id != selectedMeasurement?.Id) SwitchMeasurement(value.Id); }
+    }
+    public MeasurementSetup MeasurementSetup { get; private set; } = new();
+    public MeasurementDefinition? CurrentMeasurement => selectedMeasurement is null ? null : measurements.Single(m => m.Definition.Id == selectedMeasurement.Id).Definition;
+    public IReadOnlyList<DirectionOption> MeasurementDirections { get; } = [new(MeasurementDirection.Unknown, "未设置"),
+        new(MeasurementDirection.PositiveX, "+X"), new(MeasurementDirection.NegativeX, "−X"), new(MeasurementDirection.PositiveY, "+Y"),
+        new(MeasurementDirection.NegativeY, "−Y"), new(MeasurementDirection.PositiveZ, "+Z"), new(MeasurementDirection.NegativeZ, "−Z")];
+    public string MeasurementSummary => CurrentMeasurement is not { } d ? "" : $"{Measurements.Count} 个测量项 · 当前 {d.Name} · 激励 {PointText(d.Excitation)} → 响应 {PointText(d.Response)}";
+    public string MeasurementIdentity => CurrentMeasurement is { } d ? $"测量项 ID：{d.Id}" : "";
+    private string PointText(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未设置" : p.Code)} {MeasurementDirections.Single(d => d.Kind == p.Direction).Label}";
+    public RelayCommand AddMeasurementCommand { get; private set; } = null!;
+    public RelayCommand ApplyMeasurementCommand { get; private set; } = null!;
+    public RelayCommand EditMeasurementCommand { get; private set; } = null!;
+
+    private void InitializeMeasurements()
+    {
+        AddMeasurementCommand = new(() => AddMeasurement(), () => !IsBusy && measurements.Count < ModalProject.MaximumMeasurements);
+        ApplyMeasurementCommand = new(() => ApplyMeasurement(), () => !IsBusy);
+        EditMeasurementCommand = new(() => SelectedTab = 0, () => !IsBusy);
+        var first = new Measurement(MeasurementDefinition.Unspecified(), new()); measurements.Add(first);
+        RefreshMeasurements(first.Definition.Id); MeasurementSetup = MeasurementSetup.From(first.Definition);
+    }
+    private MeasurementData CaptureMeasurementData() => new(Data, FitResult,
+        Data is null ? null : new FrfViewState(appliedMinimum, appliedMaximum, SelectedCurve.Kind),
+        new AcquisitionSession(acquisitionSettings, impacts), spectralOptions, spectra, SpectralFit, MultiMode);
+    private void CommitCurrentMeasurement()
+    {
+        if (CurrentMeasurement is not { } d) return;
+        measurements[measurements.FindIndex(m => m.Definition.Id == d.Id)] = new(d, CaptureMeasurementData());
+        measurementDrafts[d.Id] = new(MeasurementSetup, Setup,
+            analysisDrafts.ToDictionary(p => p.Key, p => new AnalysisDraft(p.Value.Minimum, p.Value.Maximum) { Seeds = p.Value.Seeds }),
+            analysisSource, analysisMethod, analysisCurve);
+    }
+    public bool AddMeasurement()
+    {
+        if (IsBusy || measurements.Count >= ModalProject.MaximumMeasurements) return false;
+        CommitCurrentMeasurement(); AddEmptyMeasurement(); MarkProjectChanged(); SelectedTab = 0;
+        StatusText = "已新增空白测量项；填写测点信息后可导入 FRF 或开始模拟采集。"; return true;
+    }
+    private void AddEmptyMeasurement()
+    {
+        var number = 1;
+        while (measurements.Any(m => m.Definition.Name.Equals($"测量 {number}", StringComparison.OrdinalIgnoreCase))) number++;
+        var item = new Measurement(MeasurementDefinition.Unspecified($"测量 {number}"), new()); measurements.Add(item);
+        LoadMeasurement(item);
+    }
+    private void PrepareFrfImport()
+    {
+        if (Data is null) return;
+        if (measurements.Count >= ModalProject.MaximumMeasurements) throw new ArgumentException("测量项已达 128 个上限，请新建工程。");
+        CommitCurrentMeasurement(); AddEmptyMeasurement();
+    }
+    private void SwitchMeasurement(Guid id)
+    {
+        var tab = SelectedTab; CommitCurrentMeasurement(); LoadMeasurement(measurements.Single(m => m.Definition.Id == id)); SelectedTab = tab;
+        MarkProjectChanged(); StatusText = $"已切换至 {CurrentMeasurement!.Name}，各测量项的数据和结果独立保留。";
+    }
+    private void LoadMeasurement(Measurement measurement)
+    {
+        var wasRestoring = restoringProject; restoringProject = true;
+        try
+        {
+            RefreshMeasurements(measurement.Definition.Id);
+            RestoreMeasurementData(measurement.Data);
+            MeasurementSetup = MeasurementSetup.From(measurement.Definition);
+            if (measurementDrafts.TryGetValue(measurement.Definition.Id, out var draft))
+            {
+                MeasurementSetup = draft.Metadata; Setup = draft.Acquisition;
+                foreach (var p in draft.Analysis) analysisDrafts[p.Key] = p.Value;
+                analysisSource = draft.Source; analysisMethod = draft.Method; analysisCurve = draft.Curve;
+                NotifyAnalysisDraft(); Changed(nameof(AnalysisCurve)); RefreshAnalysisInput(); RefreshAnalysisState();
+            }
+            Changed(nameof(MeasurementSetup)); Changed(nameof(Setup)); ErrorMessage = ""; RefreshProjectState();
+        }
+        finally { restoringProject = wasRestoring; }
+    }
+    public bool ApplyMeasurement()
+    {
+        if (IsBusy || CurrentMeasurement is not { } current) return false;
+        try
+        {
+            var definition = MeasurementSetup.ToDefinition(current.Id);
+            if (measurements.Any(m => m.Definition.Id != current.Id && m.Definition.Name.Equals(definition.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("测量项名称已存在，请使用不同名称。");
+            CommitCurrentMeasurement();
+            var index = measurements.FindIndex(m => m.Definition.Id == current.Id);
+            measurements[index] = new(definition, measurements[index].Data);
+            RefreshMeasurements(current.Id); MarkProjectChanged(); ErrorMessage = "";
+            StatusText = "已保存测点信息。方向仅记录测量约定，不翻转曲线；采集记录中的原始通道信息保持原样。"; return true;
+        }
+        catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)
+        { ErrorMessage = "无法应用测点信息：" + error.Message; return false; }
+    }
+    private void RefreshMeasurements(Guid selectedId)
+    {
+        refreshingMeasurements = true;
+        try
+        {
+            Measurements = measurements.Select(m => new MeasurementChoice(m.Definition.Id, m.Definition.Name)).ToArray();
+            selectedMeasurement = Measurements.Single(m => m.Id == selectedId); Changed(nameof(Measurements));
+            foreach (var name in new[] { nameof(SelectedMeasurement), nameof(CurrentMeasurement), nameof(MeasurementSummary), nameof(MeasurementIdentity) }) Changed(name);
+        }
+        finally { refreshingMeasurements = false; }
+        RefreshMeasurementCommands();
+    }
+    private void RefreshMeasurementCommands()
+    { AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }
+}

@@ -28,7 +28,7 @@
       "modaltesting.acquisition": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.13.0, )"
+          "ModalTesting.Core": "[0.14.0, )"
         }
       },
       "modaltesting.core": {
@@ -37,13 +37,13 @@
       "modaltesting.numerics": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.13.0, )"
+          "ModalTesting.Core": "[0.14.0, )"
         }
       },
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.13.0, )"
+          "ModalTesting.Core": "[0.14.0, )"
         }
       }
     }

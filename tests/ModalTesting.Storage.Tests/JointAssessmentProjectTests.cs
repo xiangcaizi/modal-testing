@@ -25,7 +25,7 @@ public sealed class JointAssessmentProjectTests : IDisposable
     [InlineData("null-trials")] [InlineData("no-outcome")] [InlineData("both-outcomes")] [InlineData("fit-algorithm")]
     public async Task CorruptOrStaleAssessmentIsRejected(string defect)
     {
-        await store.SaveFileAsync(path, AnalyticSpectrum.AssessedProject(false)); var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        await store.SaveFileAsync(path, AnalyticSpectrum.AssessedProject(false)); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(path))!;
         var assessment = root["multiMode"]!["assessment"]!; var trials = assessment["trials"]!;
         switch (defect)
         {
@@ -48,7 +48,7 @@ public sealed class JointAssessmentProjectTests : IDisposable
     [Fact]
     public async Task VersionSixStillOpensWithoutInventingAssessment()
     {
-        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(false)); var root = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
+        await store.SaveFileAsync(path, AnalyticSpectrum.MultiProject(false)); var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(path))!;
         root["version"] = 6; root["multiMode"]!.AsObject().Remove("assessment"); await File.WriteAllTextAsync(path, root.ToJsonString());
         var result = await store.ReadFileAsync(path); Assert.NotNull(result.MultiMode); Assert.Null(result.MultiMode.Assessment);
     }

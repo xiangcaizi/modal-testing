@@ -61,7 +61,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(2, copy.SelectedModeNumber);
         var json = JsonNode.Parse(await File.ReadAllTextAsync(PathFor()))!;
         Assert.Equal(ProjectStore.FormatVersion, (int)json["version"]!);
-        Assert.Equal(SingleModeFitResult.Algorithm, (string?)json["fit"]!["algorithm"]);
+        Assert.Equal(SingleModeFitResult.Algorithm, (string?)json["measurements"]![0]!["fit"]!["algorithm"]);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class ProjectStoreTests : IDisposable
     public async Task InvalidDocumentsAreRejected(string defect)
     {
         await store.SaveFileAsync(PathFor(), Project());
-        var root = JsonNode.Parse(await File.ReadAllTextAsync(PathFor()))!;
+        var root = LegacyProjectJson.Parse(await File.ReadAllTextAsync(PathFor()))!;
         switch (defect)
         {
             case "version": root["version"] = 99; break;

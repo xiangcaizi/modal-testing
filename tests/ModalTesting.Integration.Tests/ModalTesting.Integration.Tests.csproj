@@ -26,4 +26,5 @@
     <Compile Include="../Shared/ExportCsv.cs" Link="TestSupport/ExportCsv.cs" />
   </ItemGroup>
 
+  <ItemGroup><Compile Include="../Shared/MultiPointFixture.cs" Link="TestSupport/MultiPointFixture.cs" /></ItemGroup>
 </Project>
