@@ -108,6 +108,25 @@ public sealed class WindowConstructionTests
         model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Empty(table.Items); view.DataContext = null;
     });
 
+    [Fact]
+    public Task ExportSelectionsAndAvailabilityBindToCurrentResults() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new ExportView { DataContext = model };
+        view.Measure(new Size(700, 600)); view.Arrange(new Rect(0, 0, 700, 600));
+        var sources = Assert.IsType<ComboBox>(view.FindName("Sources")); var contents = Assert.IsType<ComboBox>(view.FindName("Contents"));
+        var button = Assert.IsType<Button>(view.FindName("SaveExportButton"));
+        Assert.Same(MainWindow.ExportResultsCommand, button.Command); Assert.Empty(sources.Items);
+        await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
+        await model.AssistMultiModeAsync(); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(2, sources.Items.Count); sources.SelectedItem = model.ExportSources.Single(s => s.Kind == ModalTesting.Storage.Exports.ExportSource.JointFit);
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Equal(4, contents.Items.Count); Assert.False(model.CanEditExportRange);
+        model.ClearMultiModeCommand.Execute(null); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Single(sources.Items); Assert.Single(contents.Items);
+        var window = new MainWindow(model);
+        Assert.True(MainWindow.ExportResultsCommand.CanExecute(null, window));
+        model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Empty(sources.Items); Assert.False(button.IsEnabled); view.DataContext = null;
+        Assert.False(MainWindow.ExportResultsCommand.CanExecute(null, window)); window.Close();
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

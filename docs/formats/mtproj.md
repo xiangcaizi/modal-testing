@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.11.0；写入工程格式版本：7，兼容读取版本 1—6。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.12.0；写入工程格式版本：7，兼容读取版本 1—6。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 

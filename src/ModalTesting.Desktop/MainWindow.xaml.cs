@@ -11,16 +11,19 @@ public partial class MainWindow : Window
 {
     public static RoutedUICommand ImportCmpCommand { get; } = new("导入 CMP", nameof(ImportCmpCommand), typeof(MainWindow),
         new InputGestureCollection { new KeyGesture(Key.O, ModifierKeys.Control | ModifierKeys.Shift) });
-    private readonly MainWindowViewModel viewModel = new();
+    private readonly MainWindowViewModel viewModel;
     private CancellationTokenSource? importCancellation;
 
-    public MainWindow()
+    public MainWindow() : this(new MainWindowViewModel()) { }
+
+    public MainWindow(MainWindowViewModel model)
     {
+        viewModel = model ?? throw new ArgumentNullException(nameof(model));
         InitializeComponent();
         DataContext = viewModel;
         viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainWindowViewModel.CanImport)) CommandManager.InvalidateRequerySuggested();
+            if (e.PropertyName is nameof(MainWindowViewModel.CanImport) or nameof(MainWindowViewModel.CanExport)) CommandManager.InvalidateRequerySuggested();
         };
     }
 
@@ -60,6 +63,7 @@ public partial class MainWindow : Window
         viewModel.CancelSpectralFit();
         viewModel.CancelMultiMode();
         viewModel.CancelVoltage();
+        viewModel.CancelExport();
     }
 
     private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
@@ -95,6 +99,7 @@ public partial class MainWindow : Window
         viewModel.CancelSpectra();
         viewModel.CancelSpectralFit();
         viewModel.CancelMultiMode();
+        viewModel.CancelExport();
         base.OnClosed(e);
     }
 
@@ -104,7 +109,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 0.11.0\n\n支持单/双模态模拟敲击、H1 频响与相干、单模态及 2—4 阶联合拟合。\n新增候选初值推荐及初值/频段扰动检查，结果与检查记录可保存重开。\n保留 FRF/CMP 导入及 USB-4431 原始电压采集。\n完整自动选阶、振型、真实传感器接入及实机验收待完成。",
+            "模态测试 0.12.0\n\n支持模拟敲击、H1/相干、单模态及 2—4 阶联合拟合、候选推荐与扰动检查。\n新增 FRF/CSV 导出：曲线、拟合残差比较、参数及检查摘要，工程可保存重开。\n保留 FRF/CMP 导入及 USB-4431 原始电压采集。\nCMP 导出、完整自动选阶、振型、真实传感器接入及实机验收待完成。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

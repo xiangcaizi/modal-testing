@@ -27,7 +27,7 @@
       "modaltesting.acquisition": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.11.0, )"
+          "ModalTesting.Core": "[0.12.0, )"
         }
       },
       "modaltesting.core": {
@@ -36,23 +36,23 @@
       "modaltesting.desktop": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Acquisition": "[0.11.0, )",
-          "ModalTesting.Core": "[0.11.0, )",
-          "ModalTesting.Numerics": "[0.11.0, )",
-          "ModalTesting.Storage": "[0.11.0, )",
+          "ModalTesting.Acquisition": "[0.12.0, )",
+          "ModalTesting.Core": "[0.12.0, )",
+          "ModalTesting.Numerics": "[0.12.0, )",
+          "ModalTesting.Storage": "[0.12.0, )",
           "OxyPlot.Wpf": "[2.2.0, )"
         }
       },
       "modaltesting.numerics": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.11.0, )"
+          "ModalTesting.Core": "[0.12.0, )"
         }
       },
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.11.0, )"
+          "ModalTesting.Core": "[0.12.0, )"
         }
       }
     }

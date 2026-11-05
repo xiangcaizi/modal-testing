@@ -120,6 +120,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshProjectState()
     {
+        RefreshExportState();
         foreach (var name in new[] { nameof(ProjectPath), nameof(IsDirty), nameof(ProjectName), nameof(WindowTitle),
             nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject) }) Changed(name);
     }

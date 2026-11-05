@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeSpectra();
         InitializeVoltage();
         InitializeMultiMode();
+        RefreshExportState();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -63,7 +64,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public bool IsBusy
     {
         get => isBusy;
-        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); Changed(nameof(CanFit)); Changed(nameof(CanSaveProject)); RefreshCommands(); }
+        private set { Set(ref isBusy, value); Changed(nameof(CanImport)); Changed(nameof(CanFit)); Changed(nameof(CanSaveProject)); RefreshCommands(); RefreshExportState(); }
     }
     public string ErrorMessage
     {

@@ -1,0 +1,55 @@
+# FRF / CSV 结果导出（0.12.0）
+
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。工程格式仍为 7。
+
+## 来源和内容
+
+| source_kind | 来源 | 可导出内容 |
+| --- | --- | --- |
+| ImportedFrf | 导入 FRF 的 SI 数据 | 曲线 |
+| ImpactH1 | 已计算敲击 H1，加速度/力 | 曲线、相干及可用性 |
+| ImportedFit | 导入 FRF 的单模态拟合 | 拟合曲线、输入/拟合/残差比较、参数 |
+| ImpactFit | 敲击 H1 转换后的单模态拟合 | 拟合曲线、比较、参数 |
+| JointFit | 当前联合拟合，来源可以是导入 FRF 或转换 H1 | 拟合曲线、比较、参数；若存在检查则可导出检查摘要 |
+
+导入 CMP 的参考参数不在这些拟合导出中。CSV 暂不支持作为本软件输入；可由标准 CSV 读取器读取。FRF 可重新导入本软件，未在 CutPro 等第三方程序中完成兼容性验收。
+
+## FRF
+
+沿用 [FRF 三列规范](frf.md)：每行频率、实部、虚部，首行仍为数据，附加 `Freq Hz Real 单位 Imag 单位`。始终输出明确单位；采用 UTF-8 无 BOM、CRLF、InvariantCulture `G17`。单位 `μm/N` 写作 `um/N`，`m/s²/N` 写作 `m/s^2/N`，均可被现有读取器识别。
+
+只接受曲线，2—200000 点。原始 FRF/H1 默认全频段，可指定输入内的选区；不跟随显示缩放。拟合曲线只输出其已提交的完整拟合频段，不外推。H1 选区有任意无效频点则拒绝 FRF，不补零、不插值、不丢行；可改选连续有效段或 CSV。
+
+FRF 仅保存曲线和单位，不保留参数、来源指纹、质量提示、相干或检查记录。需要这些内容时使用 CSV 或 `.mtproj`。
+
+## CSV 约定
+
+UTF-8 BOM、CRLF、逗号分隔，独立表头且所有数据行列数一致。数值采用 `G17` 和小数点；布尔值为 `true/false`；空值为空单元格。文本统一双引号包围，内部双引号加倍，换行保持在引号内，遵循 [RFC 4180 的字段转义约定](https://www.rfc-editor.org/rfc/rfc4180.html)。不增加 `sep=` 行或混合元数据注释段。
+
+外部文本可能在表格程序中被解释为公式，见 [OWASP CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection)。跳过前导空白/控制/格式字符后若以 `= + - @` 或相应全角字符起始，或首字符是控制字符，导出时添加单引号作为文本前缀；不会删除原文。数值负号不受影响。该处理不构成对所有表格软件行为的保证。
+
+所有 CSV 每行包含相同的来源列：
+
+`schema` 固定 `modal-result-export-v1`；`source_kind`；`source`；`input_fingerprint`；`algorithm`；`conversion`；`response_unit`；`band_minimum_hz`；`band_maximum_hz`；`average_count`；`warnings`。
+
+- `algorithm` 为 `imported-frf`、`impact-h1-v1`、`isolated-receptance-v1` 或 `joint-receptance-v1`。转换 H1 的拟合附 `accelerance-to-receptance-v1`；原始 H1 不做积分。
+- 原始 FRF 指纹覆盖导出方案标识、源名称/单位/单位来源和完整 SI 频率/复数数据；原始 H1 指纹覆盖方案标识、谱算法、原记录/处理指纹和所有谱密度。联合和敲击单模态复用已有来源指纹。指纹用于来源比对，不是签名，也不是导出文件校验和。
+- 质量提示合并拟合和源谱警告；联合检查未通过时加“扰动检查需复核”。`average_count` 只在源谱存在时有值。
+- 曲线和比较允许选择相同物理量的受支持单位；所有 SI 实部、虚部统一除以目标单位因子，拒绝溢出/下溢。模态参数始终按列名固定单位，柔度和背景为 m/N。
+
+| 内容 | 额外列 |
+| --- | --- |
+| 曲线 | frequency_hz, real, imaginary, magnitude, phase_deg, coherence, availability |
+| 比较 | frequency_hz, measured_real, measured_imaginary, fitted_real, fitted_imaginary, residual_real, residual_imaginary, residual_magnitude |
+| 参数 | mode_number, frequency_hz, damping_ratio, damping_percent, static_compliance_m_per_n, initial_frequency_hz, background_real_m_per_n, background_imaginary_m_per_n, relative_error_percent, variation_error_percent, assessment |
+| 检查摘要 | trial, trial_minimum_hz, trial_maximum_hz, initial_frequencies_hz, frequency_change_percent, damping_change_percent, compliance_change_percent, common_band_error_percent, passed, detail, automatic_seeds |
+
+H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写明“力谱不足”；单次平均的相干也为空。其他曲线没有相干字段值。零复数相位为空；不会输出 NaN。比较残差为输入减拟合，在对应频点计算。单模态参数没有人工初值字段，留空；不输出推断的质量、刚度或振型。
+
+检查摘要严格四行，失败的变化指标留空，保留失败原因；初值列表用分号分隔。每次拟合的完整模型仍保存在工程中，不在此摘要展开。
+
+## 文件写入
+
+扩展名必须匹配 `.frf` / `.csv`。先在同目录唯一临时文件中完整写入和刷新，再移动或替换目标；失败/取消不先删除或截断原目标。默认不覆盖已有文件，界面通过系统保存窗口的覆盖提示确认。提交后不再把迟到的取消报告为“原文件未变”。
+
+导出最多 64 MiB，单个来源/提示文本最多 16000 字符；CSV 写入过程中周期检查大小，超限清理临时文件。未完成断电、网络共享及第三方表格软件的实机验证。

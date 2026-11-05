@@ -1,6 +1,6 @@
 # 用户说明
 
-当前可使用 [FRF 导入与曲线查看](frf-import.md)、[CMP 模态参数导入](cmp-import.md)、[基础孤立模态拟合](modal-fitting.md)、[多模态自动分析辅助](automatic-modal-analysis.md)和[工程保存重开](projects.md)。开发环境与启动方式见 [开发说明](../development.md)。真实标定采集及 FRF/CMP/CSV 导出仍待完成。
+当前可使用 [FRF 导入与曲线查看](frf-import.md)、[CMP 模态参数导入](cmp-import.md)、[基础孤立模态拟合](modal-fitting.md)、[多模态自动分析辅助](automatic-modal-analysis.md)和[工程保存重开](projects.md)。开发环境与启动方式见 [开发说明](../development.md)。真实标定采集及 CMP 导出仍待完成。
 
 0.6.0 新增[模拟敲击、复核与原始记录回放](simulated-acquisition.md)，所有操作均可在无硬件时验证。
 
@@ -13,3 +13,5 @@
 0.10.0 新增[多模态联合拟合](joint-modal-fitting.md)，可用独立双模态、相邻峰、噪声和四阶样例验证。
 
 0.11.0 新增[自动分析辅助](automatic-modal-analysis.md)，无需提供准确初值即可完成可分辨峰拟合及四次扰动检查，支持双模态模拟和可重复开发侧验证工具。
+
+0.12.0 新增[FRF/CSV 结果导出](result-export.md)，可输出原始或拟合曲线、H1/相干、参数、残差比较与稳定性检查摘要。

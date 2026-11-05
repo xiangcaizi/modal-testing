@@ -1,0 +1,26 @@
+using System.Windows.Input;
+using Microsoft.Win32;
+
+namespace ModalTesting.Desktop;
+
+public partial class MainWindow
+{
+    public static RoutedUICommand ExportResultsCommand { get; } = new("导出结果", nameof(ExportResultsCommand), typeof(MainWindow));
+    private void ShowExport_Click(object sender, System.Windows.RoutedEventArgs e) => viewModel.SelectedTab = 7;
+    private void Export_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanExport && !projectDialogOpen;
+    private async void Export_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (!viewModel.CanExport || projectDialogOpen) return;
+        viewModel.SelectedTab = 7;
+        if (!viewModel.ValidateExportSelection()) return;
+        projectDialogOpen = true;
+        try
+        {
+            var ext = viewModel.ExportExtension;
+            var dialog = new SaveFileDialog { Title = "导出当前结果", Filter = ext == ".frf" ? "FRF 曲线 (*.frf)|*.frf" : "CSV 表格 (*.csv)|*.csv",
+                DefaultExt = ext, AddExtension = true, OverwritePrompt = true, FileName = viewModel.SuggestedExportName };
+            if (dialog.ShowDialog(this) == true) await viewModel.ExportResultsAsync(dialog.FileName, overwrite: true);
+        }
+        finally { projectDialogOpen = false; CommandManager.InvalidateRequerySuggested(); }
+    }
+}

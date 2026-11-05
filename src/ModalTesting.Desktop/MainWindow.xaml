@@ -14,6 +14,7 @@
         <CommandBinding Command="{x:Static ApplicationCommands.SaveAs}" Executed="SaveProject_Executed" CanExecute="Project_CanExecute" />
         <CommandBinding Command="{x:Static ApplicationCommands.Open}" Executed="Open_Executed" CanExecute="Open_CanExecute" />
         <CommandBinding Command="{x:Static local:MainWindow.ImportCmpCommand}" Executed="ImportCmp_Executed" CanExecute="Open_CanExecute" />
+        <CommandBinding Command="{x:Static local:MainWindow.ExportResultsCommand}" Executed="Export_Executed" CanExecute="Export_CanExecute" />
     </Window.CommandBindings>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
@@ -53,6 +54,7 @@
                 <Separator />
                 <MenuItem Header="导入 FRF(_O)…" Command="{x:Static ApplicationCommands.Open}" />
                 <MenuItem Header="导入 CMP(_M)…" Command="{x:Static local:MainWindow.ImportCmpCommand}" />
+                <MenuItem Header="结果导出(_E)" Click="ShowExport_Click" />
                 <Separator />
                 <MenuItem Header="退出(_X)" Click="Exit_Click" />
             </MenuItem>
@@ -111,7 +113,7 @@
                         <TextBlock Text="计划中的工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />
-                        <TextBlock Text="当前支持模拟敲击、记录回放、谱平均、H1 频响与相干、FRF 查看、CMP 参考参数、局部孤立模态拟合与工程保存重开。新增 USB-4431 原始电压采集，实机验收待完成；传感器标定接入和多模态拟合尚未实现。"
+                        <TextBlock Text="当前支持单/双模态模拟、记录回放、H1 频响与相干、FRF/CMP 导入、单/多模态拟合、候选推荐、扰动检查和 FRF/CSV 导出。工程可保存重开。USB-4431 原始电压采集实机验收、真实传感器标定及振型仍待完成。"
                                    Style="{StaticResource Description}" Margin="0,24,0,0" />
                         <Button Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
                                 HorizontalAlignment="Left" Padding="18,10" Margin="0,18,0,0" />
@@ -135,6 +137,9 @@
             </TabItem>
             <TabItem Header="多模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:MultiModeView />
+            </TabItem>
+            <TabItem Header="结果导出" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <views:ExportView />
             </TabItem>
         </TabControl>
     </DockPanel>

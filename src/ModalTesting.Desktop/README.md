@@ -17,3 +17,5 @@ Desktop 依赖 OxyPlot.Wpf 2.2.0。格式解析由 Storage 完成，原始单位
 0.10.0 新增 MultiModeView 和 `MainWindowViewModel.MultiMode.cs`，管理人工初值的 2—4 阶联合拟合。只有对应来源变化才失效，新增工程版本 6 往返；已有两种单模态结果继续保留。
 
 0.11.0 新增“自动推荐并拟合”和“检查当前结果稳定性”，显示四次扰动指标及失败原因。自动操作完成后一次性提交，取消/失败保留旧结果；可选择双模态时域模拟，工程格式升级为 7。
+
+0.12.0 新增 ExportView 与 `MainWindowViewModel.Export.cs`，管理当前来源、内容、格式、单位和导出频段；MainWindow.Export 处理系统保存对话框。导出按当前快照写入，取消/失败不修改工程或目标旧文件。MainWindow 支持注入 ViewModel，离屏验证与路由命令使用同一实例。
