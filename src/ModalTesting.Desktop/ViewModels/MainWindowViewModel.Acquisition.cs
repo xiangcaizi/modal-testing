@@ -64,7 +64,8 @@ public sealed partial class MainWindowViewModel
     public AcquisitionSetup Setup { get; private set; } = new();
     public IReadOnlyList<ScenarioOption> Scenarios { get; } = Array.AsReadOnly(new[] {
         new ScenarioOption(SimulationScenario.SingleImpact, "正常单次敲击"), new ScenarioOption(SimulationScenario.DoubleImpact, "连击演示"),
-        new ScenarioOption(SimulationScenario.Overload, "过载演示"), new ScenarioOption(SimulationScenario.NoImpact, "无敲击（测试停止/未触发）") });
+        new ScenarioOption(SimulationScenario.Overload, "过载演示"), new ScenarioOption(SimulationScenario.NoImpact, "无敲击（测试停止/未触发）"),
+        new ScenarioOption(SimulationScenario.TwoModes, "双模态敲击（120 / 180 Hz）") });
     public ScenarioOption SelectedScenario { get; set; } = new(SimulationScenario.SingleImpact, "正常单次敲击");
     public IReadOnlyList<ImpactRow> ImpactRows { get; private set; } = Array.Empty<ImpactRow>();
     public string RejectionReason { get; set; } = "人工复核拒绝";

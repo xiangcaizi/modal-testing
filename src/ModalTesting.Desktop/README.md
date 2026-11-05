@@ -15,3 +15,5 @@ Desktop 依赖 OxyPlot.Wpf 2.2.0。格式解析由 Storage 完成，原始单位
 0.9.0 的 SpectraView 增加局部模态拟合，相关状态集中在 `MainWindowViewModel.SpectralFitting.cs`：频段、转换、异步拟合/取消、叠加曲线、残差和来源。结果独立于导入 FRF，谱输入变化时失效，随工程版本 5 保存重开。
 
 0.10.0 新增 MultiModeView 和 `MainWindowViewModel.MultiMode.cs`，管理人工初值的 2—4 阶联合拟合。只有对应来源变化才失效，新增工程版本 6 往返；已有两种单模态结果继续保留。
+
+0.11.0 新增“自动推荐并拟合”和“检查当前结果稳定性”，显示四次扰动指标及失败原因。自动操作完成后一次性提交，取消/失败保留旧结果；可选择双模态时域模拟，工程格式升级为 7。

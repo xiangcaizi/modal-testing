@@ -11,7 +11,10 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
 internal sealed record JointFitDocument(string Algorithm, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
     JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary);
-internal sealed record MultiModeDocument(MultiModeSource Source, string? Conversion, string SourceFingerprint, JointFitDocument Fit);
+internal sealed record MultiModeDocument(MultiModeSource Source, string? Conversion, string SourceFingerprint, JointFitDocument Fit,
+    JointAssessmentDocument? Assessment = null);
+internal sealed record JointAssessmentDocument(string Algorithm, string? CandidateAlgorithm, bool AutomaticSeeds, JointTrialDocument[] Trials);
+internal sealed record JointTrialDocument(JointTrialKind Kind, JointFitDocument? Fit, string? Failure);
 internal sealed record SpectralFitDocument(string Conversion, string SourceFingerprint, FitDocument Fit);
 internal sealed record SampleDocument(double FrequencyHz, double Real, double Imaginary);
 internal sealed record FrfDocument(string Source, string Unit, UnitOrigin UnitOrigin, SampleDocument[] Samples);

@@ -15,3 +15,5 @@
 0.9.0 新增 `SpectralFitInput` 与 `SpectralModeFit`：从选定的连续有效 H1 频段确定性地转换为位移/力，保留源谱、转换版本及指纹；拟合输入与工程谱结果必须一致。
 
 0.10.0 新增 `FittedMode`、`MultiModeFitResult`、`MultiModeAnalysis`，保存 2—4 阶参数、初值、背景及来源。重构/残差/误差由参数确定性计算，结果绑定导入 FRF 或敲击转换输入。
+
+0.11.0 新增 `JointFitAssessment`：绑定主结果及四次指定扰动，确定性重算参数变化、同频段误差与通过状态，保留失败原因。自动初值来源与检查记录随主结果失效。

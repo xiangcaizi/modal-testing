@@ -92,6 +92,22 @@ public sealed class WindowConstructionTests
         Assert.Null(plot.Model); Assert.Equal(Visibility.Collapsed, panel.Visibility); view.DataContext = null;
     });
 
+    [Fact]
+    public Task AutomaticCommandAndAssessmentTableBindOnStaThread() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new MultiModeView { DataContext = model };
+        view.Measure(new Size(900, 700)); view.Arrange(new Rect(0, 0, 900, 700));
+        var button = Assert.IsType<Button>(view.FindName("AutoAnalyzeButton"));
+        var table = Assert.IsType<DataGrid>(view.FindName("ChecksTable"));
+        await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Same(model.AutoMultiModeCommand, button.Command);
+        button.Command.Execute(null);
+        Assert.True(model.IsBusy);
+        while (model.IsBusy) await Task.Delay(20);
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(model.HasError, model.ErrorMessage); Assert.Equal(4, table.Items.Count);
+        model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Empty(table.Items); view.DataContext = null;
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

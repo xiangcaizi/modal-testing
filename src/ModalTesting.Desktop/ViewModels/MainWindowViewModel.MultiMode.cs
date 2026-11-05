@@ -11,6 +11,10 @@ namespace ModalTesting.Desktop.ViewModels;
 
 public sealed record MultiSourceOption(MultiModeSource Kind, string Label);
 public sealed record JointModeRow(int Number, FittedMode Mode);
+public sealed record JointCheckRow(string Label, JointTrialMetrics Metrics)
+{
+    public string Outcome => Metrics.Passed ? "通过" : "需复核";
+}
 
 public sealed partial class MainWindowViewModel
 {
@@ -45,16 +49,25 @@ public sealed partial class MainWindowViewModel
         $"当前结果来源：{(result.Source == MultiModeSource.ImportedFrf ? "导入 FRF" : "敲击 H1 转换")} · {result.Fit.Input.Source}\n" +
         $"结果频段 {result.Fit.MinimumFrequencyHz:G8}—{result.Fit.MaximumFrequencyHz:G8} Hz，{result.Fit.Samples.Count} 点；使用初值 {string.Join(", ", result.Fit.InitialFrequencies.Select(f => f.ToString("G8", CultureInfo.InvariantCulture)))} Hz。";
     public string MultiQuality => MultiMode is null ? "" : string.Join("\n", MultiMode.Fit.Warnings.Concat(MultiMode.SpectralInput?.Spectrum.Warnings ?? Array.Empty<string>())) is { Length: > 0 } text
-        ? "需复核：" + text : "已通过当前数值检查；请改变初值和频段复核稳定性。低残差不能证明模态数正确。";
+        ? "需复核：" + text : "已通过当前拟合质量检查。低残差不能证明模态数正确；扰动检查见下方。";
     public IReadOnlyList<JointModeRow> MultiRows => MultiMode is null ? Array.Empty<JointModeRow>() : MultiMode.Fit.Modes.Select((m, i) => new JointModeRow(i + 1, m)).ToArray();
+    public string MultiAssessmentSummary => MultiMode?.Assessment is not { } a ? "尚未检查初值和频段敏感性。可点击“检查当前结果稳定性”。" :
+        $"{(a.AutomaticSeeds ? "初值由候选峰自动推荐" : "使用手动初值")} · {(a.IsStable ? "四次扰动检查通过" : "扰动检查需复核")}。此检查不确定真实阶数，也不替代数据质量检查。";
+    public IReadOnlyList<JointCheckRow> MultiChecks => MultiMode?.Assessment?.Metrics.Select(m => new JointCheckRow(m.Kind switch
+    { JointTrialKind.LowerSeeds => "初值下移", JointTrialKind.HigherSeeds => "初值上移", JointTrialKind.TrimLow => "提高起始频率", _ => "降低截止频率" }, m)).ToArray() ?? [];
+    public IReadOnlyList<string> MultiCheckNotes => MultiChecks.Where(c => !c.Metrics.Passed).Select(c => $"{c.Label}：{c.Metrics.Detail}").ToArray();
     public PlotModel? MultiPlot { get; private set; }
     public PlotModel? MultiResidualPlot { get; private set; }
     public RelayCommand FitMultiModeCommand { get; private set; } = null!;
     public RelayCommand ClearMultiModeCommand { get; private set; } = null!;
+    public RelayCommand AutoMultiModeCommand { get; private set; } = null!;
+    public RelayCommand AssessMultiModeCommand { get; private set; } = null!;
     private void InitializeMultiMode()
     {
         multiSource = MultiSources[0]; multiCurve = Curves[0];
         FitMultiModeCommand = new(() => _ = FitMultiModeAsync(), () => CanFitMultiMode);
+        AutoMultiModeCommand = new(() => _ = AssistMultiModeAsync(), () => CanFitMultiMode);
+        AssessMultiModeCommand = new(() => _ = AssessMultiModeAsync(), () => !IsBusy && HasMultiMode);
         ClearMultiModeCommand = new(() => { MultiMode = null; RefreshMultiMode(); MarkProjectChanged(); }, () => !IsBusy && HasMultiMode);
     }
     public async Task FitMultiModeAsync(CancellationToken cancellationToken = default)
@@ -90,6 +103,46 @@ public sealed partial class MainWindowViewModel
         finally { multiModeCancellation = null; IsBusy = false; }
     }
     public void CancelMultiMode() => multiModeCancellation?.Cancel();
+    public Task AssistMultiModeAsync(CancellationToken token = default) => RunMultiAssistanceAsync(false, token);
+    public Task AssessMultiModeAsync(CancellationToken token = default) => RunMultiAssistanceAsync(true, token);
+    private async Task RunMultiAssistanceAsync(bool assessOnly, CancellationToken token)
+    {
+        if (IsBusy) return;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        multiModeCancellation = cancellation; IsBusy = true; ErrorMessage = "";
+        StatusText = assessOnly ? "正在改变初值和频段检查当前结果，可随时取消…" : "正在推荐初值、联合拟合并执行四次扰动检查，可随时取消…";
+        try
+        {
+            cancellation.Token.ThrowIfCancellationRequested();
+            JointFitAssessment assessment; SpectralFitInput? derived;
+            if (assessOnly)
+            {
+                var current = MultiMode ?? throw new ArgumentException("请先完成联合拟合。"); derived = current.SpectralInput;
+                assessment = await new JointFitAssistant().AssessAsync(current.Fit, current.Assessment?.AutomaticSeeds ?? false, cancellation.Token);
+            }
+            else
+            {
+                if (!double.TryParse(multiMinimum, NumberStyles.Float, CultureInfo.InvariantCulture, out var low) ||
+                    !double.TryParse(multiMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var high)) throw new ArgumentException("请输入有效的起止频率。");
+                derived = MultiSource.Kind == MultiModeSource.ImpactSpectra ? new SpectralFitInput(spectra ?? throw new ArgumentException("请先计算敲击 H1。"), low, high) : null;
+                var input = derived?.Response ?? Data ?? throw new ArgumentException("请先导入位移/力 FRF。");
+                if (derived is not null) { low = input.MinimumFrequencyHz; high = input.MaximumFrequencyHz; }
+                assessment = await new JointFitAssistant().AnalyzeAsync(input, low, high, cancellation.Token);
+            }
+            cancellation.Token.ThrowIfCancellationRequested();
+            MultiMode = new(assessment.Baseline, derived, assessment);
+            if (!assessOnly)
+            {
+                multiSeeds = string.Join(", ", assessment.Baseline.InitialFrequencies.Select(f => f.ToString("G17", CultureInfo.InvariantCulture)));
+                Changed(nameof(MultiSeeds));
+            }
+            RefreshMultiMode(); MarkProjectChanged(); SelectedTab = 6;
+            StatusText = assessment.IsStable ? "分析和扰动检查已完成，请查看结果及数据质量提示。" : "分析已完成，部分扰动检查需复核，详细原因已保留。";
+        }
+        catch (OperationCanceledException) { StatusText = "已取消自动分析或检查，已有有效结果保留。"; }
+        catch (ArgumentException error) { ErrorMessage = "无法完成自动分析或检查：" + error.Message; StatusText = "已有有效结果保留。"; }
+        finally { multiModeCancellation = null; IsBusy = false; }
+    }
     private void InvalidateMultiMode(MultiModeSource source)
     {
         if (MultiMode?.Source == source) { MultiMode = null; RefreshMultiMode(); }
@@ -108,11 +161,12 @@ public sealed partial class MainWindowViewModel
     private void RefreshMultiCommands()
     {
         Changed(nameof(CanFitMultiMode)); Changed(nameof(MultiInputSummary)); FitMultiModeCommand?.Refresh(); ClearMultiModeCommand?.Refresh();
+        AutoMultiModeCommand?.Refresh(); AssessMultiModeCommand?.Refresh();
     }
     private void RefreshMultiMode()
     {
         MultiPlot = MultiMode is null ? null : CreateMultiPlot(false); MultiResidualPlot = MultiMode is null ? null : CreateMultiPlot(true);
-        foreach (var name in new[] { nameof(MultiMode), nameof(HasMultiMode), nameof(MultiRows), nameof(MultiSummary), nameof(MultiProvenance), nameof(MultiQuality), nameof(MultiPlot), nameof(MultiResidualPlot) }) Changed(name);
+        foreach (var name in new[] { nameof(MultiMode), nameof(HasMultiMode), nameof(MultiRows), nameof(MultiSummary), nameof(MultiProvenance), nameof(MultiQuality), nameof(MultiPlot), nameof(MultiResidualPlot), nameof(MultiAssessmentSummary), nameof(MultiChecks), nameof(MultiCheckNotes) }) Changed(name);
         RefreshMultiCommands();
     }
     private PlotModel CreateMultiPlot(bool residual)

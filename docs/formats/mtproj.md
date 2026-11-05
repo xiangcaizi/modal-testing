@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.10.0；写入工程格式版本：6，兼容读取版本 1—5。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.11.0；写入工程格式版本：7，兼容读取版本 1—6。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `6`；支持读取 `1`—`6`，未知版本拒绝 |
+| version | 写入整数 `7`；支持读取 `1`—`7`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode。保存一律写入版本 6，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 6。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 7，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 7。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 数据定义
 
@@ -83,4 +83,14 @@
 
 fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`initialFrequencies`（2—4 个）、`modes`（数量一致）、`backgroundReal`、`backgroundImaginary`。每个 mode 含 `frequencyHz`、`dampingRatio`、`staticCompliance`（m/N），不保存质量或刚度。各参数须在支持的搜索区间内，拟合点数至少为 12×阶数且最多 20000。
 
-重构曲线、残差、误差和质量提示由已保存参数与输入确定性重建，不重复缓存，不重新优化。导入源指纹覆盖算法、来源文本、单位符号、单位来源枚举整数及完整 SI 频率/实部/虚部；二进制编码同前。敲击源复用原转换指纹。错误来源、版本、指纹或参数拒绝加载。新保存统一使用版本 6，旧的 1—5 无联合结果时正常读取；不是防篡改签名。详见[联合拟合规格](../algorithms/joint-modal-fitting.md)。
+重构曲线、残差、误差和质量提示由已保存参数与输入确定性重建，不重复缓存，不重新优化。导入源指纹覆盖算法、来源文本、单位符号、单位来源枚举整数及完整 SI 频率/实部/虚部；二进制编码同前。敲击源复用原转换指纹。错误来源、版本、指纹或参数拒绝加载。格式 6 首次引入此字段，旧的 1—5 无联合结果时正常读取；不是防篡改签名。详见[联合拟合规格](../algorithms/joint-modal-fitting.md)。
+
+## 版本 7 扰动检查
+
+`multiMode.assessment` 可缺省或 null。非空时包含：
+
+- `algorithm = joint-sensitivity-v1`；`automaticSeeds` 布尔值；自动初值时 `candidateAlgorithm = magnitude-prominence-v1`，手动时为 null。
+- `trials` 严格四项，依次 `LowerSeeds`、`HigherSeeds`、`TrimLow`、`TrimHigh`。每项包含 `kind`、`fit`、`failure`。
+- 成功时 `fit` 为上节完整联合拟合参数，`failure` 为 null；失败时 `fit` 为 null，`failure` 是 1—1000 字符非空原因。
+
+加载时复用主结果输入重建试验结果，校验每次实际初值和频段与规定扰动完全相符；再重算频率/阻尼/柔度变化及原频段误差。不保存比较指标、通过标志或重复输入。旧版工程不会被补造检查记录。来源关联与失效规则沿用主联合结果。详见[自动分析规格](../algorithms/automatic-modal-analysis.md)。

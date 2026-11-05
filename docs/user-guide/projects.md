@@ -2,7 +2,7 @@
 
 从 0.5.0 起，可将当前 FRF、CMP、单位来源和已有拟合结果保存到独立的 `.mtproj` 工程。
 
-0.6.0 增加已应用的采集设置、原始敲击记录及复核结果，详见[模拟采集说明](simulated-acquisition.md)。0.7.0 增加[谱处理选项、平均 H1 与相干](impact-spectra.md)，0.8.0 增加一条独立的[硬件原始电压记录](hardware-voltage.md)，0.9.0 增加[敲击频响局部拟合及来源](spectral-modal-fitting.md)。0.10.0 增加[2—4 阶联合拟合](joint-modal-fitting.md)。当前写入格式为版本 6，兼容读取版本 1—5；旧程序无法读取版本 6，保留旧版使用需求时请另存副本。
+0.6.0 增加已应用的采集设置、原始敲击记录及复核结果，详见[模拟采集说明](simulated-acquisition.md)。0.7.0 增加[谱处理选项、平均 H1 与相干](impact-spectra.md)，0.8.0 增加一条独立的[硬件原始电压记录](hardware-voltage.md)，0.9.0 增加[敲击频响局部拟合及来源](spectral-modal-fitting.md)。0.10.0 增加[2—4 阶联合拟合](joint-modal-fitting.md)，0.11.0 增加[自动初值来源及扰动检查记录](automatic-modal-analysis.md)。当前写入格式为版本 7，兼容读取版本 1—6；旧程序无法读取版本 7，保留旧版使用需求时请另存副本。
 
 | 操作 | 入口 |
 | --- | --- |

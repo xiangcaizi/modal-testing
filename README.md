@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-当前版本 0.10.0，采用 .NET 10 / WPF。在模拟敲击到单模态拟合流程上，新增人工初值的 2—4 阶联合拟合，支持导入位移/力 FRF 和敲击 H1 转换输入，保存各阶参数、曲线、残差与来源。保留 FRF/CMP 导入和 USB-4431 原始电压适配层。Debug/Release 各 375 项测试通过；自动选阶、振型、真实传感器接入和实机验收仍待完成。
+当前版本 0.11.0，采用 .NET 10 / WPF。支持候选初值自动推荐、2—4 阶联合拟合及初值/频段扰动检查，结果与检查记录可保存重开。新增双模态时域模拟，贯通采集、H1 与自动拟合；保留 FRF/CMP 导入和 USB-4431 原始电压适配层。Debug/Release 各 420 项测试通过。完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。采集卡已确定为 NI USB-4431；NI-DAQmx 26.8.0 安装后已通过设备识别与官方自检，电压适配层待实机验证，传感器及标定参数待确认，见[硬件接入记录](docs/hardware/ni-usb-4431.md)。
 
@@ -70,13 +70,15 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 试用多模态联合拟合
 
-导入 `data/fixtures/synthetic/overlapping-modes.frf`，进入“多模态分析”，使用 350—650 Hz 和初值 `470, 530`，应得到约 480 Hz / 2%、520 Hz / 1.8%。支持 2—4 阶、相邻模态复核和保存重开。详见[操作说明](docs/user-guide/joint-modal-fitting.md)、[算法规格](docs/algorithms/joint-modal-fitting.md)及[375 项测试与验收记录](docs/requirements/joint-modal-fitting.md)。
+导入 `data/fixtures/synthetic/overlapping-modes.frf`，进入“多模态分析”，使用 350—650 Hz，点击“自动推荐并拟合”，无需填写初值，应得到约 480 Hz / 2%、520 Hz / 1.8%。支持 2—4 阶、手动初值、扰动检查和保存重开。详见[自动分析说明](docs/user-guide/automatic-modal-analysis.md)、[算法规格](docs/algorithms/automatic-modal-analysis.md)及[420 项测试与验收记录](docs/requirements/automatic-modal-analysis.md)。
+
+开发侧运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release` 可生成四组工程、检查报告和界面截图；产物在 `artifacts/validation/assistant/`。常规验收不再要求用户逐项手动试用。
 
 ## USB-4431 原始电压接入
 
 进入“硬件电压”页点击“刷新设备”。未连接采集卡时显示未连接状态，模拟采集和回放仍可使用。连接后可选择两路输入，采集固定点数的原始电压，核对实际采样率并保存工程。当前固定 ±10 V、IEPE 关闭；只记录 V，实机验收及传感器标定接入仍待完成。详见[使用说明](docs/user-guide/hardware-voltage.md)和[接入与实机验收清单](docs/hardware/voltage-acquisition.md)。
 
-0.10.0 写入 `.mtproj` 版本 6，仍可读取版本 1—5。旧程序不能读取版本 6，需继续使用旧程序时请另存副本。
+0.11.0 写入 `.mtproj` 版本 7，仍可读取版本 1—6。旧程序不能读取版本 7，需继续使用旧程序时请另存副本。
 
 ## 目录入口
 
@@ -99,6 +101,6 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 下一里程碑
 
-M1 已贯通；M2 已打通模拟采集、频响和局部模态拟合，并具备 USB-4431 原始电压接入基础。用户已确认 0.9.0 模拟流程手动验收；0.10.0 完成人工初值的 2—4 阶联合识别及独立合成验证，下一步验收多模态页面，再推进候选/稳定性辅助和结果导出。拿到设备后先验收采样、启停、断线恢复与保存，再确认传感器标定并接入真实敲击及 FRF。离线验证不代表真实设备验收，完整模态分析、多测点、真实采集和硬件验证仍是 V1 发布的必要条件。
+M1 已贯通；M2 已打通模拟采集、频响和模态拟合，并具备 USB-4431 原始电压接入基础。0.11.0 完成候选推荐、固定阶数扰动检查和双模态时域全流程验证。下一步推进 FRF/CSV 导出，随后多测点与振型；日常回归由开发侧执行，不以用户重复操作作为继续开发门槛。拿到设备后先验收采样、启停、断线恢复与保存，再确认传感器标定并接入真实敲击及 FRF。离线验证不代表真实设备验收，完整模态分析、多测点、真实采集和硬件验证仍是 V1 发布的必要条件。
 
 详见[实施规划](analysis/复刻项目实施规划.md)及[开发环境说明](docs/development.md)。

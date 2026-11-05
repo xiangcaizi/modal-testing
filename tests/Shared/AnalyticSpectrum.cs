@@ -48,4 +48,19 @@ internal static class AnalyticSpectrum
             spectral ? project.Acquisition : null, spectral ? project.SpectralOptions : null, spectral ? project.Spectra : null,
             multiMode: new(fit, spectral ? derived : null));
     }
+
+    public static JointFitAssessment Assessment(MultiModeFitResult baseline, bool failed = false) => new(baseline, true,
+        Enum.GetValues<JointTrialKind>().Select(kind =>
+        {
+            var settings = JointFitAssessment.Settings(baseline, kind);
+            return failed && kind == JointTrialKind.TrimLow ? new JointFitTrial(kind, null, "频段不足") :
+                new JointFitTrial(kind, new(baseline.Input, settings.Low, settings.High, settings.Seeds, baseline.Modes, baseline.Background), null);
+        }));
+
+    public static ModalProject AssessedProject(bool spectral, bool failed = false)
+    {
+        var p = MultiProject(spectral); var m = p.MultiMode!;
+        return new(p.Frf, p.Cmp, p.Fit, p.View, p.SelectedModeNumber, p.Acquisition, p.SpectralOptions, p.Spectra,
+            multiMode: new(m.Fit, m.SpectralInput, Assessment(m.Fit, failed)));
+    }
 }

@@ -8,6 +8,7 @@ public sealed class SimulationReplayTests
     [InlineData(SimulationScenario.SingleImpact, false, false)]
     [InlineData(SimulationScenario.DoubleImpact, false, true)]
     [InlineData(SimulationScenario.Overload, true, false)]
+    [InlineData(SimulationScenario.TwoModes, false, false)]
     public async Task ScenariosHaveExpectedReviewHintsAndImmutableReplay(SimulationScenario scenario, bool overload, bool doubleImpact)
     {
         var recorder = new ImpactRecorder();

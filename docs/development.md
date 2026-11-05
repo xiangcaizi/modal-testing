@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前 0.10.0 支持 FRF/CMP 导入、单位确认、模拟敲击与回放、平均 H1 与相干、转换后的单模态和人工初值的 2—4 阶联合拟合，以及图表/残差/来源和工程保存重开。保留独立 USB-4431 电压页；格式版本 6 兼容读取版本 1—5。后台操作可取消，失败保留已有完整数据。自动选阶、振型、真实传感器接入和实机验收仍待完成。
+当前 0.11.0 支持 FRF/CMP 导入、单位确认、单/双模态模拟与回放、平均 H1 与相干、单模态和 2—4 阶联合拟合、候选初值推荐及四次扰动检查，以及图表/残差/来源和工程保存重开。保留独立 USB-4431 电压页；格式版本 7 兼容读取版本 1—6。后台操作可取消，失败保留已有完整数据。完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
 
 ## 断点调试
 
@@ -69,7 +69,9 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有五个测试项目共 375 项：Core 68、Storage 160、Numerics 44、Acquisition 46、Integration 57。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换与单模态拟合、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。当前证据见[联合模态拟合验收](requirements/joint-modal-fitting.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
+现有五个测试项目共 420 项：Core 77、Storage 177、Numerics 57、Acquisition 47、Integration 62。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。当前证据见[自动分析验收](requirements/automatic-modal-analysis.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
+
+从项目根目录运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release` 可自动完成固定样例和双模态时域流程、保存重开及 WPF 离屏渲染，产物在 `artifacts/validation/assistant/`。此工具不操作已有窗口。若正常 Debug 输出被旧程序占用，可用 `dotnet test ModalTesting.sln --configuration Debug -p:OutputPath=bin/AssistantValidation/Debug/` 验证，无需先中断用户会话。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

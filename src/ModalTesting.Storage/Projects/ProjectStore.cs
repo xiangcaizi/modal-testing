@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 6;
+    public const int FormatVersion = 7;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -26,7 +26,8 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false),
             new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false),
             new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false),
-            new JsonStringEnumConverter<MultiModeSource>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<MultiModeSource>(allowIntegerValues: false),
+            new JsonStringEnumConverter<JointTrialKind>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -145,7 +146,8 @@ public sealed partial class ProjectStore
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or 3 or 4 or 5 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version is not (1 or 2 or 3 or 4 or 5 or 6 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 7 && document.MultiMode?.Assessment is not null) throw new FormatException("版本 1—6 工程不能包含稳定性检查记录。");
         if (document.Version < 6 && document.MultiMode is not null) throw new FormatException("版本 1—5 工程不能包含多模态联合拟合。");
         ValidateMultiMode(document.MultiMode);
         if (document.Version < 5 && document.SpectralFit is not null) throw new FormatException("版本 1—4 工程不能包含敲击频响拟合结果。");

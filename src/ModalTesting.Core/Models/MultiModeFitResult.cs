@@ -105,13 +105,14 @@ public enum MultiModeSource { ImportedFrf, ImpactSpectra }
 
 public sealed class MultiModeAnalysis
 {
-    public MultiModeAnalysis(MultiModeFitResult fit, SpectralFitInput? spectralInput = null)
+    public MultiModeAnalysis(MultiModeFitResult fit, SpectralFitInput? spectralInput = null, JointFitAssessment? assessment = null)
     {
         ArgumentNullException.ThrowIfNull(fit);
         if (spectralInput is not null && (!ReferenceEquals(fit.Input, spectralInput.Response) ||
             fit.MinimumFrequencyHz != spectralInput.Response.MinimumFrequencyHz || fit.MaximumFrequencyHz != spectralInput.Response.MaximumFrequencyHz))
             throw new ArgumentException("联合拟合与敲击转换输入不一致。");
-        Fit = fit; SpectralInput = spectralInput;
+        if (assessment is not null && !ReferenceEquals(assessment.Baseline, fit)) throw new ArgumentException("稳定性检查与主结果不一致。");
+        Fit = fit; SpectralInput = spectralInput; Assessment = assessment;
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
         {
@@ -122,6 +123,7 @@ public sealed class MultiModeAnalysis
         SourceFingerprint = spectralInput?.SourceFingerprint ?? Convert.ToHexString(SHA256.HashData(stream.ToArray()));
     }
     public MultiModeFitResult Fit { get; }
+    public JointFitAssessment? Assessment { get; }
     public SpectralFitInput? SpectralInput { get; }
     public string SourceFingerprint { get; }
     public MultiModeSource Source => SpectralInput is null ? MultiModeSource.ImportedFrf : MultiModeSource.ImpactSpectra;
