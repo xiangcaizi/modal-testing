@@ -22,11 +22,11 @@ public sealed class MultiModeWorkflowTests : IDisposable
     {
         var model = await Fitted(); var fit = model.MultiMode!.Fit;
         Assert.Equal(2, model.MultiRows.Count); Assert.InRange(fit.Modes[0].FrequencyHz, 479.999, 480.001);
-        Assert.InRange(fit.Modes[1].FrequencyHz, 519.999, 520.001); Assert.Equal(6, model.SelectedTab);
+        Assert.InRange(fit.Modes[1].FrequencyHz, 519.999, 520.001); Assert.Equal(2, model.SelectedTab);
         foreach (var curve in model.Curves) { model.MultiCurve = curve; Assert.Equal(2, model.MultiPlot!.Series.Count); }
         Assert.Equal(fit.Samples.Count, Assert.IsType<LineSeries>(model.MultiResidualPlot!.Series[0]).Points.Count);
         Assert.True(await model.SaveProjectAsync(FilePath), model.ErrorMessage); var copy = new MainWindowViewModel();
-        Assert.True(await copy.OpenProjectAsync(FilePath), copy.ErrorMessage); Assert.Equal(6, copy.SelectedTab);
+        Assert.True(await copy.OpenProjectAsync(FilePath), copy.ErrorMessage); Assert.Equal(2, copy.SelectedTab);
         Assert.Equal(fit.Modes, copy.MultiMode!.Fit.Modes); Assert.Equal(fit.Samples, copy.MultiMode.Fit.Samples); Assert.False(copy.IsDirty);
         copy.NewProject(); Assert.Null(copy.MultiMode); Assert.Null(copy.MultiPlot); Assert.Empty(copy.MultiRows);
     }

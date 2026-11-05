@@ -57,6 +57,7 @@ public sealed partial class MainWindowViewModel
             var fit = await fitter.FitAsync(input.Response, input.Response.MinimumFrequencyHz, input.Response.MaximumFrequencyHz, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             SpectralFit = new SpectralModeFit(input, fit); RefreshSpectralFit(); MarkProjectChanged();
+            ShowAnalysisResult(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single);
             StatusText = fit.NeedsReview ? "敲击拟合完成，请查看质量提示与残差。" : "敲击拟合完成，可保存频率、阻尼及完整来源。";
         }
         catch (OperationCanceledException) { StatusText = "已取消敲击拟合，已有有效结果保留。"; }
@@ -90,6 +91,7 @@ public sealed partial class MainWindowViewModel
         foreach (var property in new[] { nameof(SpectralFit), nameof(HasSpectralFit), nameof(SpectralFitSummary), nameof(SpectralFitQuality),
             nameof(SpectralFitProvenance), nameof(SpectralFitPlot), nameof(SpectralFitResidualPlot) }) Changed(property);
         RefreshSpectralFitCommands();
+        RefreshAnalysisState();
     }
     private PlotModel CreateSpectralFitPlot(SpectralModeFit result)
     {

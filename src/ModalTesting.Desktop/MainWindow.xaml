@@ -124,7 +124,7 @@
                 <views:AcquisitionView />
             </TabItem>
             <TabItem Header="模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                <views:FrfAnalysisView IsEnabled="{Binding CanImport}" />
+                <views:ModalAnalysisView />
             </TabItem>
             <TabItem Header="模态参数" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:ModalParametersView IsEnabled="{Binding CanImport}" />
@@ -134,9 +134,6 @@
             </TabItem>
             <TabItem Header="硬件电压" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:VoltageAcquisitionView />
-            </TabItem>
-            <TabItem Header="多模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                <views:MultiModeView />
             </TabItem>
             <TabItem Header="结果导出" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:ExportView />

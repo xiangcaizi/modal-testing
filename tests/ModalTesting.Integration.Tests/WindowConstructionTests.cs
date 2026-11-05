@@ -63,14 +63,14 @@ public sealed class WindowConstructionTests
     [Fact]
     public Task SpectralFitBindingsRestoreCurvesThenHideThemOnInvalidation() => OnDispatcher(async () =>
     {
-        var model = new MainWindowViewModel(); var view = new SpectraView { DataContext = model };
+        var model = new MainWindowViewModel(); var view = new ModalAnalysisView { DataContext = model };
         view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
-        var overlay = Assert.IsType<PlotView>(view.FindName("SpectralFitView"));
-        var residual = Assert.IsType<PlotView>(view.FindName("SpectralFitResidualView"));
+        var overlay = Assert.IsType<PlotView>(view.FindName("ResultPlot"));
+        var residual = Assert.IsType<PlotView>(view.FindName("ResidualPlot"));
         await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); await model.FitSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
         await Dispatcher.Yield(DispatcherPriority.DataBind);
-        Assert.Same(model.SpectralFitPlot, overlay.Model); Assert.NotNull(overlay.Model); Assert.NotNull(residual.Model);
+        Assert.Same(model.AnalysisResultPlot, overlay.Model); Assert.NotNull(overlay.Model); Assert.NotNull(residual.Model);
         Assert.Equal(Visibility.Visible, ((StackPanel)overlay.Parent).Visibility);
         model.ResetImpactReviewCommand.Execute(null); await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Null(overlay.Model); Assert.Null(residual.Model);
@@ -81,9 +81,9 @@ public sealed class WindowConstructionTests
     [Fact]
     public Task JointResultBindingsDisappearWhenSourceChanges() => OnDispatcher(async () =>
     {
-        var model = new MainWindowViewModel(); var view = new MultiModeView { DataContext = model };
+        var model = new MainWindowViewModel(); var view = new ModalAnalysisView { DataContext = model };
         view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
-        var plot = Assert.IsType<PlotView>(view.FindName("JointOverlay"));
+        var plot = Assert.IsType<PlotView>(view.FindName("ResultPlot"));
         var panel = Assert.IsType<StackPanel>(view.FindName("ResultPanel"));
         await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
         await model.FitMultiModeAsync(); Assert.False(model.HasError, model.ErrorMessage);
@@ -95,17 +95,42 @@ public sealed class WindowConstructionTests
     [Fact]
     public Task AutomaticCommandAndAssessmentTableBindOnStaThread() => OnDispatcher(async () =>
     {
-        var model = new MainWindowViewModel(); var view = new MultiModeView { DataContext = model };
+        var model = new MainWindowViewModel(); var view = new ModalAnalysisView { DataContext = model };
         view.Measure(new Size(900, 700)); view.Arrange(new Rect(0, 0, 900, 700));
         var button = Assert.IsType<Button>(view.FindName("AutoAnalyzeButton"));
         var table = Assert.IsType<DataGrid>(view.FindName("ChecksTable"));
         await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
-        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Same(model.AutoMultiModeCommand, button.Command);
+        model.AnalysisMethod = model.AnalysisMethods[1];
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Same(model.AutoAnalysisCommand, button.Command);
         button.Command.Execute(null);
         Assert.True(model.IsBusy);
         while (model.IsBusy) await Task.Delay(20);
         await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(model.HasError, model.ErrorMessage); Assert.Equal(4, table.Items.Count);
         model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Empty(table.Items); view.DataContext = null;
+    });
+
+    [Fact]
+    public Task UnifiedSelectorsUpdateVisibleResultAndCommandAvailability() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new ModalAnalysisView { DataContext = model };
+        view.Measure(new Size(720, 600)); view.Arrange(new Rect(0, 0, 720, 600));
+        var source = Assert.IsType<ComboBox>(view.FindName("SourceSelector"));
+        var method = Assert.IsType<ComboBox>(view.FindName("MethodSelector"));
+        var run = Assert.IsType<Button>(view.FindName("RunFitButton"));
+        var options = Assert.IsType<WrapPanel>(view.FindName("JointOptions"));
+        var panel = Assert.IsType<StackPanel>(view.FindName("ResultPanel"));
+        var table = Assert.IsType<DataGrid>(view.FindName("ModesTable"));
+        await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
+        method.SelectedItem = model.AnalysisMethods[1]; model.AnalysisSeeds = "470, 530";
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.True(run.IsEnabled); Assert.Equal(Visibility.Visible, options.Visibility);
+        run.Command.Execute(null); while (model.IsBusy) await Task.Delay(20);
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(model.HasError, model.ErrorMessage);
+        Assert.Equal(2, table.Items.Count); Assert.Equal(Visibility.Visible, panel.Visibility);
+        source.SelectedItem = model.MultiSources[1]; await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.False(run.IsEnabled); Assert.Equal(Visibility.Collapsed, panel.Visibility); Assert.Empty(table.Items);
+        source.SelectedItem = model.MultiSources[0]; method.SelectedItem = model.AnalysisMethods[0];
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.Equal(Visibility.Collapsed, options.Visibility);
+        Assert.Empty(table.Items); Assert.NotNull(model.MultiMode); view.DataContext = null;
     });
 
     [Fact]

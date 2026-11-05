@@ -101,6 +101,7 @@ public sealed partial class MainWindowViewModel
         foreach (var property in new[] { nameof(Spectra), nameof(HasSpectra), nameof(SpectralRows), nameof(SpectralSummary), nameof(SpectralWarnings) }) Changed(property);
         RebuildSpectralPlots(); RefreshSpectralCommands();
         RefreshMultiCommands();
+        RefreshAnalysisInput(); RefreshAnalysisState();
     }
     private void RefreshSpectralCommands() { ComputeSpectraCommand?.Refresh(); ResetSpectralZoomCommand?.Refresh(); RefreshSpectralFitCommands(); }
     private void RebuildSpectralPlots()

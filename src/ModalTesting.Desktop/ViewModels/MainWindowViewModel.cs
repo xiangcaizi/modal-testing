@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeVoltage();
         InitializeMultiMode();
         RefreshExportState();
+        InitializeAnalysis();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -115,6 +116,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
                 Changed(property);
             FullRange();
+            ResetImportedAnalysis();
             SelectedTab = 2;
             MarkProjectChanged();
             StatusText = $"已导入 {FileName}。";
@@ -247,6 +249,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshSpectralCommands();
         RefreshVoltageCommands();
         RefreshMultiCommands();
+        RefreshAnalysisCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

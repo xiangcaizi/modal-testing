@@ -106,7 +106,8 @@ public sealed partial class MainWindowViewModel
             RestoreMultiMode(project);
             RefreshFitState();
             if (HasData) RebuildPlot(); else Plot = null;
-            SelectedTab = HasMultiMode ? 6 : HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            RestoreAnalysisWorkspace();
+            SelectedTab = HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }

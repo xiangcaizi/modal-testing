@@ -21,24 +21,9 @@
             </Border>
             <Border BorderBrush="#D7DFE9" BorderThickness="1" Padding="14" Margin="0,0,0,18" CornerRadius="6">
                 <StackPanel>
-                    <TextBlock Text="局部模态拟合" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock Text="选择单个共振峰附近的连续有效频段。按 −H1/(2πf)² 转换为位移/力后拟合；排除零频率，低频噪声会被转换放大。默认模拟可试用 100—140 Hz。" TextWrapping="Wrap" Foreground="#566278" />
-                    <WrapPanel Margin="0,12,0,6" IsEnabled="{Binding CanFitSpectra}">
-                        <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
-                        <TextBox Text="{Binding SpectralFitMinimum, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="5" Margin="0,0,12,8" AutomationProperties.Name="敲击拟合起始频率" />
-                        <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
-                        <TextBox Text="{Binding SpectralFitMaximum, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="5" Margin="0,0,12,8" AutomationProperties.Name="敲击拟合截止频率" />
-                        <Button Content="拟合此频段" Command="{Binding FitSpectraCommand}" Padding="14,6" Margin="0,0,12,8" />
-                        <Button Content="清除拟合" Command="{Binding ClearSpectralFitCommand}" Padding="14,6" Margin="0,0,0,8" />
-                    </WrapPanel>
-                    <TextBlock Text="{Binding SpectralFitSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <StackPanel Visibility="{Binding HasSpectralFit, Converter={StaticResource SpectraVisibility}}">
-                        <TextBlock Text="{Binding SpectralFitQuality}" TextWrapping="Wrap" Foreground="#76521B" Margin="0,8,0,8" />
-                        <TextBlock Text="{Binding SpectralFitProvenance}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,10" />
-                        <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SpectralFitCurve}" DisplayMemberPath="Label" Width="110" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="敲击拟合曲线" />
-                        <oxy:PlotView x:Name="SpectralFitView" Model="{Binding SpectralFitPlot}" Height="250" Margin="0,0,0,10" />
-                        <oxy:PlotView x:Name="SpectralFitResidualView" Model="{Binding SpectralFitResidualPlot}" Height="180" />
-                    </StackPanel>
+                    <TextBlock Text="继续进行模态分析" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="单模态和多模态拟合已统一到“模态分析”。点击后自动选择当前敲击 H1；默认单模态模拟可选 100—140 Hz。" TextWrapping="Wrap" Foreground="#566278" />
+                    <Button Content="前往模态分析" Command="{Binding OpenSpectralAnalysisCommand}" HorizontalAlignment="Left" Padding="16,7" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
             <WrapPanel IsEnabled="{Binding HasSpectra}" Margin="0,0,0,10">
@@ -65,7 +50,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Expander>
-            <TextBlock Text="原始 H1 为加速度/力；上方拟合使用选定频段转换后的位移/力。拟合、残差和来源随工程保存；改变已接受记录或处理设置、重新计算频谱后需重新拟合。当前仅支持单个孤立模态。" TextWrapping="Wrap" Foreground="#566278" />
+            <TextBlock Text="本页用于计算和复核原始 H1（加速度/力）及相干。模态分析页使用转换后的位移/力；改变已接受记录、处理设置或重新计算频谱，会清除对应的单模态和联合拟合结果。" TextWrapping="Wrap" Foreground="#566278" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

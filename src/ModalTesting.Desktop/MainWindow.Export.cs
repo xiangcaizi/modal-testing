@@ -6,12 +6,12 @@ namespace ModalTesting.Desktop;
 public partial class MainWindow
 {
     public static RoutedUICommand ExportResultsCommand { get; } = new("导出结果", nameof(ExportResultsCommand), typeof(MainWindow));
-    private void ShowExport_Click(object sender, System.Windows.RoutedEventArgs e) => viewModel.SelectedTab = 7;
+    private void ShowExport_Click(object sender, System.Windows.RoutedEventArgs e) => viewModel.SelectedTab = 6;
     private void Export_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanExport && !projectDialogOpen;
     private async void Export_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         if (!viewModel.CanExport || projectDialogOpen) return;
-        viewModel.SelectedTab = 7;
+        viewModel.SelectedTab = 6;
         if (!viewModel.ValidateExportSelection()) return;
         projectDialogOpen = true;
         try

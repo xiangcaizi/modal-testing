@@ -95,7 +95,8 @@ public sealed partial class MainWindowViewModel
             else input = Data ?? throw new ArgumentException("请先导入位移/力 FRF。");
             var fit = await new JointModeFitter().FitAsync(input, low, high, seeds, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            MultiMode = new(fit, derived); RefreshMultiMode(); MarkProjectChanged(); SelectedTab = 6;
+            MultiMode = new(fit, derived); RefreshMultiMode(); MarkProjectChanged();
+            ShowAnalysisResult(MultiMode.Source, AnalysisFitKind.Joint);
             StatusText = "联合拟合完成，请复核各阶参数、重构曲线与残差。";
         }
         catch (OperationCanceledException) { StatusText = "已取消联合拟合，已有有效结果保留。"; }
@@ -136,7 +137,8 @@ public sealed partial class MainWindowViewModel
                 multiSeeds = string.Join(", ", assessment.Baseline.InitialFrequencies.Select(f => f.ToString("G17", CultureInfo.InvariantCulture)));
                 Changed(nameof(MultiSeeds));
             }
-            RefreshMultiMode(); MarkProjectChanged(); SelectedTab = 6;
+            RefreshMultiMode(); MarkProjectChanged();
+            ShowAnalysisResult(MultiMode.Source, AnalysisFitKind.Joint, updateDraft: !assessOnly);
             StatusText = assessment.IsStable ? "分析和扰动检查已完成，请查看结果及数据质量提示。" : "分析已完成，部分扰动检查需复核，详细原因已保留。";
         }
         catch (OperationCanceledException) { StatusText = "已取消自动分析或检查，已有有效结果保留。"; }
@@ -168,6 +170,7 @@ public sealed partial class MainWindowViewModel
         MultiPlot = MultiMode is null ? null : CreateMultiPlot(false); MultiResidualPlot = MultiMode is null ? null : CreateMultiPlot(true);
         foreach (var name in new[] { nameof(MultiMode), nameof(HasMultiMode), nameof(MultiRows), nameof(MultiSummary), nameof(MultiProvenance), nameof(MultiQuality), nameof(MultiPlot), nameof(MultiResidualPlot), nameof(MultiAssessmentSummary), nameof(MultiChecks), nameof(MultiCheckNotes) }) Changed(name);
         RefreshMultiCommands();
+        RefreshAnalysisState();
     }
     private PlotModel CreateMultiPlot(bool residual)
     {

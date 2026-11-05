@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-当前版本 0.12.0，采用 .NET 10 / WPF。已贯通模拟采集、H1、单/多模态拟合、候选推荐与扰动检查、工程保存及 FRF/CSV 导出。CSV 保留来源、质量提示和空值，可导出参数、残差比较和检查摘要。Debug/Release 各 457 项测试通过，另独立读取验证 21 个导出文件。保留 USB-4431 原始电压适配层；CMP 导出、完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
+当前版本 0.13.0，采用 .NET 10 / WPF。单/多模态已整合为统一分析页面。已贯通模拟采集、H1、单/多模态拟合、候选推荐与扰动检查、工程保存及 FRF/CSV 导出。CSV 保留来源、质量提示和空值，可导出参数、残差比较和检查摘要。Debug/Release 各 470 项测试通过，另独立读取验证 21 个导出文件。保留 USB-4431 原始电压适配层；CMP 导出、完整自动选阶、振型、真实传感器接入和实机验收仍待完成。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。采集卡已确定为 NI USB-4431；NI-DAQmx 26.8.0 安装后已通过设备识别与官方自检，电压适配层待实机验证，传感器及标定参数待确认，见[硬件接入记录](docs/hardware/ni-usb-4431.md)。
 
@@ -30,7 +30,7 @@ SDK 安装前已经运行的 VS Code 可能仍使用旧 PATH。保存其他工�
 
 ```powershell
 dotnet build ModalTesting.sln
-dotnet test ModalTesting.sln
+dotnet test ModalTesting.sln --artifacts-path artifacts/isolated-build
 dotnet run --project src/ModalTesting.Desktop
 ```
 
@@ -38,8 +38,8 @@ dotnet run --project src/ModalTesting.Desktop
 
 1. 按 `F5` 运行，点击“导入 FRF…”或按 `Ctrl+O`。
 2. 选择 `data/fixtures/reference/hmc-x-metric.frf`；应导入 5001 点、0—5000 Hz，原始单位为 m/N。
-3. 在“模态分析”页设置频段为 1000—3000 Hz 并应用，切换幅值、相位、实部和虚部。
-4. 用滚轮缩放、右键拖动、按住左键查看数据点；“数据表”保留完整频段的 SI 数值。
+3. 在“模态分析”页设置频段为 1000—3000 Hz 并点击“预览频段”，切换幅值、相位、实部和虚部。
+4. 用滚轮缩放、右键拖动、按住左键查看数据点；“输入频响与数值”中的数据表保留完整频段的 SI 数值。
 5. 导入 `hmc-x-legacy.frf` 时，必须明确选择原始单位。仅对这个已知配对样例选择 m/N；不要将该选择用于来源不明的文件。
 
 详见[使用说明](docs/user-guide/frf-import.md)、[格式约定](docs/formats/frf.md)和[验收记录](docs/requirements/frf-import.md)。
@@ -50,7 +50,9 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 试用基础拟合
 
-基础拟合可导入 `data/fixtures/synthetic/isolated-mode-clean.frf`，保持 350—650 Hz 并点击“拟合当前频段”，应得到约 503.25 Hz、2% 阻尼。操作步骤见[拟合使用说明](docs/user-guide/modal-fitting.md)，适用范围和 109 项测试记录见[拟合验收](docs/requirements/isolated-mode-fitting.md)。
+当前操作入口和结果保留规则见[统一模态分析](docs/user-guide/unified-modal-analysis.md)。
+
+基础拟合可导入 `data/fixtures/synthetic/isolated-mode-clean.frf`，保持 350—650 Hz，选择单模态并点击“开始拟合”，应得到约 503.25 Hz、2% 阻尼。操作步骤见[统一分析说明](docs/user-guide/unified-modal-analysis.md)，适用范围和 109 项历史测试记录见[拟合验收](docs/requirements/isolated-mode-fitting.md)。
 
 ## 保存与重开工程
 
@@ -66,13 +68,13 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 试用敲击频响模态拟合
 
-接受两条默认正常模拟敲击并计算频响后，在“频响与相干”的“局部模态拟合”输入 100—140 Hz，点击“拟合此频段”。当前得到约 119.784 Hz、2.005% 阻尼，复数误差约 5.20%，保留“需复核”提示。保存重开应恢复参数、曲线、残差及来源。详见[操作说明](docs/user-guide/spectral-modal-fitting.md)、[算法规格](docs/algorithms/spectral-modal-fitting.md)和[333 项测试及阶段验收](docs/requirements/spectral-modal-fitting.md)。
+接受两条默认正常模拟敲击并计算频响后，点击“前往模态分析”，选择单模态，输入 100—140 Hz 并点击“开始拟合”。当前得到约 119.784 Hz、2.005% 阻尼，复数误差约 5.20%，保留“需复核”提示。保存重开应恢复参数、曲线、残差及来源。详见[统一分析说明](docs/user-guide/unified-modal-analysis.md)、[算法规格](docs/algorithms/spectral-modal-fitting.md)和[333 项历史测试及阶段验收](docs/requirements/spectral-modal-fitting.md)。
 
 ## 试用多模态联合拟合
 
-导入 `data/fixtures/synthetic/overlapping-modes.frf`，进入“多模态分析”，使用 350—650 Hz，点击“自动推荐并拟合”，无需填写初值，应得到约 480 Hz / 2%、520 Hz / 1.8%。支持 2—4 阶、手动初值、扰动检查和保存重开。详见[自动分析说明](docs/user-guide/automatic-modal-analysis.md)、[算法规格](docs/algorithms/automatic-modal-analysis.md)及[420 项测试与验收记录](docs/requirements/automatic-modal-analysis.md)。
+导入 `data/fixtures/synthetic/overlapping-modes.frf`，进入“模态分析”，选择多模态，使用 350—650 Hz，点击“自动推荐并拟合”，无需填写初值，应得到约 480 Hz / 2%、520 Hz / 1.8%。支持 2—4 阶、手动初值、扰动检查和保存重开。详见[自动分析说明](docs/user-guide/automatic-modal-analysis.md)、[算法规格](docs/algorithms/automatic-modal-analysis.md)及[420 项测试与验收记录](docs/requirements/automatic-modal-analysis.md)。
 
-开发侧运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release` 可生成四组工程、检查报告和界面截图；产物在 `artifacts/validation/assistant/`。常规验收不再要求用户逐项手动试用。
+开发侧运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release --artifacts-path artifacts/isolated-build` 可生成单/多模态的六组工程、检查报告和界面截图；产物在 `artifacts/validation/assistant/`。常规验收不再要求用户逐项手动试用。
 
 ## 导出结果
 
@@ -82,7 +84,7 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 进入“硬件电压”页点击“刷新设备”。未连接采集卡时显示未连接状态，模拟采集和回放仍可使用。连接后可选择两路输入，采集固定点数的原始电压，核对实际采样率并保存工程。当前固定 ±10 V、IEPE 关闭；只记录 V，实机验收及传感器标定接入仍待完成。详见[使用说明](docs/user-guide/hardware-voltage.md)和[接入与实机验收清单](docs/hardware/voltage-acquisition.md)。
 
-0.12.0 继续写入 `.mtproj` 版本 7，仍可读取版本 1—6；与 0.11.0 工程格式相同。0.10.0 及更早程序不能读取版本 7，需继续使用这些旧程序时请另存副本。
+0.13.0 继续写入 `.mtproj` 版本 7，仍可读取版本 1—6；与 0.11.0 工程格式相同。0.10.0 及更早程序不能读取版本 7，需继续使用这些旧程序时请另存副本。
 
 ## 目录入口
 
@@ -105,6 +107,6 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 下一里程碑
 
-M1 已贯通；M2 已打通模拟采集、频响和模态拟合，并具备 USB-4431 原始电压接入基础。0.11.0 完成候选推荐、固定阶数扰动检查和双模态时域全流程验证。0.12.0 完成 FRF/CSV 导出及往返验证。下一步推进多测点、方向/参考点关联与基础振型；日常回归由开发侧执行，不以用户重复操作作为继续开发门槛。拿到设备后先验收采样、启停、断线恢复与保存，再确认传感器标定并接入真实敲击及 FRF。离线验证不代表真实设备验收，完整模态分析、多测点、真实采集和硬件验证仍是 V1 发布的必要条件。
+M1 已贯通；M2 已打通模拟采集、频响和模态拟合，并具备 USB-4431 原始电压接入基础。0.11.0 完成候选推荐、固定阶数扰动检查和双模态时域全流程验证。0.12.0 完成 FRF/CSV 导出及往返验证。0.13.0 统一单/多模态入口、来源选择和结果展示。下一步推进多测点、方向/参考点关联与基础振型；日常回归由开发侧执行，不以用户重复操作作为继续开发门槛。拿到设备后先验收采样、启停、断线恢复与保存，再确认传感器标定并接入真实敲击及 FRF。离线验证不代表真实设备验收，完整模态分析、多测点、真实采集和硬件验证仍是 V1 发布的必要条件。
 
 详见[实施规划](analysis/复刻项目实施规划.md)及[开发环境说明](docs/development.md)。

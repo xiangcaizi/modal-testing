@@ -32,13 +32,13 @@ public sealed partial class MainWindowViewModel
     public RelayCommand FitCommand { get; private set; } = null!;
     public RelayCommand ClearFitCommand { get; private set; } = null!;
 
-    public async Task FitCurrentRangeAsync(CancellationToken cancellationToken = default)
+    public Task FitCurrentRangeAsync(CancellationToken cancellationToken = default) => FitImportedBandAsync(appliedMinimum, appliedMaximum, cancellationToken);
+
+    private async Task FitImportedBandAsync(double minimum, double maximum, CancellationToken cancellationToken)
     {
         if (IsBusy) return;
         if (Data is null) { ErrorMessage = "请先导入位移/力 FRF。"; return; }
         var input = Data;
-        var minimum = appliedMinimum;
-        var maximum = appliedMaximum;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         fitCancellation = cancellation;
         IsBusy = true;
@@ -52,6 +52,7 @@ public sealed partial class MainWindowViewModel
             RefreshFitState();
             RebuildPlot();
             MarkProjectChanged();
+            ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Single);
             StatusText = result.NeedsReview ? "拟合完成，存在需要复核的质量提示。" : "拟合完成，可查看参数、叠加曲线和残差。";
         }
         catch (OperationCanceledException) { StatusText = "已取消拟合，原有结果保持不变。"; }
@@ -80,6 +81,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(FitResult), nameof(HasFit), nameof(FitRows), nameof(FitSummary), nameof(FitQuality),
             nameof(FitProvenance), nameof(FitBackground), nameof(ResidualPlot), nameof(FitHelp), nameof(CanFit) }) Changed(name);
         RefreshCommands();
+        RefreshAnalysisState();
     }
 
     private static PlotModel CreateResidualPlot(SingleModeFitResult fit)

@@ -24,19 +24,21 @@ internal static class Program
             try
             {
                 Directory.CreateDirectory("artifacts/validation/assistant"); var report = new List<object>();
+                await ValidateSingleModes(report);
                 foreach (var file in new[] { "overlapping-modes.frf", "joint-noisy.frf", "joint-four.frf" })
                 {
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
-                    vm.MultiSeeds = ""; await vm.AssistMultiModeAsync(); await SaveVerifyAndRender(vm, file, report);
+                    vm.AnalysisMethod = vm.AnalysisMethods[1]; await vm.RunAnalysisAsync(automatic: true); await SaveVerifyAndRender(vm, file, report);
                 }
                 var simulation = new MainWindowViewModel(); simulation.SelectedScenario = simulation.Scenarios.Single(s => s.Kind == SimulationScenario.TwoModes);
                 simulation.Setup.SampleRate = "16384"; simulation.Setup.SampleCount = "32768";
                 await simulation.CaptureSimulationAsync(false); simulation.AcceptImpactCommand.Execute(null);
                 await simulation.CaptureSimulationAsync(false); simulation.AcceptImpactCommand.Execute(null); await simulation.ComputeSpectraAsync();
-                simulation.MultiSource = simulation.MultiSources[1]; simulation.MultiMinimum = "90"; simulation.MultiMaximum = "210";
-                simulation.MultiSeeds = ""; await simulation.AssistMultiModeAsync(); await SaveVerifyAndRender(simulation, "time-domain", report);
+                simulation.OpenSpectralAnalysisCommand.Execute(null); simulation.AnalysisMethod = simulation.AnalysisMethods[1];
+                simulation.AnalysisMinimum = "90"; simulation.AnalysisMaximum = "210";
+                await simulation.RunAnalysisAsync(automatic: true); await SaveVerifyAndRender(simulation, "time-domain", report);
                 var close = new MainWindowViewModel(); await close.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/joint-close.frf"), _ => null);
-                await close.AssistMultiModeAsync();
+                close.AnalysisMethod = close.AnalysisMethods[1]; await close.RunAnalysisAsync(automatic: true);
                 if (!close.HasError || close.MultiMode is not null) throw new InvalidOperationException("Unresolved peak unexpectedly accepted.");
                 report.Add(new { Sample = "joint-close.frf", ExpectedRefusal = close.ErrorMessage });
                 await File.WriteAllTextAsync("artifacts/validation/assistant/report.json", JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
@@ -45,6 +47,28 @@ internal static class Program
             catch (Exception error) { Console.Error.WriteLine(error); app.Shutdown(1); }
         };
         app.Run();
+    }
+
+    private static async Task ValidateSingleModes(List<object> report)
+    {
+        var imported = new MainWindowViewModel(); await imported.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/isolated-mode-clean.frf"), _ => null);
+        await Render(imported, "unified-input.png", 940, 680, 0);
+        await imported.RunAnalysisAsync();
+        var impact = new MainWindowViewModel(); await impact.CaptureSimulationAsync(false); impact.AcceptImpactCommand.Execute(null);
+        await impact.ComputeSpectraAsync(); impact.OpenSpectralAnalysisCommand.Execute(null); await impact.RunAnalysisAsync();
+        foreach (var (vm, name) in new[] { (imported, "unified-imported-single"), (impact, "unified-impact-single") })
+        {
+            if (vm.HasError || !vm.HasAnalysisResult || vm.AnalysisRows.Count != 1) throw new InvalidOperationException(vm.ErrorMessage);
+            var path = Path.GetFullPath($"artifacts/validation/assistant/{name}.mtproj");
+            if (!await vm.SaveProjectAsync(path)) throw new InvalidOperationException(vm.ErrorMessage);
+            var copy = new MainWindowViewModel();
+            if (!await copy.OpenProjectAsync(path) || !copy.AnalysisRows.SequenceEqual(vm.AnalysisRows)) throw new InvalidOperationException("Single-mode restore mismatch.");
+            await Render(copy, name + "-top.png", 1200, 1000, 0);
+            await Render(copy, name + "-curve.png", 940, 680, 350);
+            copy.ExportAnalysisCommand.Execute(null);
+            await Render(copy, name + "-export.png", 940, 680, 0, exportPage: true);
+            report.Add(new { Sample = name, SingleMode = vm.AnalysisRows[0], Quality = vm.AnalysisQuality, SaveReopenVerified = true });
+        }
     }
 
     private static async Task SaveVerifyAndRender(MainWindowViewModel vm, string name, List<object> report)
@@ -60,7 +84,7 @@ internal static class Program
             ErrorPercent = vm.MultiMode.Fit.RelativeErrorPercent, vm.MultiMode.Assessment.IsStable, Checks = vm.MultiMode.Assessment.Metrics,
             Warnings = vm.MultiQuality, SaveReopenVerified = true });
         await Render(restored, name + "-top.png", 1200, 1000, 0);
-        await Render(restored, name + "-checks.png", 940, 680, 430);
+        await Render(restored, name + "-checks.png", 940, 680, 1000);
         restored.SelectedExportSource = restored.ExportSources.Single(s => s.Kind == ExportSource.JointFit);
         foreach (var content in Enum.GetValues<ExportContent>())
         {
@@ -84,10 +108,10 @@ internal static class Program
 
     private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false)
     {
-        model.SelectedTab = exportPage ? 7 : 6; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
+        model.SelectedTab = exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        UserControl view = exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<MultiModeView>().Single();
+        UserControl view = exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
         ((ScrollViewer)view.Content).ScrollToVerticalOffset(scroll);
         root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         if (exportPage && !((Button)view.FindName("SaveExportButton")).IsEnabled) throw new InvalidOperationException("Export command is disabled despite valid data.");
