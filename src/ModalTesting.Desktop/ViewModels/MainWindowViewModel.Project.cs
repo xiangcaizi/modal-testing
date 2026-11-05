@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using ModalTesting.Core.Models;
+using ModalTesting.Core.Acquisition;
 using ModalTesting.Storage.Projects;
 
 namespace ModalTesting.Desktop.ViewModels;
@@ -18,10 +19,11 @@ public sealed partial class MainWindowViewModel
     public string WindowTitle => $"{ProjectName}{(IsDirty ? " *" : "")} · 模态测试";
     public string ProjectLocation => ProjectPath ?? "尚未保存；可先导入 FRF 或 CMP，再保存为工程。";
     public string ProjectState => IsDirty ? "有未保存的更改" : ProjectPath is null ? "新工程" : "已保存";
-    public string ProjectContents => $"FRF：{(HasData ? Data!.Samples.Count + " 点" : "无")}；CMP：{(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；本软件拟合：{(HasFit ? "1 个局部结果" : "无")}。";
+    public string ProjectContents => $"FRF：{(HasData ? Data!.Samples.Count + " 点" : "无")}；CMP：{(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；本软件拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条。";
 
     public ModalProject CaptureProject() => new(Data, ModalData, FitResult,
-        Data is null ? null : new FrfViewState(appliedMinimum, appliedMaximum, SelectedCurve.Kind), SelectedMode?.Number);
+        Data is null ? null : new FrfViewState(appliedMinimum, appliedMaximum, SelectedCurve.Kind), SelectedMode?.Number,
+        new AcquisitionSession(acquisitionSettings, impacts));
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
@@ -98,9 +100,10 @@ public sealed partial class MainWindowViewModel
             foreach (var name in new[] { nameof(ModalData), nameof(HasModalData), nameof(ModalRows), nameof(ModalFileName),
                 nameof(ModalSourcePath), nameof(ModalSummary), nameof(ModalUnitSummary) }) Changed(name);
             SelectedMode = project.SelectedModeNumber is { } number ? ModalRows[number - 1] : null;
+            RestoreAcquisition(project.Acquisition);
             RefreshFitState();
             if (HasData) RebuildPlot(); else Plot = null;
-            SelectedTab = HasData ? 2 : HasModalData ? 3 : 0;
+            SelectedTab = HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : 0;
             ProjectPath = path; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }

@@ -2,15 +2,16 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ModalTesting.Core.Models;
+using ModalTesting.Core.Acquisition;
 using ModalTesting.Core.Units;
 using ModalTesting.Storage.Formats;
 
 namespace ModalTesting.Storage.Projects;
 
-public sealed class ProjectStore
+public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 2;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -19,7 +20,10 @@ public sealed class ProjectStore
         AllowDuplicateProperties = false, RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true, MaxDepth = 32,
         Converters = { new JsonStringEnumConverter<UnitOrigin>(allowIntegerValues: false),
-            new JsonStringEnumConverter<CurveKind>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<CurveKind>(allowIntegerValues: false),
+            new JsonStringEnumConverter<SignalQuantity>(allowIntegerValues: false),
+            new JsonStringEnumConverter<CaptureOrigin>(allowIntegerValues: false),
+            new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -101,7 +105,7 @@ public sealed class ProjectStore
             fit is null ? null : new FitDocument(SingleModeFitResult.Algorithm, fit.MinimumFrequencyHz, fit.MaximumFrequencyHz,
                 fit.FrequencyHz, fit.DampingRatio, fit.StaticCompliance, fit.Background.Real, fit.Background.Imaginary,
                 fit.RelativeError, fit.VariationError, Samples(fit.Samples), fit.Warnings.ToArray()),
-            project.View, project.SelectedModeNumber);
+            project.View, project.SelectedModeNumber, ToDocument(project.Acquisition));
     }
 
     private static ModalProject FromDocument(ProjectDocument document)
@@ -115,13 +119,15 @@ public sealed class ProjectStore
         var fit = document.Fit is { } r ? new SingleModeFitResult(frf ?? throw new FormatException("拟合缺少 FRF 输入。"),
             r.MinimumHz, r.MaximumHz, r.FrequencyHz, r.DampingRatio, r.Compliance,
             new Complex(r.BackgroundReal, r.BackgroundImaginary), r.RelativeError, r.VariationError, Samples(r.Samples), r.Warnings) : null;
-        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber);
+        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, FromDocument(document.Acquisition));
     }
 
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version != FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 {FormatVersion}。");
+        if (document.Version is not (1 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1、{FormatVersion}。");
+        if (document.Version == 1 && document.Acquisition is not null) throw new FormatException("版本 1 工程不能包含采集记录。");
+        ValidateAcquisition(document.Acquisition);
         CheckText(document.ApplicationVersion, "应用版本");
         if (document.SavedUtc == default || document.SavedUtc.Offset != TimeSpan.Zero) throw new FormatException("保存时间必须为有效 UTC 时间。");
         if (document.Frf is { } f)

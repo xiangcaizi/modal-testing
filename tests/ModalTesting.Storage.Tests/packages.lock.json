@@ -99,7 +99,7 @@
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.5.0, )"
+          "ModalTesting.Core": "[0.6.0, )"
         }
       }
     }

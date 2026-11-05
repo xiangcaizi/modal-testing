@@ -81,7 +81,7 @@
         <StatusBar DockPanel.Dock="Bottom" Background="White" Padding="16,7">
             <StatusBarItem Content="{Binding StatusText}" />
             <Separator Margin="16,0" />
-            <StatusBarItem Content="设备：未连接" />
+            <StatusBarItem Content="{Binding DeviceStatus}" />
             <Separator Margin="16,0" />
             <StatusBarItem Content="{Binding MeasurementStatus}" />
         </StatusBar>
@@ -104,31 +104,22 @@
                                     <Button Content="打开工程…" Command="{x:Static local:MainWindow.OpenProjectCommand}" Padding="14,8" Margin="0,0,10,8" />
                                     <Button Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Padding="14,8" Margin="0,0,0,8" />
                                 </WrapPanel>
-                                <TextBlock Text="工程包含导入数据、单位来源、显示频段和已有拟合结果；重新打开不依赖原始文件的位置。"
+                                <TextBlock Text="工程包含导入数据、单位来源、显示频段、拟合结果和原始敲击记录；重新打开不依赖原始文件的位置。"
                                            Style="{StaticResource Description}" />
                             </StackPanel>
                         </Border>
                         <TextBlock Text="计划中的工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />
-                        <TextBlock Text="当前支持 FRF 查看、CMP 参考参数、局部孤立模态拟合与工程保存重开。真实采集和多模态拟合尚未实现。"
+                        <TextBlock Text="当前支持模拟敲击与记录回放、FRF 查看、CMP 参考参数、局部孤立模态拟合与工程保存重开。真实采集、谱平均/相干和多模态拟合尚未实现。"
                                    Style="{StaticResource Description}" Margin="0,24,0,0" />
                         <Button Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
                                 HorizontalAlignment="Left" Padding="18,10" Margin="0,18,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="敲击采集">
-                <StackPanel Margin="28,16">
-                    <TextBlock Text="敲击采集" Style="{StaticResource PageTitle}" />
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="设备尚未接入" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
-                            <TextBlock Text="采集功能尚未实现。确定采集卡、力锤和响应传感器后，将接入通道配置、标定、触发和敲击质量复核。"
-                                       Style="{StaticResource Description}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+            <TabItem Header="敲击采集" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <views:AcquisitionView />
             </TabItem>
             <TabItem Header="模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:FrfAnalysisView IsEnabled="{Binding CanImport}" />

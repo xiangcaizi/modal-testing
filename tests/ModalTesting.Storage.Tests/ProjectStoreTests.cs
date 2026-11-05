@@ -60,7 +60,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(100, copy.Fit.MinimumFrequencyHz);
         Assert.Equal(2, copy.SelectedModeNumber);
         var json = JsonNode.Parse(await File.ReadAllTextAsync(PathFor()))!;
-        Assert.Equal(1, (int)json["version"]!);
+        Assert.Equal(ProjectStore.FormatVersion, (int)json["version"]!);
         Assert.Equal(SingleModeFitResult.Algorithm, (string?)json["fit"]!["algorithm"]);
     }
 
@@ -129,7 +129,7 @@ public sealed class ProjectStoreTests : IDisposable
     {
         await store.SaveFileAsync(PathFor(), Project());
         var json = await File.ReadAllTextAsync(PathFor());
-        foreach (var broken in new[] { json.Replace("\"version\": 1", "\"version\": 1, \"version\": 1"),
+        foreach (var broken in new[] { json.Replace("\"version\": 2", "\"version\": 2, \"version\": 2"),
             json[..^10], json.Replace("\"frequencyHz\": 100", "\"frequencyHz\": 1e999") })
         {
             await File.WriteAllTextAsync(PathFor("bad.mtproj"), broken);

@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         ResetZoomCommand = new RelayCommand(() => { Plot?.ResetAllAxes(); Plot?.InvalidatePlot(false); }, () => HasData && !IsBusy);
         FitCommand = new RelayCommand(() => _ = FitCurrentRangeAsync(), () => CanFit);
         ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
+        InitializeAcquisition();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -230,6 +231,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     {
         ApplyRangeCommand.Refresh(); FullRangeCommand.Refresh(); ResetZoomCommand.Refresh();
         FitCommand.Refresh(); ClearFitCommand.Refresh();
+        RefreshAcquisitionCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

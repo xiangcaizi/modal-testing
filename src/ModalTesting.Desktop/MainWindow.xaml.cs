@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         importCancellation?.Cancel();
         viewModel.CancelFit();
         viewModel.CancelProjectOperation();
+        viewModel.CancelAcquisition();
     }
 
     private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
         importCancellation?.Cancel();
         viewModel.CancelFit();
         viewModel.CancelProjectOperation();
+        viewModel.CancelAcquisition();
         base.OnClosed(e);
     }
 
@@ -95,7 +97,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 · 工程保存与重开\n\n支持 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n可将数据、单位和结果保存为独立工程。\n真实采集和多模态拟合尚未实现。",
+            "模态测试 · 模拟敲击与原始记录回放\n\n支持双通道模拟、预触发、敲击复核、工程保存与回放。\n保留 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n真实采集、谱平均/相干和多模态拟合尚未实现。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
