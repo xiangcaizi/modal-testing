@@ -6,7 +6,7 @@
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 
-“终端 → 运行任务”提供环境检查、Debug 编译、Release 编译、测试、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug。
+“终端 → 运行任务”提供环境检查、Debug 编译、Debug 重建、Release 编译、测试、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug；测试任务使用独立输出和缓存，避免干扰 F5。
 
 ## 当前环境
 
@@ -52,7 +52,7 @@ code --install-extension ms-dotnettools.csdevkit
 dotnet --version
 dotnet build ModalTesting.sln --configuration Debug
 dotnet build ModalTesting.sln --configuration Release
-dotnet test ModalTesting.sln --configuration Debug
+dotnet test ModalTesting.sln --configuration Debug --artifacts-path artifacts/isolated-build
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
@@ -67,13 +67,21 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 配置使用 C# 扩展的 `coreclr` 调试器。若提示找不到 SDK，先确认重新打开后的终端中 `dotnet --version` 正常；不要把 SDK 路径错误当作项目编译错误。
 
+若出现 `CS2001`，路径指向 `obj/.../*.g.cs`，它是 WPF 根据 XAML 生成的文件，不应手工创建或加入 Git。在停止本项目正在进行的构建、保存并结束本项目调试后，运行“项目: 重建 Debug”，或执行 `dotnet build ModalTesting.sln --configuration Debug --no-incremental`，重新生成缓存。F5 继续使用原有 Debug 输出路径。
+
+2026-11-05 的修复及隔离验证记录见 [F5 构建验收](build-validation.md)。
+
 ## 验证范围
 
 现有五个测试项目共 457 项：Core 77、Storage 209、Numerics 57、Acquisition 47、Integration 67。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。当前证据见[结果导出验收](requirements/result-export.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
 
-从项目根目录运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release` 可自动完成固定样例和双模态时域流程、保存重开及 WPF 离屏渲染，产物在 `artifacts/validation/assistant/`。此工具不操作已有窗口。若正常 Debug 输出被旧程序占用，可用 `dotnet test ModalTesting.sln --configuration Debug -p:OutputPath=bin/AssistantValidation/Debug/` 验证，无需先中断用户会话。
+从项目根目录运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release --artifacts-path artifacts/isolated-build` 可自动完成固定样例和双模态时域流程、保存重开及 WPF 离屏渲染，产物在 `artifacts/validation/assistant/`。此工具不操作已有窗口。
 
-0.12.0 的离线工具追加 FRF/CSV 导出；再运行 `python tools/validation/check_export_files.py` 独立读取检查全部输出。导出不是工程保存，格式继续使用版本 7。此阶段 Debug 采用 `bin/ExportValidation/Debug/`，Release 使用正常输出目录。
+自动验证统一使用 `--artifacts-path artifacts/isolated-build`，同时隔离各项目的 `bin` 和 `obj`，依赖还原也写入该目录。首次切换目录时不要添加 `--no-restore`；同一验证目录的构建按顺序运行。VS Code 的“项目: 测试”已使用这个参数。目录规则见 [.NET 官方说明](https://learn.microsoft.com/en-us/dotnet/core/sdk/artifacts-output)。
+
+此前 0.10.0—0.12.0 的 Debug 检查只指定 `-p:OutputPath=bin/.../Debug/`，仍共用正常 `obj`，生成文件清单中因此混入多套输出。这些历史命令不再作为后续验证方式；不要仅修改 `OutputPath` 来绕过运行中程序的文件占用。
+
+0.12.0 的离线工具追加 FRF/CSV 导出；再运行 `python tools/validation/check_export_files.py` 独立读取检查全部输出。导出不是工程保存，格式继续使用版本 7。该阶段原始验收的 Debug 输出为 `bin/ExportValidation/Debug/`，Release 使用正常输出目录；后续检查采用上述隔离方式。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

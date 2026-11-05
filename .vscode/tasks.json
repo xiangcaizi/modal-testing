@@ -6,7 +6,7 @@
       "type": "process",
       "command": "dotnet",
       "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
-      "args": ["test", "ModalTesting.sln", "--configuration", "Debug", "--verbosity", "minimal"],
+      "args": ["test", "ModalTesting.sln", "--configuration", "Debug", "--artifacts-path", "${workspaceFolder}/artifacts/isolated-build", "--verbosity", "minimal"],
       "options": { "cwd": "${workspaceFolder}" },
       "group": { "kind": "test", "isDefault": true },
       "problemMatcher": "$msCompile"
@@ -19,6 +19,15 @@
       "args": ["build", "ModalTesting.sln", "--configuration", "Debug"],
       "options": { "cwd": "${workspaceFolder}" },
       "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "项目: 重建 Debug",
+      "type": "process",
+      "command": "dotnet",
+      "windows": { "command": "${env:ProgramFiles}/dotnet/dotnet.exe" },
+      "args": ["build", "ModalTesting.sln", "--configuration", "Debug", "--no-incremental"],
+      "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": "$msCompile"
     },
     {
