@@ -4,4 +4,4 @@
 
 算法应可脱离界面运行；其定义、单位、假设和校验方法维护在 docs/algorithms。
 
-当前 `ModalFitting/IsolatedModeFitter` 实现位移/力 FRF 的局部孤立模态复数最小二乘，返回频率、阻尼、带符号柔度系数、背景、重构、残差及质量提示，支持异步取消。无第三方运行时包；范围和公式见[算法规格](../../docs/algorithms/isolated-mode-fitting.md)。其余谱分析、多模态和振型能力仍待实现。
+当前 `ModalFitting/IsolatedModeFitter` 实现位移/力 FRF 的局部孤立模态复数最小二乘，返回频率、阻尼、带符号柔度系数、背景、重构、残差及质量提示，支持异步取消。无第三方运行时包；范围和公式见[算法规格](../../docs/algorithms/isolated-mode-fitting.md)。0.7.0 增加 Spectra/ImpactSpectrumAnalyzer 与 FFT，支持谱平均 H1/相干，见[算法规格](../../docs/algorithms/impact-spectra.md)。多模态和振型能力仍待实现。

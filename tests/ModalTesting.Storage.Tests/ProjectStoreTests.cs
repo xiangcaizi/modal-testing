@@ -129,7 +129,7 @@ public sealed class ProjectStoreTests : IDisposable
     {
         await store.SaveFileAsync(PathFor(), Project());
         var json = await File.ReadAllTextAsync(PathFor());
-        foreach (var broken in new[] { json.Replace("\"version\": 2", "\"version\": 2, \"version\": 2"),
+        foreach (var broken in new[] { json.Replace($"\"version\": {ProjectStore.FormatVersion}", $"\"version\": {ProjectStore.FormatVersion}, \"version\": {ProjectStore.FormatVersion}"),
             json[..^10], json.Replace("\"frequencyHz\": 100", "\"frequencyHz\": 1e999") })
         {
             await File.WriteAllTextAsync(PathFor("bad.mtproj"), broken);

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         viewModel.CancelFit();
         viewModel.CancelProjectOperation();
         viewModel.CancelAcquisition();
+        viewModel.CancelSpectra();
     }
 
     private async void ImportCmp_Executed(object sender, ExecutedRoutedEventArgs e)
@@ -88,6 +89,7 @@ public partial class MainWindow : Window
         viewModel.CancelFit();
         viewModel.CancelProjectOperation();
         viewModel.CancelAcquisition();
+        viewModel.CancelSpectra();
         base.OnClosed(e);
     }
 
@@ -97,7 +99,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 · 模拟敲击与原始记录回放\n\n支持双通道模拟、预触发、敲击复核、工程保存与回放。\n保留 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n真实采集、谱平均/相干和多模态拟合尚未实现。",
+            "模态测试 · 频响与相干\n\n支持模拟敲击、复核、谱平均、H1 频响与相干、工程保存与回放。\n保留 FRF 曲线、CMP 参考参数及局部孤立模态拟合。\n真实采集和多模态拟合尚未实现。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

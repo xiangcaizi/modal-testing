@@ -4,6 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Threading;
+using System.Windows;
+using ModalTesting.Desktop.Views;
+using OxyPlot.Wpf;
 
 namespace ModalTesting.Integration.Tests;
 
@@ -38,6 +41,23 @@ public sealed class WindowConstructionTests
             Assert.True(model.ReplayImpactCommand.CanExecute(null));
         }
         BindingOperations.ClearAllBindings(grid);
+    });
+
+    [Fact]
+    public Task InvalidatedSpectraHidePlotControlsBeforeRecomputation() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new SpectraView { DataContext = model };
+        view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
+        var h1 = Assert.IsType<PlotView>(view.FindName("H1View"));
+        var coherence = Assert.IsType<PlotView>(view.FindName("CoherenceView"));
+        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
+        await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(Visibility.Visible, h1.Visibility); Assert.Equal(Visibility.Visible, coherence.Visibility);
+        Assert.Same(model.H1Plot, h1.Model);
+        model.ResetImpactReviewCommand.Execute(null);
+        await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(Visibility.Collapsed, h1.Visibility); Assert.Equal(Visibility.Collapsed, coherence.Visibility);
+        Assert.Null(h1.Model); Assert.Null(coherence.Model);
     });
 
     private static async Task OnDispatcher(Func<Task> action)

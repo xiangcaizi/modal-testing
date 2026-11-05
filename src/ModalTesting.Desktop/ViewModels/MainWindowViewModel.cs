@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         FitCommand = new RelayCommand(() => _ = FitCurrentRangeAsync(), () => CanFit);
         ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
         InitializeAcquisition();
+        InitializeSpectra();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -232,6 +233,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         ApplyRangeCommand.Refresh(); FullRangeCommand.Refresh(); ResetZoomCommand.Refresh();
         FitCommand.Refresh(); ClearFitCommand.Refresh();
         RefreshAcquisitionCommands();
+        RefreshSpectralCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

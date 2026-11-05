@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -23,7 +23,8 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<CurveKind>(allowIntegerValues: false),
             new JsonStringEnumConverter<SignalQuantity>(allowIntegerValues: false),
             new JsonStringEnumConverter<CaptureOrigin>(allowIntegerValues: false),
-            new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false),
+            new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -105,7 +106,10 @@ public sealed partial class ProjectStore
             fit is null ? null : new FitDocument(SingleModeFitResult.Algorithm, fit.MinimumFrequencyHz, fit.MaximumFrequencyHz,
                 fit.FrequencyHz, fit.DampingRatio, fit.StaticCompliance, fit.Background.Real, fit.Background.Imaginary,
                 fit.RelativeError, fit.VariationError, Samples(fit.Samples), fit.Warnings.ToArray()),
-            project.View, project.SelectedModeNumber, ToDocument(project.Acquisition));
+            project.View, project.SelectedModeNumber, ToDocument(project.Acquisition),
+            new SpectralDocument(project.SpectralOptions.Window, project.SpectralOptions.RemovePreTriggerMean,
+                project.Spectra is not { } spectra ? null : new SpectralResultDocument(SpectralAnalysis.Algorithm, spectra.InputFingerprint, spectra.RecordIds.ToArray(),
+                    spectra.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())));
     }
 
     private static ModalProject FromDocument(ProjectDocument document)
@@ -119,14 +123,35 @@ public sealed partial class ProjectStore
         var fit = document.Fit is { } r ? new SingleModeFitResult(frf ?? throw new FormatException("拟合缺少 FRF 输入。"),
             r.MinimumHz, r.MaximumHz, r.FrequencyHz, r.DampingRatio, r.Compliance,
             new Complex(r.BackgroundReal, r.BackgroundImaginary), r.RelativeError, r.VariationError, Samples(r.Samples), r.Warnings) : null;
-        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, FromDocument(document.Acquisition));
+        var acquisition = FromDocument(document.Acquisition);
+        var spectralOptions = document.Spectral is { } s ? new SpectralOptions(s.Window, s.RemovePreTriggerMean) : SpectralOptions.Default;
+        SpectralAnalysis? spectra = null;
+        if (document.Spectral?.Result is { } result)
+        {
+            if (acquisition is null || !result.RecordIds.SequenceEqual(acquisition.Entries
+                .Where(e => e.Decision == ImpactDecision.Accepted).Select(e => e.Record.Id)))
+                throw new FormatException("谱结果来源与已接受记录不一致。");
+            spectra = new SpectralAnalysis(acquisition, spectralOptions, result.Bins.Select(b =>
+                new SpectralDensity(b.Force, b.Response, new Complex(b.CrossReal, b.CrossImaginary))));
+            if (spectra.InputFingerprint != result.InputFingerprint) throw new FormatException("谱结果与原始记录或处理设置的校验不一致，请使用未修改的工程。");
+        }
+        return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, acquisition, spectralOptions, spectra);
     }
 
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1、{FormatVersion}。");
+        if (document.Version is not (1 or 2 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1、2、{FormatVersion}。");
         if (document.Version == 1 && document.Acquisition is not null) throw new FormatException("版本 1 工程不能包含采集记录。");
+        if (document.Version < 3 && document.Spectral is not null) throw new FormatException("版本 1/2 工程不能包含谱处理设置或结果。");
+        if (document.Spectral is { } spectral)
+        {
+            _ = new SpectralOptions(spectral.Window, spectral.RemovePreTriggerMean);
+            if (spectral.Result is { } result && (result.Algorithm != SpectralAnalysis.Algorithm || result.RecordIds is null ||
+                result.RecordIds.Length is < 1 or > AcquisitionSession.MaximumRecords || result.Bins is null ||
+                result.Bins.Length is < 129 or > 16385 || result.Bins.Any(b => b is null)))
+                throw new FormatException("谱结果算法、记录来源或点数无效。");
+        }
         ValidateAcquisition(document.Acquisition);
         CheckText(document.ApplicationVersion, "应用版本");
         if (document.SavedUtc == default || document.SavedUtc.Offset != TimeSpan.Zero) throw new FormatException("保存时间必须为有效 UTC 时间。");

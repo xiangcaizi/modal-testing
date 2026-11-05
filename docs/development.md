@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前 0.6.0 支持 FRF/CMP 导入、单位确认与 SI 显示、局部位移/力模态拟合、图表与残差、工程保存重开。新增双通道模拟敲击、预触发、复核、时域图和工程原始记录回放；工程格式版本 2 向后兼容读取版本 1。后台操作可取消，失败保留已有完整数据。真实采集、谱平均/相干和多模态拟合尚未实现。
+当前 0.7.0 支持 FRF/CMP 导入、单位确认与 SI 显示、局部位移/力模态拟合、图表与残差、工程保存重开。新增双通道模拟敲击、预触发、复核、时域图和工程原始记录回放；新增平均 H1 与相干，工程格式版本 3 向后兼容读取版本 1/2。后台操作可取消，失败保留已有完整数据。真实采集和多模态拟合尚未实现。
 
 ## 断点调试
 
@@ -69,7 +69,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有五个测试项目共 197 项：Core 38、Storage 97、Numerics 15、Acquisition 20、Integration 27。新增块边界、预触发、数据缺失、停止、独立模拟响应真值、回放一致性、历史标定保护、复核、采集工程往返及版本兼容。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口加载和表格双向绑定，不等同于鼠标/文件对话框 GUI 验收。当前证据见[模拟采集与回放验收](requirements/simulated-acquisition.md)，历史记录见[工程验收](requirements/project-persistence.md)、[基础拟合验收](requirements/isolated-mode-fitting.md)及 [CMP 验收](requirements/cmp-import.md)。
+现有五个测试项目共 242 项：Core 48、Storage 112、Numerics 28、Acquisition 20、Integration 34。新增块边界、预触发、数据缺失、停止、独立模拟响应真值、回放一致性、历史标定保护、复核、采集工程往返及版本兼容。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口加载和表格双向绑定，不等同于鼠标/文件对话框 GUI 验收。新增独立 DFT/Parseval、延迟相位、谱加权、相干下降及谱结果保存与失效验证。当前证据见[频响与相干验收](requirements/impact-spectra.md)、[模拟采集与回放验收](requirements/simulated-acquisition.md)，历史记录见[工程验收](requirements/project-persistence.md)、[基础拟合验收](requirements/isolated-mode-fitting.md)及 [CMP 验收](requirements/cmp-import.md)。
 
 `bin`、`obj`、`artifacts` 内的验证缓存和报告均排除在 Git 外；不要提交 SDK、扩展或编译产物。阶段检查记录见 [基础工程验收](bootstrap-validation.md)与 [FRF 导入验收](requirements/frf-import.md)。
 

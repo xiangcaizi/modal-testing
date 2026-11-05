@@ -17,13 +17,13 @@ public sealed partial class MainWindowViewModel
     public bool CanSaveProject => !IsBusy;
     public string ProjectName => ProjectPath is null ? "未命名工程" : Path.GetFileNameWithoutExtension(ProjectPath);
     public string WindowTitle => $"{ProjectName}{(IsDirty ? " *" : "")} · 模态测试";
-    public string ProjectLocation => ProjectPath ?? "尚未保存；可先导入 FRF 或 CMP，再保存为工程。";
+    public string ProjectLocation => ProjectPath ?? "尚未保存；可先采集或导入数据，再保存为工程。";
     public string ProjectState => IsDirty ? "有未保存的更改" : ProjectPath is null ? "新工程" : "已保存";
-    public string ProjectContents => $"FRF：{(HasData ? Data!.Samples.Count + " 点" : "无")}；CMP：{(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；本软件拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条。";
+    public string ProjectContents => $"FRF：{(HasData ? Data!.Samples.Count + " 点" : "无")}；CMP：{(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；本软件拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}。";
 
     public ModalProject CaptureProject() => new(Data, ModalData, FitResult,
         Data is null ? null : new FrfViewState(appliedMinimum, appliedMaximum, SelectedCurve.Kind), SelectedMode?.Number,
-        new AcquisitionSession(acquisitionSettings, impacts));
+        new AcquisitionSession(acquisitionSettings, impacts), spectralOptions, spectra);
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
     {
@@ -101,9 +101,10 @@ public sealed partial class MainWindowViewModel
                 nameof(ModalSourcePath), nameof(ModalSummary), nameof(ModalUnitSummary) }) Changed(name);
             SelectedMode = project.SelectedModeNumber is { } number ? ModalRows[number - 1] : null;
             RestoreAcquisition(project.Acquisition);
+            RestoreSpectra(project);
             RefreshFitState();
             if (HasData) RebuildPlot(); else Plot = null;
-            SelectedTab = HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : 0;
+            SelectedTab = HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : 0;
             ProjectPath = path; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }

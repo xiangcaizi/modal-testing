@@ -10,7 +10,8 @@ public sealed record FrfViewState(double MinimumHz, double MaximumHz, CurveKind 
 public sealed class ModalProject
 {
     public ModalProject(FrequencyResponse? frf, ModalParameters? cmp, SingleModeFitResult? fit,
-        FrfViewState? view, int? selectedModeNumber, AcquisitionSession? acquisition = null)
+        FrfViewState? view, int? selectedModeNumber, AcquisitionSession? acquisition = null,
+        SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null)
     {
         if ((frf is null) != (view is null)) throw new ArgumentException("FRF 与显示频段必须同时存在或同时缺省。");
         if (view is not null && (!double.IsFinite(view.MinimumHz) || !double.IsFinite(view.MaximumHz) ||
@@ -27,7 +28,11 @@ public sealed class ModalProject
             fit.Samples.Count is < 12 or > 20_000 || fit.DampingRatio is < 0.0001 or > 0.2 ||
             fit.Warnings.Any(string.IsNullOrWhiteSpace)))
             throw new ArgumentException("拟合结果与工程 FRF 或支持的算法范围不一致。");
+        SpectralOptions = spectralOptions ?? SpectralOptions.Default;
+        if (spectra is not null && (acquisition is null || !spectra.Matches(acquisition) || spectra.Options != SpectralOptions))
+            throw new ArgumentException("频谱结果与已接受记录或处理设置不一致，请重新计算。");
         Frf = frf; Cmp = cmp; Fit = fit; View = view; SelectedModeNumber = selectedModeNumber; Acquisition = acquisition;
+        Spectra = spectra;
     }
 
     public FrequencyResponse? Frf { get; }
@@ -36,4 +41,6 @@ public sealed class ModalProject
     public FrfViewState? View { get; }
     public int? SelectedModeNumber { get; }
     public AcquisitionSession? Acquisition { get; }
+    public SpectralOptions SpectralOptions { get; }
+    public SpectralAnalysis? Spectra { get; }
 }

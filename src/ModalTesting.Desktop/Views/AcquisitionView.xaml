@@ -17,7 +17,7 @@
         <StackPanel Margin="22,12">
             <TextBlock Text="敲击采集" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
             <Border Background="#FFF3D9" BorderBrush="#E6CE93" BorderThickness="1" Padding="12" Margin="0,0,0,12">
-                <TextBlock Text="模拟 / 工程记录回放 · 未连接硬件。当前验证触发与原始记录；谱平均、FRF 和相干尚未接入。" />
+                <TextBlock Text="模拟 / 工程记录回放 · 未连接硬件。接受记录后，进入“频响与相干”计算平均谱、H1 和相干。" TextWrapping="Wrap" />
             </Border>
             <Expander Header="双通道与采样设置（编辑后应用，开始采集也会应用）" IsExpanded="True" Margin="0,0,0,10">
                 <StackPanel Margin="0,10,0,0" IsEnabled="{Binding CanImport}">

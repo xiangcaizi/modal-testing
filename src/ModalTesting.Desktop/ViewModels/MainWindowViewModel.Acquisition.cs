@@ -206,7 +206,7 @@ public sealed partial class MainWindowViewModel
             Changed(nameof(ImpactRows));
             selectedImpact = ImpactRows.FirstOrDefault(r => r.Entry.Record.Id == selectedId) ?? ImpactRows.LastOrDefault();
             foreach (var property in new[] { nameof(SelectedImpact), nameof(AcquisitionSummary), nameof(SelectedImpactSummary) }) Changed(property);
-            ShowImpact(selectedImpact?.Entry.Record); RefreshAcquisitionCommands();
+            ShowImpact(selectedImpact?.Entry.Record); RefreshAcquisitionCommands(); RefreshSpectralInputs();
         }
         finally { refreshingImpacts = false; }
     }

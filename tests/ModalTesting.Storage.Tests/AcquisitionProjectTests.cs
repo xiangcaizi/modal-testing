@@ -40,7 +40,7 @@ public sealed class AcquisitionProjectTests : IDisposable
     }
 
     [Fact]
-    public async Task VersionOneWithoutAcquisitionRemainsReadableAndSavesAsVersionTwo()
+    public async Task VersionOneWithoutAcquisitionRemainsReadableAndSavesAsCurrentVersion()
     {
         const string legacy = """
         {"format":"modal-testing-project","version":1,"applicationVersion":"0.5.0.0","savedUtc":"2026-11-05T00:00:00+00:00",
@@ -52,7 +52,7 @@ public sealed class AcquisitionProjectTests : IDisposable
         var project = await store.ReadFileAsync(PathFor);
         Assert.Null(project.Acquisition); Assert.Equal(2, project.Frf!.Samples.Count);
         await store.SaveFileAsync(PathFor, project);
-        Assert.Equal(2, (int)JsonNode.Parse(await File.ReadAllTextAsync(PathFor))!["version"]!);
+        Assert.Equal(ProjectStore.FormatVersion, (int)JsonNode.Parse(await File.ReadAllTextAsync(PathFor))!["version"]!);
         Assert.Equal(project.Frf.Samples, (await store.ReadFileAsync(PathFor)).Frf!.Samples);
     }
 
