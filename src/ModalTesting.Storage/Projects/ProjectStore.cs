@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 5;
+    public const int FormatVersion = 6;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -25,7 +25,8 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<CaptureOrigin>(allowIntegerValues: false),
             new JsonStringEnumConverter<ImpactDecision>(allowIntegerValues: false),
             new JsonStringEnumConverter<SpectralWindow>(allowIntegerValues: false),
-            new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false),
+            new JsonStringEnumConverter<MultiModeSource>(allowIntegerValues: false) }
     };
 
     public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
@@ -110,7 +111,8 @@ public sealed partial class ProjectStore
                 project.Spectra is not { } spectra ? null : new SpectralResultDocument(SpectralAnalysis.Algorithm, spectra.InputFingerprint, spectra.RecordIds.ToArray(),
                     spectra.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())),
             ToDocument(project.VoltageRecord), project.SpectralFit is not { } spectralFit ? null :
-                new SpectralFitDocument(SpectralFitInput.Conversion, spectralFit.Input.SourceFingerprint, ToDocument(spectralFit.Fit)));
+                new SpectralFitDocument(SpectralFitInput.Conversion, spectralFit.Input.SourceFingerprint, ToDocument(spectralFit.Fit)),
+            ToDocument(project.MultiMode));
     }
 
     private static ModalProject FromDocument(ProjectDocument document)
@@ -137,13 +139,15 @@ public sealed partial class ProjectStore
             if (spectra.InputFingerprint != result.InputFingerprint) throw new FormatException("谱结果与原始记录或处理设置的校验不一致，请使用未修改的工程。");
         }
         return new ModalProject(frf, cmp, fit, document.View, document.SelectedModeNumber, acquisition, spectralOptions, spectra,
-            FromDocument(document.RawVoltage), FromDocument(document.SpectralFit, spectra));
+            FromDocument(document.RawVoltage), FromDocument(document.SpectralFit, spectra), FromDocument(document.MultiMode, frf, spectra));
     }
 
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or 3 or 4 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version is not (1 or 2 or 3 or 4 or 5 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 6 && document.MultiMode is not null) throw new FormatException("版本 1—5 工程不能包含多模态联合拟合。");
+        ValidateMultiMode(document.MultiMode);
         if (document.Version < 5 && document.SpectralFit is not null) throw new FormatException("版本 1—4 工程不能包含敲击频响拟合结果。");
         if (document.SpectralFit is { } spectralFit)
         {

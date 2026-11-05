@@ -1,0 +1,45 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.MultiModeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="HasResult" /></UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28,16">
+            <TextBlock Text="多模态联合拟合" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <TextBlock Text="在一个频段内共同拟合 2—4 阶。先查看输入曲线，再填写每阶的大致频率；各阶在相邻初值的中点之间搜索。" TextWrapping="Wrap" Foreground="#566278" />
+            <StackPanel IsEnabled="{Binding CanImport}" Margin="0,14,0,8">
+                <ComboBox ItemsSource="{Binding MultiSources}" SelectedItem="{Binding MultiSource}" DisplayMemberPath="Label" Width="245" HorizontalAlignment="Left" AutomationProperties.Name="联合拟合输入来源" />
+                <TextBlock Text="{Binding MultiInputSummary}" TextWrapping="Wrap" Margin="0,8,0,10" Foreground="#566278" />
+                <WrapPanel>
+                    <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
+                    <TextBox Text="{Binding MultiMinimum, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="5" Margin="0,0,12,8" AutomationProperties.Name="联合拟合起始频率" />
+                    <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
+                    <TextBox Text="{Binding MultiMaximum, UpdateSourceTrigger=PropertyChanged}" Width="80" Padding="5" Margin="0,0,12,8" AutomationProperties.Name="联合拟合截止频率" />
+                    <Button Content="开始联合拟合" Command="{Binding FitMultiModeCommand}" Padding="14,6" Margin="0,0,12,8" />
+                    <Button Content="清除结果" Command="{Binding ClearMultiModeCommand}" Padding="14,6" Margin="0,0,0,8" />
+                </WrapPanel>
+                <WrapPanel>
+                    <TextBlock Text="各阶初始频率 Hz" VerticalAlignment="Center" Margin="0,0,10,6" />
+                    <TextBox Text="{Binding MultiSeeds, UpdateSourceTrigger=PropertyChanged}" Width="260" Padding="5" Margin="0,0,0,6" AutomationProperties.Name="联合拟合初始频率" />
+                </WrapPanel>
+            </StackPanel>
+            <Border Background="#FFF7DF" Padding="12" Margin="0,0,0,12"><TextBlock Text="初值需递增，用逗号分隔。默认正常模拟仅有 1 阶，请使用双模态样例体验本页。当前不自动判定阶数，不输出振型、质量或刚度；重叠峰和低残差仍需复核。" TextWrapping="Wrap" Foreground="#76521B" /></Border>
+            <TextBlock Text="{Binding MultiSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10" />
+            <StackPanel x:Name="ResultPanel" Visibility="{Binding HasMultiMode, Converter={StaticResource HasResult}}">
+                <TextBlock Text="{Binding MultiQuality}" TextWrapping="Wrap" Foreground="#76521B" Margin="0,0,0,10" />
+                <TextBlock Text="{Binding MultiProvenance}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,10" />
+                <DataGrid ItemsSource="{Binding MultiRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="False" MinHeight="90" MaxHeight="180" Margin="0,0,0,12">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="阶次" Binding="{Binding Number}" Width="60" />
+                        <DataGridTextColumn Header="固有频率 (Hz)" Binding="{Binding Mode.FrequencyHz, StringFormat=G9}" Width="*" />
+                        <DataGridTextColumn Header="阻尼 (%)" Binding="{Binding Mode.DampingPercent, StringFormat=G7}" Width="*" />
+                        <DataGridTextColumn Header="带符号柔度 (m/N)" Binding="{Binding Mode.StaticCompliance, StringFormat=G7}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding MultiCurve}" DisplayMemberPath="Label" Width="110" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="联合拟合曲线" />
+                <oxy:PlotView x:Name="JointOverlay" Model="{Binding MultiPlot}" Height="270" Margin="0,0,0,12" />
+                <oxy:PlotView x:Name="JointResidual" Model="{Binding MultiResidualPlot}" Height="190" />
+            </StackPanel>
+            <TextBlock Text="结果和来源随工程保存。更换对应 FRF 或改变对应谱输入会清除旧结果；修改本页文字后，旧结果仍标注原频段及初值。" TextWrapping="Wrap" Foreground="#566278" Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

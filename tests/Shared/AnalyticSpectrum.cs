@@ -11,7 +11,7 @@ internal static class AnalyticSpectrum
     public static SpectralAnalysis Create(double frequency = 120, double damping = .02, double sign = 1, int? gap = null)
         => CreateProject(frequency, damping, sign, gap).Spectra!;
 
-    public static ModalProject CreateProject(double frequency = 120, double damping = .02, double sign = 1, int? gap = null)
+    public static ModalProject CreateProject(double frequency = 120, double damping = .02, double sign = 1, int? gap = null, bool secondMode = false)
     {
         var settings = AcquisitionSettings.Default;
         var raw = new VoltageSample[settings.SampleCount]; raw[settings.PreTriggerSamples] = new(.4, .4);
@@ -23,6 +23,7 @@ internal static class AnalyticSpectrum
         {
             var w = 2 * Math.PI * i * settings.SampleRateHz / settings.SampleCount;
             var h = -sign * w * w / new Complex(stiffness - mass * w * w, viscous * w);
+            if (secondMode) h += -w * w / new Complex(2.5 * (Math.Pow(2 * Math.PI * 160, 2) - w * w), 2 * .015 * 2.5 * 2 * Math.PI * 160 * w);
             return i == gap ? new SpectralDensity(0, 0, Complex.Zero) : new SpectralDensity(1, h.Magnitude * h.Magnitude, h);
         });
         return new ModalProject(null, null, null, null, null, session, SpectralOptions.Default,
@@ -34,5 +35,17 @@ internal static class AnalyticSpectrum
         var input = new SpectralFitInput(spectrum, 100, 140);
         return new(input, new SingleModeFitResult(input.Response, 100, 140, 120, .02, 1 / (2 * Math.Pow(2 * Math.PI * 120, 2)),
             Complex.Zero, 0, 0, input.Response.Samples, Array.Empty<string>()));
+    }
+
+    public static ModalProject MultiProject(bool spectral)
+    {
+        var project = CreateProject(secondMode: true); var derived = new SpectralFitInput(project.Spectra!, 100, 180);
+        var input = spectral ? derived.Response : new FrequencyResponse(derived.Response.Samples,
+            ModalTesting.Core.Units.FrfUnit.MetresPerNewton, UnitOrigin.FileHeader, "independent-two-mode-fixture");
+        var fit = new MultiModeFitResult(input, 100, 180, [120, 160],
+            [new(120, .02, 1 / (2 * Math.Pow(2 * Math.PI * 120, 2))), new(160, .015, 1 / (2.5 * Math.Pow(2 * Math.PI * 160, 2)))], Complex.Zero);
+        return new(spectral ? null : input, null, null, spectral ? null : new(100, 180, CurveKind.Magnitude), null,
+            spectral ? project.Acquisition : null, spectral ? project.SpectralOptions : null, spectral ? project.Spectra : null,
+            multiMode: new(fit, spectral ? derived : null));
     }
 }

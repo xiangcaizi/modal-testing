@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "kind": "analytical synthetic FRFs; not acquired data",
+  "generator": "tools/validation/generate_joint_fixtures.py",
+  "files": [
+    {
+      "file": "joint-close.frf",
+      "points": 601,
+      "sha256": "f2f272ce8e4ceb191d3ba6e069866a7c6d38c7b3d65e8f4518a0d6a2aa3d52cc",
+      "modes": [
+        {
+          "frequency_hz": 498,
+          "damping_ratio": 0.02,
+          "mass_kg": 2.0,
+          "sign": 1
+        },
+        {
+          "frequency_hz": 506,
+          "damping_ratio": 0.018000000000000002,
+          "mass_kg": 2.5,
+          "sign": 1
+        }
+      ],
+      "background_real": 2e-09,
+      "background_imaginary": -1e-09,
+      "seed": 20261105,
+      "noise_component_sigma": 0.0
+    },
+    {
+      "file": "joint-noisy.frf",
+      "points": 601,
+      "sha256": "1975f1a47a5c9a8657fea66b2eb4772b2e67dcdc680bac0c6bc14b09301d3507",
+      "modes": [
+        {
+          "frequency_hz": 480,
+          "damping_ratio": 0.02,
+          "mass_kg": 2.0,
+          "sign": 1
+        },
+        {
+          "frequency_hz": 520,
+          "damping_ratio": 0.018000000000000002,
+          "mass_kg": 2.5,
+          "sign": 1
+        }
+      ],
+      "background_real": 2e-09,
+      "background_imaginary": -1e-09,
+      "seed": 20261105,
+      "noise_component_sigma": 2.9332452198343047e-09
+    },
+    {
+      "file": "joint-four.frf",
+      "points": 601,
+      "sha256": "c4206e48f27e56d47db434b7cc8764df0bd3d2f5f59c7a050562409c368c6aa7",
+      "modes": [
+        {
+          "frequency_hz": 400,
+          "damping_ratio": 0.02,
+          "mass_kg": 2.0,
+          "sign": 1
+        },
+        {
+          "frequency_hz": 460,
+          "damping_ratio": 0.018000000000000002,
+          "mass_kg": 2.5,
+          "sign": -1
+        },
+        {
+          "frequency_hz": 525,
+          "damping_ratio": 0.016,
+          "mass_kg": 3.0,
+          "sign": 1
+        },
+        {
+          "frequency_hz": 590,
+          "damping_ratio": 0.014,
+          "mass_kg": 3.5,
+          "sign": -1
+        }
+      ],
+      "background_real": 2e-09,
+      "background_imaginary": -1e-09,
+      "seed": 20261105,
+      "noise_component_sigma": 0.0
+    }
+  ]
+}

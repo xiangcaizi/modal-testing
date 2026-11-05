@@ -21,6 +21,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ModalTesting.Desktop\ModalTesting.Desktop.csproj" />
     <None Include="../../data/fixtures/synthetic/isolated-mode-clean.frf" Link="Fixtures/isolated-mode-clean.frf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../data/fixtures/synthetic/overlapping-modes.frf" Link="Fixtures/overlapping-modes.frf" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../Shared/AnalyticSpectrum.cs" Link="TestSupport/AnalyticSpectrum.cs" />
   </ItemGroup>
 
 </Project>

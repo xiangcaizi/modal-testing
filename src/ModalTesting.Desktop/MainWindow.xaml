@@ -133,6 +133,9 @@
             <TabItem Header="硬件电压" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:VoltageAcquisitionView />
             </TabItem>
+            <TabItem Header="多模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <views:MultiModeView />
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

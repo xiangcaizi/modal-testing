@@ -13,3 +13,5 @@
 在仓库根目录运行 `python tools/validation/generate_modal_fixtures.py` 可重新生成这三份固定数据及清单。验收容差和结果见[基础拟合验收](../../../docs/requirements/isolated-mode-fitting.md)。
 
 不要把本项目拟合器的输出直接复制为其自身正确答案。
+
+0.10.0 增加 `joint-close.frf`（498/506 Hz）、`joint-noisy.frf`（480/520 Hz，独立高斯噪声）、`joint-four.frf`（400/460/525/590 Hz，交替正负响应方向）。同为 350—650 Hz、0.5 Hz 步长、601 点。独立生成器为 [generate_joint_fixtures.py](../../../tools/validation/generate_joint_fixtures.py)，完整真值和校验见 [joint-manifest.json](joint-manifest.json)。运行该生成器只更新这三份数据与专属清单；原有三份样例保持不变。验证见[联合拟合验收](../../../docs/requirements/joint-modal-fitting.md)。

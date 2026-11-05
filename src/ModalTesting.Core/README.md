@@ -13,3 +13,5 @@
 0.8.0 新增独立硬件电压模型与 `IVoltageDeviceProvider` / `IVoltageStream` 接口，保存设备、输入配置、请求与实际采样率及完整电压记录；不假设传感器灵敏度。旧敲击集合仍只接收模拟/回放来源，硬件电压尚未送入触发或谱分析。
 
 0.9.0 新增 `SpectralFitInput` 与 `SpectralModeFit`：从选定的连续有效 H1 频段确定性地转换为位移/力，保留源谱、转换版本及指纹；拟合输入与工程谱结果必须一致。
+
+0.10.0 新增 `FittedMode`、`MultiModeFitResult`、`MultiModeAnalysis`，保存 2—4 阶参数、初值、背景及来源。重构/残差/误差由参数确定性计算，结果绑定导入 FRF 或敲击转换输入。

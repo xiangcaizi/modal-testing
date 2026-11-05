@@ -78,6 +78,20 @@ public sealed class WindowConstructionTests
         view.DataContext = null;
     });
 
+    [Fact]
+    public Task JointResultBindingsDisappearWhenSourceChanges() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new MultiModeView { DataContext = model };
+        view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
+        var plot = Assert.IsType<PlotView>(view.FindName("JointOverlay"));
+        var panel = Assert.IsType<StackPanel>(view.FindName("ResultPanel"));
+        await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "overlapping-modes.frf"), _ => null);
+        await model.FitMultiModeAsync(); Assert.False(model.HasError, model.ErrorMessage);
+        await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.NotNull(plot.Model); Assert.Equal(Visibility.Visible, panel.Visibility);
+        model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Null(plot.Model); Assert.Equal(Visibility.Collapsed, panel.Visibility); view.DataContext = null;
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

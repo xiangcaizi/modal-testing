@@ -73,7 +73,7 @@ public sealed partial class MainWindowViewModel
             var session = new AcquisitionSession(acquisitionSettings, impacts); var options = spectralOptions;
             var result = await Task.Run(() => new ImpactSpectrumAnalyzer().Analyze(session, options, cancellation.Token), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            ClearSpectralFit(); spectra = result; RefreshSpectra(); MarkProjectChanged(); SelectedTab = 4;
+            ClearSpectralFit(); InvalidateMultiMode(MultiModeSource.ImpactSpectra); spectra = result; RefreshSpectra(); MarkProjectChanged(); SelectedTab = 4;
             StatusText = $"已完成 {result.AverageCount} 次谱平均；H1 单位为加速度/力。";
         }
         catch (OperationCanceledException) { StatusText = "已取消频谱计算；当前记录和已有有效结果保留。"; }
@@ -83,7 +83,7 @@ public sealed partial class MainWindowViewModel
     public void CancelSpectra() => spectraCancellation?.Cancel();
     private void InvalidateSpectra()
     {
-        ClearSpectralFit(); spectra = null; RefreshSpectra();
+        ClearSpectralFit(); InvalidateMultiMode(MultiModeSource.ImpactSpectra); spectra = null; RefreshSpectra();
     }
     private void RefreshSpectralInputs()
     {
@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var property in new[] { nameof(Spectra), nameof(HasSpectra), nameof(SpectralRows), nameof(SpectralSummary), nameof(SpectralWarnings) }) Changed(property);
         RebuildSpectralPlots(); RefreshSpectralCommands();
+        RefreshMultiCommands();
     }
     private void RefreshSpectralCommands() { ComputeSpectraCommand?.Refresh(); ResetSpectralZoomCommand?.Refresh(); RefreshSpectralFitCommands(); }
     private void RebuildSpectralPlots()

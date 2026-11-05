@@ -12,7 +12,7 @@ public sealed class ModalProject
     public ModalProject(FrequencyResponse? frf, ModalParameters? cmp, SingleModeFitResult? fit,
         FrfViewState? view, int? selectedModeNumber, AcquisitionSession? acquisition = null,
         SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null, VoltageRecord? voltageRecord = null,
-        SpectralModeFit? spectralFit = null)
+        SpectralModeFit? spectralFit = null, MultiModeAnalysis? multiMode = null)
     {
         if ((frf is null) != (view is null)) throw new ArgumentException("FRF 与显示频段必须同时存在或同时缺省。");
         if (view is not null && (!double.IsFinite(view.MinimumHz) || !double.IsFinite(view.MaximumHz) ||
@@ -35,7 +35,10 @@ public sealed class ModalProject
         Frf = frf; Cmp = cmp; Fit = fit; View = view; SelectedModeNumber = selectedModeNumber; Acquisition = acquisition;
         if (spectralFit is not null && !ReferenceEquals(spectralFit.Input.Spectrum, spectra))
             throw new ArgumentException("敲击拟合与当前谱结果不一致，请重新拟合。");
-        Spectra = spectra; VoltageRecord = voltageRecord; SpectralFit = spectralFit;
+        if (multiMode is not null && (multiMode.SpectralInput is { } derived
+                ? !ReferenceEquals(derived.Spectrum, spectra) : !ReferenceEquals(multiMode.Fit.Input, frf)))
+            throw new ArgumentException("多模态结果与当前工程的输入不一致。");
+        Spectra = spectra; VoltageRecord = voltageRecord; SpectralFit = spectralFit; MultiMode = multiMode;
     }
 
     public FrequencyResponse? Frf { get; }
@@ -48,4 +51,5 @@ public sealed class ModalProject
     public SpectralAnalysis? Spectra { get; }
     public VoltageRecord? VoltageRecord { get; }
     public SpectralModeFit? SpectralFit { get; }
+    public MultiModeAnalysis? MultiMode { get; }
 }

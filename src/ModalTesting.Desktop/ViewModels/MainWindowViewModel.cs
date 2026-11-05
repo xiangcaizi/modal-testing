@@ -40,6 +40,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeAcquisition();
         InitializeSpectra();
         InitializeVoltage();
+        InitializeMultiMode();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -108,6 +109,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             // Replace the displayed dataset only after the entire import and unit conversion succeed.
             var response = import.ResolveUnit(unit);
             Data = response;
+            InvalidateMultiMode(MultiModeSource.ImportedFrf);
             ClearFit();
             foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
                 Changed(property);
@@ -243,6 +245,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshAcquisitionCommands();
         RefreshSpectralCommands();
         RefreshVoltageCommands();
+        RefreshMultiCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

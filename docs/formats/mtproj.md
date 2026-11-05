@@ -1,17 +1,17 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.9.0；写入工程格式版本：5，兼容读取版本 1—4。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.10.0；写入工程格式版本：6，兼容读取版本 1—5。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
 工程为单个 UTF-8 JSON 文件，不是 CutPro 的工作空间格式。最多 64 MiB、JSON 深度最多 32；不接受注释、尾逗号、重复属性、未知属性、缺失必填字段或非有限数。字段名区分大小写，采用 camelCase。
 
-根对象包含以下字段，除兼容旧版的 `acquisition`、`spectral`、`rawVoltage` 与 `spectralFit` 外，允许为空的字段仍须显式出现：
+根对象包含以下字段，除兼容旧版的 `acquisition`、`spectral`、`rawVoltage`、`spectralFit` 与 `multiMode` 外，允许为空的字段仍须显式出现：
 
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `5`；支持读取 `1`—`5`，未知版本拒绝 |
+| version | 写入整数 `6`；支持读取 `1`—`6`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -23,8 +23,9 @@
 | spectral | 版本 3 的谱处理选项与结果；可 null 或缺省，表示默认选项且无谱结果 |
 | rawVoltage | 版本 4 的一条完整 USB-4431 电压记录；可 null 或缺省，表示无硬件电压记录 |
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
+| multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit。保存一律写入版本 5，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 5。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode。保存一律写入版本 6，不自动覆盖原文件，仍由用户显式保存/另存为。旧版程序不支持版本 6。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 数据定义
 
@@ -74,4 +75,12 @@
 
 重开时由保存的实际频段重新生成位移/力复数输入，来源标记为 `UnitOrigin.Derived`；不用额外保存重复输入数组。源指纹覆盖转换版本、谱算法、既有输入指纹及全部频点的频率和谱密度。采用 .NET BinaryWriter 的 UTF-8 字符串（带长度）、小端 double 编码，SHA-256 转为大写十六进制。频段包含至少 12 个连续有效 H1 点且起点大于 0；拟合样本须恰好对应全部转换频点，固有频率严格位于内部。
 
-缺少源谱、转换/拟合版本未知、指纹不匹配、频段或重构频点错配均拒绝打开，不静默删除不一致结果。读取不重新计算 FFT 或重新拟合，指纹也不构成防篡改签名。原版本 3 的谱输入指纹保持原编码，因此版本 1—4 工程无需预先迁移；新保存统一写入版本 5。完整转换和失效规则见[敲击拟合规格](../algorithms/spectral-modal-fitting.md)。
+缺少源谱、转换/拟合版本未知、指纹不匹配、频段或重构频点错配均拒绝打开，不静默删除不一致结果。读取不重新计算 FFT 或重新拟合，指纹也不构成防篡改签名。原版本 3 的谱输入指纹保持原编码，因此旧工程无需预先迁移；0.9.0 使用版本 5，当前版本另见下一节。完整转换和失效规则见[敲击拟合规格](../algorithms/spectral-modal-fitting.md)。
+
+## 版本 6 联合模态拟合
+
+`multiMode` 包含 `source`（ImportedFrf / ImpactSpectra）、可空 `conversion`、`sourceFingerprint` 与非空 `fit`。导入来源必须有根级 frf，conversion 必须 null；敲击来源必须有谱结果且 conversion 为 accelerance-to-receptance-v1。
+
+fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`initialFrequencies`（2—4 个）、`modes`（数量一致）、`backgroundReal`、`backgroundImaginary`。每个 mode 含 `frequencyHz`、`dampingRatio`、`staticCompliance`（m/N），不保存质量或刚度。各参数须在支持的搜索区间内，拟合点数至少为 12×阶数且最多 20000。
+
+重构曲线、残差、误差和质量提示由已保存参数与输入确定性重建，不重复缓存，不重新优化。导入源指纹覆盖算法、来源文本、单位符号、单位来源枚举整数及完整 SI 频率/实部/虚部；二进制编码同前。敲击源复用原转换指纹。错误来源、版本、指纹或参数拒绝加载。新保存统一使用版本 6，旧的 1—5 无联合结果时正常读取；不是防篡改签名。详见[联合拟合规格](../algorithms/joint-modal-fitting.md)。
