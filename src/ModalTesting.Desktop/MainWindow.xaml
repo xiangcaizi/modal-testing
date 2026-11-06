@@ -3,10 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ModalTesting.Desktop.Views"
         xmlns:local="clr-namespace:ModalTesting.Desktop"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         Title="{Binding WindowTitle}" Width="1200" Height="820"
         MinWidth="940" MinHeight="680" WindowStartupLocation="CenterScreen"
         FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14"
-        Background="#F4F6F9" Foreground="#202C40">
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.CommandBindings>
         <CommandBinding Command="{x:Static ApplicationCommands.New}" Executed="NewProject_Executed" CanExecute="Project_CanExecute" />
         <CommandBinding Command="{x:Static local:MainWindow.OpenProjectCommand}" Executed="OpenProject_Executed" CanExecute="Project_CanExecute" />
@@ -18,35 +20,18 @@
         <CommandBinding Command="{x:Static local:MainWindow.PreviewReportCommand}" Executed="Report_Executed" CanExecute="Export_CanExecute" />
     </Window.CommandBindings>
     <Window.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="Themes/Workbench.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         <Style TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="PageTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="26" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-        <Style x:Key="Description" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="#566278" />
-            <Setter Property="LineHeight" Value="26" />
-        </Style>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="#DFE5ED" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="Padding" Value="24" />
-        </Style>
-        <Style TargetType="TabItem">
-            <Setter Property="Padding" Value="24,14" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="MinWidth" Value="154" />
-        </Style>
+        </ResourceDictionary>
     </Window.Resources>
     <DockPanel>
-        <Menu DockPanel.Dock="Top" Background="White" Padding="12,6">
+        <Menu DockPanel.Dock="Top" Background="White" Padding="16,4">
             <MenuItem Header="文件(_F)">
                 <MenuItem Header="新建工程(_N)" Command="{x:Static ApplicationCommands.New}" />
                 <MenuItem Header="打开工程(_P)…" Command="{x:Static local:MainWindow.OpenProjectCommand}" />
@@ -63,42 +48,86 @@
                 <MenuItem Header="关于模态测试(_A)" Click="About_Click" />
             </MenuItem>
         </Menu>
-        <Border DockPanel.Dock="Top" Background="#17324F" Padding="28,16">
+        <Border DockPanel.Dock="Top" Background="White" Padding="24,10,24,14" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Grid Margin="0,0,16,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="6" Background="{StaticResource NavigationBrush}" Margin="0,0,12,0">
+                        <Path Data="M 0,12 L 5,12 8,4 12,22 16,0 20,18 23,12 28,12" Stroke="White" StrokeThickness="1.6" Width="28" Height="22" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="模态测试" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ProjectName}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ProjectLocation}" />
+                    </StackPanel>
+                </Grid>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="打开工程" Command="{x:Static local:MainWindow.OpenProjectCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" ToolTip="打开工程 (Ctrl+Alt+O)" />
+                    <Button Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,16,0" ToolTip="保存模态工程 (Ctrl+S)；独立信号记录与分析方案在信号工作区保存。" />
+                    <Button Content="导入 FRF…" Command="{x:Static ApplicationCommands.Open}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" ToolTip="导入频率响应 (Ctrl+O)" />
+                    <Button Content="导入 CMP…" Command="{x:Static local:MainWindow.ImportCmpCommand}" ToolTip="导入模态参数 (Ctrl+Shift+O)" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="White" Padding="24,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <WrapPanel IsEnabled="{Binding CanImport}">
+                <TextBlock Text="当前测量" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox x:Name="MeasurementSelector" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}"
+                          DisplayMemberPath="Name" Width="230" Margin="0,0,12,0" AutomationProperties.Name="当前测量项" />
+                <Button Content="新增测量项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
+                <Button Content="测点信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
+            </WrapPanel>
+                <TextBlock Grid.Column="1" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" />
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="{StaticResource AccentSoftBrush}" Padding="24,6" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="取消当前操作" Click="CancelImport_Click" Padding="16,8" Margin="0,0,10,0"
-                            Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}" />
-                    <Button Content="导入 FRF…" Command="{x:Static ApplicationCommands.Open}" Padding="20,8" />
-                    <Button Content="导入 CMP…" Command="{x:Static local:MainWindow.ImportCmpCommand}" Padding="20,8" Margin="10,0,0,0" />
-                </StackPanel>
-                <StackPanel>
-                <TextBlock Text="模态测试" Foreground="White" FontSize="24" FontWeight="SemiBold" />
-                <TextBlock Text="敲击采集 · 频响分析 · 模态识别" Foreground="#C4D5E6" Margin="0,8,0,0" />
-                </StackPanel>
+                <Button DockPanel.Dock="Right" Content="取消当前操作" Click="CancelImport_Click" />
+                <ProgressBar DockPanel.Dock="Left" IsIndeterminate="True" Width="80" Height="4" Margin="0,0,12,0" AutomationProperties.Name="操作进行中" />
+                <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </DockPanel>
         </Border>
-        <Border DockPanel.Dock="Top" Background="White" Padding="28,10" BorderBrush="#DFE5ED" BorderThickness="0,0,0,1">
-            <WrapPanel IsEnabled="{Binding CanImport}">
-                <TextBlock Text="当前测量" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <ComboBox x:Name="MeasurementSelector" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}"
-                          DisplayMemberPath="Name" Width="230" Padding="6" Margin="0,0,12,0" />
-                <Button Content="新增测量项" Command="{Binding AddMeasurementCommand}" Padding="12,6" Margin="0,0,10,0" />
-                <Button Content="测点信息" Command="{Binding EditMeasurementCommand}" Padding="12,6" />
-            </WrapPanel>
-        </Border>
-        <Border DockPanel.Dock="Top" Background="#FFF1ED" BorderBrush="#E8B9AE" BorderThickness="0,0,0,1" Padding="24,10"
+        <Border DockPanel.Dock="Top" Background="{StaticResource ErrorSurfaceBrush}" BorderBrush="#E8B9AE" BorderThickness="0,0,0,1" Padding="24,10"
                 Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#9C2C17" TextWrapping="Wrap" AutomationProperties.Name="错误提示" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorInkBrush}" TextWrapping="Wrap" AutomationProperties.Name="错误提示" AutomationProperties.LiveSetting="Assertive" />
         </Border>
-        <StatusBar DockPanel.Dock="Bottom" Background="White" Padding="16,7">
-            <StatusBarItem Content="{Binding StatusText}" />
-            <Separator Margin="16,0" />
-            <StatusBarItem Content="{Binding DeviceStatus}" />
-            <Separator Margin="16,0" />
-            <StatusBarItem Content="{Binding MeasurementStatus}" />
-        </StatusBar>
-        <TabControl TabStripPlacement="Left" Background="#F4F6F9" BorderThickness="0" Margin="20"
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+            <Grid TextElement.FontSize="12" TextElement.Foreground="{StaticResource MutedBrush}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="260" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding StatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Grid.Column="1" Text="{Binding DeviceStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceStatus}" Margin="0,0,16,0" />
+                <TextBlock Grid.Column="2" Text="{Binding MeasurementStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding MeasurementStatus}" />
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Left" Width="168" Background="{StaticResource NavigationBrush}">
+            <DockPanel Margin="10,14">
+                <TextBlock DockPanel.Dock="Top" Text="测试工作区" Foreground="#ADC1D9" FontSize="12" Margin="18,0,0,12" />
+                <ListBox x:Name="PageNavigation" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource NavigationItem}"
+                         SelectedValuePath="Tag" SelectedValue="{Binding SelectedTab, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="工作区导航">
+                    <ListBoxItem Content="工程概览"><ListBoxItem.Tag><sys:Int32>0</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="信号采集"><ListBoxItem.Tag><sys:Int32>9</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="信号后处理"><ListBoxItem.Tag><sys:Int32>10</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="敲击采集"><ListBoxItem.Tag><sys:Int32>1</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="频响与相干"><ListBoxItem.Tag><sys:Int32>4</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="模态分析"><ListBoxItem.Tag><sys:Int32>2</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="共同模态"><ListBoxItem.Tag><sys:Int32>7</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="结构振型"><ListBoxItem.Tag><sys:Int32>8</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="结果导出"><ListBoxItem.Tag><sys:Int32>6</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="模态参数" Margin="0,18,0,2"><ListBoxItem.Tag><sys:Int32>3</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="硬件电压"><ListBoxItem.Tag><sys:Int32>5</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                </ListBox>
+            </DockPanel>
+        </Border>
+        <TabControl x:Name="PageHost" Background="{StaticResource CanvasBrush}" BorderThickness="0"
                     SelectedIndex="{Binding SelectedTab}">
+            <TabControl.Template><ControlTemplate TargetType="TabControl">
+                <Border Background="{TemplateBinding Background}">
+                    <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                </Border>
+            </ControlTemplate></TabControl.Template>
             <TabItem Header="工程概览" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="28,16">
@@ -121,7 +150,7 @@
                             </StackPanel>
                         </Border>
                         <views:MeasurementSetupView Margin="0,20,0,0" />
-                        <TextBlock Text="计划中的工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
+                        <TextBlock Text="测试工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />
                         <TextBlock Text="当前支持单/双模态模拟、记录回放、H1 频响与相干、FRF/CMP 导入、单/多模态拟合、候选推荐、扰动检查和 FRF/CSV 导出。支持多测点共同频率/阻尼及同轴相对实振型与结构连线动画，工程可保存重开。USB-4431 原始电压采集实机验收、真实传感器标定及多轴完整振型仍待完成。"
@@ -155,6 +184,8 @@
             <TabItem Header="结构振型" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:StructureView />
             </TabItem>
+            <TabItem Header="信号采集" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><views:SignalCaptureView /></TabItem>
+            <TabItem Header="信号后处理" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><views:SignalAnalysisView /></TabItem>
         </TabControl>
     </DockPanel>
 </Window>

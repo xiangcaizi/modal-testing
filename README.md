@@ -4,11 +4,23 @@
 
 ## 当前状态
 
-当前版本 0.17.0，采用 .NET 10 / WPF。支持多测点工程，每项独立保留 FRF、敲击、H1 和单/多模态结果，统一分析页面随测量项切换。已贯通模拟采集、H1、单/多模态拟合、候选推荐与扰动检查、工程保存及 FRF/CSV 导出。CSV 保留来源、质量提示和空值，可导出参数、残差比较和检查摘要。新增多测点共同频率/阻尼、同轴相对实振型及逐点重构检查。支持显式结构连线、平面/等轴测振型显示和可控动画。新增分析报告预览、PDF、PNG 图表及来源清单。Debug/Release 各 589 项测试通过，另独立读取验证 29 个导出文件。保留 USB-4431 原始电压适配层；CMP 导出、完整自动选阶、多轴完整振型、真实传感器接入和实机验收仍待完成。
+当前版本 0.21.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。新增最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。原始记录仍为 `.mtsignal`，不嵌入模态工程。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
+
+已有多测点工程、模拟敲击、H1/相干、单/多模态拟合、候选推荐与扰动检查、共同模态和同轴相对振型动画，支持工程保存、FRF/CSV 导出及 PDF/PNG 报告。硬件首版仍为 USB-4431 双通道原始电压，±10 V、IEPE 关闭；真实传感器供电/标定、连续采集实机验收、CMP 导出和多轴完整振型仍待完成。
+
+0.18.0 的 Debug 全量回归 625 项通过，另验证约 236 MB 的一小时双通道合成记录与实际 WPF 界面。详见[本阶段验收](docs/requirements/continuous-signals.md)。
+
+0.19.0 的 Debug 全量回归 655 项通过，灵敏度换算、单位、双通道设置、旧方案兼容及导出另经实际 WPF 自动验证。见[灵敏度换算验收](docs/requirements/signal-sensitivity.md)。
+
+0.20.0 的 Debug 全量回归 686 项通过，新增波形细节、选区与预览、进度/取消的自动检查和长记录 WPF 验证。见[后处理工作台验收](docs/requirements/signal-inspection.md)。
+
+0.21.0 各测试项目合计 704 项通过，7 张实际 WPF 截图验证最近记录、备注、草稿恢复、文件定位和计算前保存方案，数据绑定零错误。见[工作区保存与恢复验收](docs/requirements/signal-workspace.md)。
 
 V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2D 基础振型，以及工程保存和 FRF/CMP/CSV 导出。采集卡已确定为 NI USB-4431；NI-DAQmx 26.8.0 安装后已通过设备识别与官方自检，电压适配层待实机验证，传感器及标定参数待确认，见[硬件接入记录](docs/hardware/ni-usb-4431.md)。
 
 ## 在 VS Code 中打开
+
+2026-11-06 完成两轮 UI 优化：流程侧栏、顶部工程操作、统一控件样式，以及模态分析、敲击采集、频响与相干、结构振型的参数侧栏与图表工作区。小窗口保留图表最小可读高度，主要操作固定显示。第二轮 Debug 回归 590 项通过。使用方法见[统一模态分析](docs/user-guide/unified-modal-analysis.md)，设计与验证方法见[工作台界面](docs/architecture/ui-workbench.md)。
 
 打开根目录的 [ModalTesting.code-workspace](ModalTesting.code-workspace)，或在项目目录执行：
 
@@ -33,6 +45,10 @@ dotnet build ModalTesting.sln
 dotnet test ModalTesting.sln --artifacts-path artifacts/isolated-build
 dotnet run --project src/ModalTesting.Desktop
 ```
+
+## 试用连续信号采集
+
+如需独立录制信号，进入“信号采集”，勾选演示源后选择新文件开始，点击“停止并保存”自动进入“信号后处理”。首次可用默认 4096 Hz，先录制两秒，再选择 4096 点 FFT 计算。没有设备时不会自动使用模拟数据。记录、分析方案和模态工程的区别见[连续信号说明](docs/user-guide/continuous-signals.md)，文件布局见[MTSIGNAL v1](docs/formats/mtsignal.md)。
 
 ## 试用 FRF 导入
 
@@ -66,7 +82,7 @@ CMP 使用“导入 CMP…”或 `Ctrl+Shift+O`，可打开 `data/fixtures/refer
 
 ## 试用模拟敲击
 
-进入“敲击采集”，保持默认设置并点击“开始模拟敲击”，查看 4096 点力/加速度记录；收起设置并向下滚动可查看完整波形。试用正常、连击、过载场景，接受或拒绝记录，再保存工程并回放。当前回放使用工程内原始电压，不增加重复记录。详见[操作说明](docs/user-guide/simulated-acquisition.md)、[采集架构](docs/architecture/acquisition.md)和[197 项测试及阶段验收](docs/requirements/simulated-acquisition.md)。
+进入“敲击采集”，保持默认设置并点击“开始模拟敲击”，在右侧查看 4096 点力/加速度记录；小窗口可滚动图表区。左侧“记录复核”查看质量、峰值与记录详情，“采集设置”编辑采样与标定。试用正常、连击、过载场景，接受或拒绝记录，再保存工程并回放。当前回放使用工程内原始电压，不增加重复记录。详见[操作说明](docs/user-guide/simulated-acquisition.md)、[采集架构](docs/architecture/acquisition.md)和[197 项测试及阶段验收](docs/requirements/simulated-acquisition.md)。
 
 ## 试用频响与相干
 

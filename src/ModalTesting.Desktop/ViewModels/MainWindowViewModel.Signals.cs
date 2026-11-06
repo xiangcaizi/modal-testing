@@ -1,0 +1,359 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using ModalTesting.Acquisition.Signals;
+using ModalTesting.Core.Acquisition;
+using ModalTesting.Core.Signals;
+using ModalTesting.Numerics.Signals;
+using ModalTesting.Storage.Signals;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Legends;
+using OxyPlot.Series;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed record SignalStatisticRow(string Name, string Value, string Unit);
+public sealed record SignalWindowChoice(SignalWindow Kind, string Label);
+public sealed record SignalCurveChoice(int Kind, string Label);
+
+public sealed partial class MainWindowViewModel
+{
+    private SignalFileReader? signalReader;
+    private CancellationTokenSource? signalCancellation;
+    private bool signalRecording, signalDemo;
+    private long signalGeneration, signalWritten;
+    private double signalLiveRate;
+    private string signalStatus = "选择记录位置后开始；停止会完成保存。原始信号独立存为 .mtsignal，不随模态工程保存。";
+    private string signalStart = "0", signalEnd = "1", signalLength = "4096";
+    private int signalChannel, signalOverlap = 50;
+    private bool signalRemoveMean = true;
+    private SignalWindowChoice signalWindow = new(Core.Signals.SignalWindow.Hann, "Hann（周期窗）");
+    private SignalCurveChoice signalCurve = new(0, "FFT 幅值");
+    public ObservableCollection<SignalRecordChoice> SignalRecords { get; } = [];
+    public IReadOnlyList<SignalWindowChoice> SignalWindows { get; } = [new(Core.Signals.SignalWindow.Hann, "Hann（周期窗）"), new(Core.Signals.SignalWindow.Rectangular, "矩形窗")];
+    public IReadOnlyList<int> SignalOverlaps { get; } = [0, 50, 75];
+    public IReadOnlyList<SignalCurveChoice> SignalCurves { get; } = [new(0, "FFT 幅值"), new(1, "功率谱"), new(2, "功率谱密度")];
+    public IReadOnlyList<string> SignalChannels => signalReader?.Header.Channels.Select(c => c.Name + " · " + c.PhysicalChannel).ToArray() ?? [];
+    public bool UseSignalDemo { get => signalDemo; set { if (!IsBusy && Set(ref signalDemo, value)) RefreshSignalCommands(); } }
+    public bool IsSignalRecording => signalRecording;
+    public bool CanStartSignalRecording => !IsBusy && (UseSignalDemo || SelectedVoltageDevice is not null);
+    public bool HasSignalRecording => signalReader is not null;
+    public bool CanAnalyzeSignal => !IsBusy && signalReader is { SampleCount: >= 256 } && SignalParametersValid;
+    public bool CanExportSignal => !IsBusy && SignalResult is not null;
+    public bool CanCancelSignalProcessing => signalCancellation is not null && !signalRecording && !signalCancelRequested;
+    public string SignalStatus { get => signalStatus; private set => Set(ref signalStatus, value); }
+    public string SignalLiveSummary => $"已记录 {signalWritten:N0} 点/通道 · {(signalLiveRate > 0 ? signalWritten / signalLiveRate : 0):F2} s · 原始样本约 {signalWritten * 16d / 1048576:F2} MiB";
+    public string SignalRecordTitle => signalReader is null ? "尚未打开记录" : Path.GetFileName(signalReader.FilePath);
+    public string SignalRecordSummary => signalReader is not { } r ? "打开 .mtsignal 记录，无需连接采集卡。"
+        : $"{Path.GetFileName(r.FilePath)}\n{(r.Header.Origin == SignalOrigin.Simulation ? "模拟数据（非实测）" : "硬件原始电压")} · {r.Header.Device} · {r.Header.SerialNumber}\n" +
+          $"实际 {r.Header.ActualRateHz:G9} Hz · {r.SampleCount:N0} 点/通道 · {r.DurationSeconds:G7} s · {CompletionText(r.Footer.Completion)}";
+    public string SignalIntegrity => signalReader is not { } r ? "原始记录不会被后处理修改。"
+        : (r.Header.Origin == SignalOrigin.Simulation ? "模拟数据（非实测） · " : "硬件电压记录 · ") +
+          (r.Footer.Completion == SignalCompletion.Interrupted ? "记录已中断：" + r.Footer.Message + " 只分析完整、连续且校验通过的部分。"
+        : "采样块校验通过；原始数据保持 V，灵敏度换算只应用于后处理结果。");
+    public string SignalFilePath => signalReader?.FilePath ?? "";
+    public string SignalStartSeconds { get => signalStart; set { if (!IsBusy && Set(ref signalStart, value)) InvalidateSignalResult(); } }
+    public string SignalEndSeconds { get => signalEnd; set { if (!IsBusy && Set(ref signalEnd, value)) InvalidateSignalResult(); } }
+    public string SignalSegmentLength { get => signalLength; set { if (!IsBusy && Set(ref signalLength, value)) InvalidateSignalResult(); } }
+    public int SelectedSignalChannel { get => signalChannel; set { if (!IsBusy && value is >= 0 and < 2 && Set(ref signalChannel, value)) { Changed(nameof(SignalCalibration)); InvalidateSignalResult(); } } }
+    public int SignalOverlap { get => signalOverlap; set { if (!IsBusy && SignalOverlaps.Contains(value) && Set(ref signalOverlap, value)) InvalidateSignalResult(); } }
+    public bool SignalRemoveMean { get => signalRemoveMean; set { if (!IsBusy && Set(ref signalRemoveMean, value)) InvalidateSignalResult(); } }
+    public SignalWindowChoice SignalWindow { get => signalWindow; set { if (!IsBusy && value is not null && SignalWindows.Contains(value) && Set(ref signalWindow, value)) InvalidateSignalResult(); } }
+    public SignalCurveChoice SignalCurve { get => signalCurve; set { if (value is not null && SignalCurves.Contains(value) && Set(ref signalCurve, value)) { RebuildSignalSpectrum(); CaptureSignalDraft(); } } }
+    public SignalAnalysisResult? SignalResult { get; private set; }
+    public PlotModel? SignalLivePlot { get; private set; }
+    public PlotModel? SignalTimePlot { get; private set; }
+    public PlotModel? SignalSpectrumPlot { get; private set; }
+    public IReadOnlyList<SignalStatisticRow> SignalStatistics { get; private set; } = [];
+    public string SignalAnalysisSummary => SignalResult is not { } r ? "待计算 · 设置或恢复参数后点击计算。时间段采用 [起点, 终点)，按实际采样率定位到样本。"
+        : $"{r.Options.SampleCount:N0} 点统计 · FFT 为选段起始 {r.Options.SegmentLength} 点（峰值幅值） · Δf = {r.Header.ActualRateHz / r.Options.SegmentLength:G6} Hz\n" +
+          $"功率谱 / PSD：{r.AverageCount:N0} 次 Welch 平均，尾部 {r.UnusedTailSamples} 点未参与谱平均；统计量来自未加窗的完整选段。\n" +
+          $"结果单位：{r.Options.CalibrationForChannel().UnitLabel()}" + (r.Options.CalibrationForChannel().Kind == SignalSensorKind.Voltage ? "（原始电压）。" : $"；按 {r.Options.CalibrationForChannel().Sensitivity:G9} {r.Options.CalibrationForChannel().SensitivityLabel()} 换算。");
+    public RelayCommand StopSignalCommand { get; private set; } = null!;
+    public RelayCommand AnalyzeSignalCommand { get; private set; } = null!;
+    public RelayCommand OpenSelectedSignalCommand { get; private set; } = null!;
+    public RelayCommand FullSignalRangeCommand { get; private set; } = null!;
+    public RelayCommand ResetSignalZoomCommand { get; private set; } = null!;
+
+    private void InitializeSignals()
+    {
+        RestoreSignalCalibrations(null);
+        InitializeSignalInspection();
+        signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
+        StopSignalCommand = new(StopSignalOperation, () => signalCancellation is not null && signalRecording);
+        AnalyzeSignalCommand = new(() => _ = AnalyzeSignalAsync(), () => CanAnalyzeSignal);
+        OpenSelectedSignalCommand = new(() => { if (SelectedSignalRecord is { } record) _ = OpenSignalAsync(record.Path, record.Record); }, () => CanManageSignalRecord);
+        FullSignalRangeCommand = new(() => SelectSignalRange(0, signalReader!.DurationSeconds), () => !IsBusy && HasSignalRecording);
+        ResetSignalZoomCommand = new(() =>
+        {
+            SignalTimePlot?.ResetAllAxes();
+            if (signalReader is not null && SignalTimePlot is not null)
+                SignalTimePlot.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(0, signalReader.DurationSeconds);
+            SignalTimePlot?.InvalidatePlot(false); SignalSpectrumPlot?.ResetAllAxes(); SignalSpectrumPlot?.InvalidatePlot(false);
+        }, () => !IsBusy && HasSignalRecording);
+    }
+    private void RefreshSignalCommands()
+    {
+        foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal) }) Changed(name);
+        StopSignalCommand?.Refresh(); AnalyzeSignalCommand?.Refresh(); OpenSelectedSignalCommand?.Refresh(); FullSignalRangeCommand?.Refresh(); ResetSignalZoomCommand?.Refresh();
+        UseVisibleSignalRangeCommand?.Refresh(); FocusSignalRangeCommand?.Refresh();
+    }
+    public void StopSignalOperation()
+    {
+        if (signalProcessing) { signalCancelRequested = true; NotifySignalProgress(); }
+        signalCancellation?.Cancel();
+    }
+    public void DisposeSignals() => ReleaseSignalReader();
+    private static string CompletionText(SignalCompletion value) => value switch { SignalCompletion.Stopped => "手动停止，已保存", SignalCompletion.SourceEnded => "数据源结束，已保存", _ => "中断记录" };
+
+    public async Task StartSignalRecordingAsync(string path)
+    {
+        if (!CanStartSignalRecording) return;
+        var demo = UseSignalDemo;
+        VoltageCaptureSettings? settings = null;
+        double rate;
+        try
+        {
+            rate = double.Parse(VoltageRate, CultureInfo.InvariantCulture);
+            if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
+            if (!demo) settings = new(SelectedVoltageDevice!.Name, new(VoltageChannel1, VoltageCoupling), new(VoltageChannel2, VoltageCoupling), rate, 4096);
+            if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
+        }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
+        using var stop = new CancellationTokenSource(); signalCancellation = stop;
+        var generation = ++signalGeneration;
+        signalRecording = true; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null;
+        IsBusy = true; ErrorMessage = ""; SelectedTab = 9;
+        Changed(nameof(IsSignalRecording)); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary)); Changed(nameof(DeviceStatus));
+        SignalStatus = (demo ? "演示信号（非实测）" : "USB-4431 原始电压") + " · 正在连续记录。点击“停止并保存”结束。";
+        StatusText = SignalStatus;
+        var progress = new Progress<SignalCaptureProgress>(p =>
+        {
+            if (generation != signalGeneration) return;
+            signalWritten = p.SampleCount; signalLiveRate = p.ActualRateHz;
+            SignalLivePlot = LiveSignalPlot(p); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary));
+        });
+        try
+        {
+            var outcome = await Task.Run(async () =>
+            {
+                ISignalSource source = demo ? new DemoSignalSource(rate) : new VoltageSignalSource(voltageProvider.Open(settings!));
+                var handedToRecorder = false;
+                try
+                {
+                    await using var sink = await SignalFileWriter.CreateAsync(path, source.Header);
+                    handedToRecorder = true;
+                    return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token);
+                }
+                finally { if (!handedToRecorder) source.Dispose(); }
+            });
+            SignalStatus = outcome.Completion == SignalCompletion.Interrupted ? "录制中断：" + outcome.Message : $"已停止并保存 {outcome.SampleCount:N0} 点/通道。";
+            using var reopen = new CancellationTokenSource(); signalCancellation = reopen; signalRecording = false; SelectedTab = 10;
+            Changed(nameof(IsSignalRecording)); RefreshSignalCommands();
+            var reopenProgress = BeginSignalProgress("校验已保存的记录");
+            var restored = await Task.Run(() => SignalFileReader.OpenAsync(path, reopen.Token, reopenProgress));
+            if (reopen.IsCancellationRequested) { restored.Dispose(); reopen.Token.ThrowIfCancellationRequested(); }
+            AttachSignal(restored); SelectedTab = 10;
+            if (outcome.Completion == SignalCompletion.Interrupted) ErrorMessage = outcome.Message;
+            StatusText = SignalStatus;
+        }
+        catch (OperationCanceledException)
+        {
+            SignalStatus = "记录已保存；已取消自动打开，可从“信号后处理”稍后打开。"; StatusText = SignalStatus;
+        }
+        catch (Exception e) when (IsSignalError(e))
+        {
+            ErrorMessage = e.Message; SignalStatus = "录制未正常结束；若文件已建立，可从“信号后处理”打开以检查可恢复的数据。"; StatusText = SignalStatus;
+        }
+        finally
+        {
+            signalGeneration++; signalRecording = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
+            Changed(nameof(IsSignalRecording)); Changed(nameof(DeviceStatus));
+        }
+    }
+
+    public async Task<bool> OpenSignalAsync(string path, SignalRecentRecord? expected = null)
+    {
+        if (IsBusy) return false;
+        using var cancel = new CancellationTokenSource(); signalCancellation = cancel;
+        IsBusy = true; ErrorMessage = ""; StatusText = "正在检查信号文件的采样块和完整性…";
+        var progress = BeginSignalProgress("校验原始记录");
+        try
+        {
+            var reader = await Task.Run(() => SignalFileReader.OpenAsync(path, cancel.Token, progress));
+            if (cancel.IsCancellationRequested) { reader.Dispose(); cancel.Token.ThrowIfCancellationRequested(); }
+            var identity = expected ?? (signalWorkspaceStore is null ? null : SignalRecords.FirstOrDefault(r => r.Record.Id == reader.Header.Id)?.Record);
+            if (identity is not null && !identity.Matches(reader)) { reader.Dispose(); throw new FormatException("原始记录标识或采样信息不匹配；当前记录和草稿保留。"); }
+            AttachSignal(reader); pendingSignalRecipe = null; Changed(nameof(HasPendingSignalRecipe));
+            SelectedTab = 10; StatusText = "已打开独立信号记录，分析参数待计算。"; return true;
+        }
+        catch (OperationCanceledException) { StatusText = "已取消打开，原记录保留。"; return false; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = "无法打开信号：" + e.Message; return false; }
+        finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
+    }
+
+    private void AttachSignal(SignalFileReader reader)
+    {
+        signalDraftRestoring = true;
+        try
+        {
+            ReleaseSignalReader(); signalReader = reader;
+            signalVisibleStart = 0; signalVisibleEnd = reader.DurationSeconds;
+            signalStart = "0"; signalEnd = reader.DurationSeconds.ToString("G17", CultureInfo.InvariantCulture); signalChannel = 0;
+            signalOverlap = 50; signalRemoveMean = true; signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
+            RestoreSignalCalibrations(null);
+            signalLength = (reader.SampleCount >= 4096 ? 4096 : reader.SampleCount >= 1024 ? 1024 : 256).ToString(CultureInfo.InvariantCulture);
+            foreach (var name in new[] { nameof(SignalChannels), nameof(SelectedSignalChannel), nameof(SignalStartSeconds), nameof(SignalEndSeconds),
+                nameof(SignalSegmentLength), nameof(SignalOverlap), nameof(SignalRemoveMean), nameof(SignalWindow), nameof(SignalCurve), nameof(SignalRecordSummary), nameof(SignalRecordTitle), nameof(SignalIntegrity), nameof(SignalFilePath) }) Changed(name);
+            TrackAttachedSignal(reader);
+            InvalidateSignalResult();
+        }
+        finally { signalDraftRestoring = false; }
+        CaptureSignalDraft();
+    }
+    private void InvalidateSignalResult()
+    {
+        CancelSignalViewport();
+        SignalResult = null; SignalSpectrumPlot = null; SignalStatistics = [];
+        SignalTimePlot = null;
+        if (signalReader is not null)
+        {
+            SignalTimePlot = NewSignalPlot("原始电压概览 · 双通道 · 区间极值", "记录时间 (s)", "电压 (V)");
+            SignalTimePlot.Legends.Add(new Legend());
+            for (var c = 0; c < 2; c++)
+            {
+                var line = new LineSeries { Title = signalReader.Header.Channels[c].Name, Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1 };
+                line.Points.AddRange(signalReader.Overview(c).Select(p => new DataPoint(p.Seconds, p.Value))); SignalTimePlot.Series.Add(line);
+            }
+        }
+        UpdateSignalParameterPreview(); PrepareSignalTimePlot();
+        SignalWaveformDetail = "极值概览 · 放大可看原始样本 · Shift + 左键拖动选段";
+        NotifySignalResult();
+        CaptureSignalDraft();
+    }
+    private void NotifySignalResult()
+    {
+        foreach (var name in new[] { nameof(SignalResult), nameof(SignalTimePlot), nameof(SignalSpectrumPlot), nameof(SignalStatistics), nameof(SignalAnalysisSummary) }) Changed(name);
+        RefreshSignalCommands();
+    }
+    private SignalAnalysisOptions SignalOptions()
+    {
+        if (signalReader is null) throw new ArgumentException("请先打开信号记录。");
+        var a = double.Parse(signalStart, CultureInfo.InvariantCulture); var b = double.Parse(signalEnd, CultureInfo.InvariantCulture);
+        var range = SignalSampleRange.FromSeconds(a, b, signalReader.Header.ActualRateHz, signalReader.SampleCount);
+        var options = new SignalAnalysisOptions(signalChannel, range.Start, range.Count, int.Parse(signalLength, CultureInfo.InvariantCulture), signalOverlap, signalWindow.Kind, signalRemoveMean, SnapshotSignalCalibrations());
+        options.Validate(signalReader.SampleCount); return options;
+    }
+
+    public async Task AnalyzeSignalAsync()
+    {
+        if (IsBusy || signalReader is null) return;
+        SignalAnalysisOptions options;
+        try { options = SignalOptions(); }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
+        using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; ErrorMessage = ""; StatusText = "正在分段计算统计量和频谱…";
+        var progress = BeginSignalProgress("计算统计量与频谱");
+        try
+        {
+            var computed = await Task.Run(() => new SignalAnalyzer().AnalyzeAsync(signalReader!, options, cancel.Token, progress));
+            cancel.Token.ThrowIfCancellationRequested(); SignalResult = computed;
+            var s = SignalResult.Statistics;
+            var calibration = SignalResult.Options.CalibrationForChannel();
+            SignalStatistics = new[] { ("均值", s.Mean), ("最小值", s.Minimum), ("最大值", s.Maximum), ("峰峰值", s.PeakToPeak), ("RMS", s.Rms), ("标准差（总体）", s.StandardDeviation) }
+                .Select(v => new SignalStatisticRow(v.Item1, v.Item2.ToString("G9", CultureInfo.InvariantCulture), calibration.UnitLabel())).ToArray();
+            SignalTimePlot = TimeSignalPlot(SignalResult.Waveform, calibration.Kind == SignalSensorKind.Voltage ? "所选时间段 · 原始电压" : "所选时间段 · 灵敏度换算", calibration.UnitLabel());
+            PrepareSignalTimePlot(options.StartSample / SignalResult.Header.ActualRateHz, (options.StartSample + options.SampleCount) / SignalResult.Header.ActualRateHz);
+            RebuildSignalSpectrum(); NotifySignalResult();
+            StatusText = "信号分析完成；结果与原始记录分开保存。";
+        }
+        catch (OperationCanceledException) { StatusText = "已取消分析，原始信号未改变。"; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = "信号分析失败：" + e.Message; }
+        finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
+    }
+
+    public async Task SaveSignalOutputAsync(string path, string kind)
+    {
+        if (signalReader is null || (kind == "recipe" ? !CanSaveSignalRecipe : !CanExportSignal)) return;
+        var result = SignalResult;
+        var options = kind == "recipe" ? SignalOptions() : result!.Options;
+        if (string.Equals(Path.GetFullPath(path), signalReader.FilePath, StringComparison.OrdinalIgnoreCase)) { ErrorMessage = "不能用分析输出覆盖原始记录。"; return; }
+        using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; ErrorMessage = ""; StatusText = "正在保存信号分析输出…";
+        var progress = BeginSignalProgress("保存分析输出");
+        try
+        {
+            await Task.Run(() => kind switch
+            {
+                "time" => SignalAnalysisFiles.ExportTimeAsync(path, signalReader, options, cancel.Token, progress),
+                "recipe" => SignalAnalysisFiles.SaveRecipeAsync(path, signalReader.FilePath, signalReader.SampleCount, signalReader.Header, signalReader.Footer, options, cancel.Token),
+                _ => SignalAnalysisFiles.ExportSpectrumAsync(path, result!, cancel.Token, progress)
+            });
+            StatusText = "已保存 " + Path.GetFileName(path);
+        }
+        catch (OperationCanceledException) { StatusText = "已取消导出，原输出文件保留。"; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; }
+        finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
+    }
+
+    public async Task OpenSignalRecipeAsync(string path)
+    {
+        if (IsBusy) return;
+        SignalAnalysisRecipe? recipe = null; string? recording = null;
+        using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; ErrorMessage = "";
+        BeginSignalProgress("读取分析方案");
+        try
+        {
+            recipe = await SignalAnalysisFiles.ReadRecipeAsync(path, cancel.Token);
+            recording = Path.GetFullPath(recipe.RecordingFile, Path.GetDirectoryName(Path.GetFullPath(path))!);
+            cancel.Token.ThrowIfCancellationRequested();
+            pendingSignalRecipe = recipe; Changed(nameof(HasPendingSignalRecipe));
+            if (!File.Exists(recording))
+            {
+                SelectedTab = 10; StatusText = "方案的原始记录已移动或缺失，请定位原始记录；当前分析保留。";
+                return;
+            }
+        }
+        catch (OperationCanceledException) { StatusText = "已取消打开分析方案。"; return; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
+        finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
+        await ApplySignalRecipeAsync(recipe!, recording!);
+    }
+
+    private static bool IsSignalError(Exception e) => IsVoltageError(e) || e is FormatException or OverflowException or UnauthorizedAccessException or System.Text.Json.JsonException;
+    private static PlotModel NewSignalPlot(string title, string x, string y)
+    {
+        var p = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11,
+            TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"), PlotAreaBorderColor = OxyColor.Parse("#DCE3EC"), Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
+        foreach (var axis in new[] { new LinearAxis { Position = AxisPosition.Bottom, Title = x }, new LinearAxis { Position = AxisPosition.Left, Title = y, StringFormat = "G5" } })
+        { axis.MajorGridlineStyle = LineStyle.Solid; axis.MajorGridlineColor = OxyColor.Parse("#EDF0F5"); p.Axes.Add(axis); }
+        return p;
+    }
+    private static PlotModel TimeSignalPlot(IEnumerable<SignalTimePoint> points, string title, string unit)
+    {
+        var plot = NewSignalPlot(title, "记录时间 (s)", $"幅值 ({unit})");
+        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2, CanTrackerInterpolatePoints = false, TrackerFormatString = "时间 {2:G9} s\n幅值 {4:G9} " + unit };
+        line.Points.AddRange(points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line); return plot;
+    }
+    private static PlotModel LiveSignalPlot(SignalCaptureProgress progress)
+    {
+        var plot = NewSignalPlot("最近已保存的数据块", "记录时间 (s)", "电压 (V)"); plot.Legends.Add(new Legend());
+        for (var c = 0; c < 2; c++)
+        {
+            var line = new LineSeries { Title = $"通道 {c + 1}", Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
+            var b = progress.LatestBlock;
+            for (var i = 0; i < b.Samples.Count; i++) line.Points.Add(new((b.StartSample + i) / progress.ActualRateHz, c == 0 ? b.Samples[i].Channel1Volts : b.Samples[i].Channel2Volts));
+            plot.Series.Add(line);
+        }
+        return plot;
+    }
+    private void RebuildSignalSpectrum()
+    {
+        if (SignalResult is not { } result) { SignalSpectrumPlot = null; Changed(nameof(SignalSpectrumPlot)); return; }
+        var calibration = result.Options.CalibrationForChannel();
+        var unit = signalCurve.Kind == 0 ? calibration.UnitLabel() : signalCurve.Kind == 1 ? calibration.PowerUnitLabel() : calibration.PowerUnitLabel() + "/Hz";
+        var p = NewSignalPlot(signalCurve.Label + " / " + unit, "频率 (Hz)", (signalCurve.Kind == 0 ? "峰值幅值" : signalCurve.Kind == 1 ? "功率谱" : "PSD") + $" ({unit})");
+        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5, CanTrackerInterpolatePoints = false, TrackerFormatString = "频率 {2:G9} Hz\n数值 {4:G9} " + unit };
+        line.Points.AddRange(result.Spectrum.Select(b => new DataPoint(b.FrequencyHz, signalCurve.Kind == 0 ? b.FftPeakAmplitude : signalCurve.Kind == 1 ? b.PowerSpectrum : b.PowerDensity)));
+        p.Series.Add(line); SignalSpectrumPlot = p; Changed(nameof(SignalSpectrumPlot));
+    }
+}

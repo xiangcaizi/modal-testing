@@ -145,7 +145,10 @@ public sealed partial class MainWindowViewModel
         try
         {
             Measurements = measurements.Select(m => new MeasurementChoice(m.Definition.Id, m.Definition.Name)).ToArray();
-            selectedMeasurement = Measurements.Single(m => m.Id == selectedId); Changed(nameof(Measurements));
+            // Let the selector discard its old items before publishing the new selection.
+            // Otherwise a reentrant selection transfer can leave its displayed text empty.
+            Changed(nameof(Measurements));
+            selectedMeasurement = Measurements.Single(m => m.Id == selectedId);
             foreach (var name in new[] { nameof(SelectedMeasurement), nameof(CurrentMeasurement), nameof(MeasurementSummary), nameof(MeasurementIdentity) }) Changed(name);
         }
         finally { refreshingMeasurements = false; }

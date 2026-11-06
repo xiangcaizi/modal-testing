@@ -114,14 +114,15 @@ public sealed partial class MainWindowViewModel
     private PlotModel SpectralPlot(string title, string unit, Func<SpectralBin, double?> ordinate, bool coherence)
     {
         var model = new PlotModel { Title = title, TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11,
-            Culture = CultureInfo.InvariantCulture, Background = OxyColors.White };
+            Culture = CultureInfo.InvariantCulture, Background = OxyColors.White,
+            TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"), PlotAreaBorderColor = OxyColor.Parse("#DCE3EC") };
         model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = 0, Maximum = spectra!.Bins[^1].FrequencyHz,
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
         // Keep exact 0/1 curves inside the plot instead of underneath its frame.
         model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = unit, Minimum = coherence ? -.05 : double.NaN,
             Maximum = coherence ? 1.05 : double.NaN, AbsoluteMinimum = coherence ? -.05 : double.MinValue, AbsoluteMaximum = coherence ? 1.05 : double.MaxValue,
             StringFormat = "G4", MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
-        var series = new LineSeries { Color = OxyColor.Parse(coherence ? "#26856B" : "#2469A8"), StrokeThickness = 1.5,
+        var series = new LineSeries { Color = OxyColor.Parse(coherence ? "#247B69" : "#2458A6"), StrokeThickness = 1.5,
             CanTrackerInterpolatePoints = false, TrackerFormatString = "频率: {2:0.######} Hz\n数值: {4:G8}" };
         // NaN is a plot gap only; missing values remain null in the domain model and project.
         foreach (var bin in spectra.Bins) series.Points.Add(new DataPoint(bin.FrequencyHz, ordinate(bin) ?? double.NaN));

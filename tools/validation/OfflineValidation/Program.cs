@@ -16,16 +16,52 @@ using ModalTesting.TestSupport;
 using ModalTesting.Desktop.Reporting;
 
 // Run from the repository root. Renders actual WPF controls offscreen; never closes or operates user windows.
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
-    public static void Main()
+    public static void Main(string[] args)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Startup += async (_, _) =>
         {
             try
             {
+                if (args.Contains("--signal-workspace"))
+                {
+                    await ValidateSignalWorkspace();
+                    app.Shutdown(0);
+                    return;
+                }
+                if (args.Contains("--signal-inspection"))
+                {
+                    await ValidateSignalInspection();
+                    app.Shutdown(0);
+                    return;
+                }
+                if (args.Contains("--signal-calibration"))
+                {
+                    await ValidateSignalCalibration();
+                    app.Shutdown(0);
+                    return;
+                }
+                if (args.Contains("--signals"))
+                {
+                    await ValidateSignals();
+                    app.Shutdown(0);
+                    return;
+                }
+                if (args.Contains("--ui-round2"))
+                {
+                    await ValidateInstrumentPages();
+                    app.Shutdown(0);
+                    return;
+                }
+                if (args.Contains("--ui"))
+                {
+                    await ValidateWorkbench();
+                    app.Shutdown(0);
+                    return;
+                }
                 Directory.CreateDirectory("artifacts/validation/assistant"); var report = new List<object>();
                 await ValidateSingleModes(report);
                 await ValidateMeasurements(report);
@@ -276,7 +312,9 @@ internal static class Program
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         UserControl? view = structurePage ? Descendants(root).OfType<StructureView>().Single() : sharedPage ? Descendants(root).OfType<SharedModalView>().Single() : overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
-        var viewer = overviewPage ? Descendants(root).OfType<ScrollViewer>().First(v => Descendants(v).OfType<MeasurementSetupView>().Any()) : (ScrollViewer)view!.Content;
+        var viewer = overviewPage ? Descendants(root).OfType<ScrollViewer>().First(v => Descendants(v).OfType<MeasurementSetupView>().Any())
+            : view is ModalAnalysisView analysis ? (ScrollViewer)analysis.FindName("ResultsScroll")
+            : view is StructureView structure ? (ScrollViewer)structure.FindName("SettingsScroll") : (ScrollViewer)view!.Content;
         viewer.ScrollToVerticalOffset(scroll);
         if (structurePage) model.SetStructureViewActive(true); // Offscreen host has no visible window; exercise the same command availability.
         root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

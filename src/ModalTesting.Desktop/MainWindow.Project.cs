@@ -79,7 +79,7 @@ public partial class MainWindow
                 if (!projectDialogOpen) MessageBox.Show(this, "当前操作尚未结束，请完成或取消操作后再关闭。", "模态测试",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
-            else if (viewModel.IsDirty)
+            else if (viewModel.IsDirty || viewModel.HasUnsavedSignalWorkspace)
             {
                 e.Cancel = true;
                 // Dispatch after this Closing event has returned; Close cannot be re-entered synchronously.
@@ -87,11 +87,16 @@ public partial class MainWindow
                 {
                     if (projectDialogOpen) return;
                     projectDialogOpen = true;
+                    IsEnabled = false;
                     try
                     {
-                        if (await ConfirmUnsavedAsync()) { closeApproved = true; Close(); }
+                        if (!await ConfirmUnsavedAsync()) return;
+                        if (!await viewModel.FlushSignalWorkspaceAsync() && MessageBox.Show(this,
+                            "信号分析草稿未能保存。是否放弃本次未保存的草稿并关闭？\n\n选择“否”返回窗口，修复存储问题后再次关闭会重试。原始记录不受影响。",
+                            "草稿保存失败", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                        closeApproved = true; Close();
                     }
-                    finally { projectDialogOpen = false; CommandManager.InvalidateRequerySuggested(); }
+                    finally { IsEnabled = true; projectDialogOpen = false; CommandManager.InvalidateRequerySuggested(); }
                 }));
             }
         }

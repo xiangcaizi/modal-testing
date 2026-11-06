@@ -76,7 +76,7 @@ public sealed partial class MainWindowViewModel
         CaptureState.Armed => "等待触发", CaptureState.Recording => "已触发，正在记录", CaptureState.Review => "记录完整，请复核",
         CaptureState.Stopped => "已停止，未完成的记录已丢弃", CaptureState.Faulted => "本次未完成，请查看提示", _ => "就绪"
     };
-    public string DeviceStatus => IsVoltageCapturing ? "数据源：USB-4431 原始电压" : IsAcquiring ? "数据源：" + activeSourceLabel : "硬件状态见“硬件电压”页";
+    public string DeviceStatus => IsSignalRecording ? (UseSignalDemo ? "数据源：连续信号演示（非实测）" : "数据源：USB-4431 连续记录") : IsVoltageCapturing ? "数据源：USB-4431 原始电压" : IsAcquiring ? "数据源：" + activeSourceLabel : "硬件状态见“信号采集”页";
     private string activeSourceLabel = "模拟";
     public string AcquisitionSummary => $"{impacts.Count} 条记录 · 接受 {impacts.Count(e => e.Decision == ImpactDecision.Accepted)} · 拒绝 {impacts.Count(e => e.Decision == ImpactDecision.Rejected)} · 待复核 {impacts.Count(e => e.Decision == ImpactDecision.Pending)}";
     public string AppliedSetupSummary => $"已应用：{acquisitionSettings.SampleRateHz} Hz / {acquisitionSettings.SampleCount} 点 / 预触发 {acquisitionSettings.PreTriggerSamples} 点 / 阈值 {acquisitionSettings.TriggerNewtons:G6} N；记录时长 {acquisitionSettings.SampleCount / (double)acquisitionSettings.SampleRateHz:G4} s。";
@@ -232,10 +232,11 @@ public sealed partial class MainWindowViewModel
     {
         var channel = force ? record.Settings.Force : record.Settings.Response;
         var model = new PlotModel { Title = $"{channel.Name} · {channel.Point} {channel.Direction} ({channel.Unit})", TitleFontSize = 13,
-            DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
+            DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White, Culture = CultureInfo.InvariantCulture,
+            TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"), PlotAreaBorderColor = OxyColor.Parse("#DCE3EC") };
         model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "相对触发时间 (ms)", MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
         model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, StringFormat = "G4" });
-        var series = new LineSeries { Color = OxyColor.Parse(force ? "#D76B16" : "#2469A8"), StrokeThickness = 1.2,
+        var series = new LineSeries { Color = OxyColor.Parse(force ? "#B66A12" : "#2458A6"), StrokeThickness = 1.5,
             CanTrackerInterpolatePoints = false, TrackerFormatString = "时间: {2:0.####} ms\n数值: {4:G8} " + channel.Unit };
         for (var i = 0; i < record.Samples.Count; i++)
         {

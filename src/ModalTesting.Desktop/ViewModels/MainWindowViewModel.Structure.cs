@@ -89,9 +89,12 @@ public sealed partial class MainWindowViewModel
         PauseStructureAnimation(); structurePhase = 0; Changed(nameof(StructurePhase));
         var startId = structureStart?.Id; var endId = structureEnd?.Id; var edge = selectedStructureEdge?.Edge;
         StructurePoints = measurements.Select(m => new MeasurementChoice(m.Definition.Id, m.Definition.Name + " · " + PointText(m.Definition.Response))).ToArray();
+        // Refresh item sources before selection values so WPF also refreshes the visible labels.
+        Changed(nameof(StructurePoints));
         structureStart = StructurePoints.FirstOrDefault(p => p.Id == startId) ?? StructurePoints.FirstOrDefault();
         structureEnd = StructurePoints.FirstOrDefault(p => p.Id == endId) ?? StructurePoints.Skip(1).FirstOrDefault();
         StructureEdges = structure.Edges.Select(e => new StructureEdgeChoice(e, $"{StructurePoints.Single(p => p.Id == e.Start).Name} ↔ {StructurePoints.Single(p => p.Id == e.End).Name}")).ToArray();
+        Changed(nameof(StructureEdges));
         selectedStructureEdge = StructureEdges.FirstOrDefault(e => e.Edge == edge) ?? StructureEdges.LastOrDefault();
         StructureScene = null;
         StructureNotice = structure.Edges.Count == 0 ? "先填写响应测点的三维坐标，再逐条添加实际连接关系。软件不根据编号自动连线。" : "仅显示原形；完成共同模态拟合后可显示变形。";
@@ -100,7 +103,7 @@ public sealed partial class MainWindowViewModel
             try { StructureScene = new(structure, measurements, result, mode.Number); StructureNotice = $"{mode.Label} · 阻尼 {mode.DampingPercent:G5}% · 正 {result.Input.ResponseAxis} 方向的相对实振型。仅显示已连接且参与拟合的测点。"; }
             catch (ArgumentException error) { StructureNotice = error.Message; }
         }
-        foreach (var name in new[] { nameof(Structure), nameof(StructureScene), nameof(StructurePoints), nameof(StructureStart), nameof(StructureEnd), nameof(StructureEdges), nameof(SelectedStructureEdge), nameof(StructureSummary) }) Changed(name);
+        foreach (var name in new[] { nameof(Structure), nameof(StructureScene), nameof(StructureStart), nameof(StructureEnd), nameof(SelectedStructureEdge), nameof(StructureSummary) }) Changed(name);
         RebuildStructurePlot(); RefreshStructureCommands();
     }
     private void RebuildStructurePlot()
@@ -111,7 +114,9 @@ public sealed partial class MainWindowViewModel
         if (nodes.Count > 0)
         {
             var span = StructureModeScene.SpanOf(nodes); var positions = nodes.Select(n => StructureModeScene.Project(n.Position, structureView.Kind)).ToArray();
-            var plot = new PlotModel { Title = "结构与相对振型", TitleFontSize = 16, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White, PlotType = PlotType.Cartesian };
+            var plot = new PlotModel { Title = "结构与相对振型", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11,
+                Background = OxyColors.White, PlotType = PlotType.Cartesian, TextColor = OxyColor.Parse("#526278"),
+                TitleColor = OxyColor.Parse("#172B42"), PlotAreaBorderColor = OxyColor.Parse("#DCE3EC") };
             plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
             var axisNames = structureView.Kind switch { StructureProjection.XY => ("X (m)", "Y (m)"), StructureProjection.XZ => ("X (m)", "Z (m)"), StructureProjection.YZ => ("Y (m)", "Z (m)"), _ => ("投影水平 (m)", "投影竖直 (m)") };
             // Fixed envelope for every phase; the animation never rescales itself as nodes move.
@@ -126,13 +131,13 @@ public sealed partial class MainWindowViewModel
                 original.Points.Add(new(positions[a].X, positions[a].Y)); original.Points.Add(new(positions[b].X, positions[b].Y)); plot.Series.Add(original);
                 if (StructureScene is not null)
                 {
-                    var line = new LineSeries { Title = deformedLines.Count == 0 ? "显示变形" : null, Color = OxyColor.Parse("#2469A8"), StrokeThickness = 2.5 };
+                    var line = new LineSeries { Title = deformedLines.Count == 0 ? "显示变形" : null, Color = OxyColor.Parse("#2458A6"), StrokeThickness = 2.5 };
                     plot.Series.Add(line); deformedLines.Add((line, a, b));
                 }
             }
             foreach (var (node, i) in nodes.Select((n, i) => (n, i)))
                 plot.Annotations.Add(new TextAnnotation { Text = node.Label, TextPosition = new(positions[i].X, positions[i].Y), TextVerticalAlignment = VerticalAlignment.Top, Stroke = OxyColors.Transparent, TextColor = OxyColors.DimGray });
-            if (StructureScene is not null) { deformedNodes = new ScatterSeries { MarkerType = MarkerType.Circle, MarkerFill = OxyColor.Parse("#2469A8"), MarkerSize = 4 }; plot.Series.Add(deformedNodes); }
+            if (StructureScene is not null) { deformedNodes = new ScatterSeries { MarkerType = MarkerType.Circle, MarkerFill = OxyColor.Parse("#2458A6"), MarkerSize = 4 }; plot.Series.Add(deformedNodes); }
             StructurePlot = plot; UpdateStructureFrame();
         }
         Changed(nameof(StructurePlot)); Changed(nameof(StructureNotice)); Changed(nameof(StructureDisplayNote));

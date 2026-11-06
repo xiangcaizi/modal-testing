@@ -1,0 +1,112 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.SignalAnalysisView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
+    FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{DynamicResource InkBrush}" UseLayoutRounding="True">
+    <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries>
+        <BooleanToVisibilityConverter x:Key="SignalVisibility" />
+        <Style x:Key="SignalFieldError" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Foreground" Value="{StaticResource WarningInkBrush}" /><Setter Property="FontSize" Value="12" /><Setter Property="Margin" Value="0,0,0,8" /><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
+    </ResourceDictionary></UserControl.Resources>
+    <Grid Margin="20,16,20,20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="信号后处理" Style="{StaticResource PageTitle}" /><TextBlock Text="选取时间段，复核原始波形、统计量与频谱。" Style="{StaticResource Description}" /></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" IsEnabled="{Binding CanImport}"><Button Content="打开记录…" Click="Open_Click" Margin="0,0,8,0" /><Button Content="打开方案…" Click="Recipe_Click" /></StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Background="{StaticResource AccentSoftBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,12">
+            <StackPanel><TextBlock Text="{Binding SignalIntegrity}" TextWrapping="Wrap" Foreground="{StaticResource InkBrush}" />
+                <TextBlock x:Name="WorkspaceSaveStatus" Text="{Binding SignalWorkspaceStatus}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Visibility="{Binding HasPendingSignalRecipe, Converter={StaticResource SignalVisibility}}" Margin="0,8,0,0">
+                    <TextBlock Text="待恢复方案：请选择匹配的原始记录。核对通过前，当前分析保持不变。" Style="{StaticResource Description}" />
+                    <Button x:Name="LocateRecipeRecord" Content="定位方案原始记录…" Click="LocateRecipe_Click" HorizontalAlignment="Left" IsEnabled="{Binding CanImport}" Margin="0,6,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="2" Background="{StaticResource AccentSoftBrush}" Padding="12,8" Margin="0,0,0,12" Visibility="{Binding IsSignalProcessing, Converter={StaticResource SignalVisibility}}">
+            <StackPanel><TextBlock Text="{Binding SignalProgressText}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,6" /><ProgressBar x:Name="SignalTaskProgress" Value="{Binding SignalProgressPercent, Mode=OneWay}" Maximum="100" Height="5" AutomationProperties.Name="信号处理进度" /></StackPanel>
+        </Border>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="244" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="0"><DockPanel>
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12"><StackPanel>
+                    <Button x:Name="ComputeSignal" Content="计算所选区段" Command="{Binding AnalyzeSignalCommand}" Style="{StaticResource PrimaryButton}" />
+                    <Button x:Name="CancelSignalTask" Content="取消处理 / 导出" Click="Cancel_Click" IsEnabled="{Binding CanCancelSignalProcessing}" Style="{StaticResource QuietButton}" Margin="0,6,0,0" />
+                </StackPanel></Border>
+                <ScrollViewer x:Name="SignalSettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
+                    <TextBlock Text="分析输入" Style="{StaticResource SectionTitle}" />
+                    <Button x:Name="SaveRecipeBeforeCompute" Content="保存分析方案…" Tag="recipe" Click="Export_Click" IsEnabled="{Binding CanSaveSignalRecipe}" Margin="0,0,0,10" ToolTip="有效参数即可保存，无需先计算；方案不包含原始样本。" />
+                    <TextBlock Text="{Binding SignalRecordTitle}" ToolTip="{Binding SignalFilePath}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                    <Expander Header="记录详情" Margin="0,0,0,12"><TextBlock Text="{Binding SignalRecordSummary}" Style="{StaticResource Description}" Margin="0,8,0,0" /></Expander>
+                    <StackPanel IsEnabled="{Binding CanImport}">
+                        <TextBlock Text="分析通道" Style="{StaticResource FieldLabel}" /><ComboBox x:Name="ChannelSelector" ItemsSource="{Binding SignalChannels}" SelectedIndex="{Binding SelectedSignalChannel}" AutomationProperties.Name="信号分析通道" Margin="0,0,0,12" />
+                        <Expander x:Name="CalibrationExpander" Header="传感器灵敏度换算" IsEnabled="{Binding HasSignalRecording}" Margin="0,0,0,12">
+                            <StackPanel DataContext="{Binding SignalCalibration}" Margin="0,10,0,0">
+                                <TextBlock Text="当前通道传感器" Style="{StaticResource FieldLabel}" />
+                                <ComboBox x:Name="SensorTypeSelector" ItemsSource="{Binding SensorTypes}" SelectedItem="{Binding SensorType}" DisplayMemberPath="Label" AutomationProperties.Name="当前通道传感器类型" Margin="0,0,0,10" />
+                                <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding UsesSensitivity}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                    <TextBlock Text="灵敏度 / 单位（证书值）" Style="{StaticResource FieldLabel}" />
+                                    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="72" /><ColumnDefinition Width="6" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="SensitivityValue" MaxLength="512" Text="{Binding SensitivityText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="当前通道传感器灵敏度" />
+                                        <ComboBox Grid.Column="2" x:Name="SensitivityUnitSelector" ItemsSource="{Binding SensitivityUnits}" SelectedValuePath="Unit" SelectedValue="{Binding SensitivityUnit}" DisplayMemberPath="Label" AutomationProperties.Name="当前通道灵敏度单位" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding ElementName=SensitivityValue, Path=(Validation.Errors)}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding ErrorContent}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" FontSize="12" Margin="0,0,0,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                                    <TextBlock Text="结果单位" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="OutputUnitSelector" ItemsSource="{Binding OutputUnits}" SelectedValuePath="Unit" SelectedValue="{Binding OutputUnit}" DisplayMemberPath="Label" AutomationProperties.Name="当前通道结果单位" Margin="0,0,0,10" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Summary}" Style="{StaticResource Description}" />
+                            </StackPanel>
+                        </Expander>
+                        <TextBlock Text="开始时间 (s)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SignalStartInput" MaxLength="512" Text="{Binding SignalStartSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="信号分析起点 秒" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding SignalStartError}" Style="{StaticResource SignalFieldError}" />
+                        <TextBlock Text="结束时间 (s)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SignalEndInput" MaxLength="512" Text="{Binding SignalEndSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="信号分析终点 秒" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding SignalEndError}" Style="{StaticResource SignalFieldError}" />
+                        <Button Content="使用完整记录" Command="{Binding FullSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,12" />
+                        <TextBlock Text="FFT / Welch 分段点数" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SignalLengthInput" MaxLength="512" Text="{Binding SignalSegmentLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="信号 FFT 分段点数" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding SignalLengthError}" Style="{StaticResource SignalFieldError}" />
+                        <TextBlock Text="窗函数" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding SignalWindows}" SelectedItem="{Binding SignalWindow}" DisplayMemberPath="Label" AutomationProperties.Name="信号分析窗函数" Margin="0,0,0,10" />
+                        <TextBlock Text="Welch 重叠 (%)" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding SignalOverlaps}" SelectedItem="{Binding SignalOverlap}" AutomationProperties.Name="Welch 重叠百分比" Margin="0,0,0,12" />
+                        <CheckBox Content="频谱计算前减去每段均值" IsChecked="{Binding SignalRemoveMean}" Margin="0,0,0,16" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SignalSettingsError}" Style="{StaticResource SignalFieldError}" />
+                    <TextBlock Text="计算前预览" Style="{StaticResource SectionTitle}" />
+                    <TextBlock x:Name="ParameterPreview" Text="{Binding SignalParameterPreview}" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                    <TextBlock Text="FFT 幅值取选段起始一段；功率谱与 PSD 对全部完整分段平均。均值、RMS 等统计量不加窗、不去均值。" Style="{StaticResource Description}" />
+                </StackPanel></ScrollViewer>
+            </DockPanel></Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <TabControl x:Name="ResultTabs" Style="{StaticResource WorkspaceTabs}">
+                    <TabItem Header="波形与频谱"><DockPanel Margin="12">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <WrapPanel><ComboBox ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalCurve}" DisplayMemberPath="Label" Width="165" AutomationProperties.Name="信号频谱显示类型" Margin="0,0,8,6" /><Button Content="重置缩放" Command="{Binding ResetSignalZoomCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,6" /></WrapPanel>
+                            <WrapPanel IsEnabled="{Binding CanInspectSignal}"><CheckBox x:Name="SelectRangeToggle" Content="拖动选段" IsChecked="{Binding SelectSignalOnChart}" ToolTip="开启后左键拖动选段；也可按住 Shift 拖动。关闭后保留图表默认操作。" VerticalAlignment="Center" Margin="0,0,10,6" /><Button x:Name="UseVisibleRange" Content="使用可见范围" Command="{Binding UseVisibleSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,6" /><Button Content="定位选区" Command="{Binding FocusSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,6" /></WrapPanel>
+                            <TextBlock Text="{Binding SignalVisibleRange}" Style="{StaticResource Description}" FontSize="12" />
+                        </StackPanel>
+                        <ScrollViewer x:Name="PlotScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><Grid MinHeight="420" Height="{Binding ActualHeight, ElementName=PlotScroll}">
+                            <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                            <oxy:PlotView x:Name="TimePlot" Model="{Binding SignalTimePlot}" AutomationProperties.Name="所选信号时域波形，Shift 加左键拖动选段" Margin="0,0,0,12" PreviewMouseLeftButtonDown="TimePlot_Down" PreviewMouseMove="TimePlot_Move" PreviewMouseLeftButtonUp="TimePlot_Up" LostMouseCapture="TimePlot_LostCapture" PreviewKeyDown="TimePlot_KeyDown" />
+                            <oxy:PlotView x:Name="FrequencyPlot" Grid.Row="1" Model="{Binding SignalSpectrumPlot}" AutomationProperties.Name="所选信号频谱" />
+                        </Grid><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding SignalWaveformDetail}" Style="{StaticResource Description}" FontSize="12" /><TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" /></StackPanel></StackPanel></ScrollViewer>
+                    </DockPanel></TabItem>
+                    <TabItem Header="统计与导出"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
+                        <TextBlock Text="所选区段统计量" Style="{StaticResource SectionTitle}" />
+                        <DataGrid x:Name="StatisticsTable" ItemsSource="{Binding SignalStatistics}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="235">
+                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="110" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" ElementStyle="{StaticResource NumericCellText}" Width="*" MinWidth="140" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="70" /></DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" Margin="0,12,0,16" />
+                        <WrapPanel IsEnabled="{Binding CanExportSignal}"><Button Content="导出频谱与统计…" Tag="spectrum" Click="Export_Click" Margin="0,0,8,8" /><Button Content="导出选段数据…" Tag="time" Click="Export_Click" Margin="0,0,0,8" /></WrapPanel>
+                        <TextBlock Text="原始记录 (.mtsignal)：保存采集的电压样本。&#10;分析方案 (.json)：保存选段、两个通道的灵敏度和计算参数，不含样本；可在计算前保存。&#10;模态工程 (.mtproj)：保存模态测试内容，不包含独立信号记录或分析草稿。&#10;本机草稿：自动保留最近 30 份记录的参数与备注，恢复后需重新计算。" Style="{StaticResource Description}" />
+                    </StackPanel></ScrollViewer></TabItem>
+                    <TabItem x:Name="RecentRecordsTab" Header="最近记录"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
+                        <TextBlock Text="最近记录与分析草稿" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="打开记录会恢复对应草稿；移除列表项不会删除原始文件。" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                        <ListBox x:Name="RecentSignalRecords" ItemsSource="{Binding SignalRecords}" SelectedItem="{Binding SelectedSignalRecord}" Height="128" HorizontalContentAlignment="Stretch" IsEnabled="{Binding CanImport}" AutomationProperties.Name="最近信号记录">
+                            <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4,6" ToolTip="{Binding Path}"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{Binding Details}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <WrapPanel Margin="0,12,0,10" IsEnabled="{Binding CanManageSignalRecord}"><Button Content="打开并恢复草稿" Command="{Binding OpenSelectedSignalCommand}" Margin="0,0,8,8" /><Button Content="定位 / 更换路径…" Click="LocateRecord_Click" Margin="0,0,8,8" /><Button Content="从列表移除" Click="RemoveRecord_Click" Margin="0,0,0,8" ToolTip="只移除最近记录和该条草稿，不删除磁盘文件。" /></WrapPanel>
+                        <TextBlock Text="{Binding SelectedSignalRecord.Path}" ToolTip="{Binding SelectedSignalRecord.Path}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                        <TextBlock Text="记录备注（自动保存）" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="SignalRecordNote" Text="{Binding SelectedSignalNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap" Height="64" VerticalScrollBarVisibility="Auto" IsEnabled="{Binding CanManageSignalRecord}" AutomationProperties.Name="记录备注" />
+                    </StackPanel></ScrollViewer></TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

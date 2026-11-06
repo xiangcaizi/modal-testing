@@ -1,8 +1,51 @@
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using ModalTesting.Desktop.ViewModels;
 
 namespace ModalTesting.Desktop.Views;
 
 public partial class ModalAnalysisView : UserControl
 {
-    public ModalAnalysisView() => InitializeComponent();
+    private MainWindowViewModel? observedModel;
+
+    public ModalAnalysisView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => Observe(DataContext as MainWindowViewModel);
+        Loaded += (_, _) =>
+        {
+            Observe(DataContext as MainWindowViewModel);
+            ResultsScroll.ScrollToTop();
+        };
+        Unloaded += (_, _) => Observe(null);
+    }
+
+    private void Observe(MainWindowViewModel? model)
+    {
+        if (observedModel == model) return;
+        if (observedModel is not null) observedModel.PropertyChanged -= ModelChanged;
+        observedModel = model;
+        if (observedModel is not null) observedModel.PropertyChanged += ModelChanged;
+    }
+
+    private void ModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
+            or nameof(MainWindowViewModel.SelectedMeasurement))
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
+    }
+
+    private void Fit_Click(object sender, RoutedEventArgs e) => ResultsScroll.ScrollToTop();
+
+    private void Preview_Click(object sender, RoutedEventArgs e)
+    {
+        // Routed commands update the preview after Click; wait until its expanded layout is ready.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (observedModel is { HasAnalysisInput: true, HasError: false })
+                InputPreview.BringIntoView(new Rect(0, 0, InputPreview.ActualWidth, 28));
+        }));
+    }
 }

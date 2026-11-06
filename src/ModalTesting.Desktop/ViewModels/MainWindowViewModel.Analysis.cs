@@ -101,7 +101,7 @@ public sealed partial class MainWindowViewModel
             return background is { } b ? $"局部背景 (m/N)：{b.Real:G7} + ({b.Imaginary:G7})i；去均值相对误差 {100 * error:G5}%。" : "";
         }
     }
-    public string AnalysisResultNote => "结果曲线始终使用下方标注的实际拟合频段。编辑上方频段或初值不会改写旧结果。当前测量项的单模态结果按来源分别保留；联合结果保留最近一次成功拟合，新联合结果会替换它。";
+    public string AnalysisResultNote => "结果曲线使用已提交的实际拟合频段。修改分析设置中的频段或初值不会改写旧结果。当前测量项的单模态结果按来源分别保留；联合结果保留最近一次成功拟合，新联合结果会替换它。";
     public string AnalysisOtherResult => IsJointAnalysis && MultiMode is { } other && AnalysisJoint is null
         ? $"另有一份{(other.Source == MultiModeSource.ImportedFrf ? "导入 FRF" : "敲击 H1")}联合结果，可切换来源查看。" : "";
     public string AnalysisPreviewSummary { get; private set; } = "尚无输入。";
@@ -313,10 +313,13 @@ public sealed partial class MainWindowViewModel
     private PlotModel CreateAnalysisPlot(string title, string unit, double low, double high, IEnumerable<AnalysisInputRow> input, IReadOnlyList<FrfSample>? fit, bool residual)
     {
         var phase = !residual && AnalysisCurve.Kind == CurveKind.Phase;
-        var model = new PlotModel { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11,
-            Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
-        model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = low, Maximum = high });
-        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{(residual ? "|输入 − 拟合|" : AnalysisCurve.Label)} ({unit})", StringFormat = "G4" });
+        var model = new PlotModel { Title = title, TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12,
+            TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"),
+            PlotAreaBorderColor = OxyColor.Parse("#DCE3EC"), Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = low, Maximum = high,
+            MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{(residual ? "|输入 − 拟合|" : AnalysisCurve.Label)} ({unit})", StringFormat = "G4",
+            MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
         void Add(string name, IEnumerable<AnalysisInputRow> rows, OxyColor color, LineStyle style)
         {
             var line = new LineSeries { Title = name, Color = color, LineStyle = style, StrokeThickness = 1.7, CanTrackerInterpolatePoints = false,
@@ -329,11 +332,11 @@ public sealed partial class MainWindowViewModel
             }
             model.Series.Add(line);
         }
-        Add(residual ? "残差" : "输入", input, OxyColor.Parse(residual ? "#9A4B08" : "#2469A8"), LineStyle.Solid);
+        Add(residual ? "残差" : "输入", input, OxyColor.Parse(residual ? "#8C5718" : "#2458A6"), LineStyle.Solid);
         if (fit is not null)
         {
             model.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
-            Add("拟合", fit.Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), OxyColor.Parse("#D97819"), LineStyle.Dash);
+            Add("拟合", fit.Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), OxyColor.Parse("#B76816"), LineStyle.Dash);
         }
         return model;
     }

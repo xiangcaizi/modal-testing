@@ -60,6 +60,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshVoltageCommands()
     {
+        RefreshSignalCommands();
         RefreshVoltageDevicesCommand?.Refresh(); CaptureVoltageCommand?.Refresh(); StopVoltageCommand?.Refresh();
     }
     private static bool IsVoltageError(Exception e) => e is IOException or InvalidDataException or ArgumentException or InvalidOperationException or

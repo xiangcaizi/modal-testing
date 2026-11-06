@@ -1,56 +1,99 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.SpectraView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:oxy="http://oxyplot.org/wpf">
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
+    FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{DynamicResource InkBrush}" UseLayoutRounding="True">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="SpectraVisibility" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="SpectraVisibility" />
+        </ResourceDictionary>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="28,16">
-            <TextBlock Text="频响与相干" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <TextBlock Text="先复核敲击，再由力与响应计算 H1。频点缺口表示输入力谱不足，不补零、不跨缺口连线。" TextWrapping="Wrap" Foreground="#566278" />
-            <WrapPanel Margin="0,16,0,10" IsEnabled="{Binding CanImport}">
-                <ComboBox ItemsSource="{Binding SpectralWindows}" SelectedItem="{Binding SelectedSpectralWindow}" DisplayMemberPath="Label" Width="205" Margin="0,0,16,8" AutomationProperties.Name="谱处理窗函数" />
-                <CheckBox Content="减去预触发段均值" IsChecked="{Binding RemovePreTriggerMean}" VerticalAlignment="Center" Margin="0,0,16,8" />
-                <Button Content="计算已接受记录" Command="{Binding ComputeSpectraCommand}" Padding="14,7" Margin="0,0,0,8" />
-            </WrapPanel>
-            <TextBlock Text="{Binding SpectralInputSummary}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,10" />
-            <TextBlock Text="{Binding SpectralSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10" />
-            <Border Background="#FFF7DF" Padding="12" Margin="0,0,0,12">
-                <TextBlock Text="{Binding SpectralWarnings}" TextWrapping="Wrap" Foreground="#76521B" />
+    <Grid Margin="20,16,20,20">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="频响与相干" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="从已接受的敲击记录计算 H1，结合相干复核频响质量。" Style="{StaticResource Description}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="前往模态分析 →" Command="{Binding OpenSpectralAnalysisCommand}" VerticalAlignment="Top" />
+        </Grid>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="244" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
+                        <Button x:Name="ComputeButton" Content="计算已接受记录" Command="{Binding ComputeSpectraCommand}" Style="{StaticResource PrimaryButton}" />
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="16">
+                            <TextBlock Text="谱处理" Style="{StaticResource SectionTitle}" />
+                            <StackPanel IsEnabled="{Binding CanImport}">
+                                <TextBlock Text="窗函数" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding SpectralWindows}" SelectedItem="{Binding SelectedSpectralWindow}" DisplayMemberPath="Label" AutomationProperties.Name="谱处理窗函数" />
+                                <CheckBox Content="减去预触发段均值" IsChecked="{Binding RemovePreTriggerMean}" Margin="0,14,0,16" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding SpectralInputSummary}" Style="{StaticResource Description}" Margin="0,0,0,16" />
+                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="计算与质量" Style="{StaticResource SectionTitle}" />
+                                    <TextBlock Text="{Binding SpectralSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,12" />
+                                    <Border Background="{StaticResource WarningSurfaceBrush}" CornerRadius="4" Padding="10">
+                                        <TextBlock Text="{Binding SpectralWarnings}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" LineHeight="21" />
+                                    </Border>
+                                    <TextBlock Text="更改已接受记录或谱处理设置后，须重新计算；对应的模态拟合结果也会清除。" Style="{StaticResource Description}" Margin="0,16,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
-            <Border BorderBrush="#D7DFE9" BorderThickness="1" Padding="14" Margin="0,0,0,18" CornerRadius="6">
-                <StackPanel>
-                    <TextBlock Text="继续进行模态分析" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock Text="单模态和多模态拟合已统一到“模态分析”。点击后自动选择当前敲击 H1；默认单模态模拟可选 100—140 Hz。" TextWrapping="Wrap" Foreground="#566278" />
-                    <Button Content="前往模态分析" Command="{Binding OpenSpectralAnalysisCommand}" HorizontalAlignment="Left" Padding="16,7" Margin="0,10,0,0" />
-                </StackPanel>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <TabControl x:Name="SpectralTabs" Style="{StaticResource WorkspaceTabs}" AutomationProperties.Name="频响图与谱数据">
+                    <TabItem Header="频响与相干图">
+                        <Grid Margin="12">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <WrapPanel IsEnabled="{Binding HasSpectra}" Margin="0,0,0,8">
+                                <TextBlock Text="H1" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SpectralCurve}" DisplayMemberPath="Label" Width="110" Margin="0,0,8,0" AutomationProperties.Name="H1 曲线分量" />
+                                <Button Content="重置缩放" Command="{Binding ResetSpectralZoomCommand}" Style="{StaticResource QuietButton}" />
+                            </WrapPanel>
+                            <ScrollViewer x:Name="PlotsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid MinHeight="380" Height="{Binding ActualHeight, ElementName=PlotsScroll}">
+                                    <Grid.RowDefinitions><RowDefinition Height="1.3*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                    <oxy:PlotView x:Name="H1View" Model="{Binding H1Plot}" Margin="0,0,0,12" AutomationProperties.Name="H1 频率响应"
+                                        Visibility="{Binding HasSpectra, Converter={StaticResource SpectraVisibility}}" />
+                                    <oxy:PlotView x:Name="CoherenceView" Grid.Row="1" Model="{Binding CoherencePlot}" AutomationProperties.Name="相干曲线"
+                                        Visibility="{Binding HasSpectra, Converter={StaticResource SpectraVisibility}}" />
+                                </Grid>
+                            </ScrollViewer>
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="300" Margin="12">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasSpectra}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                <TextBlock Text="先复核，再计算频响" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,10" />
+                                <TextBlock Text="在“敲击采集”中接受记录，然后点击左下方“计算已接受记录”。" Style="{StaticResource Description}" TextAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Text="H1：加速度 / 力 · 缺口表示输入力谱不足；模态分析使用转换后的位移 / 力。" Style="{StaticResource Description}" FontSize="12" Margin="4,8,4,0" />
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="谱数据" IsEnabled="{Binding HasSpectra}">
+                        <DockPanel Margin="12">
+                            <TextBlock DockPanel.Dock="Top" Text="SI 单位 · 空白表示不可用 · 可横向滚动查看全部列" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                            <DataGrid x:Name="SpectralTable" ItemsSource="{Binding SpectralRows}" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HeadersVisibility="Column" AutomationProperties.Name="完整谱数据">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="110" />
+                                    <DataGridTextColumn Header="力自谱 (N²/Hz)" Binding="{Binding Density.Force, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="145" />
+                                    <DataGridTextColumn Header="响应自谱 ((m/s²)²/Hz)" Binding="{Binding Density.Response, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="155" />
+                                    <DataGridTextColumn Header="互谱实部 (N·m/s²/Hz)" Binding="{Binding Density.Cross.Real, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="155" />
+                                    <DataGridTextColumn Header="互谱虚部 (N·m/s²/Hz)" Binding="{Binding Density.Cross.Imaginary, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="155" />
+                                    <DataGridTextColumn Header="H1 幅值 (m/s²/N)" Binding="{Binding Magnitude, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="145" />
+                                    <DataGridTextColumn Header="相干" Binding="{Binding Coherence, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="110" />
+                                    <DataGridTextColumn Header="状态" Binding="{Binding Availability}" Width="160" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
             </Border>
-            <WrapPanel IsEnabled="{Binding HasSpectra}" Margin="0,0,0,10">
-                <TextBlock Text="H1 曲线" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding SpectralCurve}" DisplayMemberPath="Label" Width="110" Margin="0,0,16,0" />
-                <Button Content="重置缩放" Command="{Binding ResetSpectralZoomCommand}" Padding="12,5" />
-            </WrapPanel>
-            <oxy:PlotView x:Name="H1View" Model="{Binding H1Plot}" Height="270" Margin="0,0,0,12"
-                          Visibility="{Binding HasSpectra, Converter={StaticResource SpectraVisibility}}" />
-            <oxy:PlotView x:Name="CoherenceView" Model="{Binding CoherencePlot}" Height="190" Margin="0,0,0,12"
-                          Visibility="{Binding HasSpectra, Converter={StaticResource SpectraVisibility}}" />
-            <Expander Header="查看谱数据（SI，空白表示不可用）" Margin="0,0,0,12"
-                      Visibility="{Binding HasSpectra, Converter={StaticResource SpectraVisibility}}">
-                <DataGrid ItemsSource="{Binding SpectralRows}" IsReadOnly="True" AutoGenerateColumns="False" Height="230" Margin="0,8,0,0" EnableRowVirtualization="True">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G7}" />
-                        <DataGridTextColumn Header="力自谱 (N²/Hz)" Binding="{Binding Density.Force, StringFormat=G7}" />
-                        <DataGridTextColumn Header="响应自谱 ((m/s²)²/Hz)" Binding="{Binding Density.Response, StringFormat=G7}" />
-                        <DataGridTextColumn Header="互谱实部 (N·m/s²/Hz)" Binding="{Binding Density.Cross.Real, StringFormat=G7}" />
-                        <DataGridTextColumn Header="互谱虚部 (N·m/s²/Hz)" Binding="{Binding Density.Cross.Imaginary, StringFormat=G7}" />
-                        <DataGridTextColumn Header="H1 幅值 (m/s²/N)" Binding="{Binding Magnitude, StringFormat=G7}" />
-                        <DataGridTextColumn Header="相干" Binding="{Binding Coherence, StringFormat=G7}" />
-                        <DataGridTextColumn Header="状态" Binding="{Binding Availability}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Expander>
-            <TextBlock Text="本页用于计算和复核原始 H1（加速度/力）及相干。模态分析页使用转换后的位移/力；改变已接受记录、处理设置或重新计算频谱，会清除对应的单模态和联合拟合结果。" TextWrapping="Wrap" Foreground="#566278" />
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

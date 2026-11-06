@@ -14,7 +14,17 @@ public partial class MainWindow : Window
     private readonly MainWindowViewModel viewModel;
     private CancellationTokenSource? importCancellation;
 
-    public MainWindow() : this(new MainWindowViewModel()) { }
+    public MainWindow() : this(new MainWindowViewModel())
+    {
+        Loaded += InitializeSignalWorkspace;
+    }
+
+    private async void InitializeSignalWorkspace(object sender, RoutedEventArgs e)
+    {
+        Loaded -= InitializeSignalWorkspace;
+        await viewModel.InitializeSignalWorkspaceAsync(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ModalTesting", "signal-workspace.json"));
+    }
 
     public MainWindow(MainWindowViewModel model)
     {
@@ -64,6 +74,7 @@ public partial class MainWindow : Window
         viewModel.CancelMultiMode();
         viewModel.CancelSharedModal();
         viewModel.CancelVoltage();
+        viewModel.StopSignalOperation();
         viewModel.CancelExport();
     }
 
@@ -103,6 +114,8 @@ public partial class MainWindow : Window
         viewModel.CancelSharedModal();
         viewModel.CancelExport();
         viewModel.PauseStructureAnimation();
+        viewModel.StopSignalOperation();
+        viewModel.DisposeSignals();
         base.OnClosed(e);
     }
 
@@ -112,7 +125,7 @@ public partial class MainWindow : Window
     {
         MessageBox.Show(
             this,
-            "模态测试 0.17.0\n\n支持模拟敲击、H1/相干、单模态及 2—4 阶联合拟合、候选推荐与扰动检查。\n支持 FRF/CSV 导出、工程保存重开、多测点共同模态与同轴相对振型动画。\n新增分析报告预览、PDF 报告、PNG 图表及附来源清单的图表包。\n保留 FRF/CMP 导入及 USB-4431 原始电压采集。\nCMP 导出、完整自动选阶、多轴完整振型、真实传感器接入及实机验收待完成。",
+            "模态测试 0.21.0\n\n支持模拟敲击、H1/相干、单模态及 2—4 阶联合拟合、候选推荐与扰动检查。\n支持多测点共同模态、相对振型动画、工程保存及 PDF/PNG/FRF/CSV 输出。\n支持连续电压记录、手动停止保存、时域、FFT、功率谱/PSD、统计量和方案复算。\n支持按通道设置传感器灵敏度，后处理换算为 N、g 或 m/s²。\n支持波形细节、图上选段、计算前预览和处理进度与取消。\n新增最近记录、自动草稿恢复、计算前保存方案及原始文件定位。\n原始记录与实时采集保持电压 V，IEPE 仍关闭。\n传感器供电、实物标定、连续采集实机验收、CMP 导出及多轴完整振型待完成。",
             "关于模态测试",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

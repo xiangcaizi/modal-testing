@@ -54,8 +54,11 @@ public sealed class WindowConstructionTests
         await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Equal(Visibility.Visible, h1.Visibility); Assert.Equal(Visibility.Visible, coherence.Visibility);
         Assert.Same(model.H1Plot, h1.Model);
+        var tabs = Assert.IsType<TabControl>(view.FindName("SpectralTabs"));
+        tabs.SelectedIndex = 1;
         model.ResetImpactReviewCommand.Execute(null);
         await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(0, tabs.SelectedIndex);
         Assert.Equal(Visibility.Collapsed, h1.Visibility); Assert.Equal(Visibility.Collapsed, coherence.Visibility);
         Assert.Null(h1.Model); Assert.Null(coherence.Model);
     });
@@ -171,6 +174,28 @@ public sealed class WindowConstructionTests
         selector.SelectedItem = model.Measurements.Single(m => m.Id == second); await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Equal("P2 response", model.MeasurementSetup.Name); Assert.NotNull(BindingOperations.GetBinding(selector, Selector.SelectedItemProperty));
         window.DataContext = null; window.Close();
+    });
+
+    [Fact]
+    public Task MeasurementSelectorDisplaysNameAfterOpeningDifferentProject() => OnDispatcher(async () =>
+    {
+        var directory = System.IO.Directory.CreateTempSubdirectory("measurement-selector-").FullName;
+        var model = new MainWindowViewModel(); var window = new MainWindow(model);
+        try
+        {
+            var root = (FrameworkElement)window.Content;
+            root.Measure(new Size(940, 680)); root.Arrange(new Rect(0, 0, 940, 680)); root.UpdateLayout();
+            var items = ModalTesting.TestSupport.SharedModalFixture.Create();
+            var path = System.IO.Path.Combine(directory, "different-project.mtproj");
+            await new ModalTesting.Storage.Projects.ProjectStore().SaveFileAsync(path, new(items, items[0].Definition.Id));
+            Assert.True(await model.OpenProjectAsync(path), model.ErrorMessage);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            var selector = Assert.IsType<ComboBox>(window.FindName("MeasurementSelector"));
+            Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
+            Assert.Equal(items[0].Definition.Name, selector.Text);
+            Assert.NotEqual("", selector.SelectionBoxItem);
+        }
+        finally { window.DataContext = null; window.Close(); System.IO.Directory.Delete(directory, true); }
     });
 
     [Fact]

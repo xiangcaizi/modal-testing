@@ -1,0 +1,36 @@
+using System.Text.Json;
+using ModalTesting.Core.Signals;
+
+namespace ModalTesting.Storage.Signals;
+
+/// <summary>Per-user local convenience state, never raw signal data or computed results.</summary>
+public sealed class SignalWorkspaceStore(string path)
+{
+    public string FilePath { get; } = Path.GetFullPath(path);
+    public async Task<SignalWorkspace> ReadAsync(CancellationToken token = default)
+    {
+        if (!File.Exists(FilePath)) return SignalWorkspace.Empty;
+        await using var file = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (file.Length > 1048576) throw new FormatException("工作区文件超过大小限制。");
+        var workspace = await JsonSerializer.DeserializeAsync<SignalWorkspace>(file, SignalFileFormat.Json, token)
+            ?? throw new FormatException("工作区文件为空。");
+        workspace.Validate(); return workspace;
+    }
+
+    public async Task SaveAsync(SignalWorkspace workspace, CancellationToken token = default)
+    {
+        workspace.Validate(); token.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        var temporary = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await JsonSerializer.SerializeAsync(file, workspace, SignalFileFormat.Json, token);
+                await file.FlushAsync(token); file.Flush(true);
+            }
+            token.ThrowIfCancellationRequested(); File.Move(temporary, FilePath, true);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+}
