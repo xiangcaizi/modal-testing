@@ -59,7 +59,7 @@ assert all(r["response_unit"] == "m/s²/N" and r["average_count"] == "2" for r i
 multi_folder = root / "artifacts/validation/multi-point"
 multi = json.loads((multi_folder / "report.json").read_text(encoding="utf-8"))
 project = json.loads((multi_folder / "five-point-example.mtproj").read_text(encoding="utf-8"))
-assert project["version"] == 9 and len(project["measurements"]) == 5
+assert project["version"] == 10 and len(project["measurements"]) == 5
 assert [m["id"] for m in project["measurements"]] == multi["Order"]
 assert project["selectedMeasurementId"] == multi["Order"][2]
 for point in range(5):
@@ -82,7 +82,7 @@ for point in range(5):
 # Shared-modal truth is independently evaluated here, without reading expected values from the fitter report.
 shared_folder = root / "artifacts/validation/shared-modal"
 shared = json.loads((shared_folder / "five-point-shared.mtproj").read_text(encoding="utf-8"))
-assert shared["version"] == 9 and len(shared["sharedModal"]["channels"]) == 5
+assert shared["version"] == 10 and len(shared["sharedModal"]["channels"]) == 5
 shared_rows = {}
 for name in ("Parameters", "Shapes", "Comparison"):
     path = shared_folder / (name + ".csv")
@@ -122,6 +122,24 @@ for row in shared_rows["Comparison"]:
     assert abs(measured - fitted - residual) < 1e-18
     assert abs(residual) < 1e-10
 
-result = {"files_verified": len(verified), "h1_gap_rows_preserved": len(gaps), "files": verified}
+# Independently verify structure identity and display-only displacement at four phases.
+structure_folder = root / "artifacts/validation/structure"
+geometry = json.loads((structure_folder / "report.json").read_text(encoding="utf-8"))
+structure_project = json.loads((structure_folder / "five-point-animation.mtproj").read_text(encoding="utf-8"))
+assert structure_project["version"] == 10 and structure_project["structure"]["format"] == "measured-edges-v1"
+assert len(structure_project["structure"]["edges"]) == 4
+ids = [m["id"] for m in structure_project["measurements"]]
+assert all(e["start"] == ids[i] and e["end"] == ids[i + 1] for i, e in enumerate(structure_project["structure"]["edges"]))
+assert geometry["Axis"] == "Z" and geometry["ModeNumber"] == 2
+assert math.isclose(geometry["Span"], .8, abs_tol=1e-12)
+assert structure_project["sharedModal"]["inputFingerprint"] == geometry["UnchangedModalFingerprint"] == shared["sharedModal"]["inputFingerprint"]
+for frame in geometry["Frames"]:
+    for i, p in enumerate(frame["Positions"]):
+        assert math.isclose(p["X"], (i + 1) / 5, abs_tol=1e-12) and p["Y"] == 0
+        expected_z = .8 * .15 * shapes[1][i] * math.cos(math.radians(frame["Phase"]))
+        assert math.isclose(p["Z"], expected_z, abs_tol=1e-8)
+assert all(n["MeasurementId"] == ids[i] for i, n in enumerate(geometry["Nodes"]))
+
+result = {"files_verified": len(verified), "structure_phases_verified": 4, "h1_gap_rows_preserved": len(gaps), "files": verified}
 (folder / "exports-check.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print(f"Verified {len(verified)} files; {len(gaps)} H1 gap rows retained as empty cells.")
+print(f"Verified {len(verified)} files; {len(gaps)} H1 gap rows retained as empty cells; 4 structure phases verified.")

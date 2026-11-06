@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.15.0；写入工程格式版本：9，兼容读取版本 1—8。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.16.0；写入工程格式版本：10，兼容读取版本 1—9。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `9`；支持读取 `1`—`9`，未知版本拒绝 |
+| version | 写入整数 `10`；支持读取 `1`—`10`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 9，不自动覆盖原文件，仍由用户显式保存/另存为。0.14.0 及更早程序不支持版本 9。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 10，不自动覆盖原文件，仍由用户显式保存/另存为。0.15.0 及更早程序不支持版本 10。未来不兼容修改应增加格式版本并提供明确迁移逻辑。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -33,7 +33,7 @@
 
 `id` 为非空且唯一 GUID，`name` 为最多 80 字的单行非空名称，忽略大小写后仍须唯一。两个测点对象都含 `code`（最多 80 字，可空字符串表示未设置）、`direction`（Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ）和 `xMetres/yMetres/zMetres`（三个有限数值或全部 null）。方向缺省时为 Unknown，坐标缺省时为 null。坐标使用工程共同笛卡尔坐标系，不自动根据方向翻转曲线。
 
-根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用格式 9。
+根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用格式 10。
 
 限制为每项最多 100 条原始敲击、100 万双通道点，同时整个工程受 64 MiB 总限额约束。并非每项可以分别写到 64 MiB。所有已保存结果保持原数值，不在迁移时重算。实现和状态切换见[测量集合架构](../architecture/measurements.md)。
 
@@ -112,3 +112,11 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 `modes` 含 2—4 组 `frequencyHz/dampingRatio`；`channels` 含对应测点 ID、每阶实 `coefficients`（m/N）及 `backgroundReal/backgroundImaginary`（m/N），顺序必须与 IDs 一致。算法为 `shared-receptance-v1`，归一化为 `axis-corrected-max-abs-anchor-positive-v1`。
 
 不重复存储重构曲线、误差或振型数组，读取时按参数重构并恢复稳定锚点。指纹包含来源、顺序、元数据、输入值、频段与初值；不一致拒绝整个工程，不静默丢弃结果。版本 1—8 不接受非空共同结果。文件总大小仍限制为 64 MiB。
+
+## 版本 10 显式结构连线
+
+根级 `structure` 可 null/缺省；存在时为 `{ "format": "measured-edges-v1", "edges": [{ "start": "测量项 GUID", "end": "测量项 GUID" }] }`。空结构写为 null，不改变旧工程的几何解释。
+
+最多 512 条无向边，端点须为现有两个不同测量项；重复边（含反向）拒绝。坐标直接引用对应响应测点的 XYZ（m），要求完整、有限、绝对值 ≤ 10⁹ m，且边两端最大轴向差 ≥ 10⁻¹² m。缺少坐标、孤立引用、未知字段或格式均拒绝，不静默删边。版本 1—9 拒绝非空结构字段；读取这些版本不会自动生成连线。
+
+几何可独立于共同结果保存；某连接端点未参与共同结果时保留原形，但不生成变形。显示相位、投影、幅度、速度、播放状态和查看阶次不写入文件，重开使用默认显示并保持暂停。整个文件仍受 64 MiB 限制。

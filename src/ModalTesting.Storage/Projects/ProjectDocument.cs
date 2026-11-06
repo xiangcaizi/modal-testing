@@ -8,7 +8,8 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     FrfDocument? Frf, CmpDocument? Cmp, FitDocument? Fit, FrfViewState? View, int? SelectedModeNumber,
     AcquisitionDocument? Acquisition = null, SpectralDocument? Spectral = null, RawVoltageDocument? RawVoltage = null,
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
-    MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null);
+    MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null);
+internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
 internal sealed record JointFitDocument(string Algorithm, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
     JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary);

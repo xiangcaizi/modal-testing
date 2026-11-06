@@ -203,6 +203,47 @@ public sealed class WindowConstructionTests
         finally { System.IO.Directory.Delete(directory, true); }
     });
 
+    [Fact]
+    public Task StructureAnimationUsesLiveBindingsAndStopsAtLifecycleBoundaries() => OnDispatcher(async () =>
+    {
+        var directory = System.IO.Directory.CreateTempSubdirectory("structure-wpf-").FullName;
+        var model = new MainWindowViewModel(); var view = new StructureView { DataContext = model };
+        try
+        {
+            var items = ModalTesting.TestSupport.SharedModalFixture.Create();
+            var path = System.IO.Path.Combine(directory, "structure.mtproj");
+            var geometry = new ModalTesting.Core.Models.StructureGeometry(Enumerable.Range(0, 4).Select(i => new ModalTesting.Core.Models.StructureEdge(items[i].Definition.Id, items[i + 1].Definition.Id)));
+            await new ModalTesting.Storage.Projects.ProjectStore().SaveFileAsync(path,
+                new(items, items[0].Definition.Id, sharedModal: ModalTesting.TestSupport.SharedModalFixture.Exact(items), structure: geometry));
+            Assert.True(await model.OpenProjectAsync(path), model.ErrorMessage);
+            view.Measure(new Size(900, 700)); view.Arrange(new Rect(0, 0, 900, 700));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var plot = Assert.IsType<PlotView>(view.FindName("GeometryPlot"));
+            var button = Assert.IsType<Button>(view.FindName("PlayButton"));
+            var phase = Assert.IsType<Slider>(view.FindName("PhaseSlider"));
+            var modes = Assert.IsType<ComboBox>(view.FindName("StructureModeSelector"));
+            Assert.Same(model.StructurePlot, plot.Model); Assert.Same(model.PlayStructureCommand, button.Command);
+            model.SetStructureViewActive(true); Assert.True(button.Command.CanExecute(null));
+            button.Command.Execute(null); Assert.True(model.StructurePlaying);
+            var originalPlot = model.StructurePlot; model.AdvanceStructureAnimation(TimeSpan.FromSeconds(.5));
+            Assert.Equal(90, model.StructurePhase, 8); Assert.Same(originalPlot, model.StructurePlot);
+            await Task.Delay(120); Assert.True(model.StructurePlaying); Assert.True(model.StructurePhase > 90);
+            Assert.Equal(model.StructurePhase, phase.Value, 8); Assert.False(model.IsDirty);
+            phase.Value = 180; await Dispatcher.Yield(DispatcherPriority.DataBind);
+            Assert.False(model.StructurePlaying); Assert.Equal(180, model.StructurePhase);
+            model.StartStructureAnimation(); model.SelectedTab = 7; Assert.False(model.StructurePlaying);
+            model.SelectedTab = 8; Assert.False(model.StructurePlaying); model.StartStructureAnimation();
+            modes.SelectedItem = model.SharedModes[1]; await Dispatcher.Yield(DispatcherPriority.DataBind);
+            Assert.False(model.StructurePlaying); Assert.Equal(2, model.StructureScene!.ModeNumber); Assert.Equal(0, model.StructurePhase);
+            model.StartStructureAnimation(); var save = model.SaveProjectAsync(path); Assert.False(model.StructurePlaying); Assert.True(await save);
+            model.StartStructureAnimation(); view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)); Assert.False(model.StructurePlaying);
+            model.SetStructureViewActive(true); model.StartStructureAnimation(); model.ClearSharedCommand.Execute(null);
+            Assert.False(model.StructurePlaying); Assert.Null(model.StructureScene); Assert.NotNull(plot.Model);
+            Assert.All(model.StructurePlot!.Series.OfType<OxyPlot.Series.LineSeries>(), line => Assert.Equal(OxyPlot.LineStyle.Dash, line.LineStyle));
+        }
+        finally { model.PauseStructureAnimation(); view.DataContext = null; System.IO.Directory.Delete(directory, true); }
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

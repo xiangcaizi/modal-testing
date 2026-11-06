@@ -129,6 +129,7 @@ public sealed partial class MainWindowViewModel
             var definition = MeasurementSetup.ToDefinition(current.Id);
             if (measurements.Any(m => m.Definition.Id != current.Id && m.Definition.Name.Equals(definition.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("测量项名称已存在，请使用不同名称。");
+            _ = Structure.Nodes(measurements.Select(m => m.Definition.Id == current.Id ? new Measurement(definition, m.Data) : m));
             CommitCurrentMeasurement();
             var index = measurements.FindIndex(m => m.Definition.Id == current.Id);
             measurements[index] = new(definition, measurements[index].Data);

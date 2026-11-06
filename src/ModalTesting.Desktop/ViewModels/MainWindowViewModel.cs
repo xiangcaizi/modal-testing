@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeAnalysis();
         InitializeMeasurements();
         InitializeSharedModal();
+        InitializeStructure();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -77,7 +78,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public string StatusText { get => statusText; private set => Set(ref statusText, value); }
     public string StartFrequency { get => startFrequency; set => Set(ref startFrequency, value); }
     public string EndFrequency { get => endFrequency; set => Set(ref endFrequency, value); }
-    public int SelectedTab { get => selectedTab; set => Set(ref selectedTab, value); }
+    public int SelectedTab { get => selectedTab; set { if (Set(ref selectedTab, value)) { if (value != 8) PauseStructureAnimation(); RefreshStructureCommands(); } } }
     public PlotModel? Plot { get => plot; private set => Set(ref plot, value); }
     public CurveOption SelectedCurve
     {
@@ -255,6 +256,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshAnalysisCommands();
         RefreshMeasurementCommands();
         RefreshSharedCommands();
+        RefreshStructureCommands();
     }
     private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

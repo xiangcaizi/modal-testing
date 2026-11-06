@@ -21,7 +21,7 @@ public sealed class ModalProject
         : this([measurement], measurement.Definition.Id, cmp, selectedModeNumber, voltageRecord) { }
 
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
-        ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null)
+        ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -36,11 +36,14 @@ public sealed class ModalProject
         if (selectedModeNumber is { } number && (cmp is null || number < 1 || number > cmp.Modes.Count))
             throw new ArgumentException("选中阶次超出 CMP 范围。");
         if (sharedModal is not null && !sharedModal.Input.Matches(items)) throw new ArgumentException("共同模态结果与工程测点或输入不一致。");
+        Structure = structure ?? StructureGeometry.Empty;
+        _ = Structure.Nodes(items);
         SharedModal = sharedModal;
         Measurements = Array.AsReadOnly(items); Cmp = cmp; SelectedModeNumber = selectedModeNumber; VoltageRecord = voltageRecord;
     }
 
     public SharedModalResult? SharedModal { get; }
+    public StructureGeometry Structure { get; }
     public IReadOnlyList<Measurement> Measurements { get; }
     public Guid SelectedMeasurementId { get; }
     public Measurement SelectedMeasurement { get; }

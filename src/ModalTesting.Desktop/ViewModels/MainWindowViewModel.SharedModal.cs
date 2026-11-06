@@ -181,6 +181,7 @@ public sealed partial class MainWindowViewModel
             }
             SharedFitPlot = Plot(false); SharedResidualPlot = Plot(true);
         }
+        RefreshStructure();
         foreach (var name in new[] { nameof(SharedShapeRows), nameof(SharedShapeNote), nameof(SharedShapePlot), nameof(SharedFitPlot), nameof(SharedResidualPlot) }) Changed(name);
     }
 }

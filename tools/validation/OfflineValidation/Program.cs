@@ -29,6 +29,7 @@ internal static class Program
                 await ValidateSingleModes(report);
                 await ValidateMeasurements(report);
                 await ValidateSharedModes(report);
+                await ValidateStructure(report);
                 foreach (var file in new[] { "overlapping-modes.frf", "joint-noisy.frf", "joint-four.frf" })
                 {
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
@@ -88,6 +89,40 @@ internal static class Program
             Fixture = "independent analytic modal matrix; real coefficients, P3 negative Z; no hardware/FFT validation" };
         await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
         report.Add(new { Sample = "shared-five-point", Evidence = evidence });
+    }
+
+    private static async Task ValidateStructure(List<object> report)
+    {
+        var directory = Path.GetFullPath("artifacts/validation/structure"); Directory.CreateDirectory(directory);
+        var model = new MainWindowViewModel();
+        if (!await model.OpenProjectAsync(Path.GetFullPath("artifacts/validation/shared-modal/five-point-shared.mtproj"))) throw new InvalidOperationException(model.ErrorMessage);
+        var fingerprint = model.SharedModal!.Input.Fingerprint;
+        for (var i = 0; i < 4; i++)
+        { model.StructureStart = model.StructurePoints[i]; model.StructureEnd = model.StructurePoints[i + 1]; if (!model.AddStructureEdge()) throw new InvalidOperationException(model.ErrorMessage); }
+        var path = Path.Combine(directory, "five-point-animation.mtproj");
+        if (!await model.SaveProjectAsync(path)) throw new InvalidOperationException(model.ErrorMessage);
+        var copy = new MainWindowViewModel();
+        if (!await copy.OpenProjectAsync(path) || copy.StructurePlaying || copy.Structure.Edges.Count != 4 || copy.SharedModal!.Input.Fingerprint != fingerprint)
+            throw new InvalidOperationException("Structure restore mismatch.");
+        copy.SelectedSharedMode = copy.SharedModes[1];
+        var scene = copy.StructureScene ?? throw new InvalidOperationException(copy.StructureNotice);
+        var frames = new List<object>();
+        foreach (var phase in new[] { 0, 90, 180, 270 })
+        {
+            copy.StructurePhase = phase;
+            frames.Add(new { Phase = phase, Positions = scene.Frame(phase, copy.StructureAmplitude / 100) });
+            await Render(copy, Path.Combine(directory, $"phase-{phase}.png"), 1200, 1000, 0, structurePage: true);
+        }
+        copy.StructureView = copy.StructureViews.Single(v => v.Kind == StructureProjection.XZ); copy.StructurePhase = 0;
+        await Render(copy, Path.Combine(directory, "structure-xz.png"), 1200, 1000, 0, structurePage: true);
+        await Render(copy, Path.Combine(directory, "structure-compact.png"), 940, 680, 370, structurePage: true);
+        copy.StructureEditorExpanded = true;
+        await Render(copy, Path.Combine(directory, "structure-editor.png"), 940, 680, 0, structurePage: true);
+        var evidence = new { Format = "structure-display-check-v1", scene.ModeNumber, scene.Axis, scene.Span, AmplitudeFraction = .15,
+            Nodes = scene.Nodes, Edges = copy.Structure.Edges, Frames = frames, SaveReopenVerified = true, UnchangedModalFingerprint = fingerprint,
+            Note = "Display scale and slow animation only; no physical displacement or unmeasured directions inferred." };
+        await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
+        report.Add(new { Sample = "structure-animation", Evidence = evidence });
     }
 
     private static async Task ValidateMeasurements(List<object> report)
@@ -189,14 +224,15 @@ internal static class Program
         }
     }
 
-    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false, bool overviewPage = false, bool sharedPage = false)
+    private static async Task Render(MainWindowViewModel model, string filename, int width, int height, double scroll, bool exportPage = false, bool overviewPage = false, bool sharedPage = false, bool structurePage = false)
     {
-        model.SelectedTab = sharedPage ? 7 : overviewPage ? 0 : exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
+        model.SelectedTab = structurePage ? 8 : sharedPage ? 7 : overviewPage ? 0 : exportPage ? 6 : 2; var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        UserControl? view = sharedPage ? Descendants(root).OfType<SharedModalView>().Single() : overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
+        UserControl? view = structurePage ? Descendants(root).OfType<StructureView>().Single() : sharedPage ? Descendants(root).OfType<SharedModalView>().Single() : overviewPage ? null : exportPage ? Descendants(root).OfType<ExportView>().Single() : Descendants(root).OfType<ModalAnalysisView>().Single();
         var viewer = overviewPage ? Descendants(root).OfType<ScrollViewer>().First(v => Descendants(v).OfType<MeasurementSetupView>().Any()) : (ScrollViewer)view!.Content;
         viewer.ScrollToVerticalOffset(scroll);
+        if (structurePage) model.SetStructureViewActive(true); // Offscreen host has no visible window; exercise the same command availability.
         root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         if (exportPage && !((Button)view!.FindName("SaveExportButton")).IsEnabled) throw new InvalidOperationException("Export command is disabled despite valid data.");
         var background = new DrawingVisual(); using (var d = background.RenderOpen()) d.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));

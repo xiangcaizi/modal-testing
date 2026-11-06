@@ -14,7 +14,8 @@ public sealed partial class ProjectStore
                 d.Frf, d.Fit, d.View, d.Acquisition, d.Spectral, d.SpectralFit, d.MultiMode);
         }).ToArray();
         return global with { Version = FormatVersion, Frf = null, Fit = null, View = null, Acquisition = null,
-            Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal) };
+            Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
+            Structure = project.Structure.Edges.Count == 0 ? null : new(StructureGeometry.Format, project.Structure.Edges.ToArray()) };
     }
 
     // Reuse the established data validation and reconstruction, with no nested projects on disk.
@@ -35,7 +36,7 @@ public sealed partial class ProjectStore
             throw new FormatException("测量集合或选中测量项无效。");
         if (document.Frf is not null || document.Fit is not null || document.View is not null || document.Acquisition is not null ||
             document.Spectral is not null || document.SpectralFit is not null || document.MultiMode is not null)
-            throw new FormatException("版本 8/9 的测量数据必须保存在测量集合内。");
+            throw new FormatException("版本 8 及以后的测量数据必须保存在测量集合内。");
         if (items.Select(m => m.Id).Distinct().Count() != items.Length ||
             items.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != items.Length ||
             !items.Any(m => m.Id == document.SelectedMeasurementId))
@@ -49,10 +50,10 @@ public sealed partial class ProjectStore
 
     private static ModalProject FromMeasurements(ProjectDocument document)
     {
-        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null });
+        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null });
         var items = document.Measurements!.Select(m => new Measurement(
             new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation),
             FromDocument(MeasurementDataDocument(document, m)).SelectedMeasurement.Data)).ToArray();
-        return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items));
+        return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges));
     }
 }

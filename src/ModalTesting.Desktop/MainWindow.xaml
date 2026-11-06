@@ -123,7 +123,7 @@
                         <TextBlock Text="计划中的工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />
-                        <TextBlock Text="当前支持单/双模态模拟、记录回放、H1 频响与相干、FRF/CMP 导入、单/多模态拟合、候选推荐、扰动检查和 FRF/CSV 导出。支持多测点共同频率/阻尼及同轴相对实振型，工程可保存重开。USB-4431 原始电压采集实机验收、真实传感器标定及结构振型动画仍待完成。"
+                        <TextBlock Text="当前支持单/双模态模拟、记录回放、H1 频响与相干、FRF/CMP 导入、单/多模态拟合、候选推荐、扰动检查和 FRF/CSV 导出。支持多测点共同频率/阻尼及同轴相对实振型与结构连线动画，工程可保存重开。USB-4431 原始电压采集实机验收、真实传感器标定及多轴完整振型仍待完成。"
                                    Style="{StaticResource Description}" Margin="0,24,0,0" />
                         <Button Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
                                 HorizontalAlignment="Left" Padding="18,10" Margin="0,18,0,0" />
@@ -150,6 +150,9 @@
             </TabItem>
             <TabItem Header="共同模态" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:SharedModalView />
+            </TabItem>
+            <TabItem Header="结构振型" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <views:StructureView />
             </TabItem>
         </TabControl>
     </DockPanel>

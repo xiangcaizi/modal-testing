@@ -11,3 +11,5 @@
 谱结果模型、兼容性、输入指纹和失效规则见[频谱计算约定](../algorithms/impact-spectra.md)。
 
 0.14.0 的集合模型、当前项代理、迁移和失效范围见[测量集合与状态隔离](measurements.md)。
+
+0.16.0 的连接模型、显示变形公式和动画生命周期见[结构连接与振型显示](structure-animation.md)。

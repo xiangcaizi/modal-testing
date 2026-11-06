@@ -1,0 +1,37 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.StructureView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,16">
+   <TextBlock Text="结构与振型动画" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,10" />
+   <TextBlock Text="使用测点信息中的响应坐标，逐条指定实际连接关系。动画沿共同拟合的响应轴显示相对实振型。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
+   <Expander Header="编辑结构连线" IsExpanded="{Binding StructureEditorExpanded}" Margin="0,0,0,12">
+    <StackPanel IsEnabled="{Binding CanImport}" Margin="0,12,0,0">
+     <WrapPanel>
+      <TextBlock Text="起点" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox x:Name="StartPoint" ItemsSource="{Binding StructurePoints}" SelectedItem="{Binding StructureStart}" DisplayMemberPath="Name" Width="220" Margin="0,0,16,8" />
+      <TextBlock Text="终点" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox x:Name="EndPoint" ItemsSource="{Binding StructurePoints}" SelectedItem="{Binding StructureEnd}" DisplayMemberPath="Name" Width="220" Margin="0,0,16,8" />
+      <Button Content="添加连线" Command="{Binding AddStructureEdgeCommand}" Padding="12,5" Margin="0,0,0,8" />
+     </WrapPanel>
+     <ListBox x:Name="Connections" ItemsSource="{Binding StructureEdges}" SelectedItem="{Binding SelectedStructureEdge}" DisplayMemberPath="Label" Height="100" Margin="0,0,0,8" />
+     <WrapPanel><Button Content="删除选中连线" Command="{Binding RemoveStructureEdgeCommand}" Padding="12,5" Margin="0,0,10,4" /><Button Content="清空连线" Command="{Binding ClearStructureCommand}" Padding="12,5" Margin="0,0,16,4" /><TextBlock Text="{Binding StructureSummary}" VerticalAlignment="Center" Margin="0,0,0,4" /></WrapPanel>
+    </StackPanel>
+   </Expander>
+   <WrapPanel IsEnabled="{Binding CanImport}" Margin="0,0,0,8">
+    <TextBlock Text="阶次" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox x:Name="StructureModeSelector" ItemsSource="{Binding SharedModes}" SelectedItem="{Binding SelectedSharedMode}" DisplayMemberPath="Label" Width="230" Margin="0,0,16,8" />
+    <TextBlock Text="视图" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding StructureViews}" SelectedItem="{Binding StructureView}" DisplayMemberPath="Label" Width="150" Margin="0,0,16,8" />
+    <Button Content="恢复视野" Command="{Binding ResetStructureViewCommand}" Padding="12,5" Margin="0,0,0,8" />
+   </WrapPanel>
+   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,10"><StackPanel><TextBlock Text="{Binding StructureNotice}" TextWrapping="Wrap" FontWeight="SemiBold" /><TextBlock Text="{Binding SharedQuality}" TextWrapping="Wrap" Foreground="#566278" Margin="0,6,0,0" /></StackPanel></Border>
+   <WrapPanel IsEnabled="{Binding CanImport}" Margin="0,0,0,4">
+    <Button x:Name="PlayButton" Content="{Binding StructurePlaybackLabel}" Command="{Binding PlayStructureCommand}" Padding="20,6" Margin="0,0,10,8" />
+    <Button Content="回到正峰值" Command="{Binding ResetStructurePhaseCommand}" Padding="12,6" Margin="0,0,16,8" />
+    <TextBlock Text="显示幅度 %" VerticalAlignment="Center" Margin="0,0,8,8" /><Slider Value="{Binding StructureAmplitude}" Minimum="0" Maximum="50" Width="140" VerticalAlignment="Center" Margin="0,0,16,8" />
+    <TextBlock Text="播放周/秒" VerticalAlignment="Center" Margin="0,0,8,8" /><Slider Value="{Binding StructureSpeed}" Minimum="0.1" Maximum="2" Width="120" VerticalAlignment="Center" Margin="0,0,0,8" />
+   </WrapPanel>
+   <DockPanel Margin="0,0,0,8" IsEnabled="{Binding CanImport}"><TextBlock Text="显示相位 °" VerticalAlignment="Center" Margin="0,0,12,0" /><TextBlock Text="{Binding StructurePhase, StringFormat=F1}" Width="55" VerticalAlignment="Center" DockPanel.Dock="Right" /><Slider x:Name="PhaseSlider" Value="{Binding StructurePhase}" Minimum="0" Maximum="360" /></DockPanel>
+   <TextBlock Text="{Binding StructureDisplayNote}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,10" />
+   <oxy:PlotView x:Name="GeometryPlot" Model="{Binding StructurePlot}" Height="430" Margin="0,0,0,12" />
+   <TextBlock Text="连线仅表示所指定的结构关系；没有测量的方向、节点和固定支承不会自动补全。切换页面、开始计算或重新打开工程会暂停动画。" TextWrapping="Wrap" Foreground="#566278" />
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

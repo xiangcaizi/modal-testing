@@ -21,3 +21,5 @@ FRF 界面验收已由用户确认完成；后续功能的自动测试和开发�
 0.14.0 完成[多测点工程与五点自动验证](multi-point-projects.md)，Debug/Release 各 497 项通过；该阶段之后的共同模态工作见下节。
 
 0.15.0 完成[共同模态与相对实振型验收](shared-modal-fitting.md)，Debug/Release 各 545 项通过；29 个导出文件经独立读取验证。结构连线/动画与实机验收仍待完成。
+
+0.16.0 完成[结构振型阶段验收](structure-animation.md)：Debug/Release 各 575 项通过，实际 WPF 动画生命周期、四相位独立核对和几何保存重开通过。

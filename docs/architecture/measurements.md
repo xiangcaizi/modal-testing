@@ -19,3 +19,5 @@ CSV schema 升级为 `modal-result-export-v2`，每行增加测量身份和几�
 ## 0.15.0 共同结果
 
 `ModalProject.SharedModal` 位于工程级，引用参与项的有序 ID、定义和不可变输入。加载时重新校验输入指纹，按持久化参数重构，不优化。当前项的实时输入与集合中其他项共同判断失效，不依赖当前选择；具体规则见[共同模态规格](../algorithms/shared-modal-fitting.md)。原始方向仍不翻转，仅共同结果派生振型时修正到正轴。
+
+0.16.0 新增工程级 `StructureGeometry`，边引用测量项身份，坐标读取已应用响应点定义；无效的相连点坐标修改会被拒绝。详见[结构与动画架构](structure-animation.md)。
