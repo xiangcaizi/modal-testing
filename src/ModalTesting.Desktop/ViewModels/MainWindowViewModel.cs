@@ -28,9 +28,10 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
 
     public MainWindowViewModel() : this(new NiDaqmxDeviceProvider()) { }
 
-    public MainWindowViewModel(IVoltageDeviceProvider voltageProvider)
+    public MainWindowViewModel(IVoltageDeviceProvider voltageProvider, ModalTesting.Storage.Signals.ISignalSpaceProbe? signalSpaceProbe = null)
     {
         this.voltageProvider = voltageProvider ?? throw new ArgumentNullException(nameof(voltageProvider));
+        this.signalSpaceProbe = signalSpaceProbe ?? new ModalTesting.Storage.Signals.WindowsSignalSpaceProbe();
         selectedCurve = Curves[0];
         ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
         FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);

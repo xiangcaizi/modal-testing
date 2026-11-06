@@ -31,14 +31,27 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
-            <ScrollViewer Grid.Column="2" x:Name="CapturePlotScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid MinHeight="500" Height="{Binding ActualHeight, ElementName=CapturePlotScroll}">
+            <ScrollViewer Grid.Column="2" x:Name="CapturePlotScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid MinHeight="620" Height="{Binding ActualHeight, ElementName=CapturePlotScroll}">
                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="150" /></Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                        <TextBlock Text="{Binding SignalLiveSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <TextBlock Grid.Row="1" Text="{Binding SignalStatus}" Style="{StaticResource Description}" Margin="0,0,0,8" />
-                        <oxy:PlotView x:Name="LivePlot" Grid.Row="2" Model="{Binding SignalLivePlot}" AutomationProperties.Name="连续信号预览" />
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <WrapPanel Margin="0,0,0,8">
+                            <TextBlock x:Name="CaptureState" Text="{Binding SignalCaptureState}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,14,0" />
+                            <TextBlock Text="{Binding SignalLiveSummary}" TextWrapping="Wrap" />
+                        </WrapPanel>
+                        <TextBlock Grid.Row="1" Text="{Binding SignalCapturePath}" ToolTip="{Binding SignalCapturePath}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                        <Border Grid.Row="2" Padding="10,8" CornerRadius="4" Margin="0,0,0,8">
+                            <Border.Style><Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                                <Style.Triggers><DataTrigger Binding="{Binding SignalSpaceWarning}" Value="True"><Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}" /></DataTrigger></Style.Triggers>
+                            </Style></Border.Style>
+                            <StackPanel>
+                                <TextBlock x:Name="SpaceSummary" Text="{Binding SignalSpaceSummary}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip="容量与时长约每秒更新；预计时长扣除 256 MiB 保留空间，受其他程序占用影响。" />
+                                <TextBlock x:Name="SpaceDetail" Text="{Binding SignalSpaceDetail}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <oxy:PlotView x:Name="LivePlot" Grid.Row="4" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" />
                     </Grid>
                 </Border>
                 <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12">

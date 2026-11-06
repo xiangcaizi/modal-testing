@@ -1,5 +1,7 @@
 # 自动验证
 
+当前 0.23.0 全量 743 项通过：Core 139、Storage 314、Numerics 93、Acquisition 62、Integration 135。连续采集保障新增容量、停止、文件恢复、滚动缓存和真实 WPF 控件用例，见[验收记录](../docs/requirements/signal-capture-health.md)。下方旧阶段计数保留为历史记录。
+
 已建立五个 xUnit 测试项目：Core（单位、数据约束和工程关联）、Storage（FRF/CMP 解析、工程往返、版本兼容和写入保护）、Numerics（独立合成真值、频率/阻尼与质量提示）、Acquisition（模拟、触发、连续性、取消、回放及 NI 任务生命周期替身测试）、Integration（导入/拟合/采集/工程流程、图表、窗口加载与表格绑定）。0.14.0 共 497 项：Core 79、Storage 229、Numerics 57、Acquisition 47、Integration 85。新增 FRF/CSV 导出、单位/物理量/空值/来源约束、覆盖/取消/占用保护、独立 CSV 解析及导出窗口绑定；既有测试继续保留。新增统一入口的来源/方法切换、草稿、取消、保存重开、导出及实际控件绑定检查。运行 `dotnet test ModalTesting.sln --artifacts-path artifacts/isolated-build` 或 VS Code“项目: 测试”。
 
 Integration 为 Windows 下的 ViewModel 和 WPF 控件验证，不操作真实设备或原生文件对话框。开发侧界面检查见[敲击拟合验收](../docs/requirements/spectral-modal-fitting.md)和[电压接入验收](../docs/requirements/hardware-voltage.md)。Acquisition 测试不需要硬件或 WPF，注入的 NI 替身不会加载厂商 DLL。Shared/AnalyticSpectrum.cs 为链接到三个测试项目的独立解析谱样例；其中原始冲激只用于合法的来源关联，不宣称解析谱由该冲激 FFT 得到。

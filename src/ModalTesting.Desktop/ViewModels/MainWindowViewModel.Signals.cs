@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
     public bool CanExportSignal => !IsBusy && SignalResult is not null;
     public bool CanCancelSignalProcessing => signalCancellation is not null && !signalRecording && !signalCancelRequested;
     public string SignalStatus { get => signalStatus; private set => Set(ref signalStatus, value); }
-    public string SignalLiveSummary => $"已记录 {signalWritten:N0} 点/通道 · {(signalLiveRate > 0 ? signalWritten / signalLiveRate : 0):F2} s · 原始样本约 {signalWritten * 16d / 1048576:F2} MiB";
+    public string SignalLiveSummary => $"已记录 {signalWritten:N0} 点/通道 · {(signalLiveRate > 0 ? signalWritten / signalLiveRate : 0):F2} s · 文件 {FormatSignalBytes(signalStorage?.FileBytes ?? 0)}";
     public string SignalRecordTitle => signalReader is null ? "尚未打开记录" : Path.GetFileName(signalReader.FilePath);
     public string SignalRecordSummary => signalReader is not { } r ? "打开 .mtsignal 记录，无需连接采集卡。"
         : $"{Path.GetFileName(r.FilePath)}\n{(r.Header.Origin == SignalOrigin.Simulation ? "模拟数据（非实测）" : "硬件原始电压")} · {r.Header.Device} · {r.Header.SerialNumber}\n" +
@@ -82,7 +82,7 @@ public sealed partial class MainWindowViewModel
         InitializeSignalInspection();
         InitializeSignalReadings();
         signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
-        StopSignalCommand = new(StopSignalOperation, () => signalCancellation is not null && signalRecording);
+        StopSignalCommand = new(StopSignalOperation, () => signalCancellation is not null && signalRecording && !signalEnding);
         AnalyzeSignalCommand = new(() => _ = AnalyzeSignalAsync(), () => CanAnalyzeSignal);
         OpenSelectedSignalCommand = new(() => { if (SelectedSignalRecord is { } record) _ = OpenSignalAsync(record.Path, record.Record); }, () => CanManageSignalRecord);
         FullSignalRangeCommand = new(() => SelectSignalRange(0, signalReader!.DurationSeconds), () => !IsBusy && HasSignalRecording);
@@ -103,6 +103,11 @@ public sealed partial class MainWindowViewModel
     }
     public void StopSignalOperation()
     {
+        if (signalRecording)
+        {
+            signalEnding = true; SignalCaptureState = "正在结束保存";
+            SignalStatus = "正在停止采集并完成已有数据保存，请稍候。"; StatusText = SignalStatus; StopSignalCommand.Refresh();
+        }
         if (signalProcessing) { signalCancelRequested = true; NotifySignalProgress(); }
         signalCancellation?.Cancel();
     }
@@ -117,6 +122,7 @@ public sealed partial class MainWindowViewModel
         double rate;
         try
         {
+            path = Path.GetFullPath(path);
             rate = double.Parse(VoltageRate, CultureInfo.InvariantCulture);
             if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
             if (!demo) settings = new(SelectedVoltageDevice!.Name, new(VoltageChannel1, VoltageCoupling), new(VoltageChannel2, VoltageCoupling), rate, 4096);
@@ -125,19 +131,24 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
         using var stop = new CancellationTokenSource(); signalCancellation = stop;
         var generation = ++signalGeneration;
-        signalRecording = true; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null;
+        signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null;
+        SignalCapturePath = Path.GetFullPath(path); SignalCaptureState = "正在检查保存位置"; NotifySignalStorage();
         IsBusy = true; ErrorMessage = ""; SelectedTab = 9;
         Changed(nameof(IsSignalRecording)); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary)); Changed(nameof(DeviceStatus));
-        SignalStatus = (demo ? "演示信号（非实测）" : "USB-4431 原始电压") + " · 正在连续记录。点击“停止并保存”结束。";
+        SignalStatus = "正在检查保存位置的可用空间与写入权限…";
         StatusText = SignalStatus;
-        var progress = new Progress<SignalCaptureProgress>(p =>
+        using var progress = new SignalCaptureProgressRelay(p =>
         {
             if (generation != signalGeneration) return;
-            signalWritten = p.SampleCount; signalLiveRate = p.ActualRateHz;
-            SignalLivePlot = LiveSignalPlot(p); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary));
+            ApplyCaptureProgress(p);
         });
+        var recorderReturned = false;
         try
         {
+            signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe)); NotifySignalStorage();
+            stop.Token.ThrowIfCancellationRequested();
+            SignalCaptureState = "正在采集";
+            SignalStatus = (demo ? "演示信号（非实测）" : "USB-4431 原始电压") + " · 正在连续记录。点击“停止并保存”结束。";
             var outcome = await Task.Run(async () =>
             {
                 ISignalSource source = demo ? new DemoSignalSource(rate) : new VoltageSignalSource(voltageProvider.Open(settings!));
@@ -146,11 +157,15 @@ public sealed partial class MainWindowViewModel
                 {
                     await using var sink = await SignalFileWriter.CreateAsync(path, source.Header);
                     handedToRecorder = true;
-                    return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token);
+                    var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe);
+                    return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token, monitor);
                 }
                 finally { if (!handedToRecorder) source.Dispose(); }
             });
+            recorderReturned = true; progress.Flush(); progress.Dispose();
+            SignalCaptureState = outcome.Completion == SignalCompletion.Interrupted ? "已中断 · 完整数据保留" : "已保存";
             SignalStatus = outcome.Completion == SignalCompletion.Interrupted ? "录制中断：" + outcome.Message : $"已停止并保存 {outcome.SampleCount:N0} 点/通道。";
+            if (outcome.Completion == SignalCompletion.Interrupted) ErrorMessage = outcome.Message;
             using var reopen = new CancellationTokenSource(); signalCancellation = reopen; signalRecording = false; SelectedTab = 10;
             Changed(nameof(IsSignalRecording)); RefreshSignalCommands();
             var reopenProgress = BeginSignalProgress("校验已保存的记录");
@@ -162,15 +177,21 @@ public sealed partial class MainWindowViewModel
         }
         catch (OperationCanceledException)
         {
-            SignalStatus = "记录已保存；已取消自动打开，可从“信号后处理”稍后打开。"; StatusText = SignalStatus;
+            SignalStatus = recorderReturned ? "录制已结束；已取消自动打开，可从“信号后处理”稍后检查记录。" : "已取消开始录制。";
+            if (!recorderReturned) SignalCaptureState = "未开始";
+            StatusText = SignalStatus;
         }
         catch (Exception e) when (IsSignalError(e))
         {
-            ErrorMessage = e.Message; SignalStatus = "录制未正常结束；若文件已建立，可从“信号后处理”打开以检查可恢复的数据。"; StatusText = SignalStatus;
+            ErrorMessage = e.Message;
+            SignalCaptureState = recorderReturned ? SignalCaptureState : File.Exists(path) ? "录制异常" : "未开始";
+            SignalStatus = recorderReturned ? "录制已结束；自动打开失败，可稍后重新打开检查。"
+                : File.Exists(path) ? "录制未正常结束；可从“信号后处理”打开以检查可恢复的数据。" : "未开始录制：" + e.Message;
+            StatusText = SignalStatus;
         }
         finally
         {
-            signalGeneration++; signalRecording = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
+            progress.Dispose(); signalGeneration++; signalRecording = false; signalEnding = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
             Changed(nameof(IsSignalRecording)); Changed(nameof(DeviceStatus));
         }
     }
@@ -339,12 +360,13 @@ public sealed partial class MainWindowViewModel
     }
     private static PlotModel LiveSignalPlot(SignalCaptureProgress progress)
     {
-        var plot = NewSignalPlot("最近已保存的数据块", "记录时间 (s)", "电压 (V)"); plot.Legends.Add(new Legend());
+        var plot = NewSignalPlot("最近 5 秒 · 滚动波形（显示保留极值）", "记录时间 (s)", "电压 (V)"); plot.Legends.Add(new Legend());
         for (var c = 0; c < 2; c++)
         {
             var line = new LineSeries { Title = $"通道 {c + 1}", Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
-            var b = progress.LatestBlock;
-            for (var i = 0; i < b.Samples.Count; i++) line.Points.Add(new((b.StartSample + i) / progress.ActualRateHz, c == 0 ? b.Samples[i].Channel1Volts : b.Samples[i].Channel2Volts));
+            var points = c == 0 ? progress.Preview!.Channel1 : progress.Preview!.Channel2;
+            line.CanTrackerInterpolatePoints = false;
+            line.Points.AddRange(points.Select(p => new DataPoint(p.Sample / progress.ActualRateHz, p.Volts)));
             plot.Series.Add(line);
         }
         return plot;

@@ -29,6 +29,7 @@ public sealed class SignalFileWriter : ISignalSink
     private long count;
     private bool finished, failed;
     private SignalFileWriter(FileStream file) => this.file = file;
+    public long BytesWritten => file.Position;
 
     public static async Task<SignalFileWriter> CreateAsync(string path, SignalHeader header)
     {

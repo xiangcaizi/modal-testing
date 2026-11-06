@@ -33,7 +33,9 @@ public sealed class SignalHeader
 }
 
 public sealed record SignalFooter(long SampleCount, DateTimeOffset FinishedUtc, SignalCompletion Completion, string Message);
-public sealed record SignalCaptureProgress(long SampleCount, double ActualRateHz, RawVoltageBlock LatestBlock);
+public sealed record SignalCaptureProgress(long SampleCount, double ActualRateHz, RawVoltageBlock? LatestBlock,
+    SignalLivePreview? Preview = null, SignalStorageStatus? Storage = null,
+    SignalCapturePhase Phase = SignalCapturePhase.Recording, string Message = "");
 public sealed record SignalCaptureOutcome(long SampleCount, SignalCompletion Completion, string Message);
 
 public interface ISignalSource : IDisposable
