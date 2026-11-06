@@ -99,13 +99,13 @@
       "modaltesting.numerics": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.16.0, )"
+          "ModalTesting.Core": "[0.17.0, )"
         }
       },
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.16.0, )"
+          "ModalTesting.Core": "[0.17.0, )"
         }
       }
     }

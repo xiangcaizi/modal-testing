@@ -6,6 +6,18 @@ namespace ModalTesting.Desktop;
 public partial class MainWindow
 {
     public static RoutedUICommand ExportResultsCommand { get; } = new("导出结果", nameof(ExportResultsCommand), typeof(MainWindow));
+    public static RoutedUICommand PreviewReportCommand { get; } = new("分析报告预览", nameof(PreviewReportCommand), typeof(MainWindow));
+    private async void Report_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (!viewModel.CanExport || projectDialogOpen) return;
+        projectDialogOpen = true;
+        try
+        {
+            var report = await viewModel.PrepareReportAsync();
+            if (report is not null && IsLoaded) new Views.ReportPreviewWindow(report) { Owner = this }.ShowDialog();
+        }
+        finally { projectDialogOpen = false; CommandManager.InvalidateRequerySuggested(); }
+    }
     private void ShowExport_Click(object sender, System.Windows.RoutedEventArgs e) => viewModel.SelectedTab = 6;
     private void Export_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanExport && !projectDialogOpen;
     private async void Export_Executed(object sender, ExecutedRoutedEventArgs e)

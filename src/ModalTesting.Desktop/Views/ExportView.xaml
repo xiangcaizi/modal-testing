@@ -10,6 +10,13 @@
                     <TextBlock Text="来源" Width="60" VerticalAlignment="Center" />
                     <ComboBox x:Name="Sources" ItemsSource="{Binding ExportSources}" SelectedItem="{Binding SelectedExportSource}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="400" AutomationProperties.Name="导出来源" />
                 </DockPanel>
+                <Border Background="#EAF1F8" Padding="16" Margin="0,0,0,18">
+                    <StackPanel>
+                        <TextBlock Text="分析报告与图表" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBlock Text="使用上方所选来源生成报告。拟合使用已提交频段；原始曲线使用完整输入，不受下方表格导出设置和图表缩放影响。包含来源、参数、质量提示及图表，可预览并导出 PDF、PNG 或图表包。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
+                        <Button x:Name="PreviewReportButton" Content="生成报告预览…" Command="{x:Static local:MainWindow.PreviewReportCommand}" IsEnabled="{Binding CanExport}" HorizontalAlignment="Left" Padding="20,9" />
+                    </StackPanel>
+                </Border>
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock Text="内容" Width="60" VerticalAlignment="Center" />
                     <ComboBox x:Name="Contents" ItemsSource="{Binding ExportContents}" SelectedItem="{Binding SelectedExportContent}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="400" AutomationProperties.Name="导出内容" />

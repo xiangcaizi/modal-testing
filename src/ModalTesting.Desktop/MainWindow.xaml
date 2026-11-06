@@ -15,6 +15,7 @@
         <CommandBinding Command="{x:Static ApplicationCommands.Open}" Executed="Open_Executed" CanExecute="Open_CanExecute" />
         <CommandBinding Command="{x:Static local:MainWindow.ImportCmpCommand}" Executed="ImportCmp_Executed" CanExecute="Open_CanExecute" />
         <CommandBinding Command="{x:Static local:MainWindow.ExportResultsCommand}" Executed="Export_Executed" CanExecute="Export_CanExecute" />
+        <CommandBinding Command="{x:Static local:MainWindow.PreviewReportCommand}" Executed="Report_Executed" CanExecute="Export_CanExecute" />
     </Window.CommandBindings>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />

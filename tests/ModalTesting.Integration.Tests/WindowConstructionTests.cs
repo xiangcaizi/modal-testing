@@ -244,6 +244,24 @@ public sealed class WindowConstructionTests
         finally { model.PauseStructureAnimation(); view.DataContext = null; System.IO.Directory.Delete(directory, true); }
     });
 
+    [Fact]
+    public Task ReportEntryAndPreviewNavigationUseBoundCurrentSource() => OnDispatcher(async () =>
+    {
+        var model = new MainWindowViewModel(); var view = new ExportView { DataContext = model };
+        view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
+        var button = Assert.IsType<Button>(view.FindName("PreviewReportButton")); Assert.False(button.IsEnabled);
+        Assert.Same(MainWindow.PreviewReportCommand, button.Command);
+        await model.ImportAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "isolated-mode-clean.frf"), _ => null);
+        var prepared = await model.PrepareReportAsync(); Assert.False(model.HasError, model.ErrorMessage); Assert.NotNull(prepared);
+        var window = new ReportPreviewWindow(prepared);
+        var image = Assert.IsType<Image>(window.FindName("PageImage")); Assert.NotNull(image.Source);
+        var first = image.Source; var next = Assert.IsType<Button>(window.FindName("Next"));
+        Assert.True(next.IsEnabled); next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.NotSame(first, image.Source);
+        Assert.Contains("2 /", Assert.IsType<TextBlock>(window.FindName("PageNumber")).Text);
+        Assert.Single(Assert.IsType<ComboBox>(window.FindName("FigureChoice")).Items);
+        window.Close(); model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(button.IsEnabled); view.DataContext = null;
+    });
+
     private static async Task OnDispatcher(Func<Task> action)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

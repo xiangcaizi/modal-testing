@@ -56,7 +56,7 @@ dotnet test ModalTesting.sln --configuration Debug --artifacts-path artifacts/is
 dotnet run --project src/ModalTesting.Desktop --configuration Debug
 ```
 
-当前 0.16.0 通过统一“模态分析”页面提供单/多模态拟合，支持 FRF/CMP 导入、单位确认、单/双模态模拟与回放、平均 H1 与相干、单模态和 2—4 阶联合拟合、候选初值推荐及四次扰动检查，以及图表/残差/来源、工程保存重开和 FRF/CSV 导出。保留独立 USB-4431 电压页；格式版本 10 兼容读取版本 1—9。新增多测点共同频率/阻尼、同轴相对实振型和逐点重构，见[共同模态](user-guide/shared-modal-fitting.md)。后台操作可取消，失败保留已有完整数据。支持显式结构连线与同轴振型显示/动画；完整自动选阶、多轴完整振型、真实传感器接入和实机验收仍待完成。
+当前 0.17.0 通过统一“模态分析”页面提供单/多模态拟合，支持 FRF/CMP 导入、单位确认、单/双模态模拟与回放、平均 H1 与相干、单模态和 2—4 阶联合拟合、候选初值推荐及四次扰动检查，以及图表/残差/来源、工程保存重开和 FRF/CSV 导出。保留独立 USB-4431 电压页；格式版本 10 兼容读取版本 1—9。新增多测点共同频率/阻尼、同轴相对实振型和逐点重构，见[共同模态](user-guide/shared-modal-fitting.md)。后台操作可取消，失败保留已有完整数据。支持显式结构连线与同轴振型显示/动画；完整自动选阶、多轴完整振型、真实传感器接入和实机验收仍待完成。
 
 ## 断点调试
 
@@ -73,7 +73,7 @@ dotnet run --project src/ModalTesting.Desktop --configuration Debug
 
 ## 验证范围
 
-现有五个测试项目共 575 项：Core 111、Storage 256、Numerics 64、Acquisition 47、Integration 97。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。统一入口证据见[统一分析验收](requirements/unified-modal-analysis.md)，导出证据见[结果导出验收](requirements/result-export.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
+现有五个测试项目共 589 项：Core 111、Storage 265、Numerics 64、Acquisition 47、Integration 102。覆盖导入、单位、拟合、采集/回放、独立 DFT/能量/相位/相干、原始电压适配层替身、H1 转换、自动候选/扰动检查、保存及来源失效。集成测试引用 WPF Desktop，需 Windows；包含 ViewModel、图表、STA 窗口和绑定，不等同于鼠标/文件对话框 GUI 或硬件验收。统一入口证据见[统一分析验收](requirements/unified-modal-analysis.md)，导出证据见[结果导出验收](requirements/result-export.md)，硬件基础见[电压接入验收](requirements/hardware-voltage.md)，历史阶段保留各自版本的测试计数。
 
 从项目根目录运行 `dotnet run --project tools/validation/OfflineValidation --configuration Release --artifacts-path artifacts/isolated-build` 可自动完成固定样例和双模态时域流程、保存重开及 WPF 离屏渲染，产物在 `artifacts/validation/assistant/`。此工具不操作已有窗口。
 
@@ -102,3 +102,5 @@ VS Code 的 C# 能力与扩展说明见 [官方文档](https://code.visualstudio
 0.15.0 的固定参考共同拟合、方向归一化、节点与相位偏差、v9 保存/失效和实际 WPF 页面证据见[共同模态验收](requirements/shared-modal-fitting.md)。同一离线工具生成 `artifacts/validation/shared-modal/`；独立导出检查目前覆盖 29 个文件。
 
 0.16.0 [结构振型验收](requirements/structure-animation.md)沿用同一离线工具及 Python 检查入口，新增 `artifacts/validation/structure/` 示例和画面；所有单元测试使用隔离构建目录，最后单独验证正常 F5 构建。
+
+0.17.0 [报告与图表验收](requirements/analysis-report.md)增加 PDFsharp-WPF 6.2.4（已锁定）。普通运行不需要 PDF 打印机、浏览器、Python 或 Office；PDF 中文字体使用本机 SimHei，科学符号使用 Arial 回退。独立 PDF 检查见 `tools/validation/check_report_files.py`，证据位于 `artifacts/validation/reports/`。

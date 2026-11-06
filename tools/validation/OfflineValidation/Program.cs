@@ -13,6 +13,7 @@ using ModalTesting.Storage.Exports;
 using ModalTesting.Storage.Formats;
 using ModalTesting.Core.Models;
 using ModalTesting.TestSupport;
+using ModalTesting.Desktop.Reporting;
 
 // Run from the repository root. Renders actual WPF controls offscreen; never closes or operates user windows.
 internal static class Program
@@ -30,6 +31,7 @@ internal static class Program
                 await ValidateMeasurements(report);
                 await ValidateSharedModes(report);
                 await ValidateStructure(report);
+                await ValidateReports(report);
                 foreach (var file in new[] { "overlapping-modes.frf", "joint-noisy.frf", "joint-four.frf" })
                 {
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
@@ -52,6 +54,50 @@ internal static class Program
             catch (Exception error) { Console.Error.WriteLine(error); app.Shutdown(1); }
         };
         app.Run();
+    }
+
+    private static async Task ValidateReports(List<object> evidence)
+    {
+        var directory = Path.GetFullPath("artifacts/validation/reports"); Directory.CreateDirectory(directory);
+        var model = new MainWindowViewModel();
+        if (!await model.OpenProjectAsync(Path.GetFullPath("artifacts/validation/structure/five-point-animation.mtproj"))) throw new InvalidOperationException(model.ErrorMessage);
+        model.SelectedExportSource = model.ExportSources.Single(s => s.Kind == ExportSource.SharedModes);
+        model.SharedMinimum = "未提交草稿不进入报告";
+        var prepared = await model.PrepareReportAsync() ?? throw new InvalidOperationException(model.ErrorMessage);
+        await Save("five-point", prepared);
+        await Render(model, Path.Combine(directory, "export-entry.png"), 940, 680, 0, exportPage: true);
+        var window = new ReportPreviewWindow(prepared);
+        window.Measure(new Size(1020, 860)); window.Arrange(new Rect(0, 0, 1020, 860)); window.UpdateLayout();
+        // Render the preview content offscreen without opening a native window.
+        var content = (FrameworkElement)window.Content; content.Measure(new Size(1000, 820)); content.Arrange(new Rect(0, 0, 1000, 820)); content.UpdateLayout();
+        var bitmap = new RenderTargetBitmap(1000, 820, 96, 96, PixelFormats.Pbgra32); bitmap.Render(content);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var file = File.Create(Path.Combine(directory, "preview-window.png"))) encoder.Save(file);
+        window.Close();
+        foreach (var (name, source, path) in new[] {
+            ("imported-single", ExportSource.ImportedFit, "assistant/unified-imported-single.mtproj"),
+            ("impact-single", ExportSource.ImpactFit, "assistant/unified-impact-single.mtproj"),
+            ("raw-frf", ExportSource.ImportedFrf, "assistant/unified-imported-single.mtproj"),
+            ("raw-h1", ExportSource.ImpactH1, "assistant/unified-impact-single.mtproj") })
+        {
+            var vm = new MainWindowViewModel(); if (!await vm.OpenProjectAsync(Path.GetFullPath("artifacts/validation/" + path))) throw new InvalidOperationException(vm.ErrorMessage);
+            vm.SelectedExportSource = vm.ExportSources.Single(s => s.Kind == source);
+            await Save(name, await vm.PrepareReportAsync() ?? throw new InvalidOperationException(vm.ErrorMessage));
+        }
+        var incorrect = SharedModalFixture.Create(wrongPhase: true);
+        await Save("high-residual", await ReportRenderer.BuildAsync(AnalysisReport.Prepare(new(incorrect, incorrect[0].Definition.Id, sharedModal: SharedModalFixture.Exact(incorrect)), ExportSource.SharedModes, "相位不一致示例", "验证数据", "0.17.0")));
+        await Save("joint-h1", await ReportRenderer.BuildAsync(AnalysisReport.Prepare(AnalyticSpectrum.AssessedProject(true), ExportSource.JointFit, "H1 与扰动检查示例", "验证数据", "0.17.0")));
+        var twoImpacts = new MainWindowViewModel();
+        for (var i = 0; i < 2; i++) { await twoImpacts.CaptureSimulationAsync(false); twoImpacts.AcceptImpactCommand.Execute(null); }
+        await twoImpacts.ComputeSpectraAsync(); twoImpacts.SelectedExportSource = twoImpacts.ExportSources.Single(s => s.Kind == ExportSource.ImpactH1);
+        await Save("averaged-h1", await twoImpacts.PrepareReportAsync() ?? throw new InvalidOperationException(twoImpacts.ErrorMessage));
+        async Task Save(string name, PreparedReport report)
+        {
+            await PreparedReport.WriteFileAsync(Path.Combine(directory, name + ".pdf"), report.Pdf, ".pdf", true);
+            await PreparedReport.WriteFileAsync(Path.Combine(directory, name + "-figures.zip"), report.CreateFigureArchive(), ".zip", true);
+            for (var i = 0; i < report.Pages.Count; i++) await File.WriteAllBytesAsync(Path.Combine(directory, $"{name}-preview-{i + 1:00}.png"), report.Pages[i]);
+            evidence.Add(new { Report = name, report.Snapshot.Id, report.Snapshot.InputFingerprint, Pages = report.Pages.Count, Figures = report.Figures.Count, report.Notes, report.Snapshot.Warnings });
+        }
     }
 
     private static async Task ValidateSharedModes(List<object> report)

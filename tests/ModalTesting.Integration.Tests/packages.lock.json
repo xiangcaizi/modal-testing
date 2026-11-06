@@ -34,6 +34,19 @@
         "resolved": "17.14.1",
         "contentHash": "pmTrhfFIoplzFVbhVwUquT+77CbGH+h4/3mBpdmIlYtBi9nAB+kKI6dN3A/nV4DFi3wLLx/BlHIPK+MkbQ6Tpg=="
       },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "8.0.2",
+        "contentHash": "3iE7UF7MQkCv1cxzCahz+Y/guQbTqieyxyaWKhrRO91itI9cOKO76OHeQDahqG4MmW5umr3CcCvGmK92lWNlbg=="
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "8.0.3",
+        "contentHash": "dL0QGToTxggRLMYY4ZYX5AMwBb+byQBd/5dMiZE07Nv73o6I5Are3C7eQTh7K2+A4ct0PVISSr7TZANbiNb2yQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "8.0.2"
+        }
+      },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
         "resolved": "17.14.1",
@@ -73,6 +86,14 @@
         "contentHash": "JoOD/feTOlKFmgXqeTNrl4Ze0i0L6WizPapNw9pXwot+cnI0qhFgYv3tFjlSdu51hZw0EgmcgeRXMtm5bkueYA==",
         "dependencies": {
           "OxyPlot.Core": "2.2.0"
+        }
+      },
+      "PDFsharp-WPF": {
+        "type": "Transitive",
+        "resolved": "6.2.4",
+        "contentHash": "wD2byoUNGc/IDmSSSPLGGCNMXf4TybnjKlcYa40nuWIYLVA4DSvnCvWr7HbsBEwFvAYRP6DceQ4MN35COD/pdw==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.3"
         }
       },
       "xunit.abstractions": {
@@ -118,7 +139,7 @@
       "modaltesting.acquisition": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.16.0, )"
+          "ModalTesting.Core": "[0.17.0, )"
         }
       },
       "modaltesting.core": {
@@ -127,23 +148,24 @@
       "modaltesting.desktop": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Acquisition": "[0.16.0, )",
-          "ModalTesting.Core": "[0.16.0, )",
-          "ModalTesting.Numerics": "[0.16.0, )",
-          "ModalTesting.Storage": "[0.16.0, )",
-          "OxyPlot.Wpf": "[2.2.0, )"
+          "ModalTesting.Acquisition": "[0.17.0, )",
+          "ModalTesting.Core": "[0.17.0, )",
+          "ModalTesting.Numerics": "[0.17.0, )",
+          "ModalTesting.Storage": "[0.17.0, )",
+          "OxyPlot.Wpf": "[2.2.0, )",
+          "PDFsharp-WPF": "[6.2.4, )"
         }
       },
       "modaltesting.numerics": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.16.0, )"
+          "ModalTesting.Core": "[0.17.0, )"
         }
       },
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.16.0, )"
+          "ModalTesting.Core": "[0.17.0, )"
         }
       }
     }
