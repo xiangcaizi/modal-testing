@@ -70,8 +70,15 @@ public partial class SignalAnalysisView : UserControl
         viewportTimer.Stop();
         if (observed?.CanInspectSignal == true && drag is null) { observed.CancelSignalViewport(); viewportTimer.Start(); }
     }
-    private void TimePlot_Down(object sender, MouseButtonEventArgs e)
+    private async void TimePlot_Down(object sender, MouseButtonEventArgs e)
     {
+        if (observed is { CanReadSignal: true } readingModel && readingModel.SignalCursorMode.Slot != 0 && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && observedPlot is not null && observedAxis is not null)
+        {
+            var p = e.GetPosition(TimePlot);
+            if (observedPlot.PlotArea.Contains(new ScreenPoint(p.X, p.Y)))
+            { e.Handled = true; await readingModel.PinSignalTimeAsync(observedAxis.InverseTransform(p.X), readingModel.SignalCursorMode.Slot); }
+            return;
+        }
         if (observed is not { CanInspectSignal: true } model || observedAxis is null || observedPlot is null ||
             (!model.SelectSignalOnChart && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) return;
         var point = e.GetPosition(TimePlot);
@@ -114,6 +121,24 @@ public partial class SignalAnalysisView : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await model.OpenSignalRecipeAsync(dialog.FileName);
     }
     private void Cancel_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel model) model.StopSignalOperation(); }
+    private void FrequencyPlot_Down(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { CanReadSignal: true, SignalSpectrumPlot: { } plot } model || model.SignalCursorMode.Slot == 0) return;
+        var point = e.GetPosition(FrequencyPlot); if (!plot.PlotArea.Contains(new ScreenPoint(point.X, point.Y))) return;
+        e.Handled = true; model.PinSignalFrequency(plot.Axes.Single(a => a.Position == AxisPosition.Bottom).InverseTransform(point.X), model.SignalCursorMode.Slot);
+    }
+    private async void PinCursor_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel { CanReadSignal: true } model && sender is Button { Tag: string kind })
+            await model.PinSignalInputAsync(kind.StartsWith("time", StringComparison.Ordinal), kind.EndsWith("a", StringComparison.Ordinal) ? 1 : 2);
+    }
+    private void ClearCursors_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel { CanReadSignal: true } model) model.ClearSignalReadings(); }
+    private void ShowPeak_Click(object sender, RoutedEventArgs e) { ResultTabs.SelectedIndex = 0; }
+    private async void LocateOverload_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { CanLocateSignalOverload: true } model) return;
+        ResultTabs.SelectedIndex = 0; await model.LocateSignalOverloadAsync();
+    }
     private async void LocateRecord_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanManageSignalRecord: true } model) return;

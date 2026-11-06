@@ -16,6 +16,8 @@ public sealed class SignalRecordChoice(SignalRecentRecord record)
 public sealed partial class MainWindowViewModel
 {
     private SignalWorkspaceStore? signalWorkspaceStore;
+    private IDisposable? signalWorkspaceLease;
+    private bool signalWorkspaceReadOnly;
     private bool signalWorkspaceInitialized, signalDraftRestoring, signalWorkspaceSaving;
     private long signalWorkspaceRevision, signalWorkspaceSaved;
     private Task<bool> signalWorkspaceSaveTask = Task.FromResult(true);
@@ -23,7 +25,8 @@ public sealed partial class MainWindowViewModel
     private string signalWorkspaceStatus = "本次会话的分析草稿；计算结果需重新生成。";
     private SignalAnalysisRecipe? pendingSignalRecipe;
     public string SignalWorkspaceStatus { get => signalWorkspaceStatus; private set => Set(ref signalWorkspaceStatus, value); }
-    public bool HasUnsavedSignalWorkspace => signalWorkspaceStore is not null && signalWorkspaceRevision != signalWorkspaceSaved;
+    public bool IsSignalWorkspaceReadOnly => signalWorkspaceReadOnly;
+    public bool HasUnsavedSignalWorkspace => signalWorkspaceStore is not null && !signalWorkspaceReadOnly && signalWorkspaceRevision != signalWorkspaceSaved;
     public bool HasPendingSignalRecipe => pendingSignalRecipe is not null;
     public bool CanManageSignalRecord => !IsBusy && SelectedSignalRecord is not null;
     public bool CanSaveSignalRecipe => CanAnalyzeSignal;
@@ -57,13 +60,17 @@ public sealed partial class MainWindowViewModel
         var store = new SignalWorkspaceStore(path);
         try
         {
+            try { signalWorkspaceLease = store.AcquireWriterLease(); }
+            catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
+            { signalWorkspaceReadOnly = true; Changed(nameof(IsSignalWorkspaceReadOnly)); }
             state = await Task.Run(() => store.ReadAsync()); signalWorkspaceStore = store;
             SignalRecords.Clear(); foreach (var entry in state.Records) SignalRecords.Add(new(entry));
             SelectedSignalRecord = SignalRecords.FirstOrDefault(r => r.Record.Id == state.ActiveId) ?? SignalRecords.FirstOrDefault();
-            SignalWorkspaceStatus = "最近记录与草稿已载入；原始记录独立保存。";
+            SignalWorkspaceStatus = signalWorkspaceReadOnly ? ReadOnlySignalWorkspaceMessage : "最近记录与草稿已载入；原始记录独立保存。";
         }
         catch (Exception e) when (IsSignalError(e))
         {
+            signalWorkspaceLease?.Dispose(); signalWorkspaceLease = null;
             // Never overwrite an unreadable or newer-version workspace with an empty list.
             SignalWorkspaceStatus = "工作区未载入，自动保存已停用；原文件保留。";
             ErrorMessage = $"无法读取工作区 {store.FilePath}：{e.Message}"; return;
@@ -72,7 +79,7 @@ public sealed partial class MainWindowViewModel
         if (reopenLast && state.ActiveId is { } id && SignalRecords.FirstOrDefault(r => r.Record.Id == id) is { } active)
         {
             if (File.Exists(active.Path)) await OpenSignalAsync(active.Path, active.Record);
-            else { SelectedTab = 10; SignalWorkspaceStatus = "上次记录已移动或缺失；在“最近记录”中定位原文件即可恢复草稿。"; }
+            else { SelectedTab = 10; SignalWorkspaceStatus = "上次记录已移动或缺失；在“最近记录”中定位原文件即可恢复草稿。" + (signalWorkspaceReadOnly ? "\n" + ReadOnlySignalWorkspaceMessage : ""); }
         }
     }
 
@@ -130,6 +137,7 @@ public sealed partial class MainWindowViewModel
     private void QueueSignalWorkspaceSave()
     {
         if (signalWorkspaceStore is null) return;
+        if (signalWorkspaceReadOnly) { SignalWorkspaceStatus = ReadOnlySignalWorkspaceMessage; return; }
         signalWorkspaceRevision++; Changed(nameof(HasUnsavedSignalWorkspace));
         SignalWorkspaceStatus = "草稿正在自动保存…";
         if (!signalWorkspaceSaving) signalWorkspaceSaveTask = SaveSignalWorkspaceLoopAsync();
@@ -166,6 +174,17 @@ public sealed partial class MainWindowViewModel
         if (!HasUnsavedSignalWorkspace) return true;
         signalWorkspaceSaveTask = SaveSignalWorkspaceLoopAsync(); return await signalWorkspaceSaveTask;
     }
+
+    private const string ReadOnlySignalWorkspaceMessage = "另一窗口正在保存本机工作区；本窗口的草稿与备注仅在本次会话保留，可另存分析方案。关闭其他窗口后重新打开本窗口可恢复自动保存。";
+    private void DisposeSignalWorkspace()
+    {
+        var lease = signalWorkspaceLease; signalWorkspaceLease = null;
+        if (lease is null) return;
+        if (signalWorkspaceSaveTask.IsCompleted) lease.Dispose();
+        else _ = ReleaseSignalWorkspaceLeaseAsync(signalWorkspaceSaveTask, lease);
+    }
+    private static async Task ReleaseSignalWorkspaceLeaseAsync(Task task, IDisposable lease)
+    { try { await task.ConfigureAwait(false); } finally { lease.Dispose(); } }
 
     public async Task RelinkSelectedSignalAsync(string path)
     {

@@ -80,6 +80,7 @@ public sealed partial class MainWindowViewModel
     {
         RestoreSignalCalibrations(null);
         InitializeSignalInspection();
+        InitializeSignalReadings();
         signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
         StopSignalCommand = new(StopSignalOperation, () => signalCancellation is not null && signalRecording);
         AnalyzeSignalCommand = new(() => _ = AnalyzeSignalAsync(), () => CanAnalyzeSignal);
@@ -95,7 +96,8 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSignalCommands()
     {
-        foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal) }) Changed(name);
+        foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
+        LocateSignalOverloadCommand?.Refresh();
         StopSignalCommand?.Refresh(); AnalyzeSignalCommand?.Refresh(); OpenSelectedSignalCommand?.Refresh(); FullSignalRangeCommand?.Refresh(); ResetSignalZoomCommand?.Refresh();
         UseVisibleSignalRangeCommand?.Refresh(); FocusSignalRangeCommand?.Refresh();
     }
@@ -104,7 +106,7 @@ public sealed partial class MainWindowViewModel
         if (signalProcessing) { signalCancelRequested = true; NotifySignalProgress(); }
         signalCancellation?.Cancel();
     }
-    public void DisposeSignals() => ReleaseSignalReader();
+    public void DisposeSignals() { ReleaseSignalReader(); DisposeSignalWorkspace(); }
     private static string CompletionText(SignalCompletion value) => value switch { SignalCompletion.Stopped => "手动停止，已保存", SignalCompletion.SourceEnded => "数据源结束，已保存", _ => "中断记录" };
 
     public async Task StartSignalRecordingAsync(string path)
@@ -216,6 +218,7 @@ public sealed partial class MainWindowViewModel
     {
         CancelSignalViewport();
         SignalResult = null; SignalSpectrumPlot = null; SignalStatistics = [];
+        ClearSignalReadings();
         SignalTimePlot = null;
         if (signalReader is not null)
         {
@@ -257,7 +260,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             var computed = await Task.Run(() => new SignalAnalyzer().AnalyzeAsync(signalReader!, options, cancel.Token, progress));
-            cancel.Token.ThrowIfCancellationRequested(); SignalResult = computed;
+            cancel.Token.ThrowIfCancellationRequested(); SignalResult = computed; ClearSignalReadings();
             var s = SignalResult.Statistics;
             var calibration = SignalResult.Options.CalibrationForChannel();
             SignalStatistics = new[] { ("均值", s.Mean), ("最小值", s.Minimum), ("最大值", s.Maximum), ("峰峰值", s.PeakToPeak), ("RMS", s.Rms), ("标准差（总体）", s.StandardDeviation) }
@@ -348,6 +351,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RebuildSignalSpectrum()
     {
+        SignalFrequencyA = SignalFrequencyB = null; RefreshSignalPeaks(); NotifySignalReadings();
         if (SignalResult is not { } result) { SignalSpectrumPlot = null; Changed(nameof(SignalSpectrumPlot)); return; }
         var calibration = result.Options.CalibrationForChannel();
         var unit = signalCurve.Kind == 0 ? calibration.UnitLabel() : signalCurve.Kind == 1 ? calibration.PowerUnitLabel() : calibration.PowerUnitLabel() + "/Hz";

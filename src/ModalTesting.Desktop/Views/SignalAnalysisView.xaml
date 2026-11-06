@@ -75,15 +75,25 @@
                 <TabControl x:Name="ResultTabs" Style="{StaticResource WorkspaceTabs}">
                     <TabItem Header="波形与频谱"><DockPanel Margin="12">
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <WrapPanel><ComboBox ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalCurve}" DisplayMemberPath="Label" Width="165" AutomationProperties.Name="信号频谱显示类型" Margin="0,0,8,6" /><Button Content="重置缩放" Command="{Binding ResetSignalZoomCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,6" /></WrapPanel>
+                            <WrapPanel><ComboBox ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalCurve}" DisplayMemberPath="Label" Width="165" AutomationProperties.Name="信号频谱显示类型" Margin="0,0,8,6" /><Button Content="重置缩放" Command="{Binding ResetSignalZoomCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,6" /><ComboBox x:Name="CursorModeSelector" ItemsSource="{Binding SignalCursorModes}" SelectedItem="{Binding SignalCursorMode}" DisplayMemberPath="Label" Width="140" IsEnabled="{Binding CanReadSignal}" AutomationProperties.Name="图表固定游标模式" ToolTip="计算后选择 A 或 B，点击波形或频谱。固定读数及键盘输入入口在图下。" Margin="0,0,0,6" /></WrapPanel>
                             <WrapPanel IsEnabled="{Binding CanInspectSignal}"><CheckBox x:Name="SelectRangeToggle" Content="拖动选段" IsChecked="{Binding SelectSignalOnChart}" ToolTip="开启后左键拖动选段；也可按住 Shift 拖动。关闭后保留图表默认操作。" VerticalAlignment="Center" Margin="0,0,10,6" /><Button x:Name="UseVisibleRange" Content="使用可见范围" Command="{Binding UseVisibleSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,6" /><Button Content="定位选区" Command="{Binding FocusSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,6" /></WrapPanel>
                             <TextBlock Text="{Binding SignalVisibleRange}" Style="{StaticResource Description}" FontSize="12" />
                         </StackPanel>
                         <ScrollViewer x:Name="PlotScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><Grid MinHeight="420" Height="{Binding ActualHeight, ElementName=PlotScroll}">
                             <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                             <oxy:PlotView x:Name="TimePlot" Model="{Binding SignalTimePlot}" AutomationProperties.Name="所选信号时域波形，Shift 加左键拖动选段" Margin="0,0,0,12" PreviewMouseLeftButtonDown="TimePlot_Down" PreviewMouseMove="TimePlot_Move" PreviewMouseLeftButtonUp="TimePlot_Up" LostMouseCapture="TimePlot_LostCapture" PreviewKeyDown="TimePlot_KeyDown" />
-                            <oxy:PlotView x:Name="FrequencyPlot" Grid.Row="1" Model="{Binding SignalSpectrumPlot}" AutomationProperties.Name="所选信号频谱" />
-                        </Grid><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding SignalWaveformDetail}" Style="{StaticResource Description}" FontSize="12" /><TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" /></StackPanel></StackPanel></ScrollViewer>
+                            <oxy:PlotView x:Name="FrequencyPlot" Grid.Row="1" Model="{Binding SignalSpectrumPlot}" AutomationProperties.Name="所选信号频谱" PreviewMouseLeftButtonDown="FrequencyPlot_Down" />
+                        </Grid><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding SignalWaveformDetail}" Style="{StaticResource Description}" FontSize="12" /><TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" /></StackPanel>
+                        <Expander x:Name="FixedReadouts" Header="固定游标 A / B 与两点差值" IsExpanded="True" Margin="0,12,0,0"><StackPanel Margin="0,10,0,0">
+                            <TextBlock Text="时域读取当前通道的原始样本；频谱吸附到实际频点。可通过上方图表模式点击，也可输入数值后固定。" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                            <WrapPanel IsEnabled="{Binding CanReadSignal}"><TextBlock Text="时间 (s)" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox x:Name="TimeCursorInput" Text="{Binding SignalTimeInput, UpdateSourceTrigger=PropertyChanged}" Width="105" MaxLength="64" AutomationProperties.Name="固定时域游标时间 秒" Margin="0,0,8,8" /><Button Content="固定时域 A" Tag="time-a" Click="PinCursor_Click" Margin="0,0,8,8" /><Button Content="固定时域 B" Tag="time-b" Click="PinCursor_Click" Margin="0,0,0,8" /></WrapPanel>
+                            <TextBlock x:Name="TimeCursorReadout" Text="{Binding SignalTimeReadout}" Style="{StaticResource Description}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                            <WrapPanel IsEnabled="{Binding CanReadSignal}"><TextBlock Text="频率 (Hz)" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox x:Name="FrequencyCursorInput" Text="{Binding SignalFrequencyInput, UpdateSourceTrigger=PropertyChanged}" Width="105" MaxLength="64" AutomationProperties.Name="固定频谱游标频率 Hz" Margin="0,0,8,8" /><Button Content="固定频谱 A" Tag="frequency-a" Click="PinCursor_Click" Margin="0,0,8,8" /><Button Content="固定频谱 B" Tag="frequency-b" Click="PinCursor_Click" Margin="0,0,0,8" /></WrapPanel>
+                            <TextBlock x:Name="FrequencyCursorReadout" Text="{Binding SignalFrequencyReadout}" Style="{StaticResource Description}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding SignalReadingError}" Style="{StaticResource SignalFieldError}" AutomationProperties.LiveSetting="Polite" />
+                            <Button Content="清除固定读数" Click="ClearCursors_Click" HorizontalAlignment="Left" IsEnabled="{Binding CanReadSignal}" />
+                        </StackPanel></Expander>
+                        </StackPanel></ScrollViewer>
                     </DockPanel></TabItem>
                     <TabItem Header="统计与导出"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                         <TextBlock Text="所选区段统计量" Style="{StaticResource SectionTitle}" />
@@ -93,6 +103,29 @@
                         <TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" Margin="0,12,0,16" />
                         <WrapPanel IsEnabled="{Binding CanExportSignal}"><Button Content="导出频谱与统计…" Tag="spectrum" Click="Export_Click" Margin="0,0,8,8" /><Button Content="导出选段数据…" Tag="time" Click="Export_Click" Margin="0,0,0,8" /></WrapPanel>
                         <TextBlock Text="原始记录 (.mtsignal)：保存采集的电压样本。&#10;分析方案 (.json)：保存选段、两个通道的灵敏度和计算参数，不含样本；可在计算前保存。&#10;模态工程 (.mtproj)：保存模态测试内容，不包含独立信号记录或分析草稿。&#10;本机草稿：自动保留最近 30 份记录的参数与备注，恢复后需重新计算。" Style="{StaticResource Description}" />
+                    </StackPanel></ScrollViewer></TabItem>
+                    <TabItem x:Name="SignalQualityTab" Header="质量检查"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
+                        <TextBlock Text="所选区段 · 原始电压质量" Style="{StaticResource SectionTitle}" />
+                        <TextBlock x:Name="QualitySummary" Text="{Binding SignalQualitySummary}" Style="{StaticResource Description}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
+                        <DataGrid x:Name="QualityTable" ItemsSource="{Binding SignalQualityRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="220">
+                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="165" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" Width="*" MinWidth="90" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="55" /></DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding SignalQualityLocations}" Style="{StaticResource Description}" Margin="0,12,0,10" />
+                        <Button x:Name="LocateOverload" Content="定位首个疑似削顶点" Click="LocateOverload_Click" IsEnabled="{Binding CanLocateSignalOverload}" HorizontalAlignment="Left" Margin="0,0,0,12" />
+                        <TextBlock Text="本页检查未换算、未加窗、未去均值的原始电压。接近量程阈值为 98%；达到或超过量程记为疑似削顶。恒定值指所有样本完全相同；直流占优提示采用 |均值| ≥ max(交流 RMS, 量程 × 10⁻⁹)。提示不自动剔除数据或改变分析参数。" Style="{StaticResource Description}" />
+                    </StackPanel></ScrollViewer></TabItem>
+                    <TabItem x:Name="SignalPeaksTab" Header="频谱峰值"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
+                        <TextBlock Text="当前谱型 · 主要峰值" Style="{StaticResource SectionTitle}" />
+                        <ComboBox ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalCurve}" DisplayMemberPath="Label" Width="165" HorizontalAlignment="Left" AutomationProperties.Name="峰值表频谱类型" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding SignalPeakSummary}" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                        <WrapPanel IsEnabled="{Binding CanReadSignal}"><StackPanel Margin="0,0,12,10"><TextBlock Text="搜索起点 (Hz)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="PeakStartInput" Text="{Binding SignalPeakStart, UpdateSourceTrigger=PropertyChanged}" Width="125" MaxLength="64" AutomationProperties.Name="峰值搜索起点 Hz" /></StackPanel><StackPanel Margin="0,0,0,10"><TextBlock Text="终点 (Hz，留空为上限)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="PeakEndInput" Text="{Binding SignalPeakEnd, UpdateSourceTrigger=PropertyChanged}" Width="160" MaxLength="64" AutomationProperties.Name="峰值搜索终点 Hz" /></StackPanel></WrapPanel>
+                        <TextBlock Text="{Binding SignalPeakError}" Style="{StaticResource SignalFieldError}" />
+                        <DataGrid x:Name="SignalPeakTable" ItemsSource="{Binding SignalPeaks}" SelectedItem="{Binding SelectedSignalPeak}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="260" IsEnabled="{Binding CanReadSignal}" SelectionMode="Single" SelectionUnit="FullRow" AutomationProperties.Name="频谱峰值列表">
+                            <DataGrid.Columns><DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G9}" Width="*" /><DataGridTextColumn Header="当前谱值" Binding="{Binding Value, StringFormat=G9}" Width="*" /></DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding SignalSpectrumUnit, StringFormat=谱值单位：{0}}" Style="{StaticResource Description}" Margin="0,10,0,8" />
+                        <Button Content="查看峰值所在频谱" Click="ShowPeak_Click" IsEnabled="{Binding CanReadSignal}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                        <TextBlock Text="选择表格行会设置频谱游标 A，并缩放到附近频点；按 Tab 和方向键也可选择。搜索范围只影响峰值表，不改变 FFT 或 Welch 结果。" Style="{StaticResource Description}" />
                     </StackPanel></ScrollViewer></TabItem>
                     <TabItem x:Name="RecentRecordsTab" Header="最近记录"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                         <TextBlock Text="最近记录与分析草稿" Style="{StaticResource SectionTitle}" />

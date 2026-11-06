@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.22.0 使用 `--signal-readings` 验证原始电压质量摘要和定位、谱峰值表绑定、固定游标/差值、键盘输入按钮、940×680 布局及第二实例保护。输出 `artifacts/validation/signal-readings/report.json` 和 9 张实际 WPF 截图，使用隔离工作区与合成数据。
+
 0.21.0 工作区验证使用 `--signal-workspace`，输出至 `artifacts/validation/signal-workspace/`。在隔离目录创建合成记录和工作区，实际 WPF 验证备注绑定、重启恢复、缺失文件、拒绝错误记录、定位后恢复草稿、计算前保存方案及复算，生成 7 张截图和报告；不读写真实用户工作区或操作硬件。
 
 0.20.0 后处理工作台验证使用 `--signal-inspection`，输出至 `artifacts/validation/signal-inspection/`。验证轴事件触发细节读取、实际样本值、选区和计算前预览、错误状态、缩放不改变频谱、读取/计算/导出进度以及取消保留已有输出。复用或生成一小时样本规模的合成记录，记录本机耗时与验证进程峰值工作集，并输出 11 张实际 WPF 截图和 JSON；不操作用户窗口或硬件。

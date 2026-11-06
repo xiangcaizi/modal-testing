@@ -26,6 +26,12 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-readings"))
+                {
+                    await ValidateSignalReadings();
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--signal-workspace"))
                 {
                     await ValidateSignalWorkspace();

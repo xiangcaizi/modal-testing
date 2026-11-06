@@ -19,7 +19,7 @@ public sealed partial class MainWindowViewModel
     private string signalWaveformDetail = "放大波形可读取原始样本；Shift + 左键拖动选段。";
     private bool signalProcessing, signalCancelRequested, signalViewportLoading, selectSignalOnChart;
     private SignalOperationProgress? signalProgress;
-    public bool SelectSignalOnChart { get => selectSignalOnChart; set => Set(ref selectSignalOnChart, value); }
+    public bool SelectSignalOnChart { get => selectSignalOnChart; set { if (Set(ref selectSignalOnChart, value) && value) SignalCursorMode = SignalCursorModes[0]; } }
     public bool CanInspectSignal => !IsBusy && HasSignalRecording;
     public bool SignalParametersValid { get; private set; }
     public string SignalStartError { get; private set; } = "";
@@ -116,7 +116,7 @@ public sealed partial class MainWindowViewModel
             plot.Annotations.Add(new RectangleAnnotation { MinimumX = range.Start / signalReader.Header.ActualRateHz, MaximumX = range.End / signalReader.Header.ActualRateHz,
                 Fill = OxyColor.FromAColor(24, OxyColor.Parse("#2458A6")), Stroke = OxyColor.Parse("#2458A6"), StrokeThickness = 1, Layer = AnnotationLayer.BelowSeries });
         }
-        plot.InvalidatePlot(false);
+        UpdateSignalTimeMarkers(); plot.InvalidatePlot(false);
     }
 
     private void PrepareSignalTimePlot(double? start = null, double? end = null)
@@ -212,11 +212,12 @@ public sealed partial class MainWindowViewModel
     }
     private void ReleaseSignalReader()
     {
-        CancelSignalViewport();
+        CancelSignalViewport(); CancelSignalReading();
         var old = signalReader; signalReader = null;
         if (old is null) return;
-        if (signalViewportTask.IsCompleted) old.Dispose();
-        else _ = DisposeAfterReadAsync(signalViewportTask, old);
+        var pending = Task.WhenAll(signalViewportTask, signalReadingTask);
+        if (pending.IsCompleted) old.Dispose();
+        else _ = DisposeAfterReadAsync(pending, old);
     }
     private static async Task DisposeAfterReadAsync(Task task, SignalFileReader reader)
     {
@@ -226,7 +227,7 @@ public sealed partial class MainWindowViewModel
 
     private IProgress<SignalOperationProgress> BeginSignalProgress(string stage)
     {
-        CancelSignalViewport();
+        CancelSignalViewport(); CancelSignalReading();
         var generation = ++signalOperationGeneration;
         signalProcessing = true; signalCancelRequested = false; signalProgress = new(stage, 0, 0, ""); NotifySignalProgress();
         return new Progress<SignalOperationProgress>(p => { if (generation == signalOperationGeneration && signalProcessing) { signalProgress = p; NotifySignalProgress(); } });

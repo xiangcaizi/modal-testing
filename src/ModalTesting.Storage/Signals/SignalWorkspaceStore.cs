@@ -7,6 +7,13 @@ namespace ModalTesting.Storage.Signals;
 public sealed class SignalWorkspaceStore(string path)
 {
     public string FilePath { get; } = Path.GetFullPath(path);
+    public IDisposable AcquireWriterLease()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        // Keep the handle for the workspace lifetime. A crashed process releases it automatically.
+        // Leave the empty lock file in place to avoid delete/recreate races between instances.
+        return new FileStream(FilePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
     public async Task<SignalWorkspace> ReadAsync(CancellationToken token = default)
     {
         if (!File.Exists(FilePath)) return SignalWorkspace.Empty;

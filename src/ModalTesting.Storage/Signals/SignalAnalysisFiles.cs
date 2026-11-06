@@ -120,6 +120,21 @@ public static class SignalAnalysisFiles
         yield return ["units", "waveform_and_fft", "", calibration.UnitLabel()];
         yield return ["units", "power_spectrum", "", calibration.PowerUnitLabel()];
         yield return ["units", "power_density", "", calibration.PowerUnitLabel() + "/Hz"];
+        if (r.Quality is { } q)
+        {
+            yield return ["quality_raw_voltage", "absolute_peak", Number(q.AbsolutePeakVolts), "V"];
+            yield return ["quality_raw_voltage", "range_usage", Number(q.RangeUsagePercent), "%"];
+            yield return ["quality_raw_voltage", "mean", Number(q.MeanVolts), "V"];
+            yield return ["quality_raw_voltage", "ac_rms", Number(q.AcRmsVolts), "V"];
+            yield return ["quality_raw_voltage", "near_limit_fraction", Number(SignalQuality.NearLimitFraction), ""];
+            yield return ["quality_raw_voltage", "near_limit_count", q.NearLimitCount.ToString(CultureInfo.InvariantCulture), "sample"];
+            yield return ["quality_raw_voltage", "at_or_above_range_count", q.OverloadCount.ToString(CultureInfo.InvariantCulture), "sample"];
+            yield return ["quality_raw_voltage", "absolute_peak_sample", q.PeakSample.ToString(CultureInfo.InvariantCulture), "sample"];
+            yield return ["quality_raw_voltage", "first_at_or_above_range_sample", q.FirstOverloadSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];
+            yield return ["quality_raw_voltage", "last_at_or_above_range_sample", q.LastOverloadSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];
+            yield return ["quality_raw_voltage", "constant", q.IsConstant.ToString(), ""];
+            yield return ["quality_raw_voltage", "dominant_offset_heuristic", q.HasDominantOffset.ToString(), ""];
+        }
         foreach (var v in new[] { ("mean", r.Statistics.Mean), ("minimum", r.Statistics.Minimum), ("maximum", r.Statistics.Maximum),
             ("peak_to_peak", r.Statistics.PeakToPeak), ("rms", r.Statistics.Rms), ("population_std", r.Statistics.StandardDeviation) })
             yield return ["statistics_unwindowed_interval", v.Item1, Number(v.Item2), calibration.UnitLabel()];

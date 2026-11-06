@@ -8,6 +8,13 @@ public sealed class SignalWorkspaceStoreTests : IDisposable
 {
     private readonly string directory = Path.Combine(Path.GetTempPath(), "signal-workspace-store-" + Guid.NewGuid().ToString("N"));
     private string Target => Path.Combine(directory, "workspace.json");
+    [Fact]
+    public void OnlyOneWriterLeaseCanBeHeldAndDisposalPermitsReopening()
+    {
+        var first = new SignalWorkspaceStore(Target); var second = new SignalWorkspaceStore(Target);
+        using (first.AcquireWriterLease()) Assert.ThrowsAny<IOException>(() => second.AcquireWriterLease());
+        using var reopened = second.AcquireWriterLease();
+    }
     private SignalWorkspace Valid()
     {
         var input = new SignalCalibrationInput(SignalSensorKind.Voltage, "1", SignalSensitivityUnit.None, SignalOutputUnit.Volt);

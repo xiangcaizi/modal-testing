@@ -21,6 +21,6 @@ public sealed record SignalStatistics(long Count, double Mean, double Minimum, d
 public sealed record SignalTimePoint(double Seconds, double Value);
 public sealed record SignalSpectrumPoint(double FrequencyHz, double FftPeakAmplitude, double PowerSpectrum, double PowerDensity);
 public sealed record SignalAnalysisResult(SignalHeader Header, SignalFooter Footer, SignalAnalysisOptions Options, SignalStatistics Statistics,
-    IReadOnlyList<SignalTimePoint> Waveform, IReadOnlyList<SignalSpectrumPoint> Spectrum, long AverageCount, long UnusedTailSamples);
+    IReadOnlyList<SignalTimePoint> Waveform, IReadOnlyList<SignalSpectrumPoint> Spectrum, long AverageCount, long UnusedTailSamples, SignalQuality? Quality = null);
 public sealed record SignalAnalysisRecipe(string Format, int Version, string RecordingFile, Guid RecordingId,
     long RecordingSamples, double ActualRateHz, SignalCompletion Completion, SignalAnalysisOptions Options);
