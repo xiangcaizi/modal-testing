@@ -72,9 +72,36 @@ public sealed class SignalWorkspaceStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task VersionOneDraftCanBeReadAndUpgradedWithoutLosingUnfinishedText()
+    {
+        var store = new SignalWorkspaceStore(Target); var legacy = Valid() with { Version = 1 };
+        await store.SaveAsync(legacy);
+        Assert.DoesNotContain("\"regions\"", await File.ReadAllTextAsync(Target));
+        var read = await store.ReadAsync(); Assert.Equal(1, read.Version); Assert.Null(read.Records[0].Regions);
+        var region = new SignalRegion(Guid.NewGuid(), "稳定", "保留的备注", new(0, 0, 4096, 1024, 50, SignalWindow.Hann, true, SignalCalibrationSet.Voltage), true);
+        var upgraded = read with { Version = 2, Records = [read.Records[0] with { Regions = new(region.Id, [region]) }] };
+        await store.SaveAsync(upgraded); var restored = await store.ReadAsync();
+        Assert.Equal(2, restored.Version); Assert.Equal("unfinished", restored.Records[0].Draft.EndSeconds);
+        Assert.Equal(region, Assert.Single(restored.Records[0].Regions!.Regions));
+        var bytes = await File.ReadAllBytesAsync(Target);
+        await Assert.ThrowsAsync<FormatException>(() => store.SaveAsync(upgraded with { Version = 1 }));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(Target));
+    }
+
+    [Fact]
+    public async Task InvalidRegionsCannotReplaceAValidWorkspace()
+    {
+        var store = new SignalWorkspaceStore(Target); var state = Valid(); await store.SaveAsync(state);
+        var bytes = await File.ReadAllBytesAsync(Target);
+        var region = new SignalRegion(Guid.NewGuid(), "越界", "", new(0, 4000, 4096, 1024, 50, SignalWindow.Hann, true, SignalCalibrationSet.Voltage), true);
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => store.SaveAsync(state with { Records = [state.Records[0] with { Regions = new(region.Id, [region]) }] }));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(Target)); Assert.Empty(Directory.GetFiles(directory, "*.tmp"));
+    }
+
+    [Fact]
     public async Task OversizedWorkspaceIsRejectedBeforeParsing()
     {
-        Directory.CreateDirectory(directory); await File.WriteAllBytesAsync(Target, new byte[1048577]);
+        Directory.CreateDirectory(directory); await File.WriteAllBytesAsync(Target, new byte[8 * 1048576 + 1]);
         await Assert.ThrowsAsync<FormatException>(() => new SignalWorkspaceStore(Target).ReadAsync());
     }
 

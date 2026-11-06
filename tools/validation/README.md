@@ -1,5 +1,9 @@
 # 数值验证工具
 
+0.24.0 使用 `--signal-regions` 验证命名区段添加与选择、RMS/PSD 解析比值、缓存和取消、统计/频谱比较、集合保存重开/定位、多窗口保护和不同记录通道选值。输出 `artifacts/validation/signal-regions/report.json` 与 9 张实际 WPF 截图，含 940×680 布局；另复用或生成约 236 MB 的一小时合成记录，比较四个分散的 2 秒区段。它不是一小时实时采集测试，不接入 NI，也不访问真实用户工作区。
+
+0.23.0 使用 `--signal-capture` 验证保存位置、容量预警/受控停止、探测失败、滚动波形和结束状态，输出 `artifacts/validation/signal-capture/` 下报告与 10 张截图；另有一分钟最高采样率演示源实时节拍写盘和内存观察。见[采集保障验收](../../docs/requirements/signal-capture-health.md)。
+
 0.22.0 使用 `--signal-readings` 验证原始电压质量摘要和定位、谱峰值表绑定、固定游标/差值、键盘输入按钮、940×680 布局及第二实例保护。输出 `artifacts/validation/signal-readings/report.json` 和 9 张实际 WPF 截图，使用隔离工作区与合成数据。
 
 0.21.0 工作区验证使用 `--signal-workspace`，输出至 `artifacts/validation/signal-workspace/`。在隔离目录创建合成记录和工作区，实际 WPF 验证备注绑定、重启恢复、缺失文件、拒绝错误记录、定位后恢复草稿、计算前保存方案及复算，生成 7 张截图和报告；不读写真实用户工作区或操作硬件。

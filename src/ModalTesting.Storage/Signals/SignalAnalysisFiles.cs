@@ -5,7 +5,7 @@ using ModalTesting.Core.Signals;
 
 namespace ModalTesting.Storage.Signals;
 
-public static class SignalAnalysisFiles
+public static partial class SignalAnalysisFiles
 {
     public static Task SaveRecipeAsync(string path, string recording, long samples, SignalAnalysisResult result, CancellationToken token = default) =>
         SaveRecipeAsync(path, recording, samples, result.Header, result.Footer, result.Options, token);

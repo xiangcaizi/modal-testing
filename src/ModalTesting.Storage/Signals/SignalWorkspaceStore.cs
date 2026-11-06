@@ -6,6 +6,7 @@ namespace ModalTesting.Storage.Signals;
 /// <summary>Per-user local convenience state, never raw signal data or computed results.</summary>
 public sealed class SignalWorkspaceStore(string path)
 {
+    private const int MaximumBytes = 8 * 1048576;
     public string FilePath { get; } = Path.GetFullPath(path);
     public IDisposable AcquireWriterLease()
     {
@@ -18,7 +19,7 @@ public sealed class SignalWorkspaceStore(string path)
     {
         if (!File.Exists(FilePath)) return SignalWorkspace.Empty;
         await using var file = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (file.Length > 1048576) throw new FormatException("工作区文件超过大小限制。");
+        if (file.Length > MaximumBytes) throw new FormatException("工作区文件超过大小限制。");
         var workspace = await JsonSerializer.DeserializeAsync<SignalWorkspace>(file, SignalFileFormat.Json, token)
             ?? throw new FormatException("工作区文件为空。");
         workspace.Validate(); return workspace;
@@ -34,6 +35,7 @@ public sealed class SignalWorkspaceStore(string path)
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 await JsonSerializer.SerializeAsync(file, workspace, SignalFileFormat.Json, token);
+                if (file.Position > MaximumBytes) throw new FormatException("工作区文件超过大小限制。");
                 await file.FlushAsync(token); file.Flush(true);
             }
             token.ThrowIfCancellationRequested(); File.Move(temporary, FilePath, true);

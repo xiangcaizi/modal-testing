@@ -105,10 +105,12 @@ public sealed partial class MainWindowViewModel
         if (signalWorkspaceStore is not null && previous is not null && previous.Record.Matches(reader)) ApplySignalDraft(previous.Record.Draft);
         foreach (var old in SignalRecords.Where(r => r.Record.Id == reader.Header.Id || string.Equals(r.Path, reader.FilePath, StringComparison.OrdinalIgnoreCase)).ToArray()) SignalRecords.Remove(old);
         var entry = new SignalRecentRecord(reader.FilePath, reader.Header.Id, reader.SampleCount, reader.Header.ActualRateHz,
-            reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin, previous?.Record.Note ?? "", CurrentSignalDraft());
+            reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin, previous?.Record.Note ?? "", CurrentSignalDraft(),
+            previous?.Record.Matches(reader) == true ? previous.Record.Regions : null);
         var choice = new SignalRecordChoice(entry); SignalRecords.Insert(0, choice);
         while (SignalRecords.Count > SignalWorkspace.MaximumRecords) SignalRecords.RemoveAt(SignalRecords.Count - 1);
         SelectedSignalRecord = choice;
+        RestoreSignalRegions(entry.Regions);
     }
 
     private void CaptureSignalDraft()
@@ -117,7 +119,7 @@ public sealed partial class MainWindowViewModel
         // Removing a recent item leaves the open data usable without silently adding it back on the next keystroke.
         var choice = SignalRecords.FirstOrDefault(r => r.Record.Id == signalReader.Header.Id);
         if (choice is null) return;
-        ReplaceSignalChoice(choice, choice.Record with { Draft = CurrentSignalDraft() }); QueueSignalWorkspaceSave();
+        ReplaceSignalChoice(choice, choice.Record with { Draft = CurrentSignalDraft(), Regions = SnapshotSignalRegions() }); QueueSignalWorkspaceSave();
     }
 
     private void ReplaceSignalChoice(SignalRecordChoice old, SignalRecentRecord entry)
@@ -157,7 +159,7 @@ public sealed partial class MainWindowViewModel
                 await Task.Run(() => signalWorkspaceStore!.SaveAsync(snapshot));
                 signalWorkspaceSaved = revision;
             }
-            SignalWorkspaceStatus = "最近记录与草稿已自动保存到本机；恢复后需重新计算。";
+            SignalWorkspaceStatus = "最近记录、草稿与区段参数已自动保存到本机；恢复后需重新计算。";
             Changed(nameof(HasUnsavedSignalWorkspace)); return true;
         }
         catch (Exception e) when (IsSignalError(e))
@@ -175,7 +177,7 @@ public sealed partial class MainWindowViewModel
         signalWorkspaceSaveTask = SaveSignalWorkspaceLoopAsync(); return await signalWorkspaceSaveTask;
     }
 
-    private const string ReadOnlySignalWorkspaceMessage = "另一窗口正在保存本机工作区；本窗口的草稿与备注仅在本次会话保留，可另存分析方案。关闭其他窗口后重新打开本窗口可恢复自动保存。";
+    private const string ReadOnlySignalWorkspaceMessage = "另一窗口正在保存本机工作区；本窗口的草稿、备注与区段仅在本次会话保留，可另存分析方案或集合。关闭其他窗口后重新打开本窗口可恢复自动保存。";
     private void DisposeSignalWorkspace()
     {
         var lease = signalWorkspaceLease; signalWorkspaceLease = null;

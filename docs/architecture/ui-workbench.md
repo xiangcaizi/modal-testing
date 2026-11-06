@@ -75,3 +75,5 @@ dotnet artifacts/isolated-build/bin/OfflineValidation/debug/OfflineValidation.dl
 本轮查询 UI UX Pro Max 的 WPF `background progress cancellation`，采用后台计算、`IProgress<T>` 和取消令牌，实时预览约每 200 ms 更新一次。`--signals` 生成 9 张实际 WPF 截图、绑定错误为 0，并发现和修复紧凑窗口实时曲线高度不足的问题。验证范围与硬件边界见[连续信号验收](../requirements/continuous-signals.md)。
 
 0.19.0 在分析参数侧栏加入可展开的“传感器灵敏度换算”，灵敏度数值和单位并排显示，结果单位单独选择，记录详情折叠以保留输入空间。使用 INotifyDataErrorInfo 显示就地错误，图表与导出单位取自已计算快照。单位下拉框使用枚举 SelectedValue 绑定，避免更换选项集合后内部选值存在但可见文字空白。`--signal-calibration` 验证字段错误、单位文字、双通道切换、旧方案兼容及 9 张实际截图。
+
+0.24.0 新增“区段与对比”标签，保留既有标签索引。使用 UI UX Pro Max 的 WPF `data grid selection validation` 查询参考，沿用项目现有输入旁提示、原生表格/键盘选择及 Grid/DockPanel 布局。顶部保留集合打开/保存/导出，底部固定批量计算和取消，中间区域可滚动；统计表允许水平滚动，叠加图以颜色和线型共同区分最多四条曲线。编辑草稿、已保存区段和已算结果分别显示状态，更新动作显式失效缓存，参数不同不绘制可误读的叠加图。实际控件和小窗口验证见[区段验收](../requirements/signal-regions.md)。
