@@ -79,7 +79,7 @@ internal static partial class Program
             await model.SaveSignalOutputAsync(Path.Combine(directory, "acceleration-time.csv"), "time");
             channels.SelectedIndex = 0; await Layout(); Require(sensitivity.Text == "10", "Switching channels lost the force sensitivity.");
             await model.OpenSignalRecipeAsync(recipe); await model.AnalyzeSignalAsync(); await Layout(); Save("recipe-restored");
-            Require(model.SelectedSignalChannel == 1 && model.SignalResult!.Options.Calibrations!.Channel1.Sensitivity == 10, "Recipe lost a channel configuration.");
+            Require(model.SelectedSignalChannel == 1 && model.SignalResult!.Options.Calibrations!.ForChannel(0).Sensitivity == 10, "Recipe lost a channel configuration.");
             var legacy = JsonNode.Parse(await File.ReadAllTextAsync(recipe))!; legacy["version"] = 1; legacy["options"]!.AsObject().Remove("calibrations");
             var legacyPath = Path.Combine(directory, "legacy-voltage.json"); await File.WriteAllTextAsync(legacyPath, legacy.ToJsonString());
             await model.OpenSignalRecipeAsync(legacyPath); await model.AnalyzeSignalAsync();

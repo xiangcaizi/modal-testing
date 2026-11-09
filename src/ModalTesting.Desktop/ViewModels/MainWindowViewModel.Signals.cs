@@ -36,9 +36,9 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<int> SignalOverlaps { get; } = [0, 50, 75];
     public IReadOnlyList<SignalCurveChoice> SignalCurves { get; } = [new(0, "FFT 幅值"), new(1, "功率谱"), new(2, "功率谱密度")];
     public IReadOnlyList<SignalChannelChoice> SignalChannels => signalReader?.Header.Channels.Select((c, i) => new SignalChannelChoice(i, c.Name + " · " + c.PhysicalChannel)).ToArray() ?? [];
-    public bool UseSignalDemo { get => signalDemo; set { if (!IsBusy && Set(ref signalDemo, value)) RefreshSignalCommands(); } }
+    public bool UseSignalDemo { get => signalDemo; set { if (!IsBusy && Set(ref signalDemo, value)) { Changed(nameof(SignalDeviceCapabilities)); RefreshSignalCommands(); } } }
     public bool IsSignalRecording => signalRecording;
-    public bool CanStartSignalRecording => !IsBusy && (UseSignalDemo || SelectedVoltageDevice is not null);
+    public bool CanStartSignalRecording => !IsBusy && (UseSignalDemo || SelectedVoltageDevice?.Capabilities.Supported == true);
     public bool HasSignalRecording => signalReader is not null;
     public bool CanAnalyzeSignal => !IsBusy && signalReader is { SampleCount: >= 256 } && SignalParametersValid;
     public bool CanExportSignal => !IsBusy && SignalResult is not null;
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
     public string SignalStartSeconds { get => signalStart; set { if (!IsBusy && Set(ref signalStart, value)) InvalidateSignalResult(); } }
     public string SignalEndSeconds { get => signalEnd; set { if (!IsBusy && Set(ref signalEnd, value)) InvalidateSignalResult(); } }
     public string SignalSegmentLength { get => signalLength; set { if (!IsBusy && Set(ref signalLength, value)) InvalidateSignalResult(); } }
-    public int SelectedSignalChannel { get => signalChannel; set { if (!IsBusy && value is >= 0 and < 2 && Set(ref signalChannel, value)) { Changed(nameof(SignalCalibration)); InvalidateSignalResult(); } } }
+    public int SelectedSignalChannel { get => signalChannel; set { if (!IsBusy && value >= 0 && value < (signalReader?.Header.Channels.Count ?? 2) && Set(ref signalChannel, value)) { Changed(nameof(SignalCalibration)); InvalidateSignalResult(); } } }
     public int SignalOverlap { get => signalOverlap; set { if (!IsBusy && SignalOverlaps.Contains(value) && Set(ref signalOverlap, value)) InvalidateSignalResult(); } }
     public bool SignalRemoveMean { get => signalRemoveMean; set { if (!IsBusy && Set(ref signalRemoveMean, value)) InvalidateSignalResult(); } }
     public SignalWindowChoice SignalWindow { get => signalWindow; set { if (!IsBusy && value is not null && SignalWindows.Contains(value) && Set(ref signalWindow, value)) InvalidateSignalResult(); } }
@@ -124,6 +124,7 @@ public sealed partial class MainWindowViewModel
         if (!CanStartSignalRecording) return;
         var demo = UseSignalDemo;
         var setup = SignalCaptureSetup;
+        var inputs = ResolveSignalInputs();
         VoltageCaptureSettings? settings = null;
         double rate;
         try
@@ -131,14 +132,20 @@ public sealed partial class MainWindowViewModel
             path = Path.GetFullPath(path);
             rate = double.Parse(VoltageRate, CultureInfo.InvariantCulture);
             if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
-            if (!demo) settings = new(SelectedVoltageDevice!.Name, new(VoltageChannel1, VoltageCoupling), new(VoltageChannel2, VoltageCoupling), rate, 4096);
-            if (setup.Channels.Count != 2) throw new ArgumentException("当前采集通路仅支持两个通道，请使用双通道配置。");
+            if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
+                throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备或数据源改变后需重新绑定。");
+            if (!demo)
+            {
+                settings = new(SelectedVoltageDevice!.Name, inputs.Select(p => new VoltageInput(p, VoltageCoupling)).ToArray(), rate, 4096);
+                SelectedVoltageDevice.Capabilities.Validate(settings);
+            }
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
         using var stop = new CancellationTokenSource(); signalCancellation = stop;
         var generation = ++signalGeneration;
         signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null; lastCapturePreview = null;
+        signalLiveChannelNames = setup.Channels.Select(c => c.Name).ToArray(); NotifySignalPreviewGroups();
         SignalCapturePath = Path.GetFullPath(path); SignalCaptureState = "正在检查保存位置"; NotifySignalStorage();
         IsBusy = true; ErrorMessage = ""; SelectedTab = 9;
         Changed(nameof(IsSignalRecording)); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary)); Changed(nameof(DeviceStatus));
@@ -152,19 +159,19 @@ public sealed partial class MainWindowViewModel
         var recorderReturned = false;
         try
         {
-            signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe)); NotifySignalStorage();
+            signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, inputs.Length)); NotifySignalStorage();
             stop.Token.ThrowIfCancellationRequested();
             SignalCaptureState = "正在采集";
-            SignalStatus = (demo ? "演示信号（非实测）" : "USB-4431 原始电压") + " · 正在连续记录。点击“停止并保存”结束。";
+            SignalStatus = (demo ? "演示信号（非实测）" : SelectedVoltageDevice!.DisplayName) + $" · {inputs.Length} 通道连续记录。点击“停止并保存”结束。";
             var outcome = await Task.Run(async () =>
             {
-                ISignalSource source = demo ? new DemoSignalSource(rate) : new VoltageSignalSource(voltageProvider.Open(settings!));
+                ISignalSource source = demo ? new DemoSignalSource(rate, channels: inputs.Select(p => int.Parse(p.AsSpan(5), CultureInfo.InvariantCulture)).ToArray()) : new VoltageSignalSource(voltageProvider.Open(settings!));
                 var handedToRecorder = false;
                 try
                 {
                     await using var sink = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup));
                     handedToRecorder = true;
-                    var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe);
+                    var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe, inputs.Length);
                     return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token, monitor);
                 }
                 finally { if (!handedToRecorder) source.Dispose(); }
@@ -233,7 +240,7 @@ public sealed partial class MainWindowViewModel
             signalVisibleStart = 0; signalVisibleEnd = reader.DurationSeconds;
             signalStart = "0"; signalEnd = reader.DurationSeconds.ToString("G17", CultureInfo.InvariantCulture); signalChannel = 0;
             signalOverlap = 50; signalRemoveMean = true; signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
-            RestoreSignalCalibrations(new(reader.Header.RecordedCalibration(0), reader.Header.RecordedCalibration(1)));
+            RestoreSignalCalibrations(SignalCalibrationSet.From(Enumerable.Range(0, reader.Header.Channels.Count).Select(reader.Header.RecordedCalibration).ToArray()));
             signalLength = (reader.SampleCount >= 4096 ? 4096 : reader.SampleCount >= 1024 ? 1024 : 256).ToString(CultureInfo.InvariantCulture);
             foreach (var name in new[] { nameof(SignalChannels), nameof(SelectedSignalChannel), nameof(SignalStartSeconds), nameof(SignalEndSeconds),
                 nameof(SignalSegmentLength), nameof(SignalOverlap), nameof(SignalRemoveMean), nameof(SignalWindow), nameof(SignalCurve), nameof(SignalRecordSummary), nameof(SignalRecordTitle), nameof(SignalIntegrity), nameof(SignalIntegritySummary), nameof(IsSignalInterrupted), nameof(SignalFilePath) }) Changed(name);
@@ -251,11 +258,11 @@ public sealed partial class MainWindowViewModel
         SignalTimePlot = null;
         if (signalReader is not null)
         {
-            SignalTimePlot = NewSignalPlot("原始电压概览 · 双通道 · 区间极值", "记录时间 (s)", "电压 (V)");
+            SignalTimePlot = NewSignalPlot($"原始电压概览 · {signalReader.Header.Channels.Count} 通道 · 区间极值", "记录时间 (s)", "电压 (V)");
             SignalTimePlot.Legends.Add(new Legend());
-            for (var c = 0; c < 2; c++)
+            for (var c = 0; c < signalReader.Header.Channels.Count; c++)
             {
-                var line = new LineSeries { Title = signalReader.Header.Channels[c].Name, Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1 };
+                var line = new LineSeries { Title = signalReader.Header.Channels[c].Name, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1 };
                 line.Points.AddRange(signalReader.Overview(c).Select(p => new DataPoint(p.Seconds, p.Value))); SignalTimePlot.Series.Add(line);
             }
         }
@@ -376,23 +383,28 @@ public sealed partial class MainWindowViewModel
         plot.Legends.Add(new Legend { LegendPlacement = LegendPlacement.Outside, LegendPosition = LegendPosition.TopRight,
             LegendOrientation = LegendOrientation.Horizontal, LegendBackground = OxyColors.White });
         if (SplitSignalChannels) plot.Axes.RemoveAt(1);
-        for (var c = 0; c < 2; c++)
+        var first = signalPreviewGroup * 4;
+        var channels = Math.Min(4, progress.Preview!.Channels.Count - first);
+        for (var slot = 0; slot < channels; slot++)
         {
-            var line = new LineSeries { Title = $"通道 {c + 1}", Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
+            var c = first + slot;
+            var title = signalLiveChannelNames.ElementAtOrDefault(c) ?? $"通道 {c + 1}";
+            var line = new LineSeries { Title = title, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
             if (SplitSignalChannels)
             {
                 line.YAxisKey = "channel-" + c;
-                plot.Axes.Add(new LinearAxis { Key = line.YAxisKey, Position = AxisPosition.Left, Title = $"通道 {c + 1} (V)",
-                    StartPosition = c == 0 ? .55 : 0, EndPosition = c == 0 ? 1 : .45, StringFormat = "G4",
+                plot.Axes.Add(new LinearAxis { Key = line.YAxisKey, Position = AxisPosition.Left, Title = title + " (V)",
+                    StartPosition = (channels - slot - 1d) / channels + (slot == channels - 1 ? 0 : .1 / channels), EndPosition = (channels - slot) / (double)channels - (slot == 0 ? 0 : .1 / channels), StringFormat = "G4",
                     MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
             }
-            var points = c == 0 ? progress.Preview!.Channel1 : progress.Preview!.Channel2;
+            var points = progress.Preview.Channels[c];
             line.CanTrackerInterpolatePoints = false;
             line.Points.AddRange(points.Select(p => new DataPoint(p.Sample / progress.ActualRateHz, p.Volts)));
             plot.Series.Add(line);
         }
         return plot;
     }
+    private static OxyColor SignalChannelColor(int channel) => OxyColor.Parse(new[] { "#2458A6", "#B66A12", "#287A55", "#8C4F9E", "#B44752", "#277D8E", "#6A6842", "#6252A8" }[channel % 8]);
     private void RebuildSignalSpectrum()
     {
         SignalFrequencyA = SignalFrequencyB = null; RefreshSignalPeaks(); NotifySignalReadings();

@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 11;
+    public const int FormatVersion = 12;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -154,6 +154,8 @@ public sealed partial class ProjectStore
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
         if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
         if (document.Version < 11 && document.SignalSetup is not null) throw new FormatException("旧版工程不能包含通道与传感器配置。");
+        if (document.Version < 12 && document.SignalSetup is { } setup && (setup.Channels.Count != 2 || setup.Channels.Any(c => c.InputChannel is not null)))
+            throw new FormatException("旧版工程不能包含可变通道或物理输入绑定。");
         ValidateMeasurements(document);
         if (document.Version < 9 && document.SharedModal is not null) throw new FormatException("版本 1—8 不支持共同模态结果。");
         ValidateSharedModal(document.SharedModal);

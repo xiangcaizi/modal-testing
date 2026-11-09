@@ -81,4 +81,41 @@ public sealed class SignalSetupStorageTests : IDisposable
         json.AsObject().Remove("signalSetup"); await File.WriteAllTextAsync(path, json.ToJsonString());
         Assert.Null((await store.ReadFileAsync(path)).SignalSetup);
     }
+
+    [Fact]
+    public async Task ProjectVersion11RejectsNewPhysicalBindingEvenWithTwoChannels()
+    {
+        var original = SignalFixture.Setup();
+        var setup = new SignalSetup(original.Id, original.Revision, original.Channels.Select((c, i) => c with { InputChannel = $"test/{i}" }).ToArray());
+        var store = new ProjectStore(); var empty = new ModalProject(null, null, null, null, null);
+        var path = PathFor("bound.mtproj");
+        await store.SaveFileAsync(path, new ModalProject(empty.Measurements, empty.SelectedMeasurementId, signalSetup: setup));
+        Assert.Equal(setup.Channels, (await store.ReadFileAsync(path)).SignalSetup!.Channels);
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(path))!; json["version"] = 11;
+        await File.WriteAllTextAsync(path, json.ToJsonString());
+        await Assert.ThrowsAsync<FormatException>(() => store.ReadFileAsync(path));
+    }
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task BoundPairUsesVersion3AndRejectsDowngradeOrConflictingRoute(bool conflictingRoute)
+    {
+        var original = SignalFixture.Setup();
+        var setup = new SignalSetup(original.Id, original.Revision, original.Channels.Select((c, i) => c with { InputChannel = $"test/{i}" }).ToArray());
+        var path = PathFor("bound.mtsignal");
+        await using (var writer = await SignalFileWriter.CreateAsync(path, SignalFixture.Header().WithSetup(setup)))
+        { await writer.AppendAsync(SignalFixture.Block(0)); await writer.CompleteAsync(new(1024, DateTimeOffset.UtcNow, SignalCompletion.Stopped, "")); }
+        using (var reader = await SignalFileReader.OpenAsync(path)) Assert.Equal(setup.Channels, reader.Header.Configuration!.Setup.Channels);
+        var bytes = await File.ReadAllBytesAsync(path); Assert.Equal("MTSIG003", Encoding.ASCII.GetString(bytes, 0, 8));
+        if (!conflictingRoute) { bytes[7] = (byte)'2'; await File.WriteAllBytesAsync(path, bytes); }
+        else
+        {
+            var length = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(8));
+            var header = JsonNode.Parse(bytes.AsSpan(12, length))!;
+            header["configuration"]!["setup"]!["channels"]![0]!["inputChannel"] = "test/other";
+            var json = Encoding.UTF8.GetBytes(header.ToJsonString()); var prefix = bytes[..12];
+            BinaryPrimitives.WriteInt32LittleEndian(prefix.AsSpan(8), json.Length);
+            await File.WriteAllBytesAsync(path, [..prefix, ..json, ..SHA256.HashData(json), ..bytes[(12 + length + 32)..]]);
+        }
+        await Assert.ThrowsAsync<FormatException>(() => SignalFileReader.OpenAsync(path));
+    }
 }

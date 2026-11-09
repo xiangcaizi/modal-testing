@@ -68,8 +68,6 @@ public sealed partial class MainWindowViewModel
             var fullPath = Path.GetFullPath(path);
             var loaded = await projectStore.ReadFileWithVersionAsync(fullPath, cancellation.Token);
             var project = loaded.Project;
-            if (project.SignalSetup is { Channels.Count: not 2 })
-                throw new NotSupportedException("当前采集界面支持两个通道；此工程的通道配置数量不受支持，当前工程未改变。");
             cancellation.Token.ThrowIfCancellationRequested();
             RestoreProject(project, fullPath);
             ProjectRequiresSaveAs = loaded.Version < ProjectStore.FormatVersion;

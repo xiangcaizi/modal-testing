@@ -8,7 +8,7 @@ public sealed class SignalWaveformReader
     public async Task<SignalWaveform> ReadAsync(ISignalReader reader, int channel, long start, long count,
         int pointBudget, double scale = 1, CancellationToken token = default)
     {
-        if (channel is < 0 or > 1 || start < 0 || count < 1 || start > reader.SampleCount - count ||
+        if (channel < 0 || channel >= reader.Header.Channels.Count || start < 0 || count < 1 || start > reader.SampleCount - count ||
             pointBudget is < 16 or > 16384 || !double.IsFinite(scale) || scale <= 0)
             throw new ArgumentException("波形读取范围或绘图参数无效。");
         var raw = count <= pointBudget;

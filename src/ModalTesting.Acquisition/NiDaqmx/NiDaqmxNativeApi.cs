@@ -37,13 +37,16 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
         foreach (var name in Text(Native.DAQmxGetSysDevNames, "设备列表").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             var product = Text((b, n) => Native.DAQmxGetDevProductType(name, b, n), "设备型号");
-            if (product != "USB-4431") continue;
             Check(Native.DAQmxGetDevIsSimulated(name, out var simulated), "设备来源");
             if (simulated != 0) continue;
             Check(Native.DAQmxGetDevSerialNum(name, out var serial), "设备序列号");
             var channels = Text((b, n) => Native.DAQmxGetDevAIPhysicalChans(name, b, n), "输入通道")
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            devices.Add(new VoltageDevice(name, product, serial.ToString("X"), false, channels));
+            if (channels.Length == 0) continue;
+            var capabilities = product == "USB-4431"
+                ? new VoltageDeviceCapabilities(true, Math.Min(4, channels.Length), 1000, 102400, null, "NI USB-4431 适配：1—4 路同步电压，±10 V，AC/DC，IEPE 关闭；多通道待实机验收。")
+                : VoltageDeviceCapabilities.Unsupported;
+            devices.Add(new VoltageDevice(name, product, serial.ToString("X"), false, channels, capabilities));
         }
         return devices.AsReadOnly();
     }

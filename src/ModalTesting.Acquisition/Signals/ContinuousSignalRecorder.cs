@@ -21,7 +21,7 @@ public sealed class ContinuousSignalRecorder
         using var cancelRead = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var queue = Channel.CreateBounded<RawVoltageBlock>(new BoundedChannelOptions(32) { SingleReader = true, SingleWriter = true });
         var rate = source.Header.ActualRateHz;
-        var preview = progress is null ? null : new SignalLiveBuffer(rate);
+        var preview = progress is null ? null : new SignalLiveBuffer(rate, source.Header.Channels.Count);
         Exception? readError = null, writeError = null;
         var producer = Task.Run(async () =>
         {
@@ -32,9 +32,9 @@ public sealed class ContinuousSignalRecorder
                 await foreach (var block in source.ReadAsync(cancelRead.Token).ConfigureAwait(false))
                 {
                     cancelRead.Token.ThrowIfCancellationRequested();
-                    if (block.StartSample != expected) throw new InvalidDataException("采样块不连续，已终止录制；已有完整数据保留。");
+                    if (block.StartSample != expected || block.ChannelCount != source.Header.Channels.Count) throw new InvalidDataException("采样块不连续或通道数变化，已终止录制；已有完整数据保留。");
                     if (!queue.Writer.TryWrite(block)) throw new IOException("磁盘保存速度不足，记录缓冲已满；已停止，未静默丢弃样本。");
-                    expected = checked(expected + block.Samples.Count);
+                    expected = checked(expected + block.SampleCount);
                 }
             }
             catch (OperationCanceledException) when (cancelRead.IsCancellationRequested) { }
@@ -71,7 +71,7 @@ public sealed class ContinuousSignalRecorder
             {
                 if (monitorClock.Elapsed >= monitorInterval) CheckSpace();
                 await sink.AppendAsync(block).ConfigureAwait(false);
-                written = checked(written + block.Samples.Count); latest = block;
+                written = checked(written + block.SampleCount); latest = block;
                 preview?.Append(block);
                 if (cancelRead.IsCancellationRequested && phase != SignalCapturePhase.Finalizing)
                 { phase = SignalCapturePhase.Finalizing; Report(); }

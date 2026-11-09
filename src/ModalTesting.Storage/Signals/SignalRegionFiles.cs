@@ -12,7 +12,7 @@ public static partial class SignalAnalysisFiles
             throw new ArgumentException("分析集合须使用 .mtsignalset 扩展名。");
         ProtectRecording(path, recording);
         var relative = Path.GetRelativePath(Path.GetDirectoryName(Path.GetFullPath(path))!, recording);
-        var collection = new SignalRegionCollection("modal-testing-signal-regions", 2, relative, identity, group);
+        var collection = new SignalRegionCollection("modal-testing-signal-regions", identity.ChannelCount is null ? 2 : 3, relative, identity, group);
         collection.Validate();
         var json = JsonSerializer.Serialize(collection, SignalFileFormat.Json);
         if (System.Text.Encoding.UTF8.GetByteCount(json) > 262144) throw new FormatException("分析集合文件过大。");

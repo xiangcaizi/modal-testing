@@ -5,12 +5,13 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     private SignalCalibrationDraft[] signalCalibrations = [];
-    public SignalCalibrationDraft? SignalCalibration => signalCalibrations.Length == 2 ? signalCalibrations[signalChannel] : null;
+    public SignalCalibrationDraft? SignalCalibration => signalChannel >= 0 && signalChannel < signalCalibrations.Length ? signalCalibrations[signalChannel] : null;
     private void RestoreSignalCalibrations(SignalCalibrationSet? settings)
     {
         foreach (var draft in signalCalibrations) draft.Edited -= SignalCalibrationEdited;
         var set = settings ?? SignalCalibrationSet.Voltage;
-        signalCalibrations = [new(set.Channel1, () => !IsBusy), new(set.Channel2, () => !IsBusy)];
+        set.Validate();
+        signalCalibrations = Enumerable.Range(0, set.Count).Select(i => new SignalCalibrationDraft(set.ForChannel(i), () => !IsBusy)).ToArray();
         foreach (var draft in signalCalibrations) draft.Edited += SignalCalibrationEdited;
         Changed(nameof(SignalCalibration));
     }
@@ -18,12 +19,12 @@ public sealed partial class MainWindowViewModel
     { Changed(nameof(SignalCalibrationOrigin)); InvalidateSignalResult(); }
     private SignalCalibrationSet SnapshotSignalCalibrations()
     {
-        var values = new Core.Signals.SignalCalibration[2];
-        for (var i = 0; i < 2; i++)
+        var values = new Core.Signals.SignalCalibration[signalCalibrations.Length];
+        for (var i = 0; i < values.Length; i++)
         {
             try { values[i] = signalCalibrations[i].Snapshot(); }
             catch (ArgumentException e) { throw new ArgumentException($"通道 {i + 1}：{e.Message}", e); }
         }
-        return new(values[0], values[1]);
+        return SignalCalibrationSet.From(values);
     }
 }

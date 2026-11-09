@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.29.0；写入工程格式版本：11，兼容读取版本 1—10。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.30.0；写入工程格式版本：12，兼容读取版本 1—11。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `11`；支持读取 `1`—`11`，未知版本拒绝 |
+| version | 写入整数 `12`；支持读取 `1`—`12`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 11；桌面读取版本 1—10 后，保存会进入另存为，禁止覆盖其原路径。0.28.0 及更早程序不支持版本 11。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 12；桌面读取版本 1—11 后，保存会进入另存为，禁止覆盖其原路径。0.29.0 及更早程序不支持版本 12。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -33,7 +33,7 @@
 
 `id` 为非空且唯一 GUID，`name` 为最多 80 字的单行非空名称，忽略大小写后仍须唯一。两个测点对象都含 `code`（最多 80 字，可空字符串表示未设置）、`direction`（Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ）和 `xMetres/yMetres/zMetres`（三个有限数值或全部 null）。方向缺省时为 Unknown，坐标缺省时为 null。坐标使用工程共同笛卡尔坐标系，不自动根据方向翻转曲线。
 
-根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用格式 10。
+根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用当前格式 12。
 
 限制为每项最多 100 条原始敲击、100 万双通道点，同时整个工程受 64 MiB 总限额约束。并非每项可以分别写到 64 MiB。所有已保存结果保持原数值，不在迁移时重算。实现和状态切换见[测量集合架构](../architecture/measurements.md)。
 
@@ -125,4 +125,10 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 
 根级 `signalSetup` 可 null/缺省；非空时包含配置 `id/revision/channels`，字段与 [MTSIGNAL v2 的 setup](mtsignal.md) 一致。版本 1—10 拒绝非空配置；读取旧工程只为未来采集建立新的电压通道身份，不对旧数据补造档案。
 
-逻辑通道、传感器和分量 ID 保存重开后不变。配置不含原始记录、分析集合或物理端口路由；实际路由与硬件信息随每条 MTSIGNAL 记录保存。当前桌面仅接受两个通道的工程配置。传感器/配置模型允许 1—64 个通道的表达能力不等于采集链支持该数量。
+逻辑通道、传感器和分量 ID 保存重开后不变。v11 配置不含原始记录、分析集合或物理端口绑定；实际路由与硬件信息随每条 MTSIGNAL 记录保存。v11 仅接受两个通道。
+
+## 版本 12 可变通道与输入绑定
+
+`signalSetup.channels` 支持 1—64 项，每项增加可选 `inputChannel`（非空字符串，最多 256 字符）；缺省/null 表示尚未选择。已绑定物理输入不允许重复。稳定通道 ID、传感器分量和物理绑定随整条配置重排，采集快照的实际路由必须与非空绑定一致。
+
+版本 1—11 拒绝超过两项的非空配置及非空 `inputChannel`。保存统一写 v12；桌面读取旧版后另存新版，保留原文件。0.29.0 及更早程序不支持 v12。工程仍不包含连续信号样本、分析方案及集合；设备可用性在开始采集前核对，读取工程不访问硬件。

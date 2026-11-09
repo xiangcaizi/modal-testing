@@ -52,13 +52,38 @@ public sealed record SignalCalibration(SignalSensorKind Kind, double Sensitivity
     };
 }
 
-public sealed record SignalCalibrationSet(SignalCalibration Channel1, SignalCalibration Channel2)
+public sealed record SignalCalibrationSet
 {
+    public SignalCalibrationSet(SignalCalibration? channel1, SignalCalibration? channel2, IReadOnlyList<SignalCalibration>? channels = null)
+    { Channel1 = channel1; Channel2 = channel2; Channels = channels is null ? null : Array.AsReadOnly(channels.ToArray()); }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SignalCalibration? Channel1 { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SignalCalibration? Channel2 { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SignalCalibration>? Channels { get; }
+    [System.Text.Json.Serialization.JsonIgnore] public int Count => Channels?.Count ?? 2;
+    public static SignalCalibrationSet From(IReadOnlyList<SignalCalibration> channels) => channels.Count == 2
+        ? new(channels[0], channels[1]) : new(null, null, channels);
     public static SignalCalibrationSet Voltage { get; } = new(SignalCalibration.Voltage, SignalCalibration.Voltage);
     public void Validate()
     {
-        if (Channel1 is null || Channel2 is null) throw new ArgumentException("分析方案须同时记录两个通道的换算设置。");
-        Channel1.Validate(); Channel2.Validate();
+        if (Channels is not null)
+        {
+            if (Channel1 is not null || Channel2 is not null || Channels.Count is < 1 or > 64 || Channels.Any(c => c is null))
+                throw new ArgumentException("分析方案的通道换算列表不完整或与旧字段混用。");
+            foreach (var c in Channels) c.Validate();
+        }
+        else
+        {
+            if (Channel1 is null || Channel2 is null) throw new ArgumentException("分析方案须同时记录两个通道的换算设置。");
+            Channel1.Validate(); Channel2.Validate();
+        }
     }
-    public SignalCalibration ForChannel(int channel) => channel switch { 0 => Channel1, 1 => Channel2, _ => throw new ArgumentOutOfRangeException(nameof(channel)) };
+    public SignalCalibration ForChannel(int channel) => channel >= 0 && channel < Count
+        ? Channels is { } items ? items[channel] : (channel == 0 ? Channel1 : Channel2) ?? throw new ArgumentException("缺少通道换算。")
+        : throw new ArgumentOutOfRangeException(nameof(channel));
+    public bool Equals(SignalCalibrationSet? other) => other is not null && Count == other.Count && Channel1 == other.Channel1 && Channel2 == other.Channel2 &&
+        (Channels is null ? other.Channels is null : other.Channels is not null && Channels.SequenceEqual(other.Channels));
+    public override int GetHashCode() { var hash = new HashCode(); hash.Add(Channel1); hash.Add(Channel2); if (Channels is not null) foreach (var c in Channels) hash.Add(c); return hash.ToHashCode(); }
 }

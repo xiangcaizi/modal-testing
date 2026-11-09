@@ -15,9 +15,9 @@ public static partial class SignalAnalysisFiles
         AtomicWriteAsync(path, async writer =>
         {
             var relative = Path.GetRelativePath(Path.GetDirectoryName(Path.GetFullPath(path))!, recording);
-            input.Validate(samples);
+            input.Validate(samples, header.Channels.Count);
             var options = input with { Calibrations = input.Calibrations ?? SignalCalibrationSet.Voltage };
-            var recipe = new SignalAnalysisRecipe("modal-testing-signal-analysis", 2, relative, header.Id, samples, header.ActualRateHz, footer.Completion, options);
+            var recipe = new SignalAnalysisRecipe("modal-testing-signal-analysis", options.Calibrations!.Channels is null ? 2 : 3, relative, header.Id, samples, header.ActualRateHz, footer.Completion, options);
             await writer.WriteAsync(JsonSerializer.Serialize(recipe, SignalFileFormat.Json));
         }, token);
 
@@ -26,11 +26,12 @@ public static partial class SignalAnalysisFiles
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (file.Length > 65536) throw new FormatException("分析方案文件过大。");
         var recipe = await JsonSerializer.DeserializeAsync<SignalAnalysisRecipe>(file, SignalFileFormat.Json, token);
-        if (recipe is null || recipe.Format != "modal-testing-signal-analysis" || recipe.Version is not (1 or 2) ||
+        if (recipe is null || recipe.Format != "modal-testing-signal-analysis" || recipe.Version is not (1 or 2 or 3) ||
             recipe.RecordingId == Guid.Empty || recipe.RecordingSamples < 256 || string.IsNullOrWhiteSpace(recipe.RecordingFile) ||
             recipe.RecordingFile.Length > 4096 || !Enum.IsDefined(recipe.Completion) || !double.IsFinite(recipe.ActualRateHz) || recipe.ActualRateHz <= 0 || recipe.Options is null)
             throw new FormatException("分析方案无效。");
-        if (recipe.Version == 1 && recipe.Options.Calibrations is not null || recipe.Version == 2 && recipe.Options.Calibrations is null)
+        if (recipe.Version == 1 && recipe.Options.Calibrations is not null || recipe.Version >= 2 && recipe.Options.Calibrations is null ||
+            recipe.Version < 3 && recipe.Options.Calibrations?.Channels is not null || recipe.Version == 3 && recipe.Options.Calibrations?.Channels is null)
             throw new FormatException("分析方案版本与灵敏度设置不一致；不能推测缺失的换算参数。");
         recipe.Options.Validate(recipe.RecordingSamples); return recipe;
     }
@@ -57,7 +58,7 @@ public static partial class SignalAnalysisFiles
     public static Task ExportTimeAsync(string path, ISignalReader reader, SignalAnalysisOptions options, CancellationToken token = default,
         IProgress<SignalOperationProgress>? progress = null) => AtomicWriteAsync(path, async writer =>
     {
-        options.Validate(reader.SampleCount);
+        options.Validate(reader.SampleCount, reader.Header.Channels.Count);
         var calibration = options.CalibrationForChannel(); var scale = calibration.ScalePerVolt();
         progress?.Report(new("写入选段样本", 0, options.SampleCount, "样本"));
         var clock = System.Diagnostics.Stopwatch.StartNew();

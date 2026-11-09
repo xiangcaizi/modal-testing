@@ -73,7 +73,8 @@ public sealed partial class MainWindowViewModel
                     if (lengthOk && range.Count < length) SignalLengthError = $"选区仅 {range.Count:N0} 点，需至少 {length:N0} 点；请扩大选区或减小分段点数。";
                     if (lengthOk && SignalLengthError.Length == 0)
                     {
-                        var options = new SignalAnalysisOptions(signalChannel, range.Start, range.Count, length, signalOverlap, signalWindow.Kind, signalRemoveMean);
+                        var options = new SignalAnalysisOptions(signalChannel, range.Start, range.Count, length, signalOverlap, signalWindow.Kind, signalRemoveMean,
+                            SignalCalibrationSet.From(Enumerable.Repeat(Core.Signals.SignalCalibration.Voltage, reader.Header.Channels.Count).ToArray()));
                         var preview = SignalAnalysisPreview.Create(options, reader.Header.ActualRateHz, reader.SampleCount);
                         SignalParameterPreview = $"实际选区 [{preview.StartSeconds:G7}, {preview.EndSeconds:G7}) s · {range.Count:N0} 点\n" +
                             $"频率间隔 Δf = {preview.FrequencySpacingHz:G6} Hz · 每段 {preview.SegmentSeconds:G6} s\n" +

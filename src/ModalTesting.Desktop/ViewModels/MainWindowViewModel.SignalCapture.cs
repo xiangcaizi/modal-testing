@@ -10,6 +10,19 @@ public sealed partial class MainWindowViewModel
     private bool signalEnding;
     private bool splitSignalChannels = true;
     private SignalCaptureProgress? lastCapturePreview;
+    private string[] signalLiveChannelNames = [];
+    private int signalPreviewGroup;
+    public IReadOnlyList<SignalChannelChoice> SignalPreviewGroups => Enumerable.Range(0, ((lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count) + 3) / 4)
+        .Select(i => new SignalChannelChoice(i, $"预览通道 {i * 4 + 1}—{Math.Min(i * 4 + 4, lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count)}")).ToArray();
+    public bool HasMultipleSignalPreviewGroups => SignalPreviewGroups.Count > 1;
+    public int SelectedSignalPreviewGroup
+    {
+        get => signalPreviewGroup;
+        set { if (value < 0 || value >= SignalPreviewGroups.Count || !Set(ref signalPreviewGroup, value)) return;
+            if (lastCapturePreview is { } progress) { SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); } }
+    }
+    private void NotifySignalPreviewGroups()
+    { signalPreviewGroup = 0; Changed(nameof(SignalPreviewGroups)); Changed(nameof(SelectedSignalPreviewGroup)); Changed(nameof(HasMultipleSignalPreviewGroups)); }
     public bool SplitSignalChannels
     {
         get => splitSignalChannels;

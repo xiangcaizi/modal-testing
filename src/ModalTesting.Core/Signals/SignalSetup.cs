@@ -18,7 +18,8 @@ public sealed record SignalSensorSnapshot(Guid SensorId, Guid ComponentId, strin
 }
 
 public sealed record SignalChannelSetup(Guid Id, string Name, string Point, MeasurementDirection Direction,
-    SignalChannelRole Role, SignalSensorSnapshot? Sensor = null)
+    SignalChannelRole Role, SignalSensorSnapshot? Sensor = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? InputChannel = null)
 {
     internal static bool Text(string? text, bool required = false) => text is not null && text.Length <= 128 &&
         !text.Any(char.IsControl) && (!required || !string.IsNullOrWhiteSpace(text));
@@ -26,6 +27,8 @@ public sealed record SignalChannelSetup(Guid Id, string Name, string Point, Meas
     {
         if (Id == Guid.Empty || !Text(Name, true) || !Text(Point) || !Enum.IsDefined(Direction) || !Enum.IsDefined(Role))
             throw new ArgumentException("通道身份、名称、测点、方向或用途无效。");
+        if (InputChannel is not null && (string.IsNullOrWhiteSpace(InputChannel) || InputChannel.Length > 256 || InputChannel.Any(char.IsControl)))
+            throw new ArgumentException("通道的物理输入标识无效。");
         Sensor?.Validate();
     }
 }
@@ -42,6 +45,8 @@ public sealed class SignalSetup
             channels.Select(c => c.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != channels.Count)
             throw new ArgumentException("通道身份和名称不能重复。");
         var sensors = channels.Where(c => c.Sensor is not null).Select(c => c.Sensor!).ToArray();
+        var mapped = channels.Where(c => c.InputChannel is not null).Select(c => c.InputChannel!).ToArray();
+        if (mapped.Distinct(StringComparer.OrdinalIgnoreCase).Count() != mapped.Length) throw new ArgumentException("物理输入不能重复分配。");
         if (sensors.Select(s => s.ComponentId).Distinct().Count() != sensors.Length)
             throw new ArgumentException("同一传感器分量不能重复绑定到多个通道。");
         foreach (var sensor in sensors.GroupBy(s => s.SensorId))
@@ -52,8 +57,9 @@ public sealed class SignalSetup
     public Guid Id { get; }
     public int Revision { get; }
     public IReadOnlyList<SignalChannelSetup> Channels { get; }
-    public static SignalSetup VoltagePair() => new(Guid.NewGuid(), 1,
-        Enumerable.Range(1, 2).Select(i => new SignalChannelSetup(Guid.NewGuid(), $"通道 {i}", "", MeasurementDirection.Unknown, SignalChannelRole.General, null)).ToArray());
+    public static SignalSetup VoltagePair() => VoltageChannels(2);
+    public static SignalSetup VoltageChannels(int count) => new(Guid.NewGuid(), 1,
+        Enumerable.Range(1, count).Select(i => new SignalChannelSetup(Guid.NewGuid(), $"通道 {i}", "", MeasurementDirection.Unknown, SignalChannelRole.General, null)).ToArray());
 }
 
 public sealed record SignalChannelRoute(Guid ChannelId, string PhysicalChannel);
@@ -71,6 +77,8 @@ public sealed class SignalCaptureConfiguration
             routes.Any(r => !setup.Channels.Any(c => c.Id == r.ChannelId)))
             throw new ArgumentException("记录的通道映射缺失、重复或不属于采集配置。");
         Setup = setup; Routes = Array.AsReadOnly(routes.ToArray());
+        if (routes.Any(r => setup.Channels.Single(c => c.Id == r.ChannelId).InputChannel is { } input && input != r.PhysicalChannel))
+            throw new ArgumentException("记录中的物理映射与通道绑定不一致。");
     }
     public SignalSetup Setup { get; }
     public IReadOnlyList<SignalChannelRoute> Routes { get; }

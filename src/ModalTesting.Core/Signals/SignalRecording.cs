@@ -14,11 +14,11 @@ public sealed class SignalHeader
         if (id == Guid.Empty || startedUtc == default || startedUtc.Offset != TimeSpan.Zero || !Enum.IsDefined(origin) ||
             string.IsNullOrWhiteSpace(device) || device.Length > 256 || string.IsNullOrWhiteSpace(serialNumber) || serialNumber.Length > 256 ||
             !VoltageCaptureSettings.ValidRate(requestedRateHz) || !VoltageCaptureSettings.ValidRate(actualRateHz) ||
-            channels is null || channels.Count != 2 || channels.Any(c => c is null || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 256 ||
+            channels is null || channels.Count is < 1 or > 64 || channels.Any(c => c is null || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 256 ||
                 string.IsNullOrWhiteSpace(c.PhysicalChannel) || c.PhysicalChannel.Length > 256 || c.Unit != "V" ||
                 c.Coupling is not ("AC" or "DC") || c.RangeVolts != 10 || c.ExcitationAmps != 0) ||
             channels.Select(c => c.PhysicalChannel).Distinct().Count() != channels.Count)
-            throw new ArgumentException("信号记录须有有效来源、实际采样率及两个不同的电压通道（±10 V，激励关闭）。");
+            throw new ArgumentException("信号记录须有有效来源、实际采样率及 1—64 个不同的电压通道（±10 V，激励关闭）。");
         Id = id; StartedUtc = startedUtc; Origin = origin; Device = device; SerialNumber = serialNumber;
         RequestedRateHz = requestedRateHz; ActualRateHz = actualRateHz; Channels = Array.AsReadOnly(channels.ToArray());
         if (configuration is not null && (configuration.Routes.Count != channels.Count ||
@@ -42,7 +42,9 @@ public sealed class SignalHeader
             Channels.Select((c, i) => c with { Name = setup.Channels[i].Name }).ToArray(),
             new(setup, Channels.Select((c, i) => new SignalChannelRoute(setup.Channels[i].Id, c.PhysicalChannel)).ToArray()));
     }
-    public SignalCalibration RecordedCalibration(int channel) => Configuration?.ForPhysicalChannel(Channels[channel].PhysicalChannel).Sensor?.Calibration ?? SignalCalibration.Voltage;
+    public SignalCalibration RecordedCalibration(int channel) => channel >= 0 && channel < Channels.Count
+        ? Configuration?.ForPhysicalChannel(Channels[channel].PhysicalChannel).Sensor?.Calibration ?? SignalCalibration.Voltage
+        : throw new ArgumentOutOfRangeException(nameof(channel));
 }
 
 public sealed record SignalFooter(long SampleCount, DateTimeOffset FinishedUtc, SignalCompletion Completion, string Message);

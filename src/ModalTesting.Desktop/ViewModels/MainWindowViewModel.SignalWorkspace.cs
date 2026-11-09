@@ -84,7 +84,9 @@ public sealed partial class MainWindowViewModel
     }
 
     private SignalAnalysisDraft CurrentSignalDraft() => new(signalChannel, signalStart, signalEnd, signalLength,
-        signalOverlap, signalWindow.Kind, signalRemoveMean, signalCurve.Kind, signalCalibrations[0].Input(), signalCalibrations[1].Input());
+        signalOverlap, signalWindow.Kind, signalRemoveMean, signalCurve.Kind,
+        signalCalibrations.Length == 2 ? signalCalibrations[0].Input() : null, signalCalibrations.Length == 2 ? signalCalibrations[1].Input() : null,
+        signalCalibrations.Length == 2 ? null : signalCalibrations.Select(c => c.Input()).ToArray());
 
     private void ApplySignalDraft(SignalAnalysisDraft draft)
     {
@@ -93,7 +95,7 @@ public sealed partial class MainWindowViewModel
         signalOverlap = draft.OverlapPercent; signalWindow = SignalWindows.Single(w => w.Kind == draft.Window);
         signalRemoveMean = draft.RemoveMean; signalCurve = SignalCurves.Single(c => c.Kind == draft.Curve);
         foreach (var calibration in signalCalibrations) calibration.Edited -= SignalCalibrationEdited;
-        signalCalibrations = [new(draft.Channel1, () => !IsBusy), new(draft.Channel2, () => !IsBusy)];
+        signalCalibrations = draft.Inputs().Select(c => new SignalCalibrationDraft(c, () => !IsBusy)).ToArray();
         foreach (var calibration in signalCalibrations) calibration.Edited += SignalCalibrationEdited;
         foreach (var name in new[] { nameof(SelectedSignalChannel), nameof(SignalStartSeconds), nameof(SignalEndSeconds), nameof(SignalSegmentLength),
             nameof(SignalOverlap), nameof(SignalWindow), nameof(SignalRemoveMean), nameof(SignalCurve), nameof(SignalCalibration) }) Changed(name);
@@ -156,6 +158,7 @@ public sealed partial class MainWindowViewModel
                 var revision = signalWorkspaceRevision;
                 var active = SignalRecords.FirstOrDefault(r => r.Record.Id == signalReader?.Header.Id)?.Record.Id;
                 var snapshot = SignalWorkspace.Empty with { ActiveId = active, Records = SignalRecords.Select(r => r.Record).ToArray() };
+                if (snapshot.Records.Any(r => r.Draft.Channels is not null)) snapshot = snapshot with { Version = 4 };
                 await Task.Run(() => signalWorkspaceStore!.SaveAsync(snapshot));
                 signalWorkspaceSaved = revision;
             }
@@ -207,6 +210,7 @@ public sealed partial class MainWindowViewModel
             cancel.Token.ThrowIfCancellationRequested();
             if (candidate.Header.Id != recipe.RecordingId || candidate.SampleCount != recipe.RecordingSamples || candidate.Header.ActualRateHz != recipe.ActualRateHz || candidate.Footer.Completion != recipe.Completion)
                 throw new FormatException("分析方案对应的原始记录已改变或不是同一份记录。");
+            recipe.Options.Validate(candidate.SampleCount, candidate.Header.Channels.Count);
             AttachSignal(candidate); candidate = null;
             var o = recipe.Options;
             signalChannel = o.Channel; signalStart = (o.StartSample / recipe.ActualRateHz).ToString("G17", CultureInfo.InvariantCulture);

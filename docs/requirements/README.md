@@ -2,6 +2,8 @@
 
 V1 包含真实敲击采集与模态分析全流程。这里维护功能矩阵、用户用例和实际验收记录。
 
+0.30.0 完成[连续信号可变通道与设备能力的软件验收](signal-multichannel.md)：861 项 Release 测试、1/4/16 路实际 WPF 流程及旧版兼容；真实硬件多通道仍待设备验证。
+
 阶段实现与证据分别见 [FRF 导入验收](frf-import.md)、[CMP 验收](cmp-import.md)、[基础孤立模态拟合验收](isolated-mode-fitting.md)及[工程保存重开验收](project-persistence.md)。M1 的单份数据软件流程已贯通；V1 全流程验收仍需补齐采集、多模态分析、多测点工程及真实硬件案例。
 
 M2 原始记录阶段见[模拟采集与回放验收](simulated-acquisition.md)。0.7.0 完成[谱平均、H1 FRF 与相干](impact-spectra.md)，0.8.0 增加[USB-4431 原始电压接入基础与离线验收](hardware-voltage.md)。后续继续实机验证、标定接入与模态识别，不能将离线测试等同于 V1 实物验收。

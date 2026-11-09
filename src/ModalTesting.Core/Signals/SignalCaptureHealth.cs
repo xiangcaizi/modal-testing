@@ -12,4 +12,9 @@ public interface ISignalCaptureMonitor
 }
 
 public sealed record SignalPreviewPoint(long Sample, double Volts);
-public sealed record SignalLivePreview(IReadOnlyList<SignalPreviewPoint> Channel1, IReadOnlyList<SignalPreviewPoint> Channel2);
+public sealed record SignalLivePreview(IReadOnlyList<IReadOnlyList<SignalPreviewPoint>> Channels)
+{
+    public SignalLivePreview(IReadOnlyList<SignalPreviewPoint> channel1, IReadOnlyList<SignalPreviewPoint> channel2) : this(new[] { channel1, channel2 }) { }
+    public IReadOnlyList<SignalPreviewPoint> Channel1 => Channels[0];
+    public IReadOnlyList<SignalPreviewPoint> Channel2 => Channels[1];
+}

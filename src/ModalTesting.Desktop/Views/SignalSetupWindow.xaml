@@ -10,11 +10,13 @@
             <TextBlock Text="通道与传感器" Style="{StaticResource PageTitle}" />
             <TextBlock Text="应用到后续信号采集。配置随工程保存，每条记录保留采集时的独立副本。" Style="{StaticResource Description}" />
             <ComboBox x:Name="ChannelSelector" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}" DisplayMemberPath="Name" AutomationProperties.Name="配置通道" Margin="0,12,0,0" />
+            <WrapPanel Margin="0,8,0,0"><Button Content="添加通道" Click="AddChannel_Click" IsEnabled="{Binding CanAdd}" Margin="0,0,8,0" /><Button Content="移除通道" Click="RemoveChannel_Click" IsEnabled="{Binding CanRemove}" Margin="0,0,8,0" /><Button Content="上移" Click="MoveUp_Click" Margin="0,0,8,0" /><Button Content="下移" Click="MoveDown_Click" /></WrapPanel>
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel DataContext="{Binding SelectedChannel}" Margin="0,0,12,0">
                 <TextBlock Text="通道" Style="{StaticResource SectionTitle}" />
-                <TextBlock Text="{Binding PhysicalChannel, StringFormat=当前输入：{0}}" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                <TextBlock Text="物理输入（换序时随通道保留）" Style="{StaticResource FieldLabel}" />
+                <ComboBox x:Name="PhysicalInput" ItemsSource="{Binding AvailableInputs}" SelectedItem="{Binding PhysicalChannel}" AutomationProperties.Name="通道物理输入" Margin="0,0,0,12" />
                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Text="通道名称 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ChannelName" MaxLength="128" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="通道名称" /></StackPanel>
                     <StackPanel Grid.Column="2"><TextBlock Text="测点" Style="{StaticResource FieldLabel}" /><TextBox MaxLength="128" Text="{Binding Point, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="通道测点" /></StackPanel>

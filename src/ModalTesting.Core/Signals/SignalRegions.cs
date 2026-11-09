@@ -34,14 +34,15 @@ public sealed record SignalRegionGroup(Guid? ActiveId, SignalRegion[] Regions,
 }
 
 public sealed record SignalRecordingIdentity(Guid Id, long Samples, double RateHz, SignalCompletion Completion,
-    DateTimeOffset StartedUtc, SignalOrigin Origin)
+    DateTimeOffset StartedUtc, SignalOrigin Origin,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? ChannelCount = null)
 {
     public static SignalRecordingIdentity From(ISignalReader reader) => new(reader.Header.Id, reader.SampleCount,
-        reader.Header.ActualRateHz, reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin);
+        reader.Header.ActualRateHz, reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin, reader.Header.Channels.Count == 2 ? null : reader.Header.Channels.Count);
     public bool Matches(ISignalReader reader) => this == From(reader);
     public void Validate()
     {
-        if (Id == Guid.Empty || Samples < 256 || !VoltageCaptureSettings.ValidRate(RateHz) || !Enum.IsDefined(Completion) ||
+        if (ChannelCount is < 1 or > 64 || Id == Guid.Empty || Samples < 256 || !VoltageCaptureSettings.ValidRate(RateHz) || !Enum.IsDefined(Completion) ||
             StartedUtc == default || StartedUtc.Offset != TimeSpan.Zero || !Enum.IsDefined(Origin))
             throw new FormatException("区段集合的原始记录身份无效。");
     }
@@ -53,11 +54,14 @@ public sealed record SignalRegionCollection(string Format, int Version, string R
 {
     public void Validate()
     {
-        if (Format != "modal-testing-signal-regions" || Version is not (1 or 2) || string.IsNullOrWhiteSpace(RecordingFile) ||
+        if (Format != "modal-testing-signal-regions" || Version is not (1 or 2 or 3) || string.IsNullOrWhiteSpace(RecordingFile) ||
             RecordingFile.Length > 4096 || Identity is null || Group is null || Group.Regions is not { Length: > 0 })
             throw new FormatException("分析集合版本或结构无效。");
         Identity.Validate(); Group.Validate(Identity.Samples, Identity.RateHz);
         if (Version == 1 && Group.Band is not null) throw new FormatException("旧集合版本不支持频段设置。");
+        if (Version < 3 && (Identity.ChannelCount is not null || Group.Regions.Any(r => r.Options.Calibrations?.Channels is not null)))
+            throw new FormatException("旧集合版本不支持通道列表。");
+        foreach (var region in Group.Regions) region.Options.Validate(Identity.Samples, Identity.ChannelCount ?? 2);
     }
 }
 

@@ -6,27 +6,29 @@ namespace ModalTesting.Acquisition.Signals;
 /// <summary>A fixed five-second raw ring; snapshots retain chronological extrema, never analysis samples.</summary>
 public sealed class SignalLiveBuffer
 {
-    private readonly double[] first, second;
+    private readonly double[][] channels;
     private long end;
     private int count;
-    public SignalLiveBuffer(double rateHz)
+    public SignalLiveBuffer(double rateHz, int channelCount = 2)
     {
         if (!VoltageCaptureSettings.ValidRate(rateHz)) throw new ArgumentOutOfRangeException(nameof(rateHz));
-        first = new double[(int)Math.Ceiling(rateHz * 5)]; second = new double[first.Length];
+        if (channelCount is < 1 or > 64) throw new ArgumentOutOfRangeException(nameof(channelCount));
+        channels = Enumerable.Range(0, channelCount).Select(_ => new double[(int)Math.Ceiling(rateHz * 5)]).ToArray();
     }
-    public int Capacity => first.Length;
+    public int Capacity => channels[0].Length;
     public int Count => count;
     public void Append(RawVoltageBlock block)
     {
-        if (block.StartSample != end) throw new InvalidDataException("预览输入必须连续。");
-        foreach (var sample in block.Samples)
+        if (block.StartSample != end || block.ChannelCount != channels.Length) throw new InvalidDataException("预览输入必须连续，通道数保持一致。");
+        for (var i = 0; i < block.SampleCount; i++)
         {
             var slot = (int)(end % Capacity);
-            first[slot] = sample.Channel1Volts; second[slot] = sample.Channel2Volts; end++;
+            for (var c = 0; c < channels.Length; c++) channels[c][slot] = block.Value(i, c);
+            end++;
         }
-        count = Math.Min(Capacity, count + block.Samples.Count);
+        count = Math.Min(Capacity, count + block.SampleCount);
     }
-    public SignalLivePreview Snapshot() => new(Read(first), Read(second));
+    public SignalLivePreview Snapshot() => new(channels.Select(Read).ToArray());
     private IReadOnlyList<SignalPreviewPoint> Read(double[] values)
     {
         var points = new List<SignalPreviewPoint>(3002);

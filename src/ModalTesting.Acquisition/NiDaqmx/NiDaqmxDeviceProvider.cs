@@ -22,17 +22,16 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         ArgumentNullException.ThrowIfNull(settings);
         // Re-enumerate at acquisition time: a previous UI selection is not proof of a connected device.
         var device = GetDevices().SingleOrDefault(d => d.Name == settings.DeviceName)
-            ?? throw new IOException("未找到所选 USB-4431，请连接设备后刷新。");
+            ?? throw new IOException("未找到所选设备，请连接设备后刷新。");
+        if (device.Product != "USB-4431") throw new NotSupportedException("此型号尚未提供经配置核对的 NI 采集适配。");
         _ = new VoltageStreamInfo(device, settings, settings.RequestedRateHz);
         var task = new OwnedTask(api, api.CreateTask());
         try
         {
-            api.ConfigureInput(task.Value, settings.Channel1);
-            api.ConfigureInput(task.Value, settings.Channel2);
+            foreach (var input in settings.Inputs) api.ConfigureInput(task.Value, input);
             api.ConfigureClock(task.Value, settings.RequestedRateHz, (ulong)Math.Ceiling(settings.RequestedRateHz * 2));
             api.Commit(task.Value);
-            api.VerifyInput(task.Value, settings.Channel1);
-            api.VerifyInput(task.Value, settings.Channel2);
+            foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input);
             var info = new VoltageStreamInfo(device, settings, api.GetActualRate(task.Value));
             return new Stream(api, task, info, noDataTimeout);
         }
@@ -90,7 +89,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                 while (true)
                 {
                     var block = await ReadNextAsync(next, cancellationToken).ConfigureAwait(false);
-                    next = checked(next + block.Samples.Count);
+                    next = checked(next + block.SampleCount);
                     yield return block;
                 }
             }
@@ -112,11 +111,11 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                     await Task.Delay(10, token).ConfigureAwait(false);
                 }
                 var count = (int)Math.Min(available, 4096u);
-                var buffer = new double[count * 2];
+                var buffer = new double[count * Info.Settings.Inputs.Count];
                 var read = api.Read(task.Value, count, buffer);
                 token.ThrowIfCancellationRequested();
                 if (read != count) throw new InvalidDataException("NI 返回的点数与请求不符；未继续拼接可能不完整的数据。");
-                return new RawVoltageBlock(next, Enumerable.Range(0, read).Select(i => new RawVoltageSample(buffer[2 * i], buffer[2 * i + 1])));
+                return new RawVoltageBlock(next, Info.Settings.Inputs.Count, buffer);
             }
             catch (Exception error) { readFailure = error; throw; }
         }

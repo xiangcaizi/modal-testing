@@ -19,10 +19,11 @@ public sealed class NiDaqmxTests
         public uint Ready = 37;
         public bool ShortRead, NonFinite;
         private int index;
+        private readonly List<VoltageInput> activeInputs = [];
         private void Call(string name) { Calls.Add(name); Before?.Invoke(name); }
         public IReadOnlyList<VoltageDevice> GetDevices() { Call("devices"); return Devices; }
-        public nint CreateTask() { Call("create"); index = 0; return 42; }
-        public void ConfigureInput(nint task, VoltageInput input) { Call(input.PhysicalChannel); Inputs.Add(input); }
+        public nint CreateTask() { Call("create"); index = 0; activeInputs.Clear(); return 42; }
+        public void ConfigureInput(nint task, VoltageInput input) { Call(input.PhysicalChannel); Inputs.Add(input); activeInputs.Add(input); }
         public void ConfigureClock(nint task, double rateHz, ulong bufferSamples)
         { Call("clock"); Assert.Equal(4096, rateHz); Assert.True(bufferSamples >= rateHz); }
         public void Commit(nint task) => Call("commit");
@@ -32,8 +33,13 @@ public sealed class NiDaqmxTests
         public uint Available(nint task) { Call("available"); return Ready; }
         public int Read(nint task, int count, double[] buffer)
         {
-            Call("read"); Assert.InRange(count, 1, 4096); Assert.Equal(count * 2, buffer.Length);
-            for (var i = 0; i < count; i++, index++) { buffer[i * 2] = index * .001; buffer[i * 2 + 1] = -index * .002; }
+            Call("read"); Assert.InRange(count, 1, 4096); Assert.Equal(count * activeInputs.Count, buffer.Length);
+            for (var i = 0; i < count; i++, index++)
+                for (var c = 0; c < activeInputs.Count; c++)
+                {
+                    var physical = int.Parse(activeInputs[c].PhysicalChannel.Split("ai")[1]);
+                    buffer[i * activeInputs.Count + c] = index * ((physical % 2 == 0 ? 1 : -1) * (physical + 1) * .001);
+                }
             if (NonFinite) buffer[0] = double.NaN;
             return ShortRead ? count - 1 : count;
         }
@@ -41,6 +47,31 @@ public sealed class NiDaqmxTests
         public void Clear(nint task) => Call("clear");
     }
     private static NiDaqmxDeviceProvider Provider(Api api) => new(api, TimeSpan.FromMilliseconds(40));
+
+    [Theory] [InlineData(1)] [InlineData(3)] [InlineData(4)]
+    public async Task VariableChannelTaskUsesRequestedPhysicalOrderAndReleasesOnce(int count)
+    {
+        var device = new VoltageDevice("Dev1", "USB-4431", "TEST", false, Enumerable.Range(0, 4).Select(i => $"Dev1/ai{i}"),
+            new(true, 4, 1000, 102400, null, "fixture capabilities"));
+        var api = new Api { Devices = new[] { device } }; var order = new[] { 3, 1, 0, 2 }.Take(count).ToArray();
+        var settings = new VoltageCaptureSettings("Dev1", order.Select(c => new VoltageInput($"Dev1/ai{c}", InputCoupling.DC)).ToArray(), 4096, 256);
+        using (var stream = Provider(api).Open(settings))
+        {
+            await foreach (var block in stream.ReadAsync())
+            {
+                Assert.Equal(count, block.ChannelCount); Assert.Equal(37, block.SampleCount);
+                for (var c = 0; c < count; c++) Assert.Equal(3 * ((order[c] % 2 == 0 ? 1 : -1) * (order[c] + 1) * .001), block.Value(3, c));
+                break;
+            }
+        }
+        Assert.Equal(settings.Inputs, api.Inputs); Assert.Single(api.Calls, s => s == "clear"); Assert.Single(api.Calls, s => s == "stop");
+    }
+    [Fact]
+    public void ExceedingCapabilitiesIsRejectedBeforeCreatingNativeTask()
+    {
+        var api = new Api(); var settings = new VoltageCaptureSettings("Dev1", new[] { 0, 1, 2 }.Select(c => new VoltageInput($"Dev1/ai{c}", InputCoupling.DC)).ToArray(), 4096, 256);
+        Assert.Throws<ArgumentException>(() => Provider(api).Open(settings)); Assert.DoesNotContain("create", api.Calls);
+    }
 
     [Fact]
     public async Task ChannelsStayPairedAndCommittedActualRateIsNotRounded()

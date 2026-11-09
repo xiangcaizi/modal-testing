@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-multichannel"))
+                {
+                    await ValidateSignalMultichannel(); app.Shutdown(0); return;
+                }
                 if (args.Contains("--signal-setup"))
                 {
                     await ValidateSignalSetup(); app.Shutdown(0); return;

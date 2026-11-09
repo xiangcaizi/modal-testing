@@ -8,7 +8,7 @@ public sealed class SignalAnalyzer
     public async Task<SignalAnalysisResult> AnalyzeAsync(ISignalReader reader, SignalAnalysisOptions options,
         CancellationToken token = default, IProgress<SignalOperationProgress>? progress = null)
     {
-        options.Validate(reader.SampleCount);
+        options.Validate(reader.SampleCount, reader.Header.Channels.Count);
         progress?.Report(new("计算统计量与频谱", 0, options.SampleCount, "样本"));
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var scale = options.CalibrationForChannel().ScalePerVolt();

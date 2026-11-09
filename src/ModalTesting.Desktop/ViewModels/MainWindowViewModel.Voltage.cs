@@ -17,7 +17,7 @@ public sealed partial class MainWindowViewModel
     private VoltageDevice? selectedVoltageDevice;
     private string voltageChannel1 = "", voltageChannel2 = "", voltageRate = "4096", voltageCount = "8192";
     private InputCoupling voltageCoupling = InputCoupling.DC;
-    private string voltageDeviceStatus = "尚未检查设备；连接 USB-4431 后点击“刷新设备”。";
+    private string voltageDeviceStatus = "尚未检查设备；连接采集卡后点击“刷新设备”。";
     public IReadOnlyList<VoltageDevice> VoltageDevices => voltageDevices;
     public IReadOnlyList<InputCoupling> VoltageCouplings { get; } = Array.AsReadOnly(new[] { InputCoupling.DC, InputCoupling.AC });
     public IReadOnlyList<string> VoltageChannels => selectedVoltageDevice?.InputChannels ?? Array.Empty<string>();
@@ -28,7 +28,8 @@ public sealed partial class MainWindowViewModel
         {
             if (IsBusy || (value is not null && !VoltageDevices.Contains(value)) || !Set(ref selectedVoltageDevice, value)) return;
             Changed(nameof(VoltageChannels));
-            VoltageChannel1 = value?.InputChannels[0] ?? ""; VoltageChannel2 = value?.InputChannels[1] ?? "";
+            VoltageChannel1 = value?.InputChannels.ElementAtOrDefault(0) ?? ""; VoltageChannel2 = value?.InputChannels.ElementAtOrDefault(1) ?? "";
+            Changed(nameof(SignalDeviceCapabilities));
             RefreshVoltageCommands();
         }
     }
@@ -55,7 +56,7 @@ public sealed partial class MainWindowViewModel
     private void InitializeVoltage()
     {
         RefreshVoltageDevicesCommand = new(() => _ = RefreshVoltageDevicesAsync(), () => !IsBusy);
-        CaptureVoltageCommand = new(() => _ = CaptureVoltageAsync(), () => !IsBusy && SelectedVoltageDevice is not null);
+        CaptureVoltageCommand = new(() => _ = CaptureVoltageAsync(), () => !IsBusy && SelectedVoltageDevice is { Capabilities.Supported: true, InputChannels.Count: >= 2 });
         StopVoltageCommand = new(CancelVoltage, () => voltageCancellation is not null);
     }
     private void RefreshVoltageCommands()
@@ -74,14 +75,14 @@ public sealed partial class MainWindowViewModel
         if (IsBusy) return;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         voltageCancellation = cancellation; IsBusy = true; ErrorMessage = "";
-        VoltageDeviceStatus = "正在检查 USB-4431…";
+        VoltageDeviceStatus = "正在检查 NI 设备…";
         try
         {
             var found = await Task.Run(voltageProvider.GetDevices, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
-            voltageDevices = found.Where(d => d.Product == "USB-4431" && !d.IsSimulated).ToArray();
-            VoltageDeviceStatus = voltageDevices.Count == 0 ? "未连接 USB-4431；可继续使用模拟敲击与工程回放。"
-                : $"已发现 {voltageDevices.Count} 台 USB-4431；采集前会重新检查连接。";
+            voltageDevices = found.Where(d => !d.IsSimulated).ToArray();
+            VoltageDeviceStatus = voltageDevices.Count == 0 ? "未连接可用的 NI 模拟输入设备；可继续使用演示信号与工程回放。"
+                : $"已发现 {voltageDevices.Count} 台设备；请查看所选设备的适配支持范围。";
         }
         catch (OperationCanceledException) { voltageDevices = Array.Empty<VoltageDevice>(); VoltageDeviceStatus = "已取消设备检查。"; }
         catch (Exception error) when (IsVoltageError(error))

@@ -5,25 +5,31 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     public SignalSetup SignalCaptureSetup { get; private set; } = SignalSetup.VoltagePair();
-    public string SignalSetupSummary => $"通道配置 v{SignalCaptureSetup.Revision} · " + string.Join(" / ",
-        SignalCaptureSetup.Channels.Select(c => c.Name + "：" + (c.Sensor?.Name ?? "原始电压")));
-    public SignalSetupEditorModel CreateSignalSetupEditor() => new(SignalCaptureSetup,
-        UseSignalDemo ? ["demo/0（演示）", "demo/1（演示）"] : [VoltageChannel1, VoltageChannel2]);
+    public string SignalSetupSummary => $"{SignalCaptureSetup.Channels.Count} 个通道 · {SignalCaptureSetup.Channels.Count(c => c.Sensor is not null)} 个传感器分量 · 配置 v{SignalCaptureSetup.Revision}";
+    public IReadOnlyList<string> SignalAvailableInputs => UseSignalDemo ? Enumerable.Range(0, 16).Select(i => $"demo/{i}").ToArray() : VoltageChannels;
+    public string SignalDeviceCapabilities => UseSignalDemo ? "演示源：1—16 通道，按物理输入生成独立信号。"
+        : SelectedVoltageDevice?.Capabilities.Description ?? "选择设备后显示其采集支持范围。";
+    private string[] ResolveSignalInputs() => SignalCaptureSetup.Channels.Select((c, i) => c.InputChannel is { } physical
+        ? SignalAvailableInputs.Contains(physical) ? physical : ""
+        : !UseSignalDemo && i < 2 ? (i == 0 ? VoltageChannel1 : VoltageChannel2) : SignalAvailableInputs.ElementAtOrDefault(i) ?? "").ToArray();
+    public SignalSetupEditorModel CreateSignalSetupEditor() => new(SignalCaptureSetup, ResolveSignalInputs(), SignalAvailableInputs);
     public bool ApplySignalSetup(SignalSetup setup)
     {
         if (IsBusy) return false;
-        if (setup.Id != SignalCaptureSetup.Id || setup.Channels.Count != 2 ||
+        if (setup.Id != SignalCaptureSetup.Id ||
             !(setup.Revision == SignalCaptureSetup.Revision + 1 ||
               setup.Revision == SignalCaptureSetup.Revision && setup.Channels.SequenceEqual(SignalCaptureSetup.Channels)))
             throw new ArgumentException("配置已过期或通道数量不匹配，请重新打开通道设置。");
         if (setup.Revision == SignalCaptureSetup.Revision) return true;
         SignalCaptureSetup = setup; Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
+        if (lastCapturePreview is null) NotifySignalPreviewGroups();
         MarkProjectChanged(); StatusText = "通道与传感器配置已应用到后续采集；已有记录及后处理换算保持不变。"; return true;
     }
     private void RestoreSignalSetup(SignalSetup? setup)
     {
         SignalCaptureSetup = setup ?? SignalSetup.VoltagePair();
         Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
+        if (lastCapturePreview is null) NotifySignalPreviewGroups();
     }
     public string SignalRecordedChannelDetails
     {

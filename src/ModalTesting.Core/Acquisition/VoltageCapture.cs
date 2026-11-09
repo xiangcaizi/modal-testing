@@ -25,42 +25,50 @@ public sealed record VoltageCaptureSettings
     public const int MaximumSamples = 262144;
     public VoltageCaptureSettings(string deviceName, VoltageInput channel1, VoltageInput channel2,
         double requestedRateHz, int sampleCount)
+        : this(deviceName, new[] { channel1, channel2 }, requestedRateHz, sampleCount) { }
+    public VoltageCaptureSettings(string deviceName, IReadOnlyList<VoltageInput> inputs, double requestedRateHz, int sampleCount)
     {
-        ArgumentNullException.ThrowIfNull(channel1); ArgumentNullException.ThrowIfNull(channel2);
+        ArgumentNullException.ThrowIfNull(inputs);
         if (string.IsNullOrWhiteSpace(deviceName) || deviceName.Length > 128 || deviceName.Contains('/') ||
-            channel1.PhysicalChannel == channel2.PhysicalChannel ||
-            !channel1.PhysicalChannel.StartsWith(deviceName + "/", StringComparison.Ordinal) ||
-            !channel2.PhysicalChannel.StartsWith(deviceName + "/", StringComparison.Ordinal) ||
+            inputs.Count is < 1 or > 64 || inputs.Any(c => c is null || !c.PhysicalChannel.StartsWith(deviceName + "/", StringComparison.Ordinal)) ||
+            inputs.Select(c => c.PhysicalChannel).Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Count ||
             !ValidRate(requestedRateHz) || sampleCount is < 256 or > MaximumSamples)
-            throw new ArgumentException("请选择同一设备的两个不同输入通道、1000—102400 Hz 采样率和 256—262144 点。");
-        DeviceName = deviceName; Channel1 = channel1; Channel2 = channel2; RequestedRateHz = requestedRateHz; SampleCount = sampleCount;
+            throw new ArgumentException("请选择同一设备的 1—64 个不同输入通道、1000—102400 Hz 采样率和 256—262144 点。");
+        DeviceName = deviceName; Inputs = Array.AsReadOnly(inputs.ToArray()); RequestedRateHz = requestedRateHz; SampleCount = sampleCount;
     }
     public string DeviceName { get; }
-    public VoltageInput Channel1 { get; }
-    public VoltageInput Channel2 { get; }
+    public IReadOnlyList<VoltageInput> Inputs { get; }
+    public VoltageInput Channel1 => Inputs[0];
+    public VoltageInput Channel2 => Inputs[1];
     public double RequestedRateHz { get; }
     public int SampleCount { get; }
     public static bool ValidRate(double value) => double.IsFinite(value) && value is >= 1000 and <= 102400;
+    public bool Equals(VoltageCaptureSettings? other) => other is not null && DeviceName == other.DeviceName &&
+        RequestedRateHz == other.RequestedRateHz && SampleCount == other.SampleCount && Inputs.SequenceEqual(other.Inputs);
+    public override int GetHashCode() { var hash = new HashCode(); hash.Add(DeviceName); hash.Add(RequestedRateHz); hash.Add(SampleCount); foreach (var c in Inputs) hash.Add(c); return hash.ToHashCode(); }
 }
 
 public sealed class VoltageDevice
 {
-    public VoltageDevice(string name, string product, string serialNumber, bool isSimulated, IEnumerable<string> inputChannels)
+    public VoltageDevice(string name, string product, string serialNumber, bool isSimulated, IEnumerable<string> inputChannels,
+        VoltageDeviceCapabilities? capabilities = null)
     {
         ArgumentNullException.ThrowIfNull(inputChannels);
         var channels = inputChannels.Take(65).ToArray();
         if (new[] { name, product, serialNumber }.Any(s => string.IsNullOrWhiteSpace(s) || s.Length > 128) ||
-            channels.Length is < 2 or > 64 || channels.Distinct(StringComparer.Ordinal).Count() != channels.Length ||
+            channels.Length is < 1 or > 64 || channels.Distinct(StringComparer.Ordinal).Count() != channels.Length ||
             channels.Any(s => string.IsNullOrWhiteSpace(s) || !s.StartsWith(name + "/ai", StringComparison.Ordinal) || s.Length > 256))
             throw new ArgumentException("设备标识或输入通道无效。");
         Name = name; Product = product; SerialNumber = serialNumber; IsSimulated = isSimulated;
         InputChannels = Array.AsReadOnly(channels);
+        Capabilities = capabilities ?? VoltageDeviceCapabilities.LegacyPair;
     }
     public string Name { get; }
     public string Product { get; }
     public string SerialNumber { get; }
     public bool IsSimulated { get; }
     public IReadOnlyList<string> InputChannels { get; }
+    public VoltageDeviceCapabilities Capabilities { get; }
     public string DisplayName => $"{Name} · {Product} · {SerialNumber}";
 }
 
@@ -69,10 +77,11 @@ public sealed record VoltageStreamInfo
     public VoltageStreamInfo(VoltageDevice device, VoltageCaptureSettings settings, double actualRateHz)
     {
         ArgumentNullException.ThrowIfNull(device); ArgumentNullException.ThrowIfNull(settings);
-        if (device.Name != settings.DeviceName || device.IsSimulated || device.Product != "USB-4431" ||
-            !device.InputChannels.Contains(settings.Channel1.PhysicalChannel) || !device.InputChannels.Contains(settings.Channel2.PhysicalChannel) ||
+        if (device.Name != settings.DeviceName || device.IsSimulated ||
+            settings.Inputs.Any(c => !device.InputChannels.Contains(c.PhysicalChannel)) ||
             !VoltageCaptureSettings.ValidRate(actualRateHz))
-            throw new ArgumentException("设备、通道或实际采样率与物理 USB-4431 电压采集不一致。");
+            throw new ArgumentException("设备、通道或实际采样率与物理电压采集不一致。");
+        device.Capabilities.Validate(settings, actualRateHz);
         Device = device; Settings = settings; ActualRateHz = actualRateHz;
     }
     public VoltageDevice Device { get; }
@@ -85,16 +94,27 @@ public readonly record struct RawVoltageSample(double Channel1Volts, double Chan
 public sealed class RawVoltageBlock
 {
     public RawVoltageBlock(long startSample, IEnumerable<RawVoltageSample> samples)
+        : this(startSample, 2, (samples ?? throw new ArgumentNullException(nameof(samples))).Take(4097).SelectMany(s => new[] { s.Channel1Volts, s.Channel2Volts })) { }
+    public RawVoltageBlock(long startSample, int channelCount, IEnumerable<double> interleaved)
     {
-        ArgumentNullException.ThrowIfNull(samples);
-        var copy = samples.Take(4097).ToArray();
-        if (copy.Length is < 1 or > 4096 || startSample < 0 || startSample > long.MaxValue - copy.Length ||
-            copy.Any(s => !double.IsFinite(s.Channel1Volts) || !double.IsFinite(s.Channel2Volts)))
+        ArgumentNullException.ThrowIfNull(interleaved);
+        if (channelCount is < 1 or > 64) throw new ArgumentOutOfRangeException(nameof(channelCount));
+        var copy = interleaved.Take(4096 * channelCount + 1).ToArray();
+        if (copy.Length < channelCount || copy.Length > 4096 * channelCount || copy.Length % channelCount != 0 ||
+            startSample < 0 || startSample > long.MaxValue - copy.Length / channelCount || copy.Any(v => !double.IsFinite(v)))
             throw new ArgumentException("电压采样块的序号、点数或数据无效。");
-        StartSample = startSample; Samples = Array.AsReadOnly(copy);
+        StartSample = startSample; ChannelCount = channelCount; Interleaved = Array.AsReadOnly(copy);
     }
     public long StartSample { get; }
-    public IReadOnlyList<RawVoltageSample> Samples { get; }
+    public int ChannelCount { get; }
+    public int SampleCount => Interleaved.Count / ChannelCount;
+    public IReadOnlyList<double> Interleaved { get; }
+    public double Value(int sample, int channel) => sample >= 0 && sample < SampleCount && channel >= 0 && channel < ChannelCount
+        ? Interleaved[sample * ChannelCount + channel] : throw new ArgumentOutOfRangeException(nameof(channel));
+    private IReadOnlyList<RawVoltageSample>? pairs;
+    public IReadOnlyList<RawVoltageSample> Samples => ChannelCount == 2
+        ? pairs ??= Array.AsReadOnly(Enumerable.Range(0, SampleCount).Select(i => new RawVoltageSample(Value(i, 0), Value(i, 1))).ToArray())
+        : throw new InvalidOperationException("双通道兼容视图不能用于其他通道数量。");
 }
 
 /// <summary>A complete voltage-only hardware record; no sensor sensitivity or impact trigger is assumed.</summary>
@@ -105,7 +125,7 @@ public sealed class VoltageRecord
         ArgumentNullException.ThrowIfNull(info); ArgumentNullException.ThrowIfNull(samples);
         var copy = samples.Take(info.Settings.SampleCount + 1).ToArray();
         if (id == Guid.Empty || completedUtc == default || completedUtc.Offset != TimeSpan.Zero ||
-            copy.Length != info.Settings.SampleCount || copy.Any(s => !double.IsFinite(s.Channel1Volts) || !double.IsFinite(s.Channel2Volts)))
+            info.Settings.Inputs.Count != 2 || copy.Length != info.Settings.SampleCount || copy.Any(s => !double.IsFinite(s.Channel1Volts) || !double.IsFinite(s.Channel2Volts)))
             throw new ArgumentException("电压记录的标识、完成时间、点数或数据无效。");
         Id = id; CompletedUtc = completedUtc; Info = info; Samples = Array.AsReadOnly(copy);
     }
