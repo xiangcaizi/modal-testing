@@ -13,7 +13,7 @@ public partial class SignalCaptureView : UserControl
     {
         if (DataContext is not MainWindowViewModel { CanImport: true } model) return;
         var dialog = new SignalSetupWindow(model.CreateSignalSetupEditor()) { Owner = Window.GetWindow(this) };
-        if (dialog.ShowDialog() == true && dialog.Result is { } setup) model.ApplySignalSetup(setup);
+        if (dialog.ShowDialog() == true && dialog.Result is { } setup) model.ApplySignalSetup(setup, dialog.CatalogResult);
     }
     private void RecentRecords_Click(object sender, RoutedEventArgs e)
     {

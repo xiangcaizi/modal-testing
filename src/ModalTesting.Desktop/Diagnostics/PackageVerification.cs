@@ -68,6 +68,14 @@ internal static class PackageVerification
             var bandMeanSquare = model.SignalBandRows[0].MeanSquare;
             await model.AnalyzeSignalAsync(); Check(!model.HasError && model.SignalResult is not null, model.ErrorMessage);
             var signalStatistics = model.SignalResult!.Statistics;
+            var setupEditor = model.CreateSignalSetupEditor();
+            var sensorChannel = setupEditor.SelectedChannel;
+            sensorChannel.SensorName = "Packaged sensor";
+            sensorChannel.Calibration.SensorType = sensorChannel.Calibration.SensorTypes.Single(t => t.Kind == Core.Signals.SignalSensorKind.Force);
+            sensorChannel.Calibration.SensitivityText = "10";
+            var sensorId = setupEditor.Snapshot().Channels[0].Sensor!.SensorId;
+            setupEditor.DetachSensor();
+            Check(model.ApplySignalSetup(setupEditor.Snapshot(), setupEditor.SnapshotCatalog()), "Could not apply the project sensor catalog.");
             var projectPath = Path.Combine(outputDirectory, "signal-project.mtproj");
             Check(await model.SaveProjectAsync(projectPath), model.ErrorMessage);
             var copyPath = Path.Combine(outputDirectory, "带数据副本", "signal-copy.mtproj");
@@ -79,6 +87,8 @@ internal static class PackageVerification
             Check(await model.OpenProjectAsync(copyPath), model.ErrorMessage);
             Check(!model.IsDirty && model.SignalResult?.Statistics == signalStatistics && model.SignalRegions.Count == 2,
                 "Project copy did not restore its analysis and regions.");
+            Check(model.SignalSensors.Components.Single().SensorId == sensorId && model.SignalCaptureSetup.Channels.All(c => c.Sensor is null),
+                "Unbound sensor catalog did not survive project Save As.");
             await model.FlushSignalWorkspaceAsync();
             Check(errors.Messages.Count == 0 && hardware.Calls == 0, "Unexpected binding error or hardware access.");
             var report = new
@@ -90,7 +100,7 @@ internal static class PackageVerification
                 PdfAssembly = typeof(PdfDocument).Assembly.Location, Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
-                ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true,
+                ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
                 BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));

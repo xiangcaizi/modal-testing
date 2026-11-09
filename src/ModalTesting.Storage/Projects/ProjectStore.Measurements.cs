@@ -16,7 +16,8 @@ public sealed partial class ProjectStore
         return global with { Version = FormatVersion, Frf = null, Fit = null, View = null, Acquisition = null,
             Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
             Structure = project.Structure.Edges.Count == 0 ? null : new(StructureGeometry.Format, project.Structure.Edges.ToArray()), SignalSetup = project.SignalSetup,
-            Signals = project.Signals is null ? null : new(project.Signals.ActiveId, project.Signals.Records.ToArray()) };
+            Signals = project.Signals is null ? null : new(project.Signals.ActiveId, project.Signals.Records.ToArray()),
+            SignalSensors = project.SignalSensors.Components.Count == 0 ? null : project.SignalSensors };
     }
 
     // Reuse the established data validation and reconstruction, with no nested projects on disk.
@@ -51,11 +52,11 @@ public sealed partial class ProjectStore
 
     private static ModalProject FromMeasurements(ProjectDocument document)
     {
-        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null, Signals = null });
+        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null, Signals = null, SignalSensors = null });
         var items = document.Measurements!.Select(m => new Measurement(
             new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation),
             FromDocument(MeasurementDataDocument(document, m)).SelectedMeasurement.Data)).ToArray();
         return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges), document.SignalSetup,
-            document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records));
+            document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records), document.SignalSensors);
     }
 }

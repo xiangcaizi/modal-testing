@@ -22,7 +22,8 @@ public sealed class ModalProject
 
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
         ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null,
-        ModalTesting.Core.Signals.SignalSetup? signalSetup = null, ModalTesting.Core.Signals.ProjectSignals? signals = null)
+        ModalTesting.Core.Signals.SignalSetup? signalSetup = null, ModalTesting.Core.Signals.ProjectSignals? signals = null,
+        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -41,6 +42,8 @@ public sealed class ModalProject
         _ = Structure.Nodes(items);
         SharedModal = sharedModal;
         SignalSetup = signalSetup;
+        SignalSensors = signalSensors ?? ModalTesting.Core.Signals.SignalSensorCatalog.FromSetup(signalSetup);
+        SignalSensors.ValidateBindings(signalSetup);
         Signals = signals;
         Measurements = Array.AsReadOnly(items); Cmp = cmp; SelectedModeNumber = selectedModeNumber; VoltageRecord = voltageRecord;
     }
@@ -48,6 +51,7 @@ public sealed class ModalProject
     public SharedModalResult? SharedModal { get; }
     public ModalTesting.Core.Signals.SignalSetup? SignalSetup { get; }
     public ModalTesting.Core.Signals.ProjectSignals? Signals { get; }
+    public ModalTesting.Core.Signals.SignalSensorCatalog SignalSensors { get; }
     public StructureGeometry Structure { get; }
     public IReadOnlyList<Measurement> Measurements { get; }
     public Guid SelectedMeasurementId { get; }

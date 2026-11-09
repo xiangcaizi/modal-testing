@@ -78,7 +78,7 @@ public sealed class SignalSetupStorageTests : IDisposable
         var json = JsonNode.Parse(await File.ReadAllTextAsync(path))!; json["version"] = 10;
         await File.WriteAllTextAsync(path, json.ToJsonString());
         await Assert.ThrowsAsync<FormatException>(() => store.ReadFileAsync(path));
-        json.AsObject().Remove("signalSetup"); await File.WriteAllTextAsync(path, json.ToJsonString());
+        json.AsObject().Remove("signalSetup"); json.AsObject().Remove("signalSensors"); await File.WriteAllTextAsync(path, json.ToJsonString());
         Assert.Null((await store.ReadFileAsync(path)).SignalSetup);
     }
 

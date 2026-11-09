@@ -28,7 +28,7 @@ public sealed partial class MainWindowViewModel
     public ModalProject CaptureProject()
     {
         CommitCurrentMeasurement();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, SnapshotProjectSignals());
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, SnapshotProjectSignals(), SignalSensors);
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -154,6 +154,7 @@ public sealed partial class MainWindowViewModel
             RestoreSharedModal(project.SharedModal);
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
+            SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
             RestoreProjectSignalList(project.Signals);
             ClearCurrentProjectSignal();
             SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;

@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.32.0 增加 `--sensor-catalog`：实际 WPF 验证通道总表、错误定位、档案选择、显式移动、移除后复用、三轴分量、宽窄窗口及工程另存重开，输出 `artifacts/validation/sensor-catalog/<UTC时间>/`。见[本轮验收](../../docs/requirements/sensor-catalog.md)。
+
 0.31.0 增加 `--project-signals`：实际 WPF 自动完成多记录归档、带数据另存、复算恢复、新工程隔离、缺失提示、错误文件拒绝与定位重存；输出 `artifacts/validation/project-signals/<UTC时间>/` 的 9 张截图和绑定报告。见[本轮验收](../../docs/requirements/project-signals.md)。
 
 0.30.0 增加 `--signal-multichannel`：实际 WPF 自动完成 1/4/16 路配置、增删重排与传感器绑定、重复输入拒绝、实时录制、四路分组预览及最后一路分析，输出 `artifacts/validation/signal-multichannel/<UTC时间>/` 的 16 张截图与绑定检查报告。使用演示源，不访问硬件或用户草稿；完整数值与版本校验由单元/集成测试补充。见[本轮验收](../../docs/requirements/signal-multichannel.md)。

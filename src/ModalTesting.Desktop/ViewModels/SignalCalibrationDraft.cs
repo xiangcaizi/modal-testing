@@ -73,7 +73,7 @@ public sealed class SignalCalibrationDraft : INotifyPropertyChanged, INotifyData
         get
         {
             if (!UsesSensitivity) return "保持电压单位 V。选择传感器后，按其实际灵敏度换算。";
-            if (HasErrors) return "填写当前传感器的灵敏度后计算。两个通道的设置分别保留。";
+            if (HasErrors) return "填写当前传感器的灵敏度后计算。各通道的设置分别保留。";
             var c = Snapshot();
             return $"1 V → {c.ScalePerVolt():G7} {c.UnitLabel()}。按输入参数换算；不代表已完成实物标定。";
         }

@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.31.0；写入工程格式版本：13，兼容读取版本 1—12。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.32.0；写入工程格式版本：14，兼容读取版本 1—13。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `13`；支持读取 `1`—`13`，未知版本拒绝 |
+| version | 写入整数 `14`；支持读取 `1`—`14`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 13；桌面读取版本 1—12 后，保存会进入另存为，禁止覆盖其原路径。0.30.0 及更早程序不支持版本 13。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 14；桌面读取版本 1—13 后，保存会进入另存为，禁止覆盖其原路径。0.31.0 及更早程序不支持版本 14。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -33,7 +33,7 @@
 
 `id` 为非空且唯一 GUID，`name` 为最多 80 字的单行非空名称，忽略大小写后仍须唯一。两个测点对象都含 `code`（最多 80 字，可空字符串表示未设置）、`direction`（Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ）和 `xMetres/yMetres/zMetres`（三个有限数值或全部 null）。方向缺省时为 Unknown，坐标缺省时为 null。坐标使用工程共同笛卡尔坐标系，不自动根据方向翻转曲线。
 
-根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用当前格式 13。
+根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用当前格式 14。
 
 限制为每项最多 100 条原始敲击、100 万双通道点，同时整个工程受 64 MiB 总限额约束。并非每项可以分别写到 64 MiB。所有已保存结果保持原数值，不在迁移时重算。实现和状态切换见[测量集合架构](../architecture/measurements.md)。
 
@@ -131,7 +131,7 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 
 `signalSetup.channels` 支持 1—64 项，每项增加可选 `inputChannel`（非空字符串，最多 256 字符）；缺省/null 表示尚未选择。已绑定物理输入不允许重复。稳定通道 ID、传感器分量和物理绑定随整条配置重排，采集快照的实际路由必须与非空绑定一致。
 
-版本 1—11 拒绝超过两项的非空配置及非空 `inputChannel`。0.30.0 当时写 v12，0.29.0 及更早程序不支持 v12；当前写 v13，旧版另存并保留原文件。版本 12 未包含连续信号记录与分析集合，版本 13 的归档规则见下节；设备可用性在开始采集前核对，读取工程不访问硬件。
+版本 1—11 拒绝超过两项的非空配置及非空 `inputChannel`。0.30.0 当时写 v12，0.29.0 及更早程序不支持 v12；当前写 v14，旧版另存并保留原文件。版本 12 未包含连续信号记录与分析集合，版本 13 的归档规则见下节；设备可用性在开始采集前核对，读取工程不访问硬件。
 
 
 ## 版本 13 连续信号归档
@@ -158,3 +158,14 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 缺失文件允许加载清单并显示定位提示；存在但身份/摘要不符时拒绝打开整个工程并保留当前状态。定位替代文件必须通过身份与全文件摘要校验，随后重新保存归档。保存前存在未定位记录则失败，不提交失效清单；用户可显式移除该引用。移除不删除原始数据或旧归档；当前不自动清理无引用数据，也未提供工程 ZIP 打包向导。
 
 自动测试与实际 WPF 证据见[工程信号归档验收](../requirements/project-signals.md)。
+
+
+## 版本 14 工程传感器档案
+
+新增可空/可缺省根字段 `signalSensors`，结构为 `{components: [...]}`。最多 512 个分量，使用已有 `SignalSensorSnapshot` 字段：`sensorId/componentId/name/model/serialNumber/component/calibrationRevision/calibration`。同一实物传感器共用 `sensorId`；每个分量有独立且唯一的 `componentId`、灵敏度和标定版本。同一 sensorId 的名称、型号和序列号必须一致；型号、序列号可为空。
+
+`signalSetup.channels[].sensor` 是当前绑定的完整快照，必须与档案中相应分量逐字段一致；可以存在未绑定分量。已绑定传感器但缺失档案、身份重复或快照不一致时拒绝读取。v1—v13 不得夹带非空档案；迁移时仅从旧工程当前通道的已有传感器快照建立档案，不从历史记录推测当前设备。旧版允许同名轴标签，读取保留其不同 componentId，编辑器要求新配置使用可区分的分量名称。
+
+移除通道或解除绑定不删除档案。移动传感器分量保持传感器 ID、分量 ID、标定版本与参数，仅改变当前绑定；来源通道恢复电压。三轴分量共用传感器信息，但各自设置灵敏度；修改某分量的标定只递增它的标定版本，修改轴标签保持分量身份。
+
+档案和当前配置由编辑窗口一起提交，取消窗口不改变工程。任何配置或档案变化递增配置版本；同一窗口内的连续编辑只生成下一个配置版本。工程保存、另存和包含信号的归档复制都保留未绑定档案。原始 `.mtsignal` 格式不变，仍只保存采集时实际使用的通道快照，不携带整个项目档案；已有记录从不回指会变化的当前档案。
