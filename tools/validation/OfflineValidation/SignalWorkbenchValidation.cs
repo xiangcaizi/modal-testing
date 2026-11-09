@@ -37,7 +37,9 @@ internal static partial class Program
                 { Require(!capture.IsCompleted, model.ErrorMessage); await Task.Delay(50, timeout.Token); }
             await Layout(1200, 820);
             var captureView = Descendants(root).OfType<SignalCaptureView>().Single();
-            Require(((FrameworkElement)window.FindName("ProjectToolbar")).Visibility == Visibility.Collapsed, "Signal capture retained modal toolbar.");
+            Require(((FrameworkElement)window.FindName("ProjectToolbar")).Visibility == Visibility.Visible
+                && ((FrameworkElement)window.FindName("SignalContextToolbar")).Visibility == Visibility.Visible,
+                "Signal capture lost the persistent project toolbar or record context.");
             var values = model.SignalLivePlot!.Series.OfType<LineSeries>().Select(s => s.Points.ToArray()).ToArray();
             Require(model.SignalLivePlot.Axes.Count(a => a.Position == AxisPosition.Left) == 2, "Channels do not have independent axes.");
             model.SplitSignalChannels = false;
@@ -48,9 +50,14 @@ internal static partial class Program
             {
                 await Layout(size.Item1, size.Item2);
                 CheckPlot((PlotView)captureView.FindName("LivePlot"), "capture", size, 150);
+                Require(model.SignalLivePlot!.PlotArea.Height >= 100, "Live traces are compressed even though the plot control fits the window.");
                 CheckAction((Button)captureView.FindName("StopRecording"), size);
                 Save($"capture-{size.Item1}", size);
             }
+            var fileDetails = (Expander)captureView.FindName("CaptureFileDetails");
+            fileDetails.IsExpanded = true; await Layout(940, 680);
+            var copyPath = Descendants(fileDetails).OfType<Button>().Single(b => Equals(b.Content, "复制路径"));
+            CheckAction(copyPath, (940, 680)); Save("capture-file-details", (940, 680)); fileDetails.IsExpanded = false;
             model.StopSignalOperation(); await capture;
             Require(!model.HasError && model.HasSignalRecording, model.ErrorMessage);
             var originalHash = await Hash();
@@ -66,9 +73,14 @@ internal static partial class Program
                 selector.SelectedIndex = 0; await Layout(size.Item1, size.Item2);
                 var chart = (PlotView)analysis.FindName("FrequencyPlot");
                 CheckPlot(chart, "analysis-auto", size, size.Item2 >= 680 ? 180 : 90);
+                Require(chart.Model!.PlotArea.Height >= 100, "Frequency data area is too short in compact layout.");
                 CheckAction((Button)analysis.FindName("ComputeSignal"), size);
                 Save($"analysis-{size.Item1}", size);
             }
+            ((Button)analysis.FindName("RecordDetailsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Layout(940, 680);
+            Require(((FrameworkElement)analysis.FindName("RecordDetailsPanel")).Visibility == Visibility.Visible, "Record details cannot be opened.");
+            Save("analysis-record-details", (940, 680));
+            ((Button)analysis.FindName("RecordDetailsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             foreach (var layout in new[] { 1, 2, 3 })
             {
                 selector.SelectedIndex = layout; await Layout(1200, 820);

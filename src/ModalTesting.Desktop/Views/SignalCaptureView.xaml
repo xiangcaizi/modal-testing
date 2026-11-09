@@ -37,25 +37,29 @@
                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <WrapPanel Margin="0,0,0,8">
                             <TextBlock x:Name="CaptureState" Text="{Binding SignalCaptureState}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,14,0" />
                             <TextBlock Margin="0,0,12,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="硬件信号" /><Style.Triggers><DataTrigger Binding="{Binding UseSignalDemo}" Value="True"><Setter Property="Text" Value="演示 · 非实测" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                             <TextBlock Text="{Binding SignalLiveSummary}" TextWrapping="Wrap" />
                         </WrapPanel>
-                        <DockPanel Grid.Row="1" Margin="0,0,0,8" IsEnabled="{Binding HasSignalCapturePath}"><Button DockPanel.Dock="Right" Content="打开文件夹" Click="RevealRecord_Click" Style="{StaticResource QuietButton}" /><Button DockPanel.Dock="Right" Content="复制路径" Click="CopyRecordPath_Click" Style="{StaticResource QuietButton}" /><TextBlock Text="{Binding SignalCapturePath}" ToolTip="{Binding SignalCapturePath}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" Style="{StaticResource Description}" /></DockPanel>
-                        <Border Grid.Row="2" Padding="10,8" CornerRadius="4" Margin="0,0,0,8">
+                        <Border Grid.Row="1" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">
                             <Border.Style><Style TargetType="Border">
                                 <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
                                 <Style.Triggers><DataTrigger Binding="{Binding SignalSpaceWarning}" Value="True"><Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}" /></DataTrigger></Style.Triggers>
                             </Style></Border.Style>
                             <StackPanel>
-                                <TextBlock x:Name="SpaceSummary" Text="{Binding SignalSpaceSummary}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip="容量与时长约每秒更新；预计时长扣除 256 MiB 保留空间，受其他程序占用影响。" />
+                                <Expander x:Name="CaptureFileDetails" AutomationProperties.Name="展开保存位置与文件操作">
+                                    <Expander.Header>
+                                        <WrapPanel><TextBlock Text="位置与容量" FontWeight="SemiBold" Margin="0,0,12,0" /><TextBlock x:Name="SpaceSummary" Text="{Binding SignalSpaceSummary}" TextWrapping="Wrap" ToolTip="容量与时长约每秒更新；预计时长扣除 256 MiB 保留空间，受其他程序占用影响。" /></WrapPanel>
+                                    </Expander.Header>
+                                    <DockPanel Margin="0,8,0,0" IsEnabled="{Binding HasSignalCapturePath}"><Button DockPanel.Dock="Right" Content="打开文件夹" Click="RevealRecord_Click" Style="{StaticResource QuietButton}" /><Button DockPanel.Dock="Right" Content="复制路径" Click="CopyRecordPath_Click" Style="{StaticResource QuietButton}" /><TextBlock Text="{Binding SignalCapturePath}" ToolTip="{Binding SignalCapturePath}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" Style="{StaticResource Description}" /></DockPanel>
+                                </Expander>
                                 <TextBlock x:Name="SpaceDetail" Text="{Binding SignalSpaceDetail}" TextWrapping="Wrap" Margin="0,4,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SignalSpaceWarning}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                             </StackPanel>
                         </Border>
-                        <CheckBox Grid.Row="3" Content="分开显示两个通道（各自电压刻度）" IsChecked="{Binding SplitSignalChannels}" Margin="0,0,0,6" />
-                        <oxy:PlotView x:Name="LivePlot" Grid.Row="4" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" />
+                        <CheckBox Grid.Row="2" Content="分开显示两个通道（各自电压刻度）" IsChecked="{Binding SplitSignalChannels}" Margin="0,0,0,6" />
+                        <oxy:PlotView x:Name="LivePlot" Grid.Row="3" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" ToolTip="最近 5 秒滚动波形；绘图按区间保留极值，原始数据逐点保存。" />
                     </Grid>
                 </Border>
                 <Border x:Name="RecentRecordsPane" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Visibility="Collapsed">

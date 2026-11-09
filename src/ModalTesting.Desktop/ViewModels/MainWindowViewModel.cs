@@ -261,7 +261,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         RefreshStructureCommands();
         RefreshSignalCommands();
     }
-    private void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    private void Changed([CallerMemberName] string? name = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name is nameof(SelectedTab) or nameof(IsBusy) or nameof(IsSignalRecording) or nameof(IsSignalProcessing)
+            or nameof(SignalCapturePath) or nameof(SignalCaptureState) or nameof(UseSignalDemo)
+            or nameof(SelectedVoltageDevice) or nameof(SignalRecordTitle) or nameof(SignalIntegritySummary))
+            RefreshWorkbenchContext();
+    }
     private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return false;

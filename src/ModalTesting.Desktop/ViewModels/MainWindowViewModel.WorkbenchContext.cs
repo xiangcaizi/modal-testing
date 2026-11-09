@@ -1,0 +1,32 @@
+using System.IO;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed partial class MainWindowViewModel
+{
+    public bool IsSignalWorkspace => SelectedTab is 9 or 10;
+    public string SignalContextLabel => SelectedTab == 9
+        ? IsSignalRecording ? "正在记录" : HasSignalCapturePath ? "最近采集" : "采集任务"
+        : "当前记录";
+    public string SignalContextTitle => SelectedTab == 9
+        ? HasSignalCapturePath ? Path.GetFileName(SignalCapturePath)
+            : UseSignalDemo ? "演示信号 · 待开始" : SelectedVoltageDevice?.DisplayName ?? "尚未选择设备"
+        : SignalRecordTitle;
+    public string SignalContextState => "独立信号 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
+    public string SignalContextDetail => (SelectedTab == 9
+        ? HasSignalCapturePath ? SignalCapturePath : "选择保存位置后开始采集。"
+        : HasSignalRecording ? SignalFilePath : "打开记录后进行时域和频谱分析。")
+        + "\n信号记录与分析方案目前独立保存，不包含在模态工程中。";
+
+    // A running signal task must retain its stop/cancel action when the user visits another page.
+    public bool ShowWorkbenchProgress => IsBusy && !(SelectedTab == 9 && IsSignalRecording)
+        && !(SelectedTab == 10 && IsSignalProcessing && !IsSignalRecording);
+    public string WorkbenchCancelText => IsSignalRecording ? "停止并保存" : "取消当前操作";
+
+    private void RefreshWorkbenchContext()
+    {
+        foreach (var property in new[] { nameof(IsSignalWorkspace), nameof(SignalContextLabel), nameof(SignalContextTitle),
+            nameof(SignalContextState), nameof(SignalContextDetail), nameof(ShowWorkbenchProgress), nameof(WorkbenchCancelText) })
+            Changed(property);
+    }
+}

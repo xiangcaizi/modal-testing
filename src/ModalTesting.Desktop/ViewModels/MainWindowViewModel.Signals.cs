@@ -369,7 +369,8 @@ public sealed partial class MainWindowViewModel
     }
     private PlotModel LiveSignalPlot(SignalCaptureProgress progress)
     {
-        var plot = NewSignalPlot("最近 5 秒 · 滚动波形（显示保留极值）", "记录时间 (s)", "电压 (V)");
+        var plot = NewSignalPlot("", "记录时间 (s)", "电压 (V)");
+        plot.IsLegendVisible = !SplitSignalChannels; // Separate axes already identify each channel.
         plot.Legends.Add(new Legend { LegendPlacement = LegendPlacement.Outside, LegendPosition = LegendPosition.TopRight,
             LegendOrientation = LegendOrientation.Horizontal, LegendBackground = OxyColors.White });
         if (SplitSignalChannels) plot.Axes.RemoveAt(1);

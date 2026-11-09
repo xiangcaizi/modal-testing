@@ -9,20 +9,22 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel><TextBlock Text="信号后处理" Style="{StaticResource PageTitle}" /><TextBlock x:Name="PageSubtitle" Text="选取时间段，复核原始波形、统计量与频谱。" Style="{StaticResource Description}" /></StackPanel>
-            <WrapPanel Grid.Column="1" VerticalAlignment="Top"><Button x:Name="ParametersToggle" Content="收起参数" Click="ParametersToggle_Click" Style="{StaticResource QuietButton}" Margin="0,0,8,0" /><Button Content="打开记录…" Click="Open_Click" IsEnabled="{Binding CanImport}" Margin="0,0,8,0" /><Button Content="打开方案…" Click="Recipe_Click" IsEnabled="{Binding CanImport}" /></WrapPanel>
+            <WrapPanel Grid.Column="1" VerticalAlignment="Top"><Button x:Name="ParametersToggle" Content="收起参数" Click="ParametersToggle_Click" Style="{StaticResource QuietButton}" Margin="0,0,8,0" /><Button x:Name="RecordDetailsToggle" Content="记录详情" Click="RecordDetailsToggle_Click" Style="{StaticResource QuietButton}" Margin="0,0,8,0" /><Button Content="打开记录…" Click="Open_Click" IsEnabled="{Binding CanImport}" Margin="0,0,8,0" /><Button Content="打开方案…" Click="Recipe_Click" IsEnabled="{Binding CanImport}" /></WrapPanel>
         </Grid>
-        <Border Grid.Row="1" Background="{StaticResource AccentSoftBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,12">
+        <Border x:Name="RecordDetailsPanel" Grid.Row="1" Visibility="Collapsed" Background="{StaticResource AccentSoftBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,12">
+            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-                <Expander><Expander.Style><Style TargetType="Expander"><Style.Triggers><DataTrigger Binding="{Binding IsSignalWorkspaceReadOnly}" Value="True"><Setter Property="IsExpanded" Value="True" /></DataTrigger><DataTrigger Binding="{Binding HasError}" Value="True"><Setter Property="IsExpanded" Value="True" /></DataTrigger><DataTrigger Binding="{Binding IsSignalInterrupted}" Value="True"><Setter Property="IsExpanded" Value="True" /></DataTrigger></Style.Triggers></Style></Expander.Style><Expander.Header><WrapPanel><TextBlock Text="{Binding SignalRecordTitle}" MaxWidth="280" TextTrimming="CharacterEllipsis" ToolTip="{Binding SignalFilePath}" FontWeight="SemiBold" Margin="0,0,12,0" /><TextBlock Text="{Binding SignalIntegritySummary}" Foreground="{StaticResource MutedBrush}" /><TextBlock Text=" · 位置与保存状态" Foreground="{StaticResource MutedBrush}" /></WrapPanel></Expander.Header><StackPanel Margin="0,6,0,0"><TextBlock Text="{Binding SignalIntegrity}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <StackPanel><TextBlock Text="{Binding SignalIntegrity}" TextWrapping="Wrap" Margin="0,0,0,6" />
                     <TextBox Text="{Binding SignalFilePath, Mode=OneWay}" IsReadOnly="True" AutomationProperties.Name="当前原始记录保存路径" />
                     <WrapPanel Margin="0,6,0,0" IsEnabled="{Binding HasSignalRecording}"><Button Content="打开所在文件夹" Click="RevealRecord_Click" Margin="0,0,8,0" /><Button Content="复制路径" Click="CopyRecordPath_Click" /></WrapPanel>
                     <TextBlock x:Name="WorkspaceSaveStatus" Text="{Binding SignalWorkspaceStatus}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
-                </StackPanel></Expander>
+                </StackPanel>
                 <StackPanel Visibility="{Binding HasPendingSignalRecipe, Converter={StaticResource SignalVisibility}}" Margin="0,8,0,0">
                     <TextBlock Text="待恢复方案：请选择匹配的原始记录。核对通过前，当前分析保持不变。" Style="{StaticResource Description}" />
                     <Button x:Name="LocateRecipeRecord" Content="定位方案原始记录…" Click="LocateRecipe_Click" HorizontalAlignment="Left" IsEnabled="{Binding CanImport}" Margin="0,6,0,0" />
                 </StackPanel>
             </StackPanel>
+            </ScrollViewer>
         </Border>
         <Border Grid.Row="2" Background="{StaticResource AccentSoftBrush}" Padding="12,8" Margin="0,0,0,12" Visibility="{Binding IsSignalProcessing, Converter={StaticResource SignalVisibility}}">
             <DockPanel><Button x:Name="CancelSignalTask" DockPanel.Dock="Right" Content="取消处理 / 导出" Click="Cancel_Click" IsEnabled="{Binding CanCancelSignalProcessing}" Margin="12,0,0,0" /><StackPanel><TextBlock Text="{Binding SignalProgressText}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,0,0,6" /><ProgressBar x:Name="SignalTaskProgress" Value="{Binding SignalProgressPercent, Mode=OneWay}" Maximum="100" Height="5" AutomationProperties.Name="信号处理进度" /></StackPanel></DockPanel>

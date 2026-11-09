@@ -48,6 +48,13 @@ public partial class MainWindow : Window
     }
 
     private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNavigation();
+    private void ImportMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var button = (System.Windows.Controls.Button)sender;
+        button.ContextMenu.PlacementTarget = button;
+        button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        button.ContextMenu.IsOpen = true;
+    }
     private void NavigationToggle_Click(object sender, RoutedEventArgs e)
     {
         navigationExpanded = NavigationPane.Visibility != Visibility.Visible;

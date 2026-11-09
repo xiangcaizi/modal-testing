@@ -26,6 +26,12 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--workspace-context"))
+                {
+                    await ValidateWorkspaceContext();
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--signal-ui"))
                 {
                     await ValidateSignalWorkbench();

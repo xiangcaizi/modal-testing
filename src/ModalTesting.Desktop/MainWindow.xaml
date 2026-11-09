@@ -27,8 +27,13 @@
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         <Style x:Key="ModalToolbar" TargetType="FrameworkElement">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding SelectedTab}" Value="9"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                <DataTrigger Binding="{Binding SelectedTab}" Value="10"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding IsSignalWorkspace}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SignalToolbar" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSignalWorkspace}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="TextBlock">
@@ -41,7 +46,7 @@
             <MenuItem Header="文件(_F)">
                 <MenuItem Header="新建工程(_N)" Command="{x:Static ApplicationCommands.New}" />
                 <MenuItem Header="打开工程(_P)…" Command="{x:Static local:MainWindow.OpenProjectCommand}" />
-                <MenuItem Header="保存工程(_S)" Command="{x:Static ApplicationCommands.Save}" />
+                <MenuItem Header="保存模态工程(_S)" Command="{x:Static ApplicationCommands.Save}" />
                 <MenuItem Header="工程另存为(_A)…" Command="{x:Static ApplicationCommands.SaveAs}" />
                 <Separator />
                 <MenuItem Header="导入 FRF(_O)…" Command="{x:Static ApplicationCommands.Open}" />
@@ -65,43 +70,43 @@
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock Text="模态测试" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding ProjectName}" Style="{StaticResource ModalToolbar}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ProjectLocation}" />
+                        <TextBlock x:Name="ProjectIdentity" Text="{Binding ProjectName}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ProjectLocation}" />
                     </StackPanel>
                 </Grid>
-                <WrapPanel x:Name="ProjectToolbar" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource ModalToolbar}">
+                <StackPanel x:Name="ProjectToolbar" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="打开工程" Command="{x:Static local:MainWindow.OpenProjectCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" ToolTip="打开工程 (Ctrl+Alt+O)" />
-                    <Button Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,16,0" ToolTip="保存模态工程 (Ctrl+S)；独立信号记录与分析方案在信号工作区保存。" />
-                    <Button Content="导入 FRF…" Command="{x:Static ApplicationCommands.Open}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" ToolTip="导入频率响应 (Ctrl+O)" />
-                    <Button Content="导入 CMP…" Command="{x:Static local:MainWindow.ImportCmpCommand}" ToolTip="导入模态参数 (Ctrl+Shift+O)" />
-                </WrapPanel>
+                    <Button x:Name="SaveModalProject" Content="保存模态工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,8,0" ToolTip="保存模态工程 (Ctrl+S)；独立信号记录与分析方案在信号工作区保存。" />
+                    <Button Content="导入数据 ▾" Click="ImportMenu_Click" Style="{StaticResource QuietButton}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="选择导入数据类型">
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="FRF 频率响应…" Command="{x:Static ApplicationCommands.Open}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <MenuItem Header="CMP 模态参数…" Command="{x:Static local:MainWindow.ImportCmpCommand}" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
-        <Border x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" DockPanel.Dock="Top" Background="White" Padding="24,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border x:Name="WorkspaceContextBar" Height="48" DockPanel.Dock="Top" Background="White" Padding="16,4" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <WrapPanel IsEnabled="{Binding CanImport}">
-                <TextBlock Text="当前测量" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <ComboBox x:Name="MeasurementSelector" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}"
-                          DisplayMemberPath="Name" Width="230" Margin="0,0,12,0" AutomationProperties.Name="当前测量项" />
-                <Button Content="新增测量项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
-                <Button Content="测点信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
-            </WrapPanel>
-                <TextBlock Grid.Column="1" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" />
+                <Grid x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="320" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="当前测量" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <ComboBox x:Name="MeasurementSelector" Grid.Column="1" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}" IsEnabled="{Binding CanImport}"
+                              DisplayMemberPath="Name" Margin="0,0,12,0" AutomationProperties.Name="当前测量项" />
+                    <Button Grid.Column="2" Content="新增测量项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
+                    <Button Grid.Column="3" Content="测点信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
+                    <TextBlock Grid.Column="4" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" Margin="12,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <Grid x:Name="SignalContextToolbar" Style="{StaticResource SignalToolbar}" VerticalAlignment="Center" ToolTip="{Binding SignalContextDetail}">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding SignalContextLabel}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock x:Name="SignalContextTitle" Grid.Column="1" Text="{Binding SignalContextTitle}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding SignalContextState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" FontSize="12" Margin="16,0,0,0" TextWrapping="NoWrap" />
+                </Grid>
             </Grid>
         </Border>
-        <Border DockPanel.Dock="Top" Background="{StaticResource AccentSoftBrush}" Padding="24,6">
-            <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsSignalRecording}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsSignalProcessing}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="取消当前操作" Click="CancelImport_Click" />
-                <ProgressBar DockPanel.Dock="Left" IsIndeterminate="True" Width="80" Height="4" Margin="0,0,12,0" AutomationProperties.Name="操作进行中" />
-                <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </DockPanel>
-        </Border>
-        <Border DockPanel.Dock="Top" Background="{StaticResource ErrorSurfaceBrush}" BorderBrush="#E8B9AE" BorderThickness="0,0,0,1" Padding="24,10"
-                Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorInkBrush}" TextWrapping="Wrap" AutomationProperties.Name="错误提示" AutomationProperties.LiveSetting="Assertive" />
-        </Border>
-        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+        <Border DockPanel.Dock="Bottom" Height="36" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
             <Grid TextElement.FontSize="12" TextElement.Foreground="{StaticResource MutedBrush}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding StatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite" />
@@ -129,6 +134,20 @@
                 </ListBox>
             </DockPanel>
         </Border>
+        <DockPanel x:Name="WorkspaceContent">
+            <Border x:Name="WorkbenchProgress" DockPanel.Dock="Top" Background="{StaticResource AccentSoftBrush}" Padding="16,6" Visibility="{Binding ShowWorkbenchProgress, Converter={StaticResource BoolVisibility}}">
+                <DockPanel>
+                    <Button x:Name="WorkbenchCancel" DockPanel.Dock="Right" Content="{Binding WorkbenchCancelText}" Click="CancelImport_Click" />
+                    <ProgressBar DockPanel.Dock="Left" IsIndeterminate="True" Width="48" Height="4" Margin="0,0,12,0" AutomationProperties.Name="操作进行中" />
+                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+                </DockPanel>
+            </Border>
+            <Border x:Name="WorkbenchError" DockPanel.Dock="Top" Background="{StaticResource ErrorSurfaceBrush}" BorderBrush="#E8B9AE" BorderThickness="0,0,0,1" Padding="16,10"
+                    Visibility="{Binding HasError, Converter={StaticResource BoolVisibility}}">
+                <ScrollViewer MaxHeight="90" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource ErrorInkBrush}" TextWrapping="Wrap" AutomationProperties.Name="错误提示" AutomationProperties.LiveSetting="Assertive" />
+                </ScrollViewer>
+            </Border>
         <TabControl x:Name="PageHost" Background="{StaticResource CanvasBrush}" BorderThickness="0"
                     SelectedIndex="{Binding SelectedTab}">
             <TabControl.Template><ControlTemplate TargetType="TabControl">
@@ -195,5 +214,6 @@
             <TabItem Header="信号采集" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><views:SignalCaptureView /></TabItem>
             <TabItem Header="信号后处理" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"><views:SignalAnalysisView /></TabItem>
         </TabControl>
+        </DockPanel>
     </DockPanel>
 </Window>

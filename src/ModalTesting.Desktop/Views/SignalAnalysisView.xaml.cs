@@ -22,6 +22,7 @@ public partial class SignalAnalysisView : UserControl
     private double dragStart;
     private Point dragScreen;
     private bool? parametersExpanded;
+    private bool recordDetailsExpanded;
     private double parameterWidth = 244;
     private int plotLayout = -1;
     public SignalAnalysisView()
@@ -47,6 +48,20 @@ public partial class SignalAnalysisView : UserControl
     {
         parametersExpanded = SettingsPane.Visibility != Visibility.Visible;
         UpdateParameters();
+    }
+    private void RecordDetailsToggle_Click(object sender, RoutedEventArgs e)
+    {
+        recordDetailsExpanded = !recordDetailsExpanded;
+        UpdateRecordDetails();
+    }
+    private void UpdateRecordDetails()
+    {
+        var needsAttention = observed is { IsSignalWorkspaceReadOnly: true } or { HasError: true }
+            or { IsSignalInterrupted: true } or { HasPendingSignalRecipe: true };
+        var show = recordDetailsExpanded || needsAttention;
+        RecordDetailsPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        RecordDetailsToggle.Content = show ? "收起详情" : "记录详情";
+        RecordDetailsToggle.IsEnabled = !needsAttention;
     }
     private void UpdateParameters()
     {
@@ -95,10 +110,12 @@ public partial class SignalAnalysisView : UserControl
         if (observed is not null) { observed.PropertyChanged -= ModelChanged; observed.CancelSignalViewport(); }
         viewportTimer.Stop(); EndDrag(); DetachAxis(); observed = model;
         if (observed is not null) { observed.PropertyChanged += ModelChanged; AttachAxis(); }
-        UpdateParameters(); UpdatePlotLayout();
+        UpdateParameters(); UpdatePlotLayout(); UpdateRecordDetails();
     }
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(MainWindowViewModel.IsSignalWorkspaceReadOnly) or nameof(MainWindowViewModel.HasError)
+            or nameof(MainWindowViewModel.IsSignalInterrupted) or nameof(MainWindowViewModel.HasPendingSignalRecipe)) UpdateRecordDetails();
         if (e.PropertyName == nameof(MainWindowViewModel.SignalTimePlot)) { EndDrag(); AttachAxis(); }
         else if (e.PropertyName == nameof(MainWindowViewModel.SignalSpectrumPlot)) UpdatePlotLayout();
         else if (e.PropertyName == nameof(MainWindowViewModel.IsBusy))
