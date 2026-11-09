@@ -13,6 +13,7 @@ public partial class MainWindow : Window
         new InputGestureCollection { new KeyGesture(Key.O, ModifierKeys.Control | ModifierKeys.Shift) });
     private readonly MainWindowViewModel viewModel;
     private CancellationTokenSource? importCancellation;
+    private bool? navigationExpanded;
 
     public MainWindow() : this(new MainWindowViewModel())
     {
@@ -31,10 +32,33 @@ public partial class MainWindow : Window
         viewModel = model ?? throw new ArgumentNullException(nameof(model));
         InitializeComponent();
         DataContext = viewModel;
+        SourceInitialized += (_, _) =>
+        {
+            // Logical work-area dimensions already account for the system scale factor.
+            var area = SystemParameters.WorkArea;
+            MinWidth = Math.Min(MinWidth, area.Width);
+            MinHeight = Math.Min(MinHeight, area.Height);
+            Width = Math.Min(Width, area.Width);
+            Height = Math.Min(Height, area.Height);
+        };
         viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainWindowViewModel.CanImport) or nameof(MainWindowViewModel.CanExport)) CommandManager.InvalidateRequerySuggested();
         };
+    }
+
+    private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNavigation();
+    private void NavigationToggle_Click(object sender, RoutedEventArgs e)
+    {
+        navigationExpanded = NavigationPane.Visibility != Visibility.Visible;
+        UpdateNavigation();
+    }
+    private void UpdateNavigation()
+    {
+        if (NavigationPane is null || NavigationToggle is null) return;
+        var expanded = navigationExpanded ?? WorkbenchRoot.ActualWidth >= 1100;
+        NavigationPane.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        NavigationToggle.Content = expanded ? "收起导航" : "展开导航";
     }
 
     private void Open_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanImport;

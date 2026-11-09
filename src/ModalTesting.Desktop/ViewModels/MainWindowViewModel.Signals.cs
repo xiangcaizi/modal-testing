@@ -54,6 +54,9 @@ public sealed partial class MainWindowViewModel
           (r.Footer.Completion == SignalCompletion.Interrupted ? "记录已中断：" + r.Footer.Message + " 只分析完整、连续且校验通过的部分。"
         : "采样块校验通过；原始数据保持 V，灵敏度换算只应用于后处理结果。");
     public string SignalFilePath => signalReader?.FilePath ?? "";
+    public bool IsSignalInterrupted => signalReader?.Footer.Completion == SignalCompletion.Interrupted;
+    public string SignalIntegritySummary => signalReader is not { } r ? "尚未打开记录"
+        : (r.Header.Origin == SignalOrigin.Simulation ? "演示 · 非实测" : "硬件信号") + (IsSignalInterrupted ? " · 中断记录" : " · 校验通过");
     public string SignalStartSeconds { get => signalStart; set { if (!IsBusy && Set(ref signalStart, value)) InvalidateSignalResult(); } }
     public string SignalEndSeconds { get => signalEnd; set { if (!IsBusy && Set(ref signalEnd, value)) InvalidateSignalResult(); } }
     public string SignalSegmentLength { get => signalLength; set { if (!IsBusy && Set(ref signalLength, value)) InvalidateSignalResult(); } }
@@ -133,7 +136,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
         using var stop = new CancellationTokenSource(); signalCancellation = stop;
         var generation = ++signalGeneration;
-        signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null;
+        signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null; lastCapturePreview = null;
         SignalCapturePath = Path.GetFullPath(path); SignalCaptureState = "正在检查保存位置"; NotifySignalStorage();
         IsBusy = true; ErrorMessage = ""; SelectedTab = 9;
         Changed(nameof(IsSignalRecording)); Changed(nameof(SignalLivePlot)); Changed(nameof(SignalLiveSummary)); Changed(nameof(DeviceStatus));
@@ -231,7 +234,7 @@ public sealed partial class MainWindowViewModel
             RestoreSignalCalibrations(null);
             signalLength = (reader.SampleCount >= 4096 ? 4096 : reader.SampleCount >= 1024 ? 1024 : 256).ToString(CultureInfo.InvariantCulture);
             foreach (var name in new[] { nameof(SignalChannels), nameof(SelectedSignalChannel), nameof(SignalStartSeconds), nameof(SignalEndSeconds),
-                nameof(SignalSegmentLength), nameof(SignalOverlap), nameof(SignalRemoveMean), nameof(SignalWindow), nameof(SignalCurve), nameof(SignalRecordSummary), nameof(SignalRecordTitle), nameof(SignalIntegrity), nameof(SignalFilePath) }) Changed(name);
+                nameof(SignalSegmentLength), nameof(SignalOverlap), nameof(SignalRemoveMean), nameof(SignalWindow), nameof(SignalCurve), nameof(SignalRecordSummary), nameof(SignalRecordTitle), nameof(SignalIntegrity), nameof(SignalIntegritySummary), nameof(IsSignalInterrupted), nameof(SignalFilePath) }) Changed(name);
             TrackAttachedSignal(reader);
             InvalidateSignalResult();
         }
@@ -364,12 +367,22 @@ public sealed partial class MainWindowViewModel
         var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2, CanTrackerInterpolatePoints = false, TrackerFormatString = "时间 {2:G9} s\n幅值 {4:G9} " + unit };
         line.Points.AddRange(points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line); return plot;
     }
-    private static PlotModel LiveSignalPlot(SignalCaptureProgress progress)
+    private PlotModel LiveSignalPlot(SignalCaptureProgress progress)
     {
-        var plot = NewSignalPlot("最近 5 秒 · 滚动波形（显示保留极值）", "记录时间 (s)", "电压 (V)"); plot.Legends.Add(new Legend());
+        var plot = NewSignalPlot("最近 5 秒 · 滚动波形（显示保留极值）", "记录时间 (s)", "电压 (V)");
+        plot.Legends.Add(new Legend { LegendPlacement = LegendPlacement.Outside, LegendPosition = LegendPosition.TopRight,
+            LegendOrientation = LegendOrientation.Horizontal, LegendBackground = OxyColors.White });
+        if (SplitSignalChannels) plot.Axes.RemoveAt(1);
         for (var c = 0; c < 2; c++)
         {
             var line = new LineSeries { Title = $"通道 {c + 1}", Color = OxyColor.Parse(c == 0 ? "#2458A6" : "#B66A12"), LineStyle = c == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
+            if (SplitSignalChannels)
+            {
+                line.YAxisKey = "channel-" + c;
+                plot.Axes.Add(new LinearAxis { Key = line.YAxisKey, Position = AxisPosition.Left, Title = $"通道 {c + 1} (V)",
+                    StartPosition = c == 0 ? .55 : 0, EndPosition = c == 0 ? 1 : .45, StringFormat = "G4",
+                    MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
+            }
             var points = c == 0 ? progress.Preview!.Channel1 : progress.Preview!.Channel2;
             line.CanTrackerInterpolatePoints = false;
             line.Points.AddRange(points.Select(p => new DataPoint(p.Sample / progress.ActualRateHz, p.Volts)));

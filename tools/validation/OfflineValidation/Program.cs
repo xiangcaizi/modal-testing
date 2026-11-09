@@ -26,6 +26,12 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-ui"))
+                {
+                    await ValidateSignalWorkbench();
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--signal-soak"))
                 {
                     var option = Array.IndexOf(args, "--soak-seconds");

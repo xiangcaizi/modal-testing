@@ -7,7 +7,37 @@ using ModalTesting.Desktop.ViewModels;
 namespace ModalTesting.Desktop.Views;
 public partial class SignalCaptureView : UserControl
 {
+    private bool? parametersExpanded;
     public SignalCaptureView() => InitializeComponent();
+    private void RecentRecords_Click(object sender, RoutedEventArgs e)
+    {
+        var show = RecentRecordsPane.Visibility != Visibility.Visible;
+        RecentRecordsPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ((Expander)RecentRecordsPane.Child).IsExpanded = show;
+    }
+    private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (PageSubtitle is not null) PageSubtitle.Visibility = ActualHeight < 600 ? Visibility.Collapsed : Visibility.Visible;
+        UpdateParameters();
+    }
+    private void ParametersToggle_Click(object sender, RoutedEventArgs e)
+    {
+        parametersExpanded = SettingsPane.Visibility != Visibility.Visible;
+        UpdateParameters();
+    }
+    private void UpdateParameters()
+    {
+        if (SettingsPane is null || ParametersToggle is null) return;
+        var show = parametersExpanded ?? ActualWidth >= 950;
+        SettingsPane.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        SettingsColumn.Width = new GridLength(show ? 260 : 0);
+        SettingsGap.Width = new GridLength(show ? 12 : 0);
+        ParametersToggle.Content = show ? "收起设置" : "显示设置";
+    }
+    private void RevealRecord_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel m && !string.IsNullOrEmpty(m.SignalCapturePath)) SignalFileActions.Reveal(this, m.SignalCapturePath); }
+    private void CopyRecordPath_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel m) SignalFileActions.CopyPath(this, m.SignalCapturePath); }
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanStartSignalRecording: true } model) return;

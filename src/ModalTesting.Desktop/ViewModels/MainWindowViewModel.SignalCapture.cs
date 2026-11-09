@@ -8,9 +8,22 @@ public sealed partial class MainWindowViewModel
     private readonly ISignalSpaceProbe signalSpaceProbe;
     private SignalStorageStatus? signalStorage;
     private bool signalEnding;
+    private bool splitSignalChannels = true;
+    private SignalCaptureProgress? lastCapturePreview;
+    public bool SplitSignalChannels
+    {
+        get => splitSignalChannels;
+        set
+        {
+            if (!Set(ref splitSignalChannels, value)) return;
+            if (lastCapturePreview is { } progress)
+            { SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
+        }
+    }
     private string signalCaptureState = "待开始", signalCapturePath = "选择文件后显示保存位置";
     public string SignalCaptureState { get => signalCaptureState; private set => Set(ref signalCaptureState, value); }
-    public string SignalCapturePath { get => signalCapturePath; private set => Set(ref signalCapturePath, value); }
+    public string SignalCapturePath { get => signalCapturePath; private set { if (Set(ref signalCapturePath, value)) Changed(nameof(HasSignalCapturePath)); } }
+    public bool HasSignalCapturePath => System.IO.Path.IsPathFullyQualified(signalCapturePath);
     public bool SignalSpaceWarning => signalStorage?.Health is SignalStorageHealth.Warning or SignalStorageHealth.Stop;
     public string SignalSpaceSummary => signalStorage is null ? "开始前检查可用空间与写入权限。"
         : signalStorage.AvailableBytes is not { } free ? "可用空间：无法读取 · 已请求结束录制"
@@ -27,7 +40,7 @@ public sealed partial class MainWindowViewModel
     private void ApplyCaptureProgress(SignalCaptureProgress progress)
     {
         signalWritten = progress.SampleCount; signalLiveRate = progress.ActualRateHz; signalStorage = progress.Storage;
-        if (progress.Preview is { Channel1.Count: > 0 }) { SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
+        if (progress.Preview is { Channel1.Count: > 0 }) { lastCapturePreview = progress; SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
         if (progress.Phase == SignalCapturePhase.Finalizing) signalEnding = true;
         SignalCaptureState = signalEnding ? "正在结束保存" : "正在采集";
         SignalStatus = signalEnding ? (progress.Message.Length > 0 ? progress.Message : "正在停止采集并完成已有数据保存，请稍候。")

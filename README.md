@@ -4,7 +4,9 @@
 
 ## 当前状态
 
-当前版本 0.26.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。支持最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。具备原始电压质量检查、主要频谱峰值、A/B 固定游标及工作区多实例保护。支持保存位置检查、容量预警与低空间受控停止，以及固定缓存的最近 5 秒滚动波形。支持最多 16 个命名区段、2—4 区段统计与频谱比较、分析集合和比较 CSV。新增频段 RMS/均方值/占比与参考变化、频谱参数同步和可放大的独立图表快照。原始记录仍为 `.mtsignal`，不嵌入模态工程。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
+0.27.0 优化信号工作台：按当前任务显示工具，小窗口自动收起导航与参数，单图/双图切换，实时通道分开显示，以及原始记录路径入口。Debug 812 项与实际 WPF 布局检查通过，见[界面验收](docs/requirements/signal-ui.md)。
+
+当前版本 0.27.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。支持最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。具备原始电压质量检查、主要频谱峰值、A/B 固定游标及工作区多实例保护。支持保存位置检查、容量预警与低空间受控停止，以及固定缓存的最近 5 秒滚动波形。支持最多 16 个命名区段、2—4 区段统计与频谱比较、分析集合和比较 CSV。新增频段 RMS/均方值/占比与参考变化、频谱参数同步和可放大的独立图表快照。原始记录仍为 `.mtsignal`，不嵌入模态工程。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
 
 已有多测点工程、模拟敲击、H1/相干、单/多模态拟合、候选推荐与扰动检查、共同模态和同轴相对振型动画，支持工程保存、FRF/CSV 导出及 PDF/PNG 报告。硬件首版仍为 USB-4431 双通道原始电压，±10 V、IEPE 关闭；真实传感器供电/标定、连续采集实机验收、CMP 导出和多轴完整振型仍待完成。
 
@@ -30,7 +32,7 @@ V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2
 
 ## 直接运行免安装版
 
-0.26.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.26.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.26.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/reliability-package.md)。
+0.27.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.27.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.27.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/signal-ui.md)。
 
 开发侧可在 VS Code 运行“项目: 发布免安装包”，或使用[发布脚本](tools/packaging/README.md)。产物附带版本/依赖清单、第三方许可及 SHA-256，压缩前和解压后均运行独立自检；正式包记录干净的源码提交。
 

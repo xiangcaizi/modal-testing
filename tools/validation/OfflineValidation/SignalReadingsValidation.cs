@@ -50,6 +50,7 @@ internal static partial class Program
             Require(model.SignalFrequencyA?.FrequencyHz == 320 && Math.Abs(model.SignalFrequencyA.Value - .4) < 1e-9, "Peak row did not pin the correct grid value.");
             ((TabControl)view.FindName("ResultTabs")).SelectedIndex = 0; await Layout(); Save("peak-location");
             Require(model.SignalSpectrumPlot!.Annotations.OfType<LineAnnotation>().Count() == 1, "Peak marker missing.");
+            ((Button)view.FindName("ReadoutsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Layout();
             ((TextBox)view.FindName("TimeCursorInput")).Text = "0.000244140625";
             var pinA = Descendants(root).OfType<Button>().Single(b => Equals(b.Tag, "time-a")); pinA.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             for (var i = 0; i < 50 && model.SignalTimeA is null; i++) { await Task.Delay(10); await Layout(); }

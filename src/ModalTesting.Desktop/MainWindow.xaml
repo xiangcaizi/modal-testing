@@ -5,7 +5,7 @@
         xmlns:local="clr-namespace:ModalTesting.Desktop"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         Title="{Binding WindowTitle}" Width="1200" Height="820"
-        MinWidth="940" MinHeight="680" WindowStartupLocation="CenterScreen"
+        MinWidth="760" MinHeight="600" WindowStartupLocation="CenterScreen"
         FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14"
         Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -25,12 +25,18 @@
             <ResourceDictionary Source="Themes/Workbench.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
+        <Style x:Key="ModalToolbar" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedTab}" Value="9"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding SelectedTab}" Value="10"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         </ResourceDictionary>
     </Window.Resources>
-    <DockPanel>
+    <DockPanel x:Name="WorkbenchRoot" SizeChanged="Workbench_SizeChanged">
         <Menu DockPanel.Dock="Top" Background="White" Padding="16,4">
             <MenuItem Header="文件(_F)">
                 <MenuItem Header="新建工程(_N)" Command="{x:Static ApplicationCommands.New}" />
@@ -48,20 +54,21 @@
                 <MenuItem Header="关于模态测试(_A)" Click="About_Click" />
             </MenuItem>
         </Menu>
-        <Border DockPanel.Dock="Top" Background="White" Padding="24,10,24,14" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Background="White" Padding="16,6,16,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <Grid Margin="0,0,16,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="6" Background="{StaticResource NavigationBrush}" Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Button x:Name="NavigationToggle" Content="收起导航" Click="NavigationToggle_Click" Style="{StaticResource QuietButton}" Margin="0,0,12,0" AutomationProperties.Name="展开或收起工作区导航" />
+                    <Border Grid.Column="1" Width="32" Height="32" CornerRadius="6" Background="{StaticResource NavigationBrush}" Margin="0,0,12,0">
                         <Path Data="M 0,12 L 5,12 8,4 12,22 16,0 20,18 23,12 28,12" Stroke="White" StrokeThickness="1.6" Width="28" Height="22" Stretch="Uniform" />
                     </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock Text="模态测试" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding ProjectName}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ProjectLocation}" />
+                        <TextBlock Text="{Binding ProjectName}" Style="{StaticResource ModalToolbar}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ProjectLocation}" />
                     </StackPanel>
                 </Grid>
-                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                <WrapPanel x:Name="ProjectToolbar" Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource ModalToolbar}">
                     <Button Content="打开工程" Command="{x:Static local:MainWindow.OpenProjectCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" ToolTip="打开工程 (Ctrl+Alt+O)" />
                     <Button Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,16,0" ToolTip="保存模态工程 (Ctrl+S)；独立信号记录与分析方案在信号工作区保存。" />
                     <Button Content="导入 FRF…" Command="{x:Static ApplicationCommands.Open}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" ToolTip="导入频率响应 (Ctrl+O)" />
@@ -69,7 +76,7 @@
                 </WrapPanel>
             </Grid>
         </Border>
-        <Border DockPanel.Dock="Top" Background="White" Padding="24,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" DockPanel.Dock="Top" Background="White" Padding="24,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <WrapPanel IsEnabled="{Binding CanImport}">
@@ -82,7 +89,8 @@
                 <TextBlock Grid.Column="1" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" />
             </Grid>
         </Border>
-        <Border DockPanel.Dock="Top" Background="{StaticResource AccentSoftBrush}" Padding="24,6" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}">
+        <Border DockPanel.Dock="Top" Background="{StaticResource AccentSoftBrush}" Padding="24,6">
+            <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsSignalRecording}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger><DataTrigger Binding="{Binding IsSignalProcessing}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Border.Style>
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="取消当前操作" Click="CancelImport_Click" />
                 <ProgressBar DockPanel.Dock="Left" IsIndeterminate="True" Width="80" Height="4" Margin="0,0,12,0" AutomationProperties.Name="操作进行中" />
@@ -95,13 +103,13 @@
         </Border>
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
             <Grid TextElement.FontSize="12" TextElement.Foreground="{StaticResource MutedBrush}">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="260" /><ColumnDefinition Width="200" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding StatusText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Grid.Column="1" Text="{Binding DeviceStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceStatus}" Margin="0,0,16,0" />
-                <TextBlock Grid.Column="2" Text="{Binding MeasurementStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding MeasurementStatus}" />
+                <TextBlock Grid.Column="1" Style="{StaticResource ModalToolbar}" MaxWidth="260" Text="{Binding DeviceStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceStatus}" Margin="0,0,16,0" />
+                <TextBlock Grid.Column="2" Style="{StaticResource ModalToolbar}" MaxWidth="200" Text="{Binding MeasurementStatus}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding MeasurementStatus}" />
             </Grid>
         </Border>
-        <Border DockPanel.Dock="Left" Width="168" Background="{StaticResource NavigationBrush}">
+        <Border x:Name="NavigationPane" DockPanel.Dock="Left" Width="168" Background="{StaticResource NavigationBrush}">
             <DockPanel Margin="10,14">
                 <TextBlock DockPanel.Dock="Top" Text="测试工作区" Foreground="#ADC1D9" FontSize="12" Margin="18,0,0,12" />
                 <ListBox x:Name="PageNavigation" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource NavigationItem}"

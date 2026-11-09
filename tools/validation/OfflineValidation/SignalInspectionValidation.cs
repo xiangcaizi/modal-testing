@@ -80,6 +80,7 @@ internal static partial class Program
             var open = model.OpenSignalAsync(longPath); await Task.Delay(50); await Layout();
             if (model.IsSignalProcessing) Save("reading-progress");
             Require(await open, model.ErrorMessage); var openMs = clock.Elapsed.TotalMilliseconds;
+            await Layout(); await Task.Delay(200); await Layout();
             clock.Restart(); await model.RefreshSignalViewportAsync(3598.5, 3598.51, 800); var zoomMs = clock.Elapsed.TotalMilliseconds;
             Require(model.SignalWaveformDetail.Contains("原始样本/通道"), "Long-record zoom did not show samples.");
             model.SignalTimePlot!.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(3598.5, 3598.51);

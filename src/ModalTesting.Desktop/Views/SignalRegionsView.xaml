@@ -2,15 +2,17 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
     <UserControl.Resources><ResourceDictionary>
         <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries>
+        <Style x:Key="CollectionAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="3"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style>
         <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
         <Style x:Key="BandError" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Foreground" Value="{StaticResource WarningInkBrush}" /><Setter Property="Margin" Value="0,6,0,8" /><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
     </ResourceDictionary></UserControl.Resources>
     <DockPanel Margin="12">
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
             <ComboBox x:Name="RegionPageSelector" SelectedIndex="0" Width="105" AutomationProperties.Name="区段工作视图" Margin="0,0,8,6"><ComboBoxItem Content="区段管理" /><ComboBoxItem Content="频段指标" /><ComboBoxItem Content="完整统计" /><ComboBoxItem Content="频谱叠加" /></ComboBox>
-            <Button Content="打开集合…" Click="Open_Click" IsEnabled="{Binding CanImport}" Margin="0,0,8,6" />
-            <Button x:Name="SaveCollection" Content="保存集合…" Click="Save_Click" IsEnabled="{Binding CanSaveSignalRegions}" Margin="0,0,8,6" />
-            <Button x:Name="ExportComparison" Content="导出 CSV…" Click="Export_Click" IsEnabled="{Binding CanExportSignalComparison}" Margin="0,0,0,6" />
+            <Button Style="{StaticResource CollectionAction}" Content="打开集合…" Click="Open_Click" IsEnabled="{Binding CanImport}" Margin="0,0,8,6" />
+            <Button Style="{StaticResource CollectionAction}" x:Name="SaveCollection" Content="保存集合…" Click="Save_Click" IsEnabled="{Binding CanSaveSignalRegions}" Margin="0,0,8,6" />
+            <Button Style="{StaticResource CollectionAction}" x:Name="ExportComparison" Content="导出 CSV…" Click="Export_Click" IsEnabled="{Binding CanExportSignalComparison}" Margin="0,0,0,6" />
+            <WrapPanel Margin="0,0,0,6"><WrapPanel.Style><Style TargetType="WrapPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="3"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></WrapPanel.Style><ComboBox x:Name="ComparisonCurve" ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalComparisonCurve}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="区段比较频谱类型" Margin="0,0,8,0" /><Button Content="设置频段…" Click="Band_Click" Margin="0,0,8,0" /><Button x:Name="ExpandSpectrum" Content="放大查看…" Click="Expand_Click" IsEnabled="{Binding CanExpandSignalComparison}" /><Menu Background="White" VerticalAlignment="Center" Margin="8,0,0,0"><MenuItem Header="集合操作"><MenuItem Header="打开集合…" Click="Open_Click" IsEnabled="{Binding CanImport}" /><MenuItem Header="保存集合…" Click="Save_Click" IsEnabled="{Binding CanSaveSignalRegions}" /><MenuItem Header="导出 CSV…" Click="Export_Click" IsEnabled="{Binding CanExportSignalComparison}" /></MenuItem></Menu></WrapPanel>
         </WrapPanel>
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
             <WrapPanel><Button x:Name="ComputeRegions" Content="计算勾选区段" Click="Compute_Click" IsEnabled="{Binding CanComputeSignalRegions}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" /><Button Content="取消计算 / 导出" Click="Cancel_Click" IsEnabled="{Binding CanCancelSignalProcessing}" /></WrapPanel>
@@ -19,7 +21,7 @@
             <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
                     <TextBlock Text="命名区段" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="使用左侧通道、时间范围与分析参数添加或更新区段。选中行可恢复该区段及已有结果。" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                    <TextBlock Text="使用参数栏中的通道、时间范围与分析参数添加或更新区段；参数栏收起时点击页面顶部“显示参数”。选中行恢复该区段及已有结果。" Style="{StaticResource Description}" Margin="0,0,0,10" />
                     <StackPanel IsEnabled="{Binding CanImport}">
                         <TextBlock Text="区段名称" Style="{StaticResource FieldLabel}" /><TextBox x:Name="RegionName" Text="{Binding SignalRegionName, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="区段名称" Margin="0,0,0,8" />
                         <Expander Header="备注（可选）" Margin="0,0,0,8"><TextBox x:Name="RegionNote" Text="{Binding SignalRegionNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="区段备注" Margin="0,8,0,0" /></Expander>
@@ -91,10 +93,10 @@
             </Grid>
             <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="3"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
                 <DockPanel>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><ComboBox x:Name="ComparisonCurve" ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalComparisonCurve}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="区段比较频谱类型" Margin="0,0,8,0" /><Button Content="设置频段…" Click="Band_Click" Margin="0,0,8,0" /><Button x:Name="ExpandSpectrum" Content="放大查看…" Click="Expand_Click" IsEnabled="{Binding CanExpandSignalComparison}" /></WrapPanel>
+
                     <TextBlock DockPanel.Dock="Top" Text="{Binding SignalBandError}" Style="{StaticResource BandError}" />
                     <TextBlock DockPanel.Dock="Bottom" Text="阴影 / 竖线标出入选频点范围；频段指标始终由 PSD 计算。" Style="{StaticResource Description}" FontSize="12" Margin="0,8,0,0" />
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><oxy:PlotView x:Name="ComparisonPlot" Model="{Binding SignalComparisonPlot}" MinHeight="200" Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" AutomationProperties.Name="区段频谱叠加图" /></ScrollViewer>
+                    <oxy:PlotView x:Name="ComparisonPlot" Model="{Binding SignalComparisonPlot}" AutomationProperties.Name="区段频谱叠加图" />
                 </DockPanel>
             </Grid>
         </Grid>
