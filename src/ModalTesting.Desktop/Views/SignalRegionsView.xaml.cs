@@ -13,7 +13,15 @@ public partial class SignalRegionsView : UserControl
     private void Update_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) m.UpdateSignalRegion(); }
     private void Remove_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) m.RemoveSignalRegion(); }
     private void Cancel_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) m.StopSignalOperation(); }
-    private async void Compute_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) await m.ComputeSignalRegionsAsync(); }
+    private async void Compute_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel m) { await m.ComputeSignalRegionsAsync(); if (m.SignalBandComparison is not null) RegionPageSelector.SelectedIndex = 1; } }
+    private void Sync_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) m.SyncSignalSpectrum(); }
+    private void Band_Click(object sender, RoutedEventArgs e) => RegionPageSelector.SelectedIndex = 1;
+    private void Expand_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel { CanExpandSignalComparison: true } model)
+            new SignalComparisonWindow(model) { Owner = Window.GetWindow(this) }.Show();
+    }
     private void Show_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanRemoveSignalRegion: true } m) return;
@@ -25,7 +33,7 @@ public partial class SignalRegionsView : UserControl
     {
         if (DataContext is not MainWindowViewModel { CanImport: true } m) return;
         var dialog = new OpenFileDialog { Title = "打开区段分析集合", Filter = "信号分析集合 (*.mtsignalset)|*.mtsignalset", CheckFileExists = true };
-        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await m.OpenSignalRegionsAsync(dialog.FileName);
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) { await m.OpenSignalRegionsAsync(dialog.FileName); RegionPageSelector.SelectedIndex = 0; }
     }
     private async void Locate_Click(object sender, RoutedEventArgs e)
     {

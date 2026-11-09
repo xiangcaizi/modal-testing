@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.25.0 使用 `--signal-bands` 验证频段均方值/RMS/占比/参考变化、参考标签、PSD 缓存复用、无效/无频点/窄频段、零参考、集合重开复算、参数同步与独立图表快照。输出 `artifacts/validation/signal-bands/report.json` 与 14 张实际 WPF 离屏截图，覆盖 1200×820、940×680 主窗口及 900×600 图表内容。使用独立合成数据和隔离工作区，不访问 NI 或真实用户草稿；既有 `--signal-regions` 也按新视图布局复跑。见[频段验收](../../docs/requirements/signal-bands.md)。
+
 0.24.0 使用 `--signal-regions` 验证命名区段添加与选择、RMS/PSD 解析比值、缓存和取消、统计/频谱比较、集合保存重开/定位、多窗口保护和不同记录通道选值。输出 `artifacts/validation/signal-regions/report.json` 与 9 张实际 WPF 截图，含 940×680 布局；另复用或生成约 236 MB 的一小时合成记录，比较四个分散的 2 秒区段。它不是一小时实时采集测试，不接入 NI，也不访问真实用户工作区。
 
 0.23.0 使用 `--signal-capture` 验证保存位置、容量预警/受控停止、探测失败、滚动波形和结束状态，输出 `artifacts/validation/signal-capture/` 下报告与 10 张截图；另有一分钟最高采样率演示源实时节拍写盘和内存观察。见[采集保障验收](../../docs/requirements/signal-capture-health.md)。

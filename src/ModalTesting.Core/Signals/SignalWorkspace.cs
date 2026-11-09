@@ -39,22 +39,23 @@ public sealed record SignalRecentRecord(string Path, Guid Id, long Samples, doub
             !Enum.IsDefined(Completion) || !Enum.IsDefined(Origin) || Note is null || Note.Length > 2000 || Draft is null)
             throw new FormatException("最近记录信息无效。");
         Draft.ValidateShape();
-        Regions?.Validate(Samples);
+        Regions?.Validate(Samples, RateHz);
     }
 }
 
 public sealed record SignalWorkspace(string Format, int Version, Guid? ActiveId, SignalRecentRecord[] Records)
 {
     public const int MaximumRecords = 30;
-    public static SignalWorkspace Empty => new("modal-testing-signal-workspace", 2, null, []);
+    public static SignalWorkspace Empty => new("modal-testing-signal-workspace", 3, null, []);
     public void Validate()
     {
-        if (Format != Empty.Format || Version is not (1 or 2) || Records is null || Records.Length > MaximumRecords ||
+        if (Format != Empty.Format || Version is not (1 or 2 or 3) || Records is null || Records.Length > MaximumRecords ||
             Records.Any(r => r is null) || Records.Select(r => r.Id).Distinct().Count() != Records.Length ||
             Records.Select(r => r.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Records.Length ||
             ActiveId is { } id && !Records.Any(r => r.Id == id))
             throw new FormatException("信号工作区版本或结构无效。");
         foreach (var record in Records) record.Validate();
         if (Version == 1 && Records.Any(r => r.Regions is not null)) throw new FormatException("旧工作区版本不支持区段集合。");
+        if (Version < 3 && Records.Any(r => r.Regions?.Band is not null)) throw new FormatException("旧工作区版本不支持频段设置。");
     }
 }

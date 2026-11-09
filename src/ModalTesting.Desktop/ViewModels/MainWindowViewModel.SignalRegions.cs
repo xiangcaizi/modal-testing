@@ -16,6 +16,7 @@ public sealed class SignalRegionItem(SignalRegion definition, double rate, Func<
     public SignalRegion Definition { get; private set; } = definition;
     public SignalAnalysisResult? Result { get; private set; }
     public string Name => Definition.Name;
+    public Guid Id => Definition.Id;
     public string Note => Definition.Note;
     public string Range => $"{Definition.Options.StartSample / rate:G7}—{(Definition.Options.StartSample + Definition.Options.SampleCount) / rate:G7} s";
     public double Duration => Definition.Options.SampleCount / rate;
@@ -73,9 +74,9 @@ public sealed partial class MainWindowViewModel
     public bool CanAddSignalRegion => CanAnalyzeSignal && SignalRegions.Count < SignalRegionGroup.MaximumRegions && RegionNameAvailable(null) && RegionChannelAvailable(null);
     public bool CanUpdateSignalRegion => CanAnalyzeSignal && selectedSignalRegion is not null && RegionNameAvailable(selectedSignalRegion) && RegionChannelAvailable(selectedSignalRegion);
     public bool CanRemoveSignalRegion => !IsBusy && selectedSignalRegion is not null;
-    public bool CanSaveSignalRegions => !IsBusy && signalReader is not null && SignalRegions.Count > 0;
+    public bool CanSaveSignalRegions => !IsBusy && signalReader is not null && SignalRegions.Count > 0 && TrySignalBand(out _, out _);
     public bool CanComputeSignalRegions => !IsBusy && signalReader is not null && RegionSelectionError(false).Length == 0;
-    public bool CanExportSignalComparison => !IsBusy && RegionSelectionError(true).Length == 0;
+    public bool CanExportSignalComparison => !IsBusy && RegionSelectionError(true).Length == 0 && SignalBandComparison is not null;
     public string SignalRegionEditHint
     {
         get
@@ -110,7 +111,8 @@ public sealed partial class MainWindowViewModel
     }
 
     private SignalRegionGroup? SnapshotSignalRegions() => SignalRegions.Count == 0 ? null
-        : new(selectedSignalRegion?.Definition.Id, SignalRegions.Select(r => r.Definition).ToArray());
+        : new(selectedSignalRegion?.Definition.Id, SignalRegions.Select(r => r.Definition).ToArray(),
+            savedSignalBand is { } band ? band with { ReferenceId = signalBandReference } : null);
     private void RestoreSignalRegions(SignalRegionGroup? group)
     {
         restoringSignalRegions = true;
@@ -119,19 +121,20 @@ public sealed partial class MainWindowViewModel
             SignalRegions.Clear(); selectedSignalRegion = null;
             if (group is not null)
             {
-                group.Validate(signalReader!.SampleCount);
+                group.Validate(signalReader!.SampleCount, signalReader.Header.ActualRateHz);
                 foreach (var region in group.Regions) SignalRegions.Add(NewRegionItem(region));
                 selectedSignalRegion = SignalRegions.FirstOrDefault(r => r.Definition.Id == group.ActiveId);
             }
             signalRegionName = selectedSignalRegion?.Name ?? "区段 1"; signalRegionNote = selectedSignalRegion?.Note ?? "";
             signalComparisonCurve = SignalCurves[2];
+            RestoreSignalBand(group?.Band);
             Changed(nameof(SelectedSignalRegion)); Changed(nameof(SignalRegionName)); Changed(nameof(SignalRegionNote)); Changed(nameof(SignalComparisonCurve));
         }
         finally { restoringSignalRegions = false; }
         NotifyRegionEditing(); RefreshSignalComparison();
     }
     private SignalRegionItem NewRegionItem(SignalRegion definition) => new(definition, signalReader!.Header.ActualRateHz, () => !IsBusy, () =>
-    { CaptureSignalDraft(); RefreshSignalComparison(); });
+    { RefreshSignalComparison(); CaptureSignalDraft(); });
     public void AddSignalRegion()
     {
         if (!CanAddSignalRegion) return;
@@ -139,6 +142,7 @@ public sealed partial class MainWindowViewModel
         var region = NewRegionItem(new(Guid.NewGuid(), signalRegionName.Trim(), signalRegionNote, options, SignalRegions.Count(r => r.Compare) < 4));
         if (SignalResult?.Options == options) region.SetResult(SignalResult);
         SignalRegions.Add(region); selectedSignalRegion = region; Changed(nameof(SelectedSignalRegion));
+        if (SignalRegions.Count == 1) signalBandReference = region.Id;
         SignalRegionsChanged(); StatusText = "已添加区段；区段参数可保存为分析集合。";
     }
     public void UpdateSignalRegion()
@@ -158,11 +162,12 @@ public sealed partial class MainWindowViewModel
         StatusText = "已移除区段，原始记录未改变。";
     }
     public void RecallSelectedSignalRegion() { if (!IsBusy && selectedSignalRegion is { } item) LoadSignalRegion(item); }
-    private void SignalRegionsChanged() { CaptureSignalDraft(); NotifyRegionEditing(); RefreshSignalComparison(); }
+    private void SignalRegionsChanged() { RefreshSignalComparison(); CaptureSignalDraft(); NotifyRegionEditing(); }
     private void NotifyRegionEditing()
     {
         foreach (var name in new[] { nameof(CanAddSignalRegion), nameof(CanUpdateSignalRegion), nameof(CanRemoveSignalRegion), nameof(CanSaveSignalRegions),
-            nameof(CanComputeSignalRegions), nameof(CanExportSignalComparison), nameof(SignalRegionEditHint), nameof(SignalRegionNameError), nameof(SignalRegionPersistence) }) Changed(name);
+            nameof(CanComputeSignalRegions), nameof(CanExportSignalComparison), nameof(SignalRegionEditHint), nameof(SignalRegionNameError), nameof(SignalRegionPersistence),
+            nameof(CanSyncSignalSpectrum), nameof(SignalSpectrumSyncHint), nameof(CanExpandSignalComparison) }) Changed(name);
     }
     private void LoadSignalRegion(SignalRegionItem item)
     {
@@ -220,6 +225,7 @@ public sealed partial class MainWindowViewModel
             SignalComparisonStatus = $"同一通道 · {c.UnitLabel()} · {options.SegmentLength} 点 · {options.Window} · 重叠 {options.OverlapPercent}% · Δf = {rows[0].Result.Header.ActualRateHz / options.SegmentLength:G7} Hz。" +
                 "统计量覆盖各完整区段；PSD/功率谱平均完整分段，FFT 仅为起始一段。PSD 主峰不是模态频率。";
         }
+        RefreshSignalBand();
         Changed(nameof(SignalComparisonPlot)); Changed(nameof(SignalComparisonRows)); Changed(nameof(SignalComparisonStatus)); NotifyRegionEditing();
     }
     public async Task ComputeSignalRegionsAsync()

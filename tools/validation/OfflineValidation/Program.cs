@@ -26,6 +26,12 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-bands"))
+                {
+                    await ValidateSignalBands();
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--signal-regions"))
                 {
                     await ValidateSignalRegions();

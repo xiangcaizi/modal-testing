@@ -50,7 +50,9 @@ internal static partial class Program
             var first = model.SignalRegions[0]; var secondResult = model.SignalRegions[1].Result!;
             Require(Math.Abs(first.Rms!.Value - Math.Sqrt(.5)) < 1e-9 && Math.Abs(model.SignalRegions[1].Rms!.Value / first.Rms.Value - 2) < 1e-9, "RMS ratio incorrect.");
             Require(Math.Abs(secondResult.Spectrum[128].PowerDensity / first.Result!.Spectrum[128].PowerDensity - 4) < 1e-9, "PSD ratio incorrect.");
+            ((ComboBox)regions.FindName("RegionPageSelector")).SelectedIndex = 2;
             ((FrameworkElement)regions.FindName("ComparisonTable")).BringIntoView(); await Layout(); Save("statistics-comparison");
+            ((ComboBox)regions.FindName("RegionPageSelector")).SelectedIndex = 3;
             ((FrameworkElement)regions.FindName("ComparisonPlot")).BringIntoView(); await Layout(); Save("psd-comparison");
             ((ComboBox)regions.FindName("ComparisonCurve")).SelectedIndex = 0; await Layout(); Save("fft-comparison");
             await Layout(940, 680); ((FrameworkElement)regions.FindName("ComparisonPlot")).BringIntoView(); await Layout(940, 680); Save("compact-comparison", 940, 680);
@@ -58,6 +60,7 @@ internal static partial class Program
             model.SelectedSignalRegion = first; var cached = first.Result;
             Require(ReferenceEquals(cached, model.SignalResult), "Selected region cache not restored.");
             model.SignalSegmentLength = "2048"; model.UpdateSignalRegion(); await Layout();
+            ((ComboBox)regions.FindName("RegionPageSelector")).SelectedIndex = 2;
             ((FrameworkElement)regions.FindName("ComparisonStatus")).BringIntoView(); await Layout(); Save("settings-mismatch");
             Require(!model.CanComputeSignalRegions && model.SignalComparisonPlot is null, "Mismatched parameters were compared.");
             model.SignalSegmentLength = "4096"; model.UpdateSignalRegion();
@@ -67,7 +70,7 @@ internal static partial class Program
             var set = Path.Combine(run, "regions.mtsignalset"); await model.SaveSignalRegionsAsync(set);
             var csv = Path.Combine(run, "comparison.csv"); await model.SaveSignalRegionsAsync(csv, true);
             Require(File.Exists(set) && (await File.ReadAllTextAsync(csv)).Contains("frequency_Hz"), "Comparison output missing.");
-            await model.OpenSignalRegionsAsync(set); await Layout();
+            await model.OpenSignalRegionsAsync(set); ((ComboBox)regions.FindName("RegionPageSelector")).SelectedIndex = 0; await Layout();
             ((FrameworkElement)regions.FindName("RegionTable")).BringIntoView(); await Layout(); Save("reopened-parameters");
             Require(model.SignalRegions.Count == 2 && model.SignalRegions.All(r => r.Result is null), "Collection restored a stale numerical cache.");
             await model.ComputeSignalRegionsAsync(); Require(Math.Abs(model.SignalRegions[0].Rms!.Value - Math.Sqrt(.5)) < 1e-9, "Recalculation changed RMS.");
@@ -99,6 +102,7 @@ internal static partial class Program
             var timer = Stopwatch.StartNew(); await model.ComputeSignalRegionsAsync(); var elapsed = timer.Elapsed.TotalMilliseconds;
             Require(model.SignalComparisonRows.Count == 4, model.ErrorMessage);
             Require(model.SignalRegions.All(r => r.Result is { } result && result.Waveform.Count <= 3000 && result.Spectrum.Count == 2049), "Unbounded region results.");
+            ((ComboBox)regions.FindName("RegionPageSelector")).SelectedIndex = 3;
             await Layout(); ((FrameworkElement)regions.FindName("ComparisonPlot")).BringIntoView(); await Layout(); Save("long-record-four-regions");
             Require(longHash == await Hash(longPath), "Long raw recording changed.");
             Require(hardware.OpenCalls == 0 && errors.Messages.Count == 0, string.Join(Environment.NewLine, errors.Messages));

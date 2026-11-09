@@ -1,60 +1,102 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.SignalRegionsView"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:oxy="http://oxyplot.org/wpf">
-    <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="VisibleWhenTrue" /></ResourceDictionary></UserControl.Resources>
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+    <UserControl.Resources><ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries>
+        <BooleanToVisibilityConverter x:Key="VisibleWhenTrue" />
+        <Style x:Key="BandError" TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Foreground" Value="{StaticResource WarningInkBrush}" /><Setter Property="Margin" Value="0,6,0,8" /><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
+    </ResourceDictionary></UserControl.Resources>
     <DockPanel Margin="12">
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <ComboBox x:Name="RegionPageSelector" SelectedIndex="0" Width="105" AutomationProperties.Name="区段工作视图" Margin="0,0,8,6"><ComboBoxItem Content="区段管理" /><ComboBoxItem Content="频段指标" /><ComboBoxItem Content="完整统计" /><ComboBoxItem Content="频谱叠加" /></ComboBox>
             <Button Content="打开集合…" Click="Open_Click" IsEnabled="{Binding CanImport}" Margin="0,0,8,6" />
             <Button x:Name="SaveCollection" Content="保存集合…" Click="Save_Click" IsEnabled="{Binding CanSaveSignalRegions}" Margin="0,0,8,6" />
-            <Button x:Name="ExportComparison" Content="导出比较 CSV…" Click="Export_Click" IsEnabled="{Binding CanExportSignalComparison}" Margin="0,0,0,6" />
+            <Button x:Name="ExportComparison" Content="导出 CSV…" Click="Export_Click" IsEnabled="{Binding CanExportSignalComparison}" Margin="0,0,0,6" />
         </WrapPanel>
         <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
             <WrapPanel><Button x:Name="ComputeRegions" Content="计算勾选区段" Click="Compute_Click" IsEnabled="{Binding CanComputeSignalRegions}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" /><Button Content="取消计算 / 导出" Click="Cancel_Click" IsEnabled="{Binding CanCancelSignalProcessing}" /></WrapPanel>
         </Border>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
-            <TextBlock Text="命名区段" Style="{StaticResource SectionTitle}" />
-            <TextBlock Text="使用左侧通道、时间范围与分析参数添加或更新区段。选中行可恢复该区段及已有结果。" Style="{StaticResource Description}" Margin="0,0,0,10" />
-            <StackPanel IsEnabled="{Binding CanImport}">
-                <TextBlock Text="区段名称" Style="{StaticResource FieldLabel}" /><TextBox x:Name="RegionName" Text="{Binding SignalRegionName, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="区段名称" Margin="0,0,0,8" />
-                <Expander Header="备注（可选）" Margin="0,0,0,8"><TextBox x:Name="RegionNote" Text="{Binding SignalRegionNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="区段备注" Margin="0,8,0,0" /></Expander>
-            </StackPanel>
-            <TextBlock x:Name="EditHint" Text="{Binding SignalRegionEditHint}" Style="{StaticResource Description}" Margin="0,0,0,8" />
-            <WrapPanel Margin="0,0,0,8">
-                <Button x:Name="AddRegion" Content="添加当前选段" Click="Add_Click" IsEnabled="{Binding CanAddSignalRegion}" Margin="0,0,8,6" />
-                <Button x:Name="UpdateRegion" Content="更新选中区段" Click="Update_Click" IsEnabled="{Binding CanUpdateSignalRegion}" Margin="0,0,8,6" />
-                <Button Content="查看区段波形" Click="Show_Click" IsEnabled="{Binding CanRemoveSignalRegion}" Margin="0,0,8,6" />
-                <Button x:Name="RemoveRegion" Content="移除区段" Click="Remove_Click" IsEnabled="{Binding CanRemoveSignalRegion}" Margin="0,0,0,6" />
-            </WrapPanel>
-            <DataGrid x:Name="RegionTable" ItemsSource="{Binding SignalRegions}" SelectedItem="{Binding SelectedSignalRegion}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsEnabled="{Binding CanImport}" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" Height="170" AutomationProperties.Name="命名区段列表">
-                <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="比较" Width="48"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Compare, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="加入区段比较" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="*" MinWidth="100" />
-                    <DataGridTextColumn Header="范围" Binding="{Binding Range}" IsReadOnly="True" Width="145" />
-                    <DataGridTextColumn Header="状态" Binding="{Binding Status}" IsReadOnly="True" Width="70" />
-                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" IsReadOnly="True" Width="60" />
-                </DataGrid.Columns>
-            </DataGrid>
-            <TextBlock Text="{Binding SignalRegionPersistence}" Style="{StaticResource Description}" FontSize="12" Margin="0,8,0,16" />
-            <StackPanel Visibility="{Binding HasPendingSignalCollection, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,12">
-                <TextBlock Text="待恢复集合：原始记录缺失，请选择同一份记录。身份核对通过前，当前分析保持不变。" Style="{StaticResource Description}" />
-                <Button Content="定位集合原始记录…" Click="Locate_Click" IsEnabled="{Binding CanImport}" HorizontalAlignment="Left" Margin="0,6,0,0" />
-            </StackPanel>
-            <TextBlock Text="区段比较" Style="{StaticResource SectionTitle}" />
-            <TextBlock x:Name="ComparisonStatus" Text="{Binding SignalComparisonStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite" />
-            <DataGrid x:Name="ComparisonTable" ItemsSource="{Binding SignalComparisonRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" Height="148" AutomationProperties.Name="区段统计量比较">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="区段" Binding="{Binding Name}" Width="100" />
-                    <DataGridTextColumn Header="时长 (s)" Binding="{Binding Duration, StringFormat=G7}" Width="Auto" MinWidth="85" />
-                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="65" />
-                    <DataGridTextColumn Header="RMS" Binding="{Binding Rms, StringFormat=G7}" Width="Auto" MinWidth="95" />
-                    <DataGridTextColumn Header="均值" Binding="{Binding Mean, StringFormat=G7}" Width="Auto" MinWidth="95" />
-                    <DataGridTextColumn Header="峰峰值" Binding="{Binding PeakToPeak, StringFormat=G7}" Width="Auto" MinWidth="95" />
-                    <DataGridTextColumn Header="PSD 主峰 (Hz)" Binding="{Binding PeakHz, StringFormat=G7}" Width="Auto" MinWidth="115" />
-                    <DataGridTextColumn Header="质量提示" Binding="{Binding Quality}" Width="135" />
-                </DataGrid.Columns>
-            </DataGrid>
-            <ComboBox x:Name="ComparisonCurve" ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalComparisonCurve}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="180" HorizontalAlignment="Left" AutomationProperties.Name="区段比较频谱类型" Margin="0,12,0,8" />
-            <oxy:PlotView x:Name="ComparisonPlot" Model="{Binding SignalComparisonPlot}" Height="280" AutomationProperties.Name="区段频谱叠加图" />
-        </StackPanel></ScrollViewer>
+        <Grid>
+            <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+                    <TextBlock Text="命名区段" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="使用左侧通道、时间范围与分析参数添加或更新区段。选中行可恢复该区段及已有结果。" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                    <StackPanel IsEnabled="{Binding CanImport}">
+                        <TextBlock Text="区段名称" Style="{StaticResource FieldLabel}" /><TextBox x:Name="RegionName" Text="{Binding SignalRegionName, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="区段名称" Margin="0,0,0,8" />
+                        <Expander Header="备注（可选）" Margin="0,0,0,8"><TextBox x:Name="RegionNote" Text="{Binding SignalRegionNote, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" AcceptsReturn="True" TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="区段备注" Margin="0,8,0,0" /></Expander>
+                    </StackPanel>
+                    <TextBlock x:Name="EditHint" Text="{Binding SignalRegionEditHint}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button x:Name="AddRegion" Content="添加当前选段" Click="Add_Click" IsEnabled="{Binding CanAddSignalRegion}" Margin="0,0,8,6" />
+                        <Button x:Name="UpdateRegion" Content="更新选中区段" Click="Update_Click" IsEnabled="{Binding CanUpdateSignalRegion}" Margin="0,0,8,6" />
+                        <Button Content="查看区段波形" Click="Show_Click" IsEnabled="{Binding CanRemoveSignalRegion}" Margin="0,0,8,6" />
+                        <Button x:Name="RemoveRegion" Content="移除区段" Click="Remove_Click" IsEnabled="{Binding CanRemoveSignalRegion}" Margin="0,0,0,6" />
+                    </WrapPanel>
+                    <DataGrid x:Name="RegionTable" ItemsSource="{Binding SignalRegions}" SelectedItem="{Binding SelectedSignalRegion}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsEnabled="{Binding CanImport}" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" Height="170" AutomationProperties.Name="命名区段列表">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="比较" Width="48"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Compare, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="加入区段比较" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" IsReadOnly="True" Width="*" MinWidth="100" />
+                            <DataGridTextColumn Header="范围" Binding="{Binding Range}" IsReadOnly="True" Width="145" />
+                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" IsReadOnly="True" Width="70" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" IsReadOnly="True" Width="60" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{Binding SignalSpectrumSyncHint}" Style="{StaticResource Description}" Margin="0,10,0,8" />
+                    <Button x:Name="SyncSpectrum" Content="同步左侧频谱参数到勾选项" Click="Sync_Click" IsEnabled="{Binding CanSyncSignalSpectrum}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding SignalRegionPersistence}" Style="{StaticResource Description}" FontSize="12" Margin="0,8,0,12" />
+                    <StackPanel Visibility="{Binding HasPendingSignalCollection, Converter={StaticResource VisibleWhenTrue}}" Margin="0,0,0,12">
+                        <TextBlock Text="待恢复集合：原始记录缺失，请选择同一份记录。身份核对通过前，当前分析保持不变。" Style="{StaticResource Description}" />
+                        <Button Content="定位集合原始记录…" Click="Locate_Click" IsEnabled="{Binding CanImport}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                    </StackPanel>
+                </StackPanel></ScrollViewer>
+            </Grid>
+            <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="1"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+                    <TextBlock Text="频段定量分析" Style="{StaticResource SectionTitle}" />
+                    <Grid IsEnabled="{Binding CanImport}" Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,8,0"><TextBlock Text="下限 (Hz)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="BandMinimum" Text="{Binding SignalBandMinimum, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="频段下限 Hz" /></StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="上限 (Hz)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="BandMaximum" Text="{Binding SignalBandMaximum, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="频段上限 Hz" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="参考区段" Style="{StaticResource FieldLabel}" /><ComboBox x:Name="BandReference" ItemsSource="{Binding SignalBandReferences}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding SignalBandReference}" AutomationProperties.Name="频段比较参考区段" /></StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="BandErrorText" Text="{Binding SignalBandError}" Style="{StaticResource BandError}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="BandStatus" Text="{Binding SignalBandStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                    <DataGrid x:Name="BandTable" ItemsSource="{Binding SignalBandRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" Height="180" AutomationProperties.Name="频段定量比较表">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="区段" Binding="{Binding Name}" Width="110" />
+                            <DataGridTextColumn Header="频段 RMS" Binding="{Binding Rms, StringFormat=G7}" Width="Auto" MinWidth="95" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="65" />
+                            <DataGridTextColumn Header="频段均方值" Binding="{Binding MeanSquare, StringFormat=G7}" Width="Auto" MinWidth="110" />
+                            <DataGridTextColumn Header="平方单位" Binding="{Binding PowerUnit}" Width="80" />
+                            <DataGridTextColumn Header="占全频带" Binding="{Binding Share}" Width="Auto" MinWidth="100" />
+                            <DataGridTextColumn Header="RMS 相对参考变化" Binding="{Binding Change}" Width="Auto" MinWidth="160" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="更改频段立即更新指标，无需重算 FFT。参考被移除或取消勾选后，请重新选择参考；比值无定义时显示破折号。原始电压质量提示见“完整统计”。" Style="{StaticResource Description}" Margin="0,10,0,8" />
+                </StackPanel></ScrollViewer>
+            </Grid>
+            <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="2"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+                <DockPanel><TextBlock x:Name="ComparisonStatus" DockPanel.Dock="Top" Text="{Binding SignalComparisonStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite" />
+                    <DataGrid x:Name="ComparisonTable" ItemsSource="{Binding SignalComparisonRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" HeadersVisibility="Column" AutomationProperties.Name="区段统计量比较">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="区段" Binding="{Binding Name}" Width="100" />
+                            <DataGridTextColumn Header="时长 (s)" Binding="{Binding Duration, StringFormat=G7}" Width="Auto" MinWidth="85" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="65" />
+                            <DataGridTextColumn Header="时域 RMS" Binding="{Binding Rms, StringFormat=G7}" Width="Auto" MinWidth="95" />
+                            <DataGridTextColumn Header="均值" Binding="{Binding Mean, StringFormat=G7}" Width="Auto" MinWidth="95" />
+                            <DataGridTextColumn Header="峰峰值" Binding="{Binding PeakToPeak, StringFormat=G7}" Width="Auto" MinWidth="95" />
+                            <DataGridTextColumn Header="PSD 主峰 (Hz)" Binding="{Binding PeakHz, StringFormat=G7}" Width="Auto" MinWidth="115" />
+                            <DataGridTextColumn Header="质量提示" Binding="{Binding Quality}" Width="135" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+            <Grid><Grid.Style><Style TargetType="Grid"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=RegionPageSelector}" Value="3"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Grid.Style>
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><ComboBox x:Name="ComparisonCurve" ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalComparisonCurve}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="区段比较频谱类型" Margin="0,0,8,0" /><Button Content="设置频段…" Click="Band_Click" Margin="0,0,8,0" /><Button x:Name="ExpandSpectrum" Content="放大查看…" Click="Expand_Click" IsEnabled="{Binding CanExpandSignalComparison}" /></WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding SignalBandError}" Style="{StaticResource BandError}" />
+                    <TextBlock DockPanel.Dock="Bottom" Text="阴影 / 竖线标出入选频点范围；频段指标始终由 PSD 计算。" Style="{StaticResource Description}" FontSize="12" Margin="0,8,0,0" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><oxy:PlotView x:Name="ComparisonPlot" Model="{Binding SignalComparisonPlot}" MinHeight="200" Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" AutomationProperties.Name="区段频谱叠加图" /></ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Grid>
     </DockPanel>
 </UserControl>

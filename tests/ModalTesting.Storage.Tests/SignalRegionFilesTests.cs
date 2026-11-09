@@ -35,7 +35,7 @@ public sealed class SignalRegionFilesTests : IDisposable
         var json = JsonNode.Parse(await File.ReadAllTextAsync(SetPath))!;
         switch (defect)
         {
-            case "version": json["version"] = 2; break;
+            case "version": json["version"] = 99; break;
             case "duplicate": json["group"]!["regions"]![1]!["name"] = "启动"; break;
             case "range": json["group"]!["regions"]![0]!["options"]!["startSample"] = 100000; break;
             case "channel": json["group"]!["regions"]![1]!["options"]!["channel"] = 1; break;

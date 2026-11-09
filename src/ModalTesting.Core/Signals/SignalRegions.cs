@@ -13,10 +13,11 @@ public sealed record SignalRegion(Guid Id, string Name, string Note, SignalAnaly
     }
 }
 
-public sealed record SignalRegionGroup(Guid? ActiveId, SignalRegion[] Regions)
+public sealed record SignalRegionGroup(Guid? ActiveId, SignalRegion[] Regions,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalFrequencyBand? Band = null)
 {
     public const int MaximumRegions = 16;
-    public void Validate(long samples)
+    public void Validate(long samples, double? rateHz = null)
     {
         if (Regions is null || Regions.Length > MaximumRegions || Regions.Any(r => r is null) ||
             Regions.Select(r => r.Id).Distinct().Count() != Regions.Length ||
@@ -26,6 +27,9 @@ public sealed record SignalRegionGroup(Guid? ActiveId, SignalRegion[] Regions)
         foreach (var region in Regions) region.Validate(samples);
         if (Regions.Select(r => r.Options.Channel).Distinct().Count() > 1)
             throw new FormatException("同一分析集合仅支持同一通道的区段。");
+        Band?.Validate(rateHz);
+        if (Band?.ReferenceId is { } reference && !Regions.Any(r => r.Id == reference && r.Compare))
+            throw new FormatException("频段参考须为已勾选的区段。");
     }
 }
 
@@ -49,10 +53,11 @@ public sealed record SignalRegionCollection(string Format, int Version, string R
 {
     public void Validate()
     {
-        if (Format != "modal-testing-signal-regions" || Version != 1 || string.IsNullOrWhiteSpace(RecordingFile) ||
+        if (Format != "modal-testing-signal-regions" || Version is not (1 or 2) || string.IsNullOrWhiteSpace(RecordingFile) ||
             RecordingFile.Length > 4096 || Identity is null || Group is null || Group.Regions is not { Length: > 0 })
             throw new FormatException("分析集合版本或结构无效。");
-        Identity.Validate(); Group.Validate(Identity.Samples);
+        Identity.Validate(); Group.Validate(Identity.Samples, Identity.RateHz);
+        if (Version == 1 && Group.Band is not null) throw new FormatException("旧集合版本不支持频段设置。");
     }
 }
 
