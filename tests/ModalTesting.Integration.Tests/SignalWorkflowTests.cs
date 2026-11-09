@@ -69,8 +69,8 @@ public sealed partial class SignalWorkflowTests
             Assert.True(outputs.SelectedIndex >= 0); Assert.NotEqual("", outputs.SelectionBoxItem);
             await model.AnalyzeSignalAsync(); Assert.Equal(options, model.SignalResult!.Options);
             var after = SHA256.HashData(await File.ReadAllBytesAsync(path)); Assert.Equal(original, after);
-            Assert.True(await model.OpenSignalAsync(path)); Assert.Equal(SignalSensorKind.Voltage, model.SignalCalibration!.Snapshot().Kind);
-            model.SelectedSignalChannel = 1; Assert.Equal(SignalSensorKind.Voltage, model.SignalCalibration!.Snapshot().Kind);
+            Assert.True(await model.OpenSignalAsync(path)); Assert.Equal(SignalSensorKind.Acceleration, model.SignalCalibration!.Snapshot().Kind);
+            model.SelectedSignalChannel = 0; Assert.Equal(SignalSensorKind.Force, model.SignalCalibration!.Snapshot().Kind);
         }
         finally { view.DataContext = null; model.DisposeSignals(); }
     });
@@ -99,7 +99,7 @@ public sealed partial class SignalWorkflowTests
     });
 
     [Fact]
-    public Task DemoRecordStopsSavesAndReopensWithoutHardwareOrModalProjectChanges() => OnDispatcher(async () =>
+    public Task DemoRecordStopsSavesAndJoinsProjectWithoutCallingHardware() => OnDispatcher(async () =>
     {
         using var files = new Files(); var provider = new NoHardware(); var model = new MainWindowViewModel(provider) { VoltageRate = "4096", UseSignalDemo = true };
         var capture = new SignalCaptureView { DataContext = model }; Layout(capture);
@@ -110,7 +110,7 @@ public sealed partial class SignalWorkflowTests
             await Task.Delay(1500); await Dispatcher.Yield(DispatcherPriority.DataBind);
             Assert.NotNull(model.SignalLivePlot); Assert.Same(model.SignalLivePlot, ((PlotView)capture.FindName("LivePlot")).Model);
             model.StopSignalCommand.Execute(null); await task;
-            Assert.False(model.HasError, model.ErrorMessage); Assert.False(model.IsBusy); Assert.False(model.IsDirty);
+            Assert.False(model.HasError, model.ErrorMessage); Assert.False(model.IsBusy); Assert.True(model.IsDirty); Assert.Single(model.ProjectSignalRecords);
             Assert.Equal(10, model.SelectedTab); Assert.Single(model.SignalRecords); Assert.Equal(0, provider.OpenCalls);
             using var reader = await SignalFileReader.OpenAsync(model.SignalFilePath);
             Assert.True(reader.SampleCount >= 4096); Assert.Equal(SignalCompletion.Stopped, reader.Footer.Completion);

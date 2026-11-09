@@ -60,6 +60,11 @@ public sealed partial class MainWindowViewModel
     }
     private void RestoreSignalBand(SignalFrequencyBand? band)
     {
+        if (signalReader is null)
+        {
+            signalBandMinimum = "0"; signalBandMaximum = ""; signalBandReference = null; savedSignalBand = null;
+            Changed(nameof(SignalBandMinimum)); Changed(nameof(SignalBandMaximum)); return;
+        }
         band ??= new(0, signalReader!.Header.ActualRateHz / 2, SignalRegions.FirstOrDefault(r => r.Compare)?.Id);
         signalBandMinimum = band.MinimumHz.ToString("G17", CultureInfo.InvariantCulture);
         signalBandMaximum = band.MaximumHz.ToString("G17", CultureInfo.InvariantCulture);

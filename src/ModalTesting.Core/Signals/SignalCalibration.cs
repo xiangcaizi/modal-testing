@@ -54,7 +54,7 @@ public sealed record SignalCalibration(SignalSensorKind Kind, double Sensitivity
 
 public sealed record SignalCalibrationSet
 {
-    public SignalCalibrationSet(SignalCalibration? channel1, SignalCalibration? channel2, IReadOnlyList<SignalCalibration>? channels = null)
+    public SignalCalibrationSet(SignalCalibration? channel1 = null, SignalCalibration? channel2 = null, IReadOnlyList<SignalCalibration>? channels = null)
     { Channel1 = channel1; Channel2 = channel2; Channels = channels is null ? null : Array.AsReadOnly(channels.ToArray()); }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SignalCalibration? Channel1 { get; init; }

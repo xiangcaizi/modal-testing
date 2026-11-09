@@ -46,7 +46,7 @@
             <MenuItem Header="文件(_F)">
                 <MenuItem Header="新建工程(_N)" Command="{x:Static ApplicationCommands.New}" />
                 <MenuItem Header="打开工程(_P)…" Command="{x:Static local:MainWindow.OpenProjectCommand}" />
-                <MenuItem Header="保存模态工程(_S)" Command="{x:Static ApplicationCommands.Save}" />
+                <MenuItem Header="保存工程(_S)" Command="{x:Static ApplicationCommands.Save}" />
                 <MenuItem Header="工程另存为(_A)…" Command="{x:Static ApplicationCommands.SaveAs}" />
                 <Separator />
                 <MenuItem Header="导入 FRF(_O)…" Command="{x:Static ApplicationCommands.Open}" />
@@ -75,7 +75,7 @@
                 </Grid>
                 <StackPanel x:Name="ProjectToolbar" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="打开工程" Command="{x:Static local:MainWindow.OpenProjectCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" ToolTip="打开工程 (Ctrl+Alt+O)" />
-                    <Button x:Name="SaveModalProject" Content="保存模态工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,8,0" ToolTip="保存模态数据与当前通道/传感器配置 (Ctrl+S)；连续信号原始记录及分析方案仍独立保存。" />
+                    <Button x:Name="SaveModalProject" Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,8,0" ToolTip="保存模态数据、通道配置和本工程信号分析；原始信号归档到工程旁同名 .data 文件夹 (Ctrl+S)。" />
                     <Button Content="导入数据 ▾" Click="ImportMenu_Click" Style="{StaticResource QuietButton}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="选择导入数据类型">
                         <Button.ContextMenu>
                             <ContextMenu>
@@ -172,8 +172,19 @@
                                     <Button Content="打开工程…" Command="{x:Static local:MainWindow.OpenProjectCommand}" Padding="14,8" Margin="0,0,10,8" />
                                     <Button Content="保存工程" Command="{x:Static ApplicationCommands.Save}" Padding="14,8" Margin="0,0,0,8" />
                                 </WrapPanel>
-                                <TextBlock Text="工程包含导入数据、单位来源、显示频段、拟合结果、原始敲击和谱分析结果；重新打开不依赖原始文件的位置。"
+                                <TextBlock Text="工程保存模态数据与信号分析设置，原始信号归档到旁边的同名 .data 文件夹；另存工程时一并复制，搬移时请携带两者。"
                                            Style="{StaticResource Description}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="本工程的信号记录" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding ProjectSignalSummary}" Style="{StaticResource Description}" Margin="0,0,0,10" />
+                                <ListBox x:Name="ProjectSignalList" ItemsSource="{Binding ProjectSignalRecords}" SelectedItem="{Binding SelectedProjectSignal}" Height="150" HorizontalContentAlignment="Stretch" IsEnabled="{Binding CanImport}" AutomationProperties.Name="本工程信号记录">
+                                    <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="6,4"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" /><TextBlock Text="{Binding Details}" Style="{StaticResource Description}" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                                </ListBox>
+                                <WrapPanel Margin="0,12,0,0" IsEnabled="{Binding CanManageProjectSignal}"><Button Content="打开并恢复分析" Click="OpenProjectSignal_Click" Margin="0,0,8,8" /><Button Content="定位原始文件…" Click="LocateProjectSignal_Click" Margin="0,0,8,8" /><Button Content="从工程移除" Click="RemoveProjectSignal_Click" ToolTip="只移除工程引用，不删除原始文件或归档副本。" Margin="0,0,0,8" /></WrapPanel>
+                                <TextBlock Text="{Binding SelectedProjectSignal.FilePath}" ToolTip="{Binding SelectedProjectSignal.FilePath}" TextTrimming="CharacterEllipsis" Style="{StaticResource Description}" />
                             </StackPanel>
                         </Border>
                         <views:MeasurementSetupView Margin="0,20,0,0" />

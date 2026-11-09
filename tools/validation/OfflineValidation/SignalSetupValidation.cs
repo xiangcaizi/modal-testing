@@ -78,7 +78,7 @@ internal static partial class Program
         }
         finally
         {
-            dialog.DataContext = null; dialog.Close(); window.DataContext = null; model.DisposeSignals(); window.Close();
+            dialog.DataContext = null; dialog.Close(); window.DataContext = null; model.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindings);
         }
         async Task Draw(FrameworkElement element, string name, int width, int height)

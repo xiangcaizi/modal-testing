@@ -14,6 +14,8 @@ using OxyPlot.Annotations;
 namespace ModalTesting.Desktop.Views;
 public partial class SignalAnalysisView : UserControl
 {
+    private void AddSignalToProject_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel model) model.AddCurrentSignalToProject(); }
     private readonly DispatcherTimer viewportTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };
     private MainWindowViewModel? observed;
     private Axis? observedAxis;

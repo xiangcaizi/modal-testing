@@ -264,6 +264,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private void Changed([CallerMemberName] string? name = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name == nameof(IsBusy)) Changed(nameof(CanManageProjectSignal));
         if (name is nameof(SignalCalibration) or nameof(SelectedSignalChannel) or nameof(SignalRecordTitle))
         { Changed(nameof(SignalRecordedChannelDetails)); Changed(nameof(SignalCalibrationOrigin)); }
         if (name is nameof(SelectedTab) or nameof(IsBusy) or nameof(IsSignalRecording) or nameof(IsSignalProcessing)

@@ -66,6 +66,7 @@ public sealed partial class MainWindowViewModel
         {
             token.ThrowIfCancellationRequested();
             if (!collection.Identity.Matches(candidate)) throw new FormatException("原始记录身份、采样信息或结束状态不匹配；当前区段保留。");
+            await VerifyProjectSignalCandidateAsync(candidate, token);
             AttachSignal(candidate); candidate = null;
             RestoreSignalRegions(collection.Group);
             if (selectedSignalRegion is null) { selectedSignalRegion = SignalRegions[0]; Changed(nameof(SelectedSignalRegion)); }

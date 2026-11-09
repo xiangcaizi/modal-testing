@@ -127,7 +127,7 @@ internal static partial class Program
         finally
         {
             window.DataContext = null; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); second.DisposeSignals(); window.Close();
+            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); second.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);
         }
         async Task Layout(int width = 1200, int height = 820)

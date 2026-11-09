@@ -98,7 +98,9 @@ public sealed partial class MainWindowViewModel
             return "设置左侧时间范围和参数后，添加当前选段。最多保存 16 个区段。";
         }
     }
-    public string SignalRegionPersistence => signalWorkspaceStore is null || IsSignalWorkspaceReadOnly || !SignalRecords.Any(r => r.Record.Id == signalReader?.Header.Id)
+    public string SignalRegionPersistence => ProjectSignalRecords.Any(r => r.Value.Record.Id == signalReader?.Header.Id)
+        ? "区段与分析设置随工程保存 (Ctrl+S)；分析集合用于可选交换。区段比较重开后需复算。"
+        : signalWorkspaceStore is null || IsSignalWorkspaceReadOnly || !SignalRecords.Any(r => r.Record.Id == signalReader?.Header.Id)
         ? "区段仅在本次会话保留，请保存分析集合。集合含参数，重开后需复算。"
         : "区段参数随本机草稿自动保存；跨设备请同时携带原始记录和分析集合。重开后需复算。";
     public string SignalComparisonStatus { get; private set; } = "勾选 2—4 个区段后计算比较。";

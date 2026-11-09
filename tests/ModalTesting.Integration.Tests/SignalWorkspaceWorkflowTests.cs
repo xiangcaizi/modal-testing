@@ -15,9 +15,12 @@ public sealed partial class SignalWorkflowTests
     public Task WindowCloseWaitsForPendingWorkspaceSave() => OnDispatcher(async () =>
     {
         using var files = new Files(); var recording = await files.Record(); var workspace = files.Path("workspace.json");
+        var seed = new MainWindowViewModel(new NoHardware());
+        await seed.InitializeSignalWorkspaceAsync(workspace); await seed.OpenSignalAsync(recording);
+        await seed.FlushSignalWorkspaceAsync(); seed.DisposeSignals();
         var model = new MainWindowViewModel(new NoHardware()); var window = new ModalTesting.Desktop.MainWindow(model);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); window.Closed += (_, _) => closed.TrySetResult();
-        await model.InitializeSignalWorkspaceAsync(workspace); await model.OpenSignalAsync(recording);
+        await model.InitializeSignalWorkspaceAsync(workspace); Assert.False(model.IsDirty); Assert.Empty(model.ProjectSignalRecords);
         model.SignalSegmentLength = "512"; Assert.True(model.HasUnsavedSignalWorkspace); window.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(model.HasUnsavedSignalWorkspace);

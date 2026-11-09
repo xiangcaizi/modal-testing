@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.31.0 增加 `--project-signals`：实际 WPF 自动完成多记录归档、带数据另存、复算恢复、新工程隔离、缺失提示、错误文件拒绝与定位重存；输出 `artifacts/validation/project-signals/<UTC时间>/` 的 9 张截图和绑定报告。见[本轮验收](../../docs/requirements/project-signals.md)。
+
 0.30.0 增加 `--signal-multichannel`：实际 WPF 自动完成 1/4/16 路配置、增删重排与传感器绑定、重复输入拒绝、实时录制、四路分组预览及最后一路分析，输出 `artifacts/validation/signal-multichannel/<UTC时间>/` 的 16 张截图与绑定检查报告。使用演示源，不访问硬件或用户草稿；完整数值与版本校验由单元/集成测试补充。见[本轮验收](../../docs/requirements/signal-multichannel.md)。
 
 0.28.0 增加 `--workspace-context`：实际离屏 WPF 在 1200×820、940×680、900×600、760×600 下切换模态与信号页，核对导航容器/上下文栏和同一点的可视命中目标不变；另验证采集时切走仍可停止、忙碌期间不切换测量、两份 FRF 与独立信号结果归属、错误不推动导航、原始文件哈希不变。输出 `artifacts/validation/workspace-context/<UTC时间>/`，最近成功结果由 `latest-run.txt` 指向；不操作用户窗口或 NI。此为可视树布局命中检查，不代替真实鼠标消息与跨屏 DPI 验收。

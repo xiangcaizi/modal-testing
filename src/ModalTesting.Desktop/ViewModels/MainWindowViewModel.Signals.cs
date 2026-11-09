@@ -45,7 +45,8 @@ public sealed partial class MainWindowViewModel
     public bool CanCancelSignalProcessing => signalCancellation is not null && !signalRecording && !signalCancelRequested;
     public string SignalStatus { get => signalStatus; private set => Set(ref signalStatus, value); }
     public string SignalLiveSummary => $"已记录 {signalWritten:N0} 点/通道 · {(signalLiveRate > 0 ? signalWritten / signalLiveRate : 0):F2} s · 文件 {FormatSignalBytes(signalStorage?.FileBytes ?? 0)}";
-    public string SignalRecordTitle => signalReader is null ? "尚未打开记录" : Path.GetFileName(signalReader.FilePath);
+    public string SignalRecordTitle => signalReader is null ? "尚未打开记录" :
+        ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == signalReader.Header.Id)?.Value.Name is { Length: > 0 } name ? name : Path.GetFileName(signalReader.FilePath);
     public string SignalRecordSummary => signalReader is not { } r ? "打开 .mtsignal 记录，无需连接采集卡。"
         : $"{Path.GetFileName(r.FilePath)}\n{(r.Header.Origin == SignalOrigin.Simulation ? "模拟数据（非实测）" : "硬件原始电压")} · {r.Header.Device} · {r.Header.SerialNumber}\n" +
           $"实际 {r.Header.ActualRateHz:G9} Hz · {r.SampleCount:N0} 点/通道 · {r.DurationSeconds:G7} s · {CompletionText(r.Footer.Completion)}";
@@ -102,6 +103,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
         LocateSignalOverloadCommand?.Refresh();
+        Changed(nameof(ShowAddCurrentSignalToProject)); Changed(nameof(SignalProjectMembership));
         StopSignalCommand?.Refresh(); AnalyzeSignalCommand?.Refresh(); OpenSelectedSignalCommand?.Refresh(); FullSignalRangeCommand?.Refresh(); ResetSignalZoomCommand?.Refresh();
         UseVisibleSignalRangeCommand?.Refresh(); FocusSignalRangeCommand?.Refresh();
         NotifyRegionEditing();
@@ -220,8 +222,15 @@ public sealed partial class MainWindowViewModel
         {
             var reader = await Task.Run(() => SignalFileReader.OpenAsync(path, cancel.Token, progress));
             if (cancel.IsCancellationRequested) { reader.Dispose(); cancel.Token.ThrowIfCancellationRequested(); }
-            var identity = expected ?? (signalWorkspaceStore is null ? null : SignalRecords.FirstOrDefault(r => r.Record.Id == reader.Header.Id)?.Record);
+            var owned = ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == reader.Header.Id)?.Value;
+            var identity = owned?.Record ?? expected ?? (signalWorkspaceStore is null ? null : SignalRecords.FirstOrDefault(r => r.Record.Id == reader.Header.Id)?.Record);
             if (identity is not null && !identity.Matches(reader)) { reader.Dispose(); throw new FormatException("原始记录标识或采样信息不匹配；当前记录和草稿保留。"); }
+            try
+            {
+                if (owned?.Sha256 is { } hash && await ModalTesting.Storage.Projects.ProjectStore.HashSignalAsync(reader.FilePath, cancel.Token) != hash)
+                    throw new FormatException("记录文件与工程归档摘要不一致。");
+            }
+            catch { reader.Dispose(); throw; }
             AttachSignal(reader); pendingSignalRecipe = null; Changed(nameof(HasPendingSignalRecipe));
             pendingSignalCollection = null; Changed(nameof(HasPendingSignalCollection));
             SelectedTab = 10; StatusText = "已打开独立信号记录，分析参数待计算。"; return true;
@@ -311,7 +320,7 @@ public sealed partial class MainWindowViewModel
             .Select(v => new SignalStatisticRow(v.Item1, v.Item2.ToString("G9", CultureInfo.InvariantCulture), calibration.UnitLabel())).ToArray();
         SignalTimePlot = TimeSignalPlot(result.Waveform, calibration.Kind == SignalSensorKind.Voltage ? "所选时间段 · 原始电压" : "所选时间段 · 灵敏度换算", calibration.UnitLabel());
         PrepareSignalTimePlot(result.Options.StartSample / result.Header.ActualRateHz, (result.Options.StartSample + result.Options.SampleCount) / result.Header.ActualRateHz);
-        RebuildSignalSpectrum(); NotifySignalResult();
+        RebuildSignalSpectrum(); NotifySignalResult(); CaptureSignalDraft();
     }
 
     public async Task SaveSignalOutputAsync(string path, string kind)

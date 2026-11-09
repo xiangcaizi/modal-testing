@@ -3,6 +3,9 @@ using System.IO;
 using ModalTesting.Core.Models;
 using ModalTesting.Core.Acquisition;
 using ModalTesting.Storage.Projects;
+using ModalTesting.Storage.Signals;
+using ModalTesting.Core.Signals;
+using ModalTesting.Numerics.Signals;
 
 namespace ModalTesting.Desktop.ViewModels;
 
@@ -25,7 +28,7 @@ public sealed partial class MainWindowViewModel
     public ModalProject CaptureProject()
     {
         CommitCurrentMeasurement();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup);
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, SnapshotProjectSignals());
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -41,13 +44,31 @@ public sealed partial class MainWindowViewModel
             var fullPath = Path.GetFullPath(path);
             if (ProjectRequiresSaveAs && string.Equals(fullPath, ProjectPath, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("此工程来自旧版，请另存为新文件，保留原工程。");
-            await projectStore.SaveFileAsync(fullPath, snapshot, cancellation.Token);
+            var saved = await projectStore.SaveArchiveAsync(fullPath, snapshot, cancellation.Token,
+                new Progress<string>(message => { if (projectCancellation == cancellation) StatusText = message; }), signalSpaceProbe);
             // Once the replacement commits, cancellation must not report that the file was left untouched.
             ProjectPath = fullPath;
             ProjectRequiresSaveAs = false;
+            var savedSignals = saved.Signals;
+            if (projectRevision != revision && savedSignals is not null)
+                savedSignals = new ProjectSignals(activeProjectSignal, ProjectSignalRecords.Select(current =>
+                {
+                    var archived = savedSignals.Records.FirstOrDefault(r => r.Record.Id == current.Value.Record.Id);
+                    return archived is null ? current.Value : current.Value with { Record = current.Value.Record with { Path = archived.Record.Path }, Sha256 = archived.Sha256 };
+                }).ToArray());
+            RestoreProjectSignalList(savedSignals);
+            if (savedSignals is not null)
+            {
+                foreach (var entry in savedSignals.Records)
+                {
+                    var recent = SignalRecords.FirstOrDefault(r => r.Record.Id == entry.Record.Id);
+                    if (recent is not null) ReplaceSignalChoice(recent, recent.Record with { Path = entry.Record.Path });
+                }
+                QueueSignalWorkspaceSave();
+            }
             IsDirty = projectRevision != revision;
             RefreshProjectState();
-            StatusText = IsDirty ? "已保存操作开始时的工程；后续更改尚未保存。" : $"已保存工程 {ProjectName}。";
+            StatusText = IsDirty ? "已保存操作开始时的工程；后续更改尚未保存。" : $"已保存工程 {ProjectName}，归档 {ProjectSignalRecords.Count} 份信号记录；搬移时一同携带 .data 文件夹。";
             return true;
         }
         catch (OperationCanceledException) { StatusText = "已取消保存，原工程文件保持不变。"; }
@@ -63,22 +84,47 @@ public sealed partial class MainWindowViewModel
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         projectCancellation = cancellation;
         IsBusy = true; ErrorMessage = ""; StatusText = "正在打开工程…";
+        SignalFileReader? activeReader = null;
         try
         {
             var fullPath = Path.GetFullPath(path);
             var loaded = await projectStore.ReadFileWithVersionAsync(fullPath, cancellation.Token);
             var project = loaded.Project;
+            SignalAnalysisResult? analysisResult = null;
+            if (project.Signals is { } signals)
+            {
+                foreach (var entry in signals.Records)
+                {
+                    if (!File.Exists(entry.Record.Path)) continue;
+                    StatusText = "正在核对工程信号：" + Path.GetFileName(entry.Record.Path);
+                    var verified = await Task.Run(() => ProjectStore.OpenArchivedSignalAsync(entry, cancellation.Token));
+                    if (entry.Record.Id == signals.ActiveId) activeReader = verified; else verified.Dispose();
+                }
+                var active = signals.Records.FirstOrDefault(r => r.Record.Id == signals.ActiveId);
+                if (activeReader is not null && active?.Analysis is { } analysis)
+                {
+                    StatusText = "正在恢复上次信号分析…";
+                    analysisResult = await Task.Run(() => new SignalAnalyzer().AnalyzeAsync(activeReader, analysis.Options, cancellation.Token));
+                }
+            }
             cancellation.Token.ThrowIfCancellationRequested();
             RestoreProject(project, fullPath);
+            suppressProjectSignalTracking = true;
+            try
+            {
+                if (activeReader is not null) { AttachSignal(activeReader); activeReader = null; SelectedTab = 10; }
+                if (analysisResult is not null) PublishSignalResult(analysisResult);
+            }
+            finally { suppressProjectSignalTracking = false; }
             ProjectRequiresSaveAs = loaded.Version < ProjectStore.FormatVersion;
             RefreshProjectState();
-            StatusText = $"已打开工程 {ProjectName}，数据来自工程内保存的副本。" + (ProjectRequiresSaveAs ? "保存时将另存新版，保留旧文件。" : "");
+            StatusText = $"已打开工程 {ProjectName}。" + (ProjectSignalRecords.Any(r => !File.Exists(r.FilePath)) ? "部分信号文件缺失，请到工程概览定位；原有分析设置已保留。" : "工程数据与分析设置已恢复。") + (ProjectRequiresSaveAs ? "保存时将另存新版，保留旧文件。" : "");
             return true;
         }
         catch (OperationCanceledException) { StatusText = "已取消打开工程，当前数据保持不变。"; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
         { ErrorMessage = "无法打开工程：" + error.Message; StatusText = "打开失败，当前工程和数据保持不变。"; }
-        finally { projectCancellation = null; IsBusy = false; }
+        finally { activeReader?.Dispose(); projectCancellation = null; IsBusy = false; }
         return false;
     }
 
@@ -108,6 +154,8 @@ public sealed partial class MainWindowViewModel
             RestoreSharedModal(project.SharedModal);
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
+            RestoreProjectSignalList(project.Signals);
+            ClearCurrentProjectSignal();
             SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
@@ -145,6 +193,6 @@ public sealed partial class MainWindowViewModel
     {
         RefreshExportState();
         foreach (var name in new[] { nameof(ProjectPath), nameof(IsDirty), nameof(ProjectName), nameof(WindowTitle),
-            nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject), nameof(ProjectRequiresSaveAs) }) Changed(name);
+            nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject), nameof(ProjectRequiresSaveAs), nameof(ProjectSignalSummary) }) Changed(name);
     }
 }

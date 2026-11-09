@@ -80,7 +80,7 @@ internal static partial class Program
         {
             model.StopSignalOperation(); if (recording is not null) await recording;
             window.DataContext = null;
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); model.DisposeSignals(); window.Close();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); model.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingErrors);
         }
         string Output(string name) { var path = Path.Combine(directory, name); if (File.Exists(path)) File.Delete(path); return path; }

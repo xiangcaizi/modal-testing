@@ -65,6 +65,20 @@ internal static class PackageVerification
                 graphics.DrawString("Package verification / simulated signal", new XFont("Segoe UI", 16), XBrushes.Black, new XPoint(40, 60));
                 pdf.Save(Path.Combine(outputDirectory, "dependency-check.pdf"));
             }
+            var bandMeanSquare = model.SignalBandRows[0].MeanSquare;
+            await model.AnalyzeSignalAsync(); Check(!model.HasError && model.SignalResult is not null, model.ErrorMessage);
+            var signalStatistics = model.SignalResult!.Statistics;
+            var projectPath = Path.Combine(outputDirectory, "signal-project.mtproj");
+            Check(await model.SaveProjectAsync(projectPath), model.ErrorMessage);
+            var copyPath = Path.Combine(outputDirectory, "带数据副本", "signal-copy.mtproj");
+            Directory.CreateDirectory(Path.GetDirectoryName(copyPath)!);
+            Check(await model.SaveProjectAsync(copyPath), model.ErrorMessage);
+            var archivedPath = model.ProjectSignalRecords.Single().FilePath;
+            Check(originalHash == await Hash(archivedPath), "Project archive changed raw data.");
+            model.NewProject();
+            Check(await model.OpenProjectAsync(copyPath), model.ErrorMessage);
+            Check(!model.IsDirty && model.SignalResult?.Statistics == signalStatistics && model.SignalRegions.Count == 2,
+                "Project copy did not restore its analysis and regions.");
             await model.FlushSignalWorkspaceAsync();
             Check(errors.Messages.Count == 0 && hardware.Calls == 0, "Unexpected binding error or hardware access.");
             var report = new
@@ -76,7 +90,8 @@ internal static class PackageVerification
                 PdfAssembly = typeof(PdfDocument).Assembly.Location, Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
-                BandMeanSquare = model.SignalBandRows[0].MeanSquare, BindingErrors = errors.Messages
+                ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true,
+                BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }
@@ -89,7 +104,7 @@ internal static class PackageVerification
             model.StopSignalOperation();
             if (capture is not null) { try { await capture.WaitAsync(TimeSpan.FromSeconds(30)); } catch (Exception error) { Console.Error.WriteLine(error.Message); } }
             window.DataContext = null; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); window.Close();
+            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = previousLevel;
         }
         async Task Layout()

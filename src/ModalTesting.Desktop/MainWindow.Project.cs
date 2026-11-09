@@ -13,6 +13,15 @@ public partial class MainWindow
     private bool projectDialogOpen;
     private bool closeApproved;
 
+    private async void OpenProjectSignal_Click(object sender, RoutedEventArgs e) => await viewModel.OpenProjectSignalAsync();
+    private async void LocateProjectSignal_Click(object sender, RoutedEventArgs e)
+    {
+        if (!viewModel.CanManageProjectSignal) return;
+        var dialog = new OpenFileDialog { Title = "定位同一份原始信号记录", Filter = "原始信号 (*.mtsignal)|*.mtsignal", CheckFileExists = true };
+        if (dialog.ShowDialog(this) == true) await viewModel.OpenProjectSignalAsync(dialog.FileName);
+    }
+    private void RemoveProjectSignal_Click(object sender, RoutedEventArgs e) => viewModel.RemoveProjectSignal();
+
     private void Project_CanExecute(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = !viewModel.IsBusy && !projectDialogOpen;
 

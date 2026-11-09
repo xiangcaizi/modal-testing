@@ -32,7 +32,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Package build failed.' }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'QuickStart.txt') -Destination (Join-Path $stagePath '使用说明.txt')
     $docPath = Join-Path $stagePath 'docs'; New-Item -ItemType Directory -Path $docPath | Out-Null
-    foreach ($doc in @('user-guide/portable-package.md', 'user-guide/continuous-signals.md', 'algorithms/signal-band-power.md', 'formats/mtsignal.md', 'formats/mtsignalset.md', 'formats/signal-workspace.md')) {
+    foreach ($doc in @('user-guide/portable-package.md', 'user-guide/projects.md', 'user-guide/continuous-signals.md', 'algorithms/signal-band-power.md', 'formats/mtproj.md', 'formats/mtsignal.md', 'formats/mtsignalset.md', 'formats/signal-workspace.md')) {
         $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }

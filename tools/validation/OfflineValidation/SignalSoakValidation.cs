@@ -131,7 +131,7 @@ internal static partial class Program
             model.StopSignalOperation();
             if (capture is not null) { try { await capture.WaitAsync(TimeSpan.FromMinutes(3)); } catch (Exception e) { Console.Error.WriteLine("Cleanup: " + e.Message); } }
             window.DataContext = null; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); window.Close();
+            await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);
         }
         async Task Layout()

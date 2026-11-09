@@ -13,8 +13,8 @@ public sealed record SignalCalibrationInput(SignalSensorKind Kind, string Sensit
 
 public sealed record SignalAnalysisDraft(int Channel, string StartSeconds, string EndSeconds, string SegmentLength,
     int OverlapPercent, SignalWindow Window, bool RemoveMean, int Curve,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalCalibrationInput? Channel1,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalCalibrationInput? Channel2,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalCalibrationInput? Channel1 = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalCalibrationInput? Channel2 = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalCalibrationInput[]? Channels = null)
 {
     public IReadOnlyList<SignalCalibrationInput> Inputs() => Channels ?? (Channel1 is not null && Channel2 is not null ? new[] { Channel1, Channel2 } : throw new FormatException("缺少通道草稿。"));

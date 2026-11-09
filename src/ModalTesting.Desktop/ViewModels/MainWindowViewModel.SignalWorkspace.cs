@@ -36,7 +36,8 @@ public sealed partial class MainWindowViewModel
         set
         {
             if (!CanManageSignalRecord || value is null || value.Length > 2000 || SelectedSignalRecord!.Record.Note == value) return;
-            ReplaceSignalChoice(SelectedSignalRecord, SelectedSignalRecord.Record with { Note = value }); QueueSignalWorkspaceSave();
+            var entry = SelectedSignalRecord.Record with { Note = value };
+            ReplaceSignalChoice(SelectedSignalRecord, entry); TrackProjectSignal(entry); QueueSignalWorkspaceSave();
         }
     }
     public SignalRecordChoice? SelectedSignalRecord
@@ -78,7 +79,12 @@ public sealed partial class MainWindowViewModel
         finally { IsBusy = false; RefreshSignalCommands(); }
         if (reopenLast && state.ActiveId is { } id && SignalRecords.FirstOrDefault(r => r.Record.Id == id) is { } active)
         {
-            if (File.Exists(active.Path)) await OpenSignalAsync(active.Path, active.Record);
+            if (File.Exists(active.Path))
+            {
+                suppressProjectSignalTracking = true;
+                try { await OpenSignalAsync(active.Path, active.Record); }
+                finally { suppressProjectSignalTracking = false; }
+            }
             else { SelectedTab = 10; SignalWorkspaceStatus = "上次记录已移动或缺失；在“最近记录”中定位原文件即可恢复草稿。" + (signalWorkspaceReadOnly ? "\n" + ReadOnlySignalWorkspaceMessage : ""); }
         }
     }
@@ -103,16 +109,18 @@ public sealed partial class MainWindowViewModel
 
     private void TrackAttachedSignal(SignalFileReader reader)
     {
-        var previous = SignalRecords.FirstOrDefault(r => r.Record.Id == reader.Header.Id);
-        if (signalWorkspaceStore is not null && previous is not null && previous.Record.Matches(reader)) ApplySignalDraft(previous.Record.Draft);
+        var owned = ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == reader.Header.Id)?.Value.Record;
+        var previous = owned ?? SignalRecords.FirstOrDefault(r => r.Record.Id == reader.Header.Id)?.Record;
+        if ((owned is not null || signalWorkspaceStore is not null) && previous is not null && previous.Matches(reader)) ApplySignalDraft(previous.Draft);
         foreach (var old in SignalRecords.Where(r => r.Record.Id == reader.Header.Id || string.Equals(r.Path, reader.FilePath, StringComparison.OrdinalIgnoreCase)).ToArray()) SignalRecords.Remove(old);
         var entry = new SignalRecentRecord(reader.FilePath, reader.Header.Id, reader.SampleCount, reader.Header.ActualRateHz,
-            reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin, previous?.Record.Note ?? "", CurrentSignalDraft(),
-            previous?.Record.Matches(reader) == true ? previous.Record.Regions : null);
+            reader.Footer.Completion, reader.Header.StartedUtc, reader.Header.Origin, previous?.Note ?? "", CurrentSignalDraft(),
+            previous?.Matches(reader) == true ? previous.Regions : null);
         var choice = new SignalRecordChoice(entry); SignalRecords.Insert(0, choice);
         while (SignalRecords.Count > SignalWorkspace.MaximumRecords) SignalRecords.RemoveAt(SignalRecords.Count - 1);
         SelectedSignalRecord = choice;
         RestoreSignalRegions(entry.Regions);
+        TrackProjectSignal(entry, attached: true);
     }
 
     private void CaptureSignalDraft()
@@ -120,8 +128,14 @@ public sealed partial class MainWindowViewModel
         if (signalDraftRestoring || signalReader is null) return;
         // Removing a recent item leaves the open data usable without silently adding it back on the next keystroke.
         var choice = SignalRecords.FirstOrDefault(r => r.Record.Id == signalReader.Header.Id);
-        if (choice is null) return;
-        ReplaceSignalChoice(choice, choice.Record with { Draft = CurrentSignalDraft(), Regions = SnapshotSignalRegions() }); QueueSignalWorkspaceSave();
+        if (choice is null)
+        {
+            var owned = ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == signalReader.Header.Id);
+            if (owned is not null) TrackProjectSignal(owned.Value.Record with { Draft = CurrentSignalDraft(), Regions = SnapshotSignalRegions() });
+            return;
+        }
+        var entry = choice.Record with { Draft = CurrentSignalDraft(), Regions = SnapshotSignalRegions() };
+        ReplaceSignalChoice(choice, entry); TrackProjectSignal(entry); QueueSignalWorkspaceSave();
     }
 
     private void ReplaceSignalChoice(SignalRecordChoice old, SignalRecentRecord entry)
@@ -211,6 +225,7 @@ public sealed partial class MainWindowViewModel
             if (candidate.Header.Id != recipe.RecordingId || candidate.SampleCount != recipe.RecordingSamples || candidate.Header.ActualRateHz != recipe.ActualRateHz || candidate.Footer.Completion != recipe.Completion)
                 throw new FormatException("分析方案对应的原始记录已改变或不是同一份记录。");
             recipe.Options.Validate(candidate.SampleCount, candidate.Header.Channels.Count);
+            await VerifyProjectSignalCandidateAsync(candidate, cancel.Token);
             AttachSignal(candidate); candidate = null;
             var o = recipe.Options;
             signalChannel = o.Channel; signalStart = (o.StartSample / recipe.ActualRateHz).ToString("G17", CultureInfo.InvariantCulture);

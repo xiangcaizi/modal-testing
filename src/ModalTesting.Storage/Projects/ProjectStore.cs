@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 12;
+    public const int FormatVersion = 13;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -47,7 +47,7 @@ public sealed partial class ProjectStore
                 var document = await JsonSerializer.DeserializeAsync<ProjectDocument>(stream, Options, cancellationToken)
                     ?? throw new FormatException("工程内容为空。");
                 cancellationToken.ThrowIfCancellationRequested();
-                var project = FromDocument(document);
+                var project = FromDocument(ResolveSignalPaths(document, path));
                 cancellationToken.ThrowIfCancellationRequested();
                 return (project, document.Version);
             }
@@ -58,7 +58,7 @@ public sealed partial class ProjectStore
             catch (ArgumentException error) { throw new FormatException("工程数据无效：" + error.Message, error); }
         }, cancellationToken);
 
-    public Task SaveFileAsync(string path, ModalProject project, CancellationToken cancellationToken = default) =>
+    private Task SaveManifestAsync(string path, ModalProject project, CancellationToken cancellationToken = default) =>
         Task.Run(async () =>
         {
             ArgumentNullException.ThrowIfNull(project);
@@ -69,7 +69,7 @@ public sealed partial class ProjectStore
             var document = ToDocument(project);
             // Apply the same limits before writing as when reopening.
             ValidateDocument(document);
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(document, Options);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(RelativeSignalPaths(document, target), Options);
             if (bytes.Length > MaximumFileBytes) throw new ArgumentException("工程超过当前支持的 64 MiB 上限。");
             cancellationToken.ThrowIfCancellationRequested();
             var temporary = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
@@ -153,6 +153,12 @@ public sealed partial class ProjectStore
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
         if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Signals is { } signals)
+        {
+            if (document.Version < 13) throw new FormatException("旧工程版本不能包含信号归档。");
+            _ = new ModalTesting.Core.Signals.ProjectSignals(signals.ActiveId, signals.Records);
+            if (signals.Records.Any(r => r.Sha256 is null)) throw new FormatException("归档记录缺少文件摘要。");
+        }
         if (document.Version < 11 && document.SignalSetup is not null) throw new FormatException("旧版工程不能包含通道与传感器配置。");
         if (document.Version < 12 && document.SignalSetup is { } setup && (setup.Channels.Count != 2 || setup.Channels.Any(c => c.InputChannel is not null)))
             throw new FormatException("旧版工程不能包含可变通道或物理输入绑定。");

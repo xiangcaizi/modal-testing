@@ -35,6 +35,8 @@
                 <ScrollViewer x:Name="SignalSettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                     <TextBlock Text="分析输入" Style="{StaticResource SectionTitle}" />
                     <TextBlock Text="{Binding SignalRecordTitle}" ToolTip="{Binding SignalFilePath}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding SignalProjectMembership}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                    <Button x:Name="AddSignalToProject" Content="加入当前工程" Click="AddSignalToProject_Click" IsEnabled="{Binding CanImport}" Visibility="{Binding ShowAddCurrentSignalToProject, Converter={StaticResource SignalVisibility}}" Margin="0,0,0,10" />
                     <Expander Header="记录详情" Margin="0,0,0,12"><TextBlock Text="{Binding SignalRecordSummary}" Style="{StaticResource Description}" Margin="0,8,0,0" /></Expander>
                     <StackPanel IsEnabled="{Binding CanImport}">
                         <TextBlock Text="分析通道" Style="{StaticResource FieldLabel}" /><ComboBox x:Name="ChannelSelector" ItemsSource="{Binding SignalChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding SelectedSignalChannel}" AutomationProperties.Name="信号分析通道" Margin="0,0,0,12" />
@@ -110,7 +112,7 @@
                         </DataGrid>
                         <TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" Margin="0,12,0,16" />
                         <WrapPanel IsEnabled="{Binding CanExportSignal}"><Button Content="导出频谱与统计…" Tag="spectrum" Click="Export_Click" Margin="0,0,8,8" /><Button Content="导出选段数据…" Tag="time" Click="Export_Click" Margin="0,0,0,8" /></WrapPanel>
-                        <TextBlock Text="原始记录 (.mtsignal)：保存采集的电压样本。&#10;分析方案 (.json)：保存选段、两个通道的灵敏度和计算参数，不含样本；可在计算前保存。&#10;模态工程 (.mtproj)：保存模态测试内容，不包含独立信号记录或分析草稿。&#10;本机草稿：自动保留最近 30 份记录的参数与备注，恢复后需重新计算。" Style="{StaticResource Description}" />
+                        <TextBlock Text="保存工程 (Ctrl+S)：归档本工程的原始信号、备注、各通道分析设置和区段。原始数据位于同名 .data 文件夹，搬移时一同携带。&#10;分析方案 / 集合：可选的参数交换文件，不包含样本。&#10;本机最近记录：自动保留近期草稿，不代替工程归档。" Style="{StaticResource Description}" />
                     </StackPanel></ScrollViewer></TabItem>
                     <TabItem x:Name="SignalQualityTab" Header="质量检查"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                         <TextBlock Text="所选区段 · 原始电压质量" Style="{StaticResource SectionTitle}" />
@@ -152,7 +154,7 @@
         </Grid>
         <WrapPanel Grid.Row="4" Margin="0,10,0,0"><WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=ResultTabs}" Value="5"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
             <Button x:Name="ComputeSignal" Content="计算当前选段" Command="{Binding AnalyzeSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-            <Button x:Name="SaveRecipeBeforeCompute" Content="保存当前分析方案…" Tag="recipe" Click="Export_Click" IsEnabled="{Binding CanSaveSignalRecipe}" ToolTip="保存选段、两通道灵敏度与计算参数，不包含原始样本。" />
+            <Button x:Name="SaveRecipeBeforeCompute" Content="导出当前分析方案…" Tag="recipe" Click="Export_Click" IsEnabled="{Binding CanSaveSignalRecipe}" ToolTip="可选交换文件：保存选段、各通道灵敏度与计算参数，不包含原始样本。日常使用 Ctrl+S 保存工程。" />
         </WrapPanel>
     </Grid>
 </UserControl>

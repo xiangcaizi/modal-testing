@@ -2,7 +2,7 @@
 
 0.30.0 增加 v4：含非两通道记录时，草稿用 `channels` 数组保存各通道输入，旧 `channel1/channel2` 省略；数量 1—64，所选下标和区段换算数量均需一致。恢复前核对实际原始记录的通道数。v1—v3 禁止夹带通道数组。只含两通道记录时仍写 v3，读取继续兼容旧版。旧程序无法读取 v4，将保留文件并停用自动保存；需要回退时先保留草稿副本。
 
-0.21.0 引入的本机便利状态，默认路径 `%LOCALAPPDATA%\ModalTesting\signal-workspace.json`。0.25.0 读取 v1/v2/v3，保存时写 v3。不嵌入 `.mtproj`，不包含原始采样值、频谱或统计结果；原始 `.mtsignal` v1 和分析方案 v2 格式不变。
+0.21.0 引入的本机便利状态，默认路径 `%LOCALAPPDATA%\ModalTesting\signal-workspace.json`。0.25.0 读取 v1/v2/v3，保存时写 v3。本机工作区文件不嵌入 `.mtproj`。0.31 起工程独立保存其记录的草稿、区段和分析参数，并归档原始数据；本机历史缓存不自动加入空工程。工作区不包含原始采样值、频谱或统计结果；原始 `.mtsignal` v1 和分析方案 v2 格式不变。
 
 - `format` 固定 `modal-testing-signal-workspace`，`version` 为 1、2 或 3。v1 不含区段集合，v2 不含频段设置。
 - `activeId` 指向上次打开且仍在最近列表中的记录，或为 null。

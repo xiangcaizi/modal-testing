@@ -12,11 +12,11 @@ public sealed partial class MainWindowViewModel
         ? HasSignalCapturePath ? Path.GetFileName(SignalCapturePath)
             : UseSignalDemo ? "演示信号 · 待开始" : SelectedVoltageDevice?.DisplayName ?? "尚未选择设备"
         : SignalRecordTitle;
-    public string SignalContextState => "独立信号 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
+    public string SignalContextState => "信号记录 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
     public string SignalContextDetail => (SelectedTab == 9
         ? HasSignalCapturePath ? SignalCapturePath : "选择保存位置后开始采集。"
         : HasSignalRecording ? SignalFilePath : "打开记录后进行时域和频谱分析。")
-        + "\n通道与传感器配置随工程保存；信号记录与分析方案仍独立保存。";
+        + "\n保存工程将归档本工程的原始信号、分析设置和区段；搬移时携带同名 .data 文件夹。";
 
     // A running signal task must retain its stop/cancel action when the user visits another page.
     public bool ShowWorkbenchProgress => IsBusy && !(SelectedTab == 9 && IsSignalRecording)
