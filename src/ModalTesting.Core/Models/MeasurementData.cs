@@ -9,7 +9,7 @@ public sealed class MeasurementData
     public MeasurementData(FrequencyResponse? frf = null, SingleModeFitResult? fit = null,
         FrfViewState? view = null, AcquisitionSession? acquisition = null,
         SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null,
-        SpectralModeFit? spectralFit = null, MultiModeAnalysis? multiMode = null)
+        SpectralModeFit? spectralFit = null, MultiModeAnalysis? multiMode = null, Signals.SignalTransferInput? signalTransfer = null)
     {
         if ((frf is null) != (view is null)) throw new ArgumentException("FRF 与显示频段必须同时存在或同时缺省。");
         if (view is not null && (!double.IsFinite(view.MinimumHz) || !double.IsFinite(view.MaximumHz) ||
@@ -33,6 +33,10 @@ public sealed class MeasurementData
         if (multiMode is not null && (multiMode.SpectralInput is { } derived
                 ? !ReferenceEquals(derived.Spectrum, spectra) : !ReferenceEquals(multiMode.Fit.Input, frf)))
             throw new ArgumentException("多模态结果与当前工程的输入不一致。");
+        if (signalTransfer is not null && (frf is null || frf.UnitOrigin != UnitOrigin.Derived || frf.SourceUnit != FrfUnit.MetresPerNewton ||
+            frf.Source != signalTransfer.Response.Source || !frf.Samples.SequenceEqual(signalTransfer.Response.Samples)))
+            throw new ArgumentException("连续 H1 来源与测量项 FRF 不一致。");
+        SignalTransfer = signalTransfer;
         Spectra = spectra; SpectralFit = spectralFit; MultiMode = multiMode;
     }
 
@@ -44,4 +48,5 @@ public sealed class MeasurementData
     public SpectralAnalysis? Spectra { get; }
     public SpectralModeFit? SpectralFit { get; }
     public MultiModeAnalysis? MultiMode { get; }
+    public Signals.SignalTransferInput? SignalTransfer { get; }
 }

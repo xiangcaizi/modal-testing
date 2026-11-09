@@ -153,6 +153,7 @@
             </Border>
         </Grid>
         <WrapPanel Grid.Row="4" Margin="0,10,0,0"><WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=ResultTabs}" Value="5"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
+            <Button x:Name="OpenTransfer" Content="多响应 H1…" Click="Transfer_Click" IsEnabled="{Binding CanAnalyzeSignal}" Margin="0,0,8,0" />
             <Button x:Name="ComputeSignal" Content="计算当前选段" Command="{Binding AnalyzeSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="SaveRecipeBeforeCompute" Content="导出当前分析方案…" Tag="recipe" Click="Export_Click" IsEnabled="{Binding CanSaveSignalRecipe}" ToolTip="可选交换文件：保存选段、各通道灵敏度与计算参数，不包含原始样本。日常使用 Ctrl+S 保存工程。" />
         </WrapPanel>

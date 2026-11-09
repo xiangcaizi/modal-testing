@@ -32,7 +32,7 @@ public sealed partial class MainWindowViewModel
 {
     private bool sharedInitialized, sharedReferenceConfirmed;
     private string sharedMinimum = "95", sharedMaximum = "205", sharedSeeds = "120, 175";
-    private MultiSourceOption sharedSource = new(MultiModeSource.ImportedFrf, "导入的位移/力 FRF");
+    private MultiSourceOption sharedSource = new(MultiModeSource.ImportedFrf, "位移/力 FRF（导入 / 连续 H1）");
     private SharedModeRow? selectedSharedMode;
     private MeasurementChoice? selectedSharedPoint;
     private CancellationTokenSource? sharedCancellation;
@@ -48,9 +48,10 @@ public sealed partial class MainWindowViewModel
     public bool SharedReferenceConfirmed { get => sharedReferenceConfirmed; set { if (!IsBusy && Set(ref sharedReferenceConfirmed, value)) RefreshSharedCommands(); } }
     public bool CanFitShared => !IsBusy && sharedReferenceConfirmed && SharedSelections.Count(p => p.IsSelected) is >= 2 and <= SharedModalInput.MaximumChannels;
     public string SharedSelectionSummary => $"已选择 {SharedSelections.Count(p => p.IsSelected)} 个测量项；需要 2—32 项、同一固定激励参考、同一响应轴及完全相同的频率网格。";
-    public string SharedSummary => SharedModal is not { } r ? "尚无共同模态结果。" : $"已完成结果：{r.Input.Channels.Count} 个测点 · {r.Modes.Count} 阶共同模态 · {(r.Input.Source == MultiModeSource.ImportedFrf ? "导入 FRF" : "敲击 H1")} · 总复数误差 {r.RelativeErrorPercent:G5}% · 频段 {r.Input.MinimumHz:G8}—{r.Input.MaximumHz:G8} Hz";
+    public string SharedSummary => SharedModal is not { } r ? "尚无共同模态结果。" : $"已完成结果：{r.Input.Channels.Count} 个测点 · {r.Modes.Count} 阶共同模态 · {(r.Input.Source == MultiModeSource.ImportedFrf ? "位移/力 FRF" : "敲击 H1")} · 总复数误差 {r.RelativeErrorPercent:G5}% · 频段 {r.Input.MinimumHz:G8}—{r.Input.MaximumHz:G8} Hz";
     public string SharedQuality => SharedModal is not { } r ? "" : (r.Warnings.Count == 0 ? "当前重构误差检查通过，仍需复核频段、阶数和参考条件。" : string.Join("\n", r.Warnings))
-        + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。";
+        + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。"
+        + (r.Input.Source == MultiModeSource.ImportedFrf ? "\n" + string.Join("\n", measurements.Where(m => r.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id)).SelectMany(m => m.Data.SignalTransfer?.Spectrum.Warnings ?? []).Distinct()) : "");
     public string SharedShapeNote => SharedModal is not { } r || selectedSharedMode is null ? "" : $"正 {r.Input.ResponseAxis} 方向；每阶最大绝对分量为 1，整体符号由最大分量点固定为正。锚点：{r.Input.Channels.Single(c => c.Definition.Id == r.Shapes[selectedSharedMode.Number - 1].AnchorMeasurementId).Definition.Response.Code}。仅为本次所选测点的相对实振型分量。";
     public SharedModeRow? SelectedSharedMode { get => selectedSharedMode; set { if (!IsBusy && value is not null && SharedModes.Contains(value) && Set(ref selectedSharedMode, value)) RebuildSharedPlots(); } }
     public MeasurementChoice? SelectedSharedPoint { get => selectedSharedPoint; set { if (!IsBusy && value is not null && SharedPoints.Contains(value) && Set(ref selectedSharedPoint, value)) RebuildSharedPlots(); } }

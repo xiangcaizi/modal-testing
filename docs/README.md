@@ -4,6 +4,6 @@ requirements：需求与验收；architecture：数据与依赖；algorithms：�
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。
 
-当前 0.32.0 见[通道总览与传感器档案](user-guide/sensor-catalog.md)、[本轮验收](requirements/sensor-catalog.md)。0.31.0 见[统一工程与信号归档验收](requirements/project-signals.md)、[工程保存说明](user-guide/projects.md)、[可变通道与设备能力验收](requirements/signal-multichannel.md)、[连续信号使用说明](user-guide/continuous-signals.md)和[工程采集统一规划](architecture/project-acquisition-evolution.md)。
+当前 0.33.0 见[连续记录多响应 H1](user-guide/continuous-h1.md)、[验收](requirements/continuous-h1.md)。0.32.0 见[通道总览与传感器档案](user-guide/sensor-catalog.md)、[本轮验收](requirements/sensor-catalog.md)。0.31.0 见[统一工程与信号归档验收](requirements/project-signals.md)、[工程保存说明](user-guide/projects.md)、[可变通道与设备能力验收](requirements/signal-multichannel.md)、[连续信号使用说明](user-guide/continuous-signals.md)和[工程采集统一规划](architecture/project-acquisition-evolution.md)。
 
 0.27.0 见[信号工作台界面优化](requirements/signal-ui.md)。0.26.0 的交付见[耐久与免安装验收](requirements/reliability-package.md)、[免安装包使用](user-guide/portable-package.md)和[发布工具](../tools/packaging/README.md)。0.25.0 的频段功能见[频段定量分析验收](requirements/signal-bands.md)、[频段计算口径](algorithms/signal-band-power.md)与[连续信号使用说明](user-guide/continuous-signals.md)。完整历史见[阶段验收索引](requirements/README.md)。

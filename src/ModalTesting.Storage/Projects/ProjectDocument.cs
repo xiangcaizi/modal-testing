@@ -48,7 +48,10 @@ internal sealed record RawVoltageDocument(Guid Id, DateTimeOffset CompletedUtc, 
 
 internal sealed record MeasurementDocument(Guid Id, string Name, MeasurementPoint Response, MeasurementPoint Excitation,
     FrfDocument? Frf, FitDocument? Fit, FrfViewState? View, AcquisitionDocument? Acquisition,
-    SpectralDocument? Spectral, SpectralFitDocument? SpectralFit, MultiModeDocument? MultiMode);
+    SpectralDocument? Spectral, SpectralFitDocument? SpectralFit, MultiModeDocument? MultiMode, SignalTransferDocument? SignalTransfer = null);
+
+internal sealed record SignalTransferDocument(string Algorithm, string Conversion, string Fingerprint,
+    ModalTesting.Core.Signals.SignalTransferSource Source, SpectralDensityDocument[] Densities, double MinimumHz, double MaximumHz);
 
 internal sealed record SharedModalDocument(string Algorithm, string Normalization, MultiModeSource Source, bool ReferenceConfirmed,
     Guid[] MeasurementIds, string InputFingerprint, double MinimumHz, double MaximumHz, double[] InitialFrequencies,

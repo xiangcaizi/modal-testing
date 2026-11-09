@@ -8,6 +8,8 @@ namespace ModalTesting.Desktop.Views;
 
 public partial class ModalAnalysisView : UserControl
 {
+    private void TransferSource_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel { CanViewSignalTransfer: true } model) new SignalTransferWindow(model.CreateSavedTransferEditor()) { Owner = Window.GetWindow(this) }.ShowDialog(); }
     private MainWindowViewModel? observedModel;
 
     public ModalAnalysisView()

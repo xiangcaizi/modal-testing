@@ -68,6 +68,7 @@ public sealed class ResultExportWriter
         if (value is null) return "";
         if (value is double number) return ResultExport.Number(number);
         if (value is int integer) return integer.ToString(CultureInfo.InvariantCulture);
+        if (value is long count) return count.ToString(CultureInfo.InvariantCulture);
         if (value is bool boolean) return boolean ? "true" : "false";
         var text = (string)value;
         // Numeric cells stay numeric; external text must not become a spreadsheet formula.

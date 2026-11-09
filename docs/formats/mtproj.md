@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.32.0；写入工程格式版本：14，兼容读取版本 1—13。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.33.0；写入工程格式版本：15，兼容读取版本 1—14。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -131,7 +131,7 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 
 `signalSetup.channels` 支持 1—64 项，每项增加可选 `inputChannel`（非空字符串，最多 256 字符）；缺省/null 表示尚未选择。已绑定物理输入不允许重复。稳定通道 ID、传感器分量和物理绑定随整条配置重排，采集快照的实际路由必须与非空绑定一致。
 
-版本 1—11 拒绝超过两项的非空配置及非空 `inputChannel`。0.30.0 当时写 v12，0.29.0 及更早程序不支持 v12；当前写 v14，旧版另存并保留原文件。版本 12 未包含连续信号记录与分析集合，版本 13 的归档规则见下节；设备可用性在开始采集前核对，读取工程不访问硬件。
+版本 1—11 拒绝超过两项的非空配置及非空 `inputChannel`。0.30.0 当时写 v12，0.29.0 及更早程序不支持 v12；当前写 v15，旧版另存并保留原文件。版本 12 未包含连续信号记录与分析集合，版本 13 的归档规则见下节；设备可用性在开始采集前核对，读取工程不访问硬件。
 
 
 ## 版本 13 连续信号归档
@@ -169,3 +169,9 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 移除通道或解除绑定不删除档案。移动传感器分量保持传感器 ID、分量 ID、标定版本与参数，仅改变当前绑定；来源通道恢复电压。三轴分量共用传感器信息，但各自设置灵敏度；修改某分量的标定只递增它的标定版本，修改轴标签保持分量身份。
 
 档案和当前配置由编辑窗口一起提交，取消窗口不改变工程。任何配置或档案变化递增配置版本；同一窗口内的连续编辑只生成下一个配置版本。工程保存、另存和包含信号的归档复制都保留未绑定档案。原始 `.mtsignal` 格式不变，仍只保存采集时实际使用的通道快照，不携带整个项目档案；已有记录从不回指会变化的当前档案。
+
+## 版本 15 连续 H1 派生测量
+
+每个 measurement 可包含 signalTransfer：algorithm、conversion、fingerprint、source、densities、minimumHz、maximumHz。source 保存 SignalHeader（含真实通道映射与采集快照）、footer、分析选区/FFT/窗/重叠/去均值/完整换算、参考索引 Options.Channel、响应索引、选区样本 SHA-256 与疑似过载计数。densities 保存单边平均自谱及复互谱，H1/相干读取时重新计算，不能用任意结果值绕过校验。
+
+恢复时核对算法与谱指纹，验证物理谱约束及无过载的连续正频段，重建位移/力 FRF，并逐点核对 measurement.frf。0.32.0 及更早程序不支持 v15；v1—v14 仍可打开并另存。旧工程不存在连续 H1 字段时不补造来源。原始文件沿用 v13 归档规则，信号记录格式未改变。完整计算口径见[连续 H1 算法](../algorithms/continuous-h1.md)。

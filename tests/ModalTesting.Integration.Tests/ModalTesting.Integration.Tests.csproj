@@ -28,4 +28,5 @@
 
   <ItemGroup><Compile Include="../Shared/MultiPointFixture.cs" Link="TestSupport/MultiPointFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/SharedModalFixture.cs" Link="TestSupport/SharedModalFixture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Shared/SignalTransferFixture.cs" Link="TestSupport/SignalTransferFixture.cs" /></ItemGroup>
 </Project>

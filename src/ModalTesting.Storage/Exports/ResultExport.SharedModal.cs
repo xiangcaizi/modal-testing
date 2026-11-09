@@ -17,9 +17,12 @@ public sealed partial class ResultExport
         string[] common = ["schema", "algorithm", "input_fingerprint", "source_kind", "normalization", "reference_confirmed", "response_axis",
             "band_minimum_hz", "band_maximum_hz", "measurement_count", "total_relative_error_percent", "total_variation_error_percent", "warnings",
             "excitation_point", "excitation_direction", "excitation_x_m", "excitation_y_m", "excitation_z_m"];
-        object?[] metadata = [SharedSchema, SharedModalResult.Algorithm, r.Input.Fingerprint, r.Input.Source.ToString(), SharedModalResult.Normalization,
+        var transfers = project.Measurements.Where(m => r.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id)).Select(m => m.Data.SignalTransfer).ToArray();
+        var sourceKind = r.Input.Source == MultiModeSource.ImportedFrf && transfers.Any(t => t is not null)
+            ? transfers.All(t => t is not null) ? "ContinuousH1" : "MixedFrf" : r.Input.Source.ToString();
+        object?[] metadata = [SharedSchema, SharedModalResult.Algorithm, r.Input.Fingerprint, sourceKind, SharedModalResult.Normalization,
             r.Input.ReferenceConfirmed, r.Input.ResponseAxis, r.Input.MinimumHz, r.Input.MaximumHz, r.Channels.Count, r.RelativeErrorPercent, r.VariationError * 100,
-            string.Join("\n", r.Warnings), reference.Code, reference.Direction.ToString(), reference.XMetres, reference.YMetres, reference.ZMetres];
+            string.Join("\n", r.Warnings.Concat(r.Input.Source == MultiModeSource.ImportedFrf ? transfers.Where(t => t is not null).SelectMany(t => t!.Spectrum.Warnings).Distinct() : [])), reference.Code, reference.Direction.ToString(), reference.XMetres, reference.YMetres, reference.ZMetres];
         string[] pointHeaders = ["measurement_id", "measurement_name", "source", "response_point", "response_direction", "response_x_m", "response_y_m", "response_z_m",
             "point_relative_error_percent", "point_variation_error_percent", "background_real_m_per_n", "background_imaginary_m_per_n"];
         object?[] Point(int i)

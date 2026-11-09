@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel
     public string WindowTitle => $"{ProjectName}{(IsDirty ? " *" : "")} · 模态测试";
     public string ProjectLocation => ProjectPath ?? "尚未保存；可先采集或导入数据，再保存为工程。";
     public string ProjectState => ProjectRequiresSaveAs ? "旧版工程 · 保存时另存新版" : IsDirty ? "有未保存的更改" : ProjectPath is null ? "新工程" : "已保存";
-    public string ProjectContents => $"工程共 {Measurements.Count} 个测量项。当前项：FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；导入 FRF 拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}；敲击拟合：{(HasSpectralFit ? "1 个局部结果" : "无")}；多模态拟合：{(MultiMode is null ? "无" : MultiMode.Fit.Modes.Count + " 阶")}。工程公共内容：结构连线 {Structure.Edges.Count} 条；共同模态 {(SharedModal is null ? "无" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")}；CMP {(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；硬件电压：{(VoltageRecord is null ? "无" : VoltageRecord.Samples.Count + " 点/通道")}。";
+    public string ProjectContents => $"工程共 {Measurements.Count} 个测量项。当前项：FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；FRF 单模态拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}；敲击拟合：{(HasSpectralFit ? "1 个局部结果" : "无")}；多模态拟合：{(MultiMode is null ? "无" : MultiMode.Fit.Modes.Count + " 阶")}。工程公共内容：结构连线 {Structure.Edges.Count} 条；共同模态 {(SharedModal is null ? "无" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")}；CMP {(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；硬件电压：{(VoltageRecord is null ? "无" : VoltageRecord.Samples.Count + " 点/通道")}。";
 
     public ModalProject CaptureProject()
     {
@@ -166,7 +166,8 @@ public sealed partial class MainWindowViewModel
 
     private void RestoreMeasurementData(MeasurementData project)
     {
-        Data = project.Frf; FitResult = project.Fit;
+        Data = project.Frf; FitResult = project.Fit; CurrentSignalTransfer = project.SignalTransfer;
+        Changed(nameof(CurrentSignalTransfer)); Changed(nameof(CanViewSignalTransfer));
         appliedMinimum = project.View?.MinimumHz ?? 0;
         appliedMaximum = project.View?.MaximumHz ?? 0;
         StartFrequency = project.View is null ? "" : appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);

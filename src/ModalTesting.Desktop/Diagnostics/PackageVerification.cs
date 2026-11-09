@@ -90,6 +90,7 @@ internal static class PackageVerification
             Check(model.SignalSensors.Components.Single().SensorId == sensorId && model.SignalCaptureSetup.Channels.All(c => c.Sensor is null),
                 "Unbound sensor catalog did not survive project Save As.");
             await model.FlushSignalWorkspaceAsync();
+            await VerifyContinuousTransfer(outputDirectory, hardware);
             Check(errors.Messages.Count == 0 && hardware.Calls == 0, "Unexpected binding error or hardware access.");
             var report = new
             {
@@ -101,7 +102,7 @@ internal static class PackageVerification
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
-                BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                ContinuousH1Restored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }
@@ -124,6 +125,31 @@ internal static class PackageVerification
         }
     }
     private static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+    private static async Task VerifyContinuousTransfer(string directory, PackageNoHardware hardware)
+    {
+        var model = new MainWindowViewModel(hardware);
+        try
+        {
+            var channels = new[] { new Core.Signals.SignalChannel("Force", "check/0", "V", "DC", 10, 0), new Core.Signals.SignalChannel("Response", "check/1", "V", "DC", 10, 0) };
+            var setup = Core.Signals.SignalSetup.VoltagePair();
+            setup = new(setup.Id, 2, setup.Channels.Select((c, i) => c with { Sensor = new(Guid.NewGuid(), Guid.NewGuid(), "Check sensor", "", "", "Z", 1,
+                i == 0 ? new(Core.Signals.SignalSensorKind.Force, 1, Core.Signals.SignalSensitivityUnit.VoltsPerNewton, Core.Signals.SignalOutputUnit.Newton)
+                    : new(Core.Signals.SignalSensorKind.Acceleration, 1, Core.Signals.SignalSensitivityUnit.VoltsPerAcceleration, Core.Signals.SignalOutputUnit.MetresPerSecondSquared)) }).ToArray());
+            var header = new Core.Signals.SignalHeader(Guid.NewGuid(), DateTimeOffset.UtcNow, Core.Signals.SignalOrigin.Simulation, "Package H1", "TEST", 1024, 1024, channels).WithSetup(setup);
+            var path = Path.Combine(directory, "continuous-h1.mtsignal"); var random = new Random(383);
+            var samples = Enumerable.Range(0, 1024).Select(_ => random.NextDouble() - .5).Select(v => new RawVoltageSample(v, 2 * v)).ToArray();
+            await using (var writer = await SignalFileWriter.CreateAsync(path, header))
+            { await writer.AppendAsync(new(0, samples)); await writer.CompleteAsync(new(1024, DateTimeOffset.UtcNow, Core.Signals.SignalCompletion.Stopped, "")); }
+            await model.OpenSignalAsync(path); model.SignalStartSeconds = "0"; model.SignalEndSeconds = "1"; model.SignalSegmentLength = "256";
+            var editor = model.CreateSignalTransferEditor(); await model.ComputeSignalTransferAsync(editor);
+            Check(editor.Results.Count == 1 && Math.Abs(editor.Results[0].Bins[25].H1!.Value.Real - 2) < 1e-10, "Packaged continuous H1 failed.");
+            editor.MinimumHz = "12"; editor.MaximumHz = "400"; Check(model.AddSignalTransferMeasurements(editor), editor.Message);
+            var project = Path.Combine(directory, "continuous-h1.mtproj"); Check(await model.SaveProjectAsync(project), model.ErrorMessage);
+            model.NewProject(); Check(await model.OpenProjectAsync(project), model.ErrorMessage);
+            Check(model.CurrentSignalTransfer is not null && model.CanViewSignalTransfer && model.ProjectSignalRecords.Count == 1, "Packaged H1 source was not restored.");
+        }
+        finally { model.DisposeSignals(); }
+    }
     private static async Task<string> Hash(string path) { await using var stream = File.OpenRead(path); return Convert.ToHexString(await SHA256.HashDataAsync(stream)); }
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {

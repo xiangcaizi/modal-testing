@@ -14,6 +14,12 @@ using OxyPlot.Annotations;
 namespace ModalTesting.Desktop.Views;
 public partial class SignalAnalysisView : UserControl
 {
+    private void Transfer_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel model) return;
+        try { new SignalTransferWindow(model.CreateSignalTransferEditor()) { Owner = Window.GetWindow(this) }.ShowDialog(); }
+        catch (Exception error) when (error is ArgumentException or FormatException or OverflowException) { MessageBox.Show(Window.GetWindow(this), error.Message, "H1 参数检查"); }
+    }
     private void AddSignalToProject_Click(object sender, RoutedEventArgs e)
     { if (DataContext is MainWindowViewModel model) model.AddCurrentSignalToProject(); }
     private readonly DispatcherTimer viewportTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };

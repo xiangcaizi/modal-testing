@@ -11,8 +11,8 @@ public sealed record ExportFormatOption(ExportFormat Kind, string Label);
 
 public sealed partial class MainWindowViewModel
 {
-    private static readonly ExportSourceOption[] AllExportSources = [new(ExportSource.ImportedFrf, "导入的原始 FRF"), new(ExportSource.ImpactH1, "敲击 H1（加速度/力）"),
-        new(ExportSource.ImportedFit, "导入 FRF 的单模态拟合"), new(ExportSource.ImpactFit, "敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态")];
+    private static readonly ExportSourceOption[] AllExportSources = [new(ExportSource.ImportedFrf, "FRF 曲线（导入 / 连续 H1）"), new(ExportSource.ImpactH1, "敲击 H1（加速度/力）"),
+        new(ExportSource.ImportedFit, "FRF 单模态拟合"), new(ExportSource.ImpactFit, "敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态")];
     private static readonly ExportContentOption[] AllExportContents = [new(ExportContent.Curve, "复数曲线"), new(ExportContent.Comparison, "输入、拟合与残差比较"),
         new(ExportContent.Parameters, "模态参数"), new(ExportContent.Stability, "稳定性检查摘要"), new(ExportContent.Shapes, "各测点相对振型")];
     private static readonly ExportFormatOption[] AllExportFormats = [new(ExportFormat.Csv, "CSV 表格"), new(ExportFormat.Frf, "FRF 曲线文件")];

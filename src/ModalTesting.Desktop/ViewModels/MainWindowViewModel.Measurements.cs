@@ -69,7 +69,7 @@ public sealed partial class MainWindowViewModel
     }
     private MeasurementData CaptureMeasurementData() => new(Data, FitResult,
         Data is null ? null : new FrfViewState(appliedMinimum, appliedMaximum, SelectedCurve.Kind),
-        new AcquisitionSession(acquisitionSettings, impacts), spectralOptions, spectra, SpectralFit, MultiMode);
+        new AcquisitionSession(acquisitionSettings, impacts), spectralOptions, spectra, SpectralFit, MultiMode, CurrentSignalTransfer);
     private void CommitCurrentMeasurement()
     {
         if (CurrentMeasurement is not { } d) return;

@@ -67,14 +67,15 @@ public sealed partial class ResultExport
             : curves!.Where(s => s.FrequencyHz >= low && s.FrequencyHz <= high).Select(s => new SpectralBin(s.FrequencyHz, default, s.Value, null)).ToArray();
         if (selected.Length is < 2 or > 200000) throw new ArgumentException("曲线导出需要 2—200000 个频点。");
         var source = input?.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
-        var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : "imported-frf";
-        var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).ToList();
+        var transfer = spectrum is null ? project.SelectedMeasurement.Data.SignalTransfer : null;
+        var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? Core.Signals.SignalTransferSpectrum.Algorithm : "imported-frf";
+        var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).Concat(transfer?.Spectrum.Warnings ?? []).ToList();
         if (joint?.Assessment is { IsStable: false }) warnings.Add("扰动检查需复核。");
         var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
         var measurement = project.SelectedMeasurement.Definition;
         var response = measurement.Response; var excitation = measurement.Excitation;
-        object?[] metadata = [Schema, request.Source.ToString(), source, fingerprint, algorithm,
-            isFit && spectrum is not null ? SpectralFitInput.Conversion : "", unit.Symbol, low, high, spectrum?.AverageCount, string.Join("\n", warnings),
+        object?[] metadata = [Schema, transfer is not null ? (isFit ? "ContinuousH1Fit" : "ContinuousH1") : request.Source.ToString(), source, fingerprint, algorithm,
+            isFit && spectrum is not null ? SpectralFitInput.Conversion : transfer is not null ? Core.Signals.SignalTransferInput.Conversion : "", unit.Symbol, low, high, (long?)spectrum?.AverageCount ?? transfer?.Spectrum.Source.AverageCount, string.Join("\n", warnings),
             measurement.Id.ToString("D"), measurement.Name, response.Code, response.Direction.ToString(), response.XMetres, response.YMetres, response.ZMetres,
             excitation.Code, excitation.Direction.ToString(), excitation.XMetres, excitation.YMetres, excitation.ZMetres];
         if (metadata.OfType<string>().Any(s => s.Length > 16000)) throw new ArgumentException("导出来源或提示文本超过 16000 字符上限。");

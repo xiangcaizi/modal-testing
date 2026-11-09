@@ -16,7 +16,7 @@
                 <TextBlock Text="模态分析" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding MeasurementSummary}" Style="{StaticResource Description}" />
             </StackPanel>
-            <Button x:Name="ExportFitButton" Grid.Column="1" Content="导出当前结果…" Command="{Binding ExportAnalysisCommand}" VerticalAlignment="Top" />
+            <WrapPanel Grid.Column="1" VerticalAlignment="Top"><Button Content="查看 H1 来源…" Click="TransferSource_Click" IsEnabled="{Binding CanViewSignalTransfer}" Margin="0,0,8,0"/><Button x:Name="ExportFitButton" Content="导出当前结果…" Command="{Binding ExportAnalysisCommand}" /></WrapPanel>
         </Grid>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="244" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>

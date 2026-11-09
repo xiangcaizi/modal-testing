@@ -4,13 +4,15 @@
 
 ## 当前状态
 
+0.33.0 接通连续记录的多响应 H1：选择一个力参考与多个加速度响应，查看频响/相干，选取有效频段加入工程并进行单项或共同模态拟合。工程 v15 保留完整来源及谱数据。见[使用说明](docs/user-guide/continuous-h1.md)与[本轮验收](docs/requirements/continuous-h1.md)。
+
 0.32.0 增加通道总览和工程内传感器档案：可选择已有传感器、解除/移动绑定、移除通道后重新使用，并为三轴传感器建立共用身份的独立分量。字段和总表提示配置问题；宽窄窗口自动调整布局。工程写 v14，旧工程另存保护，原始记录格式不变。见[档案使用说明](docs/user-guide/sensor-catalog.md)与[本轮验收](docs/requirements/sensor-catalog.md)。
 
 0.31.0 完成统一工程保存：Ctrl+S 归档本工程的原始信号、通道换算、备注、区段与上次分析；另存为同时复制原始数据，重开可复算活动记录的上次分析。工程写入 v13，兼容读取 v1—v12。搬移或备份时一同携带 `.mtproj` 和同名 `.data` 文件夹。Release 五个测试项目合计 883 项通过，实际 WPF 归档/重开/缺失定位流程通过，见[工程信号归档验收](docs/requirements/project-signals.md)。
 
 0.30.0 将连续信号链贯通为可变通道：支持添加、移除、重排及物理输入绑定，传感器配置随逻辑通道保留；演示源支持 1—16 路，超过 4 路按组预览，所有启用通道完整写盘。NI 设备发现与支持状态分开，开始前校验通道组合和适配器声明的采样限制。写入工程 v12，新绑定或非两通道记录使用 v3（旧式两通道仍可写 v2），保留旧数据读取及旧工程另存保护。见[本轮验收](docs/requirements/signal-multichannel.md)和[统一规划](docs/architecture/project-acquisition-evolution.md)。
 
-当前版本 0.32.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。支持最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。具备原始电压质量检查、主要频谱峰值、A/B 固定游标及工作区多实例保护。支持保存位置检查、容量预警与低空间受控停止，以及固定缓存的最近 5 秒滚动波形。支持最多 16 个命名区段、2—4 区段统计与频谱比较、分析集合和比较 CSV。新增频段 RMS/均方值/占比与参考变化、频谱参数同步和可放大的独立图表快照。原始记录仍为 `.mtsignal`，保存工程时复制到同名 `.data` 文件夹，以相对路径关联。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
+当前版本 0.33.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。支持最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。具备原始电压质量检查、主要频谱峰值、A/B 固定游标及工作区多实例保护。支持保存位置检查、容量预警与低空间受控停止，以及固定缓存的最近 5 秒滚动波形。支持最多 16 个命名区段、2—4 区段统计与频谱比较、分析集合和比较 CSV。新增频段 RMS/均方值/占比与参考变化、频谱参数同步和可放大的独立图表快照。原始记录仍为 `.mtsignal`，保存工程时复制到同名 `.data` 文件夹，以相对路径关联。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
 
 已有多测点工程、模拟敲击、H1/相干、单/多模态拟合、候选推荐与扰动检查、共同模态和同轴相对振型动画，支持工程保存、FRF/CSV 导出及 PDF/PNG 报告。连续信号的 NI USB-4431 适配器已扩展为 1—4 路原始电压，固定点数“硬件电压”页仍为两路，均为 ±10 V、IEPE 关闭。硬件多通道、真实传感器供电/标定、连续采集实机验收、CMP 导出和多轴完整振型仍待完成。
 
@@ -36,7 +38,7 @@ V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2
 
 ## 直接运行免安装版
 
-0.32.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.32.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.32.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/sensor-catalog.md)。
+0.33.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.33.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.33.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/continuous-h1.md)。
 
 开发侧可在 VS Code 运行“项目: 发布免安装包”，或使用[发布脚本](tools/packaging/README.md)。产物附带版本/依赖清单、第三方许可及 SHA-256，压缩前和解压后均运行独立自检；正式包记录干净的源码提交。
 

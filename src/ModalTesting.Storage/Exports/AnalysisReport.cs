@@ -114,7 +114,20 @@ public sealed class AnalysisReport
             };
             var input = shared ? project.SharedModal!.Input.Channels.Single(c => c.Definition.Id == d.Id).Response :
                 source == ExportSource.JointFit ? project.MultiMode!.Fit.Input : source == ExportSource.ImpactFit ? project.SpectralFit!.Fit.Input : project.Frf;
-            if (spectral is null)
+            if (spectral is null && measurement.Data.SignalTransfer is { } transfer)
+            {
+                var s = transfer.Spectrum.Source; var o = s.Options;
+                fields.Add(new(prefix + " / 数据来源", s.Header.Origin == Core.Signals.SignalOrigin.Simulation ? "模拟连续记录 H1" : "硬件连续记录 H1"));
+                fields.Add(new(prefix + " / 记录身份", s.Header.Id.ToString("D")));
+                fields.Add(new(prefix + " / H1 指纹", transfer.Spectrum.Fingerprint));
+                fields.Add(new(prefix + " / 采样与处理", $"{s.Header.ActualRateHz:G9} Hz；选段 [{o.StartSample}, {o.StartSample + o.SampleCount})；{o.SegmentLength} 点；{o.Window}；重叠 {o.OverlapPercent}%；去均值 {o.RemoveMean}；{s.AverageCount} 段平均"));
+                foreach (var index in new[] { o.Channel, s.ResponseChannel })
+                { var calibration = o.Calibrations!.ForChannel(index); fields.Add(new(prefix + " / " + s.Header.Channels[index].Name, $"{s.Header.Channels[index].PhysicalChannel}；{calibration.Sensitivity:G9} {calibration.SensitivityLabel()}；传感器 {s.Setup(index)?.Sensor?.Name ?? "未记录"}")); }
+                fields.Add(new(prefix + " / 转换", "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));
+                fields.Add(new(prefix + " / H1 质量", string.Join("\n", transfer.Spectrum.Warnings)));
+                Chart(prefix + " / 连续 H1 相干", "γ²", Array.AsReadOnly(transfer.Spectrum.Bins.Select(b => b.FrequencyHz).ToArray()), Trace("相干", transfer.Spectrum.Bins.Select(b => b.Coherence)));
+            }
+            else if (spectral is null)
             {
                 fields.Add(new(prefix + " / 数据来源", "导入 FRF；原始采集方式未记录，不能仅凭文件名判断模拟或实测。"));
                 fields.Add(new(prefix + " / 来源标识", input!.Source));
@@ -164,5 +177,5 @@ public sealed class AnalysisReport
     }
     public static string Format(object? value) => value switch { null => "不可用", double d => d.ToString("G8", CultureInfo.InvariantCulture), bool b => b ? "是" : "否", _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "未记录" };
     private static string Point(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未记录" : p.Code)}；方向 {(p.Direction == MeasurementDirection.Unknown ? "未记录" : (SharedModalInput.Sign(p.Direction) > 0 ? "+" : "-") + SharedModalInput.Axis(p.Direction))}；XYZ (m)：{(p.XMetres is null ? "未记录" : $"{Format(p.XMetres)}, {Format(p.YMetres)}, {Format(p.ZMetres)}")}";
-    public static string SourceLabel(ExportSource source) => source switch { ExportSource.ImportedFrf => "导入原始 FRF", ExportSource.ImpactH1 => "敲击 H1（加速度/力）", ExportSource.ImportedFit => "导入 FRF 单模态拟合", ExportSource.ImpactFit => "敲击 H1 单模态拟合", ExportSource.JointFit => "多模态联合拟合", ExportSource.SharedModes => "多测点共同模态", _ => throw new ArgumentException("未知报告来源。") };
+    public static string SourceLabel(ExportSource source) => source switch { ExportSource.ImportedFrf => "FRF 曲线", ExportSource.ImpactH1 => "敲击 H1（加速度/力）", ExportSource.ImportedFit => "FRF 单模态拟合", ExportSource.ImpactFit => "敲击 H1 单模态拟合", ExportSource.JointFit => "多模态联合拟合", ExportSource.SharedModes => "多测点共同模态", _ => throw new ArgumentException("未知报告来源。") };
 }

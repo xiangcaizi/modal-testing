@@ -1,0 +1,111 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Signals;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Series;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed class TransferChannelChoice(int index, string label, bool selected, Action changed) : INotifyPropertyChanged
+{
+    private bool included = selected;
+    public int Index { get; } = index;
+    public string Label { get; } = label;
+    public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this, new(nameof(Included))); changed(); } }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+public sealed class SignalTransferEditorModel : INotifyPropertyChanged
+{
+    private int referenceIndex, resultIndex, curve;
+    private string minimum = "", maximum = "", message = "";
+    private bool busy;
+    public SignalTransferEditorModel(MainWindowViewModel owner, SignalHeader header, SignalAnalysisOptions options, bool saved = false, int? savedResponse = null)
+    {
+        Owner = owner; Header = header; Options = options; IsSaved = saved;
+        References = Enumerable.Range(0, header.Channels.Count).Where(i => options.Calibrations!.ForChannel(i).Kind == SignalSensorKind.Force)
+            .Select(i => new SignalChannelChoice(i, Label(i))).ToArray();
+        referenceIndex = saved ? options.Channel : References.FirstOrDefault(c => Setup(c.Index)?.Role == SignalChannelRole.Reference)?.Index ?? References.FirstOrDefault()?.Index ?? -1;
+        var indices = Enumerable.Range(0, header.Channels.Count).Where(i => options.Calibrations!.ForChannel(i).Kind == SignalSensorKind.Acceleration).ToArray();
+        var hasRoles = indices.Any(i => Setup(i)?.Role == SignalChannelRole.Response);
+        Responses = indices.Select(i => new TransferChannelChoice(i, Label(i), saved ? i == savedResponse : !hasRoles || Setup(i)?.Role == SignalChannelRole.Response, Clear)).ToArray();
+        if (References.Count == 0 || Responses.Count == 0) message = "先在后处理的“传感器灵敏度换算”中设置至少一个力通道和一个加速度通道，再打开此窗口。";
+    }
+    private SignalChannelSetup? Setup(int i) => Header.Configuration?.ForPhysicalChannel(Header.Channels[i].PhysicalChannel);
+    private string Label(int i) { var c = Options.Calibrations!.ForChannel(i); return $"{Header.Channels[i].Name} · {Header.Channels[i].PhysicalChannel} · {c.Sensitivity:G6} {c.SensitivityLabel()}"; }
+    public MainWindowViewModel Owner { get; }
+    public SignalHeader Header { get; }
+    public SignalAnalysisOptions Options { get; }
+    public bool IsSaved { get; }
+    public bool CanEdit => !Busy && !IsSaved;
+    public bool Busy { get => busy; set { busy = value; Notify(); Refresh(); } }
+    public int ReferenceIndex { get => referenceIndex; set { if (!CanEdit || referenceIndex == value) return; referenceIndex = value; Notify(); Clear(); } }
+    public IReadOnlyList<SignalChannelChoice> References { get; }
+    public IReadOnlyList<TransferChannelChoice> Responses { get; }
+    public IReadOnlyList<SignalTransferSpectrum> Results { get; private set; } = [];
+    public IReadOnlyList<SignalChannelChoice> ResultChannels => Results.Select((r, i) => new SignalChannelChoice(i, r.Source.Header.Channels[r.Source.ResponseChannel].Name)).ToArray();
+    public int ResultIndex { get => resultIndex; set { if (value < 0 || value >= Results.Count) return; resultIndex = value; Notify(); Draw(); } }
+    public SignalTransferSpectrum? SelectedResult => Results.ElementAtOrDefault(resultIndex);
+    public IReadOnlyList<string> Curves { get; } = ["幅值", "相位", "实部", "虚部"];
+    public int Curve { get => curve; set { curve = value; Notify(); Draw(); } }
+    public string MinimumHz { get => minimum; set { if (Busy) return; minimum = value; Notify(); Refresh(); } }
+    public string MaximumHz { get => maximum; set { if (Busy) return; maximum = value; Notify(); Refresh(); } }
+    public string Message { get => message; set { message = value; Notify(); } }
+    public bool CanCompute => CanEdit && ReferenceIndex >= 0 && Responses.Any(r => r.Included);
+    public bool HasResults => Results.Count > 0;
+    public bool CanAdd => !Busy && !IsSaved && HasResults && BandError.Length == 0;
+    public string BandError
+    {
+        get { if (!HasResults) return "计算后选择用于模态分析的正频率范围。"; try { _ = Inputs(); return ""; } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return e.Message; } }
+    }
+    public SignalTransferInput[] Inputs()
+    {
+        var low = double.Parse(MinimumHz, CultureInfo.InvariantCulture); var high = double.Parse(MaximumHz, CultureInfo.InvariantCulture);
+        return Results.Select(r => new SignalTransferInput(r, low, high)).ToArray();
+    }
+    public string InputSummary => $"{(Header.Origin == SignalOrigin.Simulation ? "模拟记录" : "实测记录")} · [{Options.StartSample / Header.ActualRateHz:G6}, {(Options.StartSample + Options.SampleCount) / Header.ActualRateHz:G6}) s · {Options.SegmentLength} 点/段 · {(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")} · 重叠 {Options.OverlapPercent}% · {(Options.RemoveMean ? "逐段去均值" : "保留均值")}\n" +
+        "使用打开窗口时的选段及各通道换算；参考统一为 N，响应统一为 m/s²。";
+    public string ResultSummary => SelectedResult is not { } r ? "选择参考与响应后计算 H1。" :
+        $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点 · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" + string.Join("\n", r.Warnings);
+    public PlotModel? H1Plot { get; private set; }
+    public PlotModel? CoherencePlot { get; private set; }
+    public void Publish(IReadOnlyList<SignalTransferSpectrum> results, double? low = null, double? high = null)
+    {
+        Results = results; resultIndex = 0;
+        // Offer the longest common usable band; adding it remains an explicit action.
+        var bestStart = 1; var bestCount = 0; var start = 1; var count = 0;
+        for (var k = 1; k < results[0].Bins.Count; k++)
+        { if (results.All(r => r.Bins[k].H1 is not null)) { if (count == 0) start = k; count++; } else count = 0; if (count > bestCount) { bestStart = start; bestCount = count; } }
+        minimum = (low ?? (bestCount > 0 ? results[0].Bins[bestStart].FrequencyHz : Header.ActualRateHz / Options.SegmentLength)).ToString("G17", CultureInfo.InvariantCulture);
+        maximum = (high ?? (bestCount > 0 ? results[0].Bins[bestStart + bestCount - 1].FrequencyHz : Header.ActualRateHz / 2)).ToString("G17", CultureInfo.InvariantCulture);
+        foreach (var p in new[] { nameof(Results), nameof(ResultChannels), nameof(ResultIndex), nameof(MinimumHz), nameof(MaximumHz) }) Notify(p);
+        Message = IsSaved ? "已保存的 H1 来源；参数和谱数据来自工程快照。" : "计算完成。下方已建议共同有效频段，请复核后加入工程。"; Draw(); Refresh();
+    }
+    private void Clear() { Results = []; H1Plot = CoherencePlot = null; Message = "通道选择已更改，请重新计算 H1。"; Notify(nameof(ResultChannels)); Draw(); Refresh(); }
+    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); }
+    private void Draw()
+    {
+        H1Plot = CoherencePlot = null;
+        if (SelectedResult is { } result)
+        {
+            H1Plot = Plot("H1 · " + Curves[Math.Clamp(Curve, 0, 3)], Curve == 1 ? "相位 (°)" : "加速度/力 (m/s²/N)");
+            CoherencePlot = Plot("相干", "γ²"); CoherencePlot.Axes[1].Minimum = -.05; CoherencePlot.Axes[1].Maximum = 1.05;
+            var h = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5 }; var c = new LineSeries { Color = OxyColor.Parse("#28755B"), StrokeThickness = 1.5 };
+            foreach (var b in result.Bins)
+            { h.Points.Add(new(b.FrequencyHz, (Curve switch { 1 => b.PhaseDegrees, 2 => b.Real, 3 => b.Imaginary, _ => b.Magnitude }) ?? double.NaN)); c.Points.Add(new(b.FrequencyHz, b.Coherence ?? double.NaN)); }
+            H1Plot.Series.Add(h); CoherencePlot.Series.Add(c);
+        }
+        Notify(nameof(H1Plot)); Notify(nameof(CoherencePlot)); Notify(nameof(ResultSummary));
+    }
+    private static PlotModel Plot(string title, string y)
+    {
+        var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = y, StringFormat = "G4" }); return plot;
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+}

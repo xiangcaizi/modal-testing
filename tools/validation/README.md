@@ -46,3 +46,5 @@ dotnet artifacts/isolated-build/bin/OfflineValidation/debug/OfflineValidation.dl
 `generate_modal_fixtures.py` 使用 Python 标准库和独立的质量—弹簧—阻尼公式生成孤立无噪声、带噪声及相邻双模态 FRF，并写入真值和 SHA-256 清单。它不调用生产拟合器，固定随机种子为 20261104。
 
 在仓库根目录执行 `python tools/validation/generate_modal_fixtures.py`。固定样例归档到 [data/fixtures/synthetic](../../data/fixtures/synthetic/README.md)。数值验证由 Numerics.Tests 完成；TRX 等报告写入忽略的 artifacts，不提交生成缓存。原始时域信号、谱分析和更完整的参数比较工具仍待后续扩展。
+
+0.33.0 连续多响应 H1 验证使用 `--signal-transfer`，输出到 `artifacts/validation/signal-transfer/`。以解析三通道原始记录验证通道角色、复数频响/相干、缺口拒绝、双模态共同拟合及另存重开，并渲染宽窄窗口八张截图；不访问真实硬件。数值测试另含非周期含噪信号的独立直接 DFT 对照。

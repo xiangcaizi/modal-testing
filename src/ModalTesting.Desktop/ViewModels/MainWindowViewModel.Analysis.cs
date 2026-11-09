@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
     {
         [MultiModeSource.ImportedFrf] = new("", ""), [MultiModeSource.ImpactSpectra] = new("100", "140")
     };
-    private MultiSourceOption analysisSource = new(MultiModeSource.ImportedFrf, "导入的位移/力 FRF");
+    private MultiSourceOption analysisSource = new(MultiModeSource.ImportedFrf, "位移/力 FRF（导入 / 连续 H1）");
     private AnalysisMethodOption analysisMethod = new(AnalysisFitKind.Single, "单模态（1 阶）");
     private CurveOption analysisCurve = new(CurveKind.Magnitude, "幅值");
     private bool analysisInitialized, analysisPreviewExpanded = true;
@@ -89,9 +89,9 @@ public sealed partial class MainWindowViewModel
         : AnalysisSingle is { } single ? $"单模态结果 · {single.FrequencyHz:G8} Hz · 阻尼 {single.DampingPercent:G6}% · 复数相对误差 {single.RelativeErrorPercent:G5}%"
         : "当前来源及拟合方式尚无结果。";
     public string AnalysisResultProvenance => AnalysisJoint is not null ? MultiProvenance
-        : AnalysisSingle is null ? "" : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? "导入 FRF · " + FitProvenance : "敲击 H1 · " + SpectralFitProvenance;
+        : AnalysisSingle is null ? "" : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? (CurrentSignalTransfer is null ? "导入 FRF · " : "连续记录 H1 · ") + FitProvenance : "敲击 H1 · " + SpectralFitProvenance;
     public string AnalysisQuality => AnalysisJoint is not null ? MultiQuality : AnalysisSingle is null ? ""
-        : (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? FitQuality : SpectralFitQuality + "\n" + SpectralWarnings);
+        : (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? FitQuality + "\n" + string.Join("\n", CurrentSignalTransfer?.Spectrum.Warnings ?? []) : SpectralFitQuality + "\n" + SpectralWarnings);
     public string AnalysisBackground
     {
         get

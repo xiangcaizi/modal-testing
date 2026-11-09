@@ -11,7 +11,7 @@ public sealed partial class ProjectStore
         {
             var d = ToLegacyDocument(new ModalProject([m], m.Definition.Id));
             return new MeasurementDocument(m.Definition.Id, m.Definition.Name, m.Definition.Response, m.Definition.Excitation,
-                d.Frf, d.Fit, d.View, d.Acquisition, d.Spectral, d.SpectralFit, d.MultiMode);
+                d.Frf, d.Fit, d.View, d.Acquisition, d.Spectral, d.SpectralFit, d.MultiMode, ToDocument(m.Data.SignalTransfer));
         }).ToArray();
         return global with { Version = FormatVersion, Frf = null, Fit = null, View = null, Acquisition = null,
             Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
@@ -45,8 +45,10 @@ public sealed partial class ProjectStore
             throw new FormatException("测量项 ID、名称重复或选中测量项不存在。");
         foreach (var m in items)
         {
+            if (document.Version < 15 && m.SignalTransfer is not null) throw new FormatException("旧工程版本不能包含连续 H1 来源。");
             _ = new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation);
             ValidateDocument(MeasurementDataDocument(document, m));
+            if (m.SignalTransfer is not null) _ = RestoreTransferData(document, m);
         }
     }
 
@@ -55,8 +57,26 @@ public sealed partial class ProjectStore
         var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null, Signals = null, SignalSensors = null });
         var items = document.Measurements!.Select(m => new Measurement(
             new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation),
-            FromDocument(MeasurementDataDocument(document, m)).SelectedMeasurement.Data)).ToArray();
+            RestoreTransferData(document, m))).ToArray();
         return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges), document.SignalSetup,
             document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records), document.SignalSensors);
+    }
+
+    private static SignalTransferDocument? ToDocument(ModalTesting.Core.Signals.SignalTransferInput? input) => input is null ? null : new(
+        ModalTesting.Core.Signals.SignalTransferSpectrum.Algorithm, ModalTesting.Core.Signals.SignalTransferInput.Conversion,
+        input.Spectrum.Fingerprint, input.Spectrum.Source,
+        input.Spectrum.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray(), input.MinimumHz, input.MaximumHz);
+
+    private static MeasurementData RestoreTransferData(ProjectDocument parent, MeasurementDocument measurement)
+    {
+        var data = FromDocument(MeasurementDataDocument(parent, measurement)).SelectedMeasurement.Data;
+        if (measurement.SignalTransfer is not { } d) return data;
+        if (d.Algorithm != ModalTesting.Core.Signals.SignalTransferSpectrum.Algorithm || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
+            throw new FormatException("连续 H1 算法或谱数据无效。");
+        var spectrum = new ModalTesting.Core.Signals.SignalTransferSpectrum(d.Source,
+            d.Densities.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
+        if (spectrum.Fingerprint != d.Fingerprint) throw new FormatException("连续 H1 来源或谱数据指纹不一致。");
+        return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
+            new(spectrum, d.MinimumHz, d.MaximumHz));
     }
 }

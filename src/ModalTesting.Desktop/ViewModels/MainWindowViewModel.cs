@@ -116,7 +116,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             // Replace the displayed dataset only after the entire import and unit conversion succeed.
             var response = import.ResolveUnit(unit);
             PrepareFrfImport();
-            Data = response;
+            Data = response; CurrentSignalTransfer = null; Changed(nameof(CanViewSignalTransfer));
             InvalidateMultiMode(MultiModeSource.ImportedFrf);
             ClearFit();
             foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
