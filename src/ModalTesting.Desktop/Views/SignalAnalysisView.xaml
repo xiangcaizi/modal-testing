@@ -39,6 +39,10 @@
                     <StackPanel IsEnabled="{Binding CanImport}">
                         <TextBlock Text="分析通道" Style="{StaticResource FieldLabel}" /><ComboBox x:Name="ChannelSelector" ItemsSource="{Binding SignalChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding SelectedSignalChannel}" AutomationProperties.Name="信号分析通道" Margin="0,0,0,12" />
                         <Expander x:Name="CalibrationExpander" Header="传感器灵敏度换算" IsEnabled="{Binding HasSignalRecording}" Margin="0,0,0,12">
+                            <StackPanel>
+                            <TextBlock Text="{Binding SignalRecordedChannelDetails}" Style="{StaticResource Description}" Margin="0,8,0,8" />
+                            <TextBlock Text="{Binding SignalCalibrationOrigin}" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
+                            <Button Content="恢复采集时设置" Click="RestoreCalibration_Click" ToolTip="仅恢复当前通道的分析换算；原始记录保持不变。" HorizontalAlignment="Left" Style="{StaticResource QuietButton}" />
                             <StackPanel DataContext="{Binding SignalCalibration}" Margin="0,10,0,0">
                                 <TextBlock Text="当前通道传感器" Style="{StaticResource FieldLabel}" />
                                 <ComboBox x:Name="SensorTypeSelector" ItemsSource="{Binding SensorTypes}" SelectedItem="{Binding SensorType}" DisplayMemberPath="Label" AutomationProperties.Name="当前通道传感器类型" Margin="0,0,0,10" />
@@ -53,6 +57,7 @@
                                     <ComboBox x:Name="OutputUnitSelector" ItemsSource="{Binding OutputUnits}" SelectedValuePath="Unit" SelectedValue="{Binding OutputUnit}" DisplayMemberPath="Label" AutomationProperties.Name="当前通道结果单位" Margin="0,0,0,10" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource Description}" />
+                            </StackPanel>
                             </StackPanel>
                         </Expander>
                         <TextBlock Text="开始时间 (s)" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SignalStartInput" MaxLength="512" Text="{Binding SignalStartSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="信号分析起点 秒" Margin="0,0,0,8" />

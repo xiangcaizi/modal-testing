@@ -23,7 +23,7 @@ public sealed class StructureProjectTests : IDisposable
         var a = new StructureModeScene(p.Structure, p.Measurements, p.SharedModal, 2);
         var b = new StructureModeScene(copy.Structure, copy.Measurements, copy.SharedModal, 2);
         foreach (var phase in new[] { 0, 90, 180, 270 }) Assert.Equal(a.Frame(phase, .15), b.Frame(phase, .15));
-        var json = JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; Assert.Equal(10, (int)json["version"]!);
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; Assert.Equal(ProjectStore.FormatVersion, (int)json["version"]!);
         Assert.Equal(StructureGeometry.Format, (string)json["structure"]!["format"]!);
     }
     [Theory] [InlineData("orphan")] [InlineData("self")] [InlineData("duplicate")] [InlineData("reverse")]

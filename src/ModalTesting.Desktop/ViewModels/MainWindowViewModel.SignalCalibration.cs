@@ -14,7 +14,8 @@ public sealed partial class MainWindowViewModel
         foreach (var draft in signalCalibrations) draft.Edited += SignalCalibrationEdited;
         Changed(nameof(SignalCalibration));
     }
-    private void SignalCalibrationEdited(object? sender, EventArgs e) => InvalidateSignalResult();
+    private void SignalCalibrationEdited(object? sender, EventArgs e)
+    { Changed(nameof(SignalCalibrationOrigin)); InvalidateSignalResult(); }
     private SignalCalibrationSet SnapshotSignalCalibrations()
     {
         var values = new Core.Signals.SignalCalibration[2];

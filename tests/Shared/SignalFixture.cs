@@ -5,6 +5,17 @@ namespace ModalTesting.TestSupport;
 
 public static class SignalFixture
 {
+    public static SignalSetup Setup()
+    {
+        var pair = SignalSetup.VoltagePair();
+        return new(pair.Id, 2, pair.Channels.Select((c, i) => c with
+        {
+            Name = i == 0 ? "力锤" : "响应", Point = i == 0 ? "P1" : "P2",
+            Sensor = new(Guid.NewGuid(), Guid.NewGuid(), i == 0 ? "测试力锤" : "测试加速度计", "", "", "单轴", 1,
+                i == 0 ? new(SignalSensorKind.Force, 10, SignalSensitivityUnit.MillivoltsPerNewton, SignalOutputUnit.Newton)
+                : new(SignalSensorKind.Acceleration, 100, SignalSensitivityUnit.MillivoltsPerG, SignalOutputUnit.G))
+        }).ToArray());
+    }
     public static SignalHeader Header(double rate = 4096) => new(Guid.NewGuid(), DateTimeOffset.UtcNow,
         SignalOrigin.Simulation, "Analytical fixture", "TEST", rate, rate,
         [new("Input 1", "test/0", "V", "DC", 10, 0), new("Input 2", "test/1", "V", "DC", 10, 0)]);

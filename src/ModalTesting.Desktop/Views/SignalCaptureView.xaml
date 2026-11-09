@@ -22,6 +22,8 @@
                         <TextBlock Text="演示：通道 1 含 128 / 320 Hz 及直流；通道 2 含 128 Hz。关闭演示选项后使用下方硬件。" Style="{StaticResource Description}" Margin="0,0,0,16" />
                         <TextBlock Text="请求采样率 (Hz)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="连续采集请求采样率" Margin="0,0,0,16" />
+                        <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding SignalSetupSummary}" Style="{StaticResource Description}" Margin="0,0,0,16" />
                         <TextBlock Text="硬件设备" Style="{StaticResource SectionTitle}" />
                         <Button Content="刷新 USB-4431" Command="{Binding RefreshVoltageDevicesCommand}" Margin="0,0,0,10" />
                         <TextBlock Text="{Binding VoltageDeviceStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" />
@@ -29,7 +31,7 @@
                         <TextBlock Text="输入通道 1" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel1}" AutomationProperties.Name="连续采集通道一" Margin="0,0,0,12" />
                         <TextBlock Text="输入通道 2" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel2}" AutomationProperties.Name="连续采集通道二" Margin="0,0,0,12" />
                         <TextBlock Text="输入耦合" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" AutomationProperties.Name="连续采集耦合方式" Margin="0,0,0,12" />
-                        <TextBlock Text="双通道原始电压，±10 V，IEPE 关闭。停止后可在后处理页按通道设置灵敏度换算。传感器供电及硬件持续采集仍需实机验收。" Style="{StaticResource Description}" />
+                        <TextBlock Text="双通道原始电压，±10 V，IEPE 关闭。记录保留采集时的传感器配置，后处理可单独调整换算。传感器供电及硬件持续采集仍需实机验收。" Style="{StaticResource Description}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

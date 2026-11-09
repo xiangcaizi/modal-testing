@@ -49,11 +49,12 @@ public partial class MainWindow
     private async Task<bool> SaveProjectWithDialogAsync(bool saveAs = false)
     {
         var path = viewModel.ProjectPath;
-        if (saveAs || path is null)
+        if (saveAs || path is null || viewModel.ProjectRequiresSaveAs)
         {
             var dialog = new SaveFileDialog { Title = "保存模态测试工程", Filter = "模态测试工程 (*.mtproj)|*.mtproj",
                 DefaultExt = ".mtproj", AddExtension = true, OverwritePrompt = true,
-                FileName = path is null ? "模态测试工程.mtproj" : Path.GetFileName(path) };
+                FileName = path is null ? "模态测试工程.mtproj" : viewModel.ProjectRequiresSaveAs
+                    ? Path.GetFileNameWithoutExtension(path) + "-新版.mtproj" : Path.GetFileName(path) };
             if (path is not null) dialog.InitialDirectory = Path.GetDirectoryName(path);
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;

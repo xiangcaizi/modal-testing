@@ -9,7 +9,7 @@ public sealed record SignalChannel(string Name, string PhysicalChannel, string U
 public sealed class SignalHeader
 {
     public SignalHeader(Guid id, DateTimeOffset startedUtc, SignalOrigin origin, string device, string serialNumber,
-        double requestedRateHz, double actualRateHz, IReadOnlyList<SignalChannel> channels)
+        double requestedRateHz, double actualRateHz, IReadOnlyList<SignalChannel> channels, SignalCaptureConfiguration? configuration = null)
     {
         if (id == Guid.Empty || startedUtc == default || startedUtc.Offset != TimeSpan.Zero || !Enum.IsDefined(origin) ||
             string.IsNullOrWhiteSpace(device) || device.Length > 256 || string.IsNullOrWhiteSpace(serialNumber) || serialNumber.Length > 256 ||
@@ -21,6 +21,10 @@ public sealed class SignalHeader
             throw new ArgumentException("信号记录须有有效来源、实际采样率及两个不同的电压通道（±10 V，激励关闭）。");
         Id = id; StartedUtc = startedUtc; Origin = origin; Device = device; SerialNumber = serialNumber;
         RequestedRateHz = requestedRateHz; ActualRateHz = actualRateHz; Channels = Array.AsReadOnly(channels.ToArray());
+        if (configuration is not null && (configuration.Routes.Count != channels.Count ||
+            channels.Any(c => !configuration.Routes.Any(r => r.PhysicalChannel == c.PhysicalChannel))))
+            throw new ArgumentException("采集配置映射与记录中的物理通道不一致。");
+        Configuration = configuration;
     }
     public Guid Id { get; }
     public DateTimeOffset StartedUtc { get; }
@@ -30,6 +34,15 @@ public sealed class SignalHeader
     public double RequestedRateHz { get; }
     public double ActualRateHz { get; }
     public IReadOnlyList<SignalChannel> Channels { get; }
+    public SignalCaptureConfiguration? Configuration { get; }
+    public SignalHeader WithSetup(SignalSetup setup)
+    {
+        if (setup.Channels.Count != Channels.Count) throw new ArgumentException("采集配置通道数与数据源不一致。");
+        return new(Id, StartedUtc, Origin, Device, SerialNumber, RequestedRateHz, ActualRateHz,
+            Channels.Select((c, i) => c with { Name = setup.Channels[i].Name }).ToArray(),
+            new(setup, Channels.Select((c, i) => new SignalChannelRoute(setup.Channels[i].Id, c.PhysicalChannel)).ToArray()));
+    }
+    public SignalCalibration RecordedCalibration(int channel) => Configuration?.ForPhysicalChannel(Channels[channel].PhysicalChannel).Sensor?.Calibration ?? SignalCalibration.Voltage;
 }
 
 public sealed record SignalFooter(long SampleCount, DateTimeOffset FinishedUtc, SignalCompletion Completion, string Message);

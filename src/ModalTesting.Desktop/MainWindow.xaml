@@ -75,7 +75,7 @@
                 </Grid>
                 <StackPanel x:Name="ProjectToolbar" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="打开工程" Command="{x:Static local:MainWindow.OpenProjectCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" ToolTip="打开工程 (Ctrl+Alt+O)" />
-                    <Button x:Name="SaveModalProject" Content="保存模态工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,8,0" ToolTip="保存模态工程 (Ctrl+S)；独立信号记录与分析方案在信号工作区保存。" />
+                    <Button x:Name="SaveModalProject" Content="保存模态工程" Command="{x:Static ApplicationCommands.Save}" Margin="0,0,8,0" ToolTip="保存模态数据与当前通道/传感器配置 (Ctrl+S)；连续信号原始记录及分析方案仍独立保存。" />
                     <Button Content="导入数据 ▾" Click="ImportMenu_Click" Style="{StaticResource QuietButton}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="选择导入数据类型">
                         <Button.ContextMenu>
                             <ContextMenu>

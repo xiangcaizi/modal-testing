@@ -12,11 +12,17 @@ namespace ModalTesting.Storage.Signals;
 internal static class SignalFileFormat
 {
     internal static readonly byte[] Magic = "MTSIG001"u8.ToArray();
+    internal static readonly byte[] ConfiguredMagic = "MTSIG002"u8.ToArray();
     internal const uint Data = 0x41544144, End = 0x21444E45;
     internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }, MaxDepth = 16
+    };
+    internal static readonly JsonSerializerOptions HeaderJson = new(Json)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, AllowDuplicateProperties = false,
+        RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true
     };
     internal static byte[] Int32(int value) { var b = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(b, value); return b; }
 }
@@ -36,12 +42,12 @@ public sealed class SignalFileWriter : ISignalSink
         ArgumentNullException.ThrowIfNull(header);
         if (!string.Equals(Path.GetExtension(path), ".mtsignal", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("连续记录文件须使用 .mtsignal 扩展名。");
-        var json = JsonSerializer.SerializeToUtf8Bytes(header, SignalFileFormat.Json);
+        var json = JsonSerializer.SerializeToUtf8Bytes(header, SignalFileFormat.HeaderJson);
         if (json.Length > 65536) throw new ArgumentException("记录头过大。");
         var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 65536, FileOptions.Asynchronous | FileOptions.SequentialScan);
         try
         {
-            await file.WriteAsync(SignalFileFormat.Magic); await file.WriteAsync(SignalFileFormat.Int32(json.Length));
+            await file.WriteAsync(header.Configuration is null ? SignalFileFormat.Magic : SignalFileFormat.ConfiguredMagic); await file.WriteAsync(SignalFileFormat.Int32(json.Length));
             await file.WriteAsync(json); await file.WriteAsync(SHA256.HashData(json)); file.Flush(true);
             return new(file);
         }
@@ -108,14 +114,16 @@ public sealed class SignalFileReader : ISignalReader, IDisposable
         try
         {
             var magic = new byte[8]; await file.ReadExactlyAsync(magic, token);
-            if (!magic.SequenceEqual(SignalFileFormat.Magic)) throw new FormatException("不是受支持的信号记录格式。");
+            var configured = magic.SequenceEqual(SignalFileFormat.ConfiguredMagic);
+            if (!configured && !magic.SequenceEqual(SignalFileFormat.Magic)) throw new FormatException("不是受支持的信号记录格式。");
             var lengthBytes = new byte[4]; await file.ReadExactlyAsync(lengthBytes, token);
             var length = BinaryPrimitives.ReadInt32LittleEndian(lengthBytes);
             if (length is < 2 or > 65536) throw new FormatException("记录头长度无效。");
             var json = new byte[length]; await file.ReadExactlyAsync(json, token);
             var hash = new byte[32]; await file.ReadExactlyAsync(hash, token);
             if (!SHA256.HashData(json).SequenceEqual(hash)) throw new FormatException("记录头校验失败。");
-            var header = JsonSerializer.Deserialize<SignalHeader>(json, SignalFileFormat.Json) ?? throw new FormatException("缺少记录头。");
+            var header = JsonSerializer.Deserialize<SignalHeader>(json, SignalFileFormat.HeaderJson) ?? throw new FormatException("缺少记录头。");
+            if (configured != (header.Configuration is not null)) throw new FormatException("记录版本与采集配置快照不一致。");
             var reader = new SignalFileReader(file, header, Path.GetFullPath(path));
             await reader.ScanAsync(token, progress); return reader;
         }

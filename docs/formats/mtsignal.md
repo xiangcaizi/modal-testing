@@ -1,19 +1,27 @@
-# MTSIGNAL v1
+# MTSIGNAL v1 / v2
 
-独立的双通道电压文件，扩展名 `.mtsignal`，用于连续记录。与模态工程 v10 JSON 分开保存，不受其 64 MiB 文件限制。所有数值字段使用 little-endian；文件仅支持顺序追加，完成后只读打开。
+独立的双通道电压文件，扩展名 `.mtsignal`，用于连续记录。与模态工程 v11 JSON 分开保存，不受其 64 MiB 文件限制。所有数值字段使用 little-endian；文件仅支持顺序追加，完成后只读打开。0.29.0 桌面采集写入 v2；读取兼容 v1。
 
 ## 布局
 
 | 部分 | 字节 / 内容 |
 | --- | --- |
-| 魔数 | 8 字节 ASCII `MTSIG001` |
+| 魔数 | 8 字节 ASCII `MTSIG001` 或 `MTSIG002` |
 | 记录头长度 | Int32，2—65536 |
 | 记录头 | UTF-8 JSON；camelCase；枚举为字符串；禁止未知字段 |
 | 记录头摘要 | SHA-256，32 字节，对 JSON 原始字节计算 |
 | 数据帧 | 重复出现的 DATA 帧，见下表 |
 | 结束帧 | ASCII `END!` + Int32 JSON 长度 + UTF-8 JSON |
 
-记录头保存 GUID、UTC 开始时间、Hardware/Simulation 来源、设备与序列号、请求和实际采样率、两个通道的名称/物理标识/单位/耦合/量程/激励。v1 限定 V、±10 V、IEPE 0、AC 或 DC、两个不同通道，采样率 1000—102400 Hz。
+记录头保存 GUID、UTC 开始时间、Hardware/Simulation 来源、设备与序列号、请求和实际采样率、两个通道的名称/物理标识/单位/耦合/量程/激励。v1/v2 均限定 V、±10 V、IEPE 0、AC 或 DC、两个不同通道，采样率 1000—102400 Hz。v2 扩展元数据，不改变 DATA 帧布局，也不代表支持可变通道。
+
+## v2 采集配置快照
+
+`configuration` 必须非空，含 `setup` 和 `routes`。`setup` 包含配置 `id`、`revision` 和逻辑通道列表 `channels`。各通道有 `id/name/point/direction/role/sensor`；sensor 为空或缺省表示电压直通。非空 sensor 包含 `sensorId/componentId/name/model/serialNumber/component/calibrationRevision/calibration`；型号和序列号可为空，其他必填字段不能缺失。calibration 的四个字段与下述方案换算一致，但传感器不能标为 Voltage。
+
+`routes` 各项含 `channelId` 和 `physicalChannel`，必须恰好覆盖记录中的两个物理输入，禁止重复逻辑通道、物理输入或传感器分量。读取按物理标识和稳定 ID 关联，不用配置列表位置猜测标定。记录头禁止重复字段、未知字段、缺少必填参数、无效身份和灵敏度。摘要保护整个记录头，包括快照。
+
+v1 不能携带非空 configuration；v2 缺少 configuration 拒绝读取。库写入不带配置的旧式 SignalHeader 时仍生成 v1，桌面新采集始终传入快照。0.28.0 及更早程序不支持 v2。旧记录按电压读取，不补造传感器身份；已有分析草稿和显式加载的方案仍优先于采集默认值。
 
 | DATA 帧字段 | 字节 |
 | --- | --- |
@@ -50,7 +58,7 @@
 
 电压直通使用 Voltage / 1 / None / Volt。灵敏度单位还支持 VoltsPerNewton、VoltsPerG、MillivoltsPerAcceleration、VoltsPerAcceleration，后两者的加速度单位是 m/s²。加速度结果可用 MetresPerSecondSquared 或 G；力结果只用 Newton。拒绝维度不匹配、非正或非有限灵敏度，以及换算系数平方发生溢出或下溢的参数。
 
-读取 v1 时没有 calibrations，按两个电压直通通道处理；v1 不能夹带 v2 换算设置。v2 缺少设置会报错，不推测默认灵敏度。再次保存统一写 v2。原始 MTSIGNAL 文件布局仍是 v1，不添加或改写物理量样本。
+读取方案 v1 时没有 calibrations，按两个电压直通通道处理；v1 不能夹带 v2 换算设置。方案 v2 缺少设置会报错，不推测默认灵敏度。再次保存方案统一写 v2。方案版本与原始 MTSIGNAL 文件版本独立；后处理不添加或改写原始文件中的样本或快照。
 
 数值计算先以 `x = voltage × scale` 换算原始样本，再计算时域、统计和频谱；谱功率自然带有 scale²。导出频谱与统计记录当前通道的换算参数、物理量单位和非实物标定声明。时域 CSV 保留旧的 value_V 列，并追加 converted_value、converted_unit、sensor_kind、sensitivity、sensitivity_unit、scale_per_V；原电压仍可独立核对。
 

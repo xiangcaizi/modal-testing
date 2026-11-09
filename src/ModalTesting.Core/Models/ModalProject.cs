@@ -21,7 +21,8 @@ public sealed class ModalProject
         : this([measurement], measurement.Definition.Id, cmp, selectedModeNumber, voltageRecord) { }
 
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
-        ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null)
+        ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null,
+        ModalTesting.Core.Signals.SignalSetup? signalSetup = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -39,10 +40,12 @@ public sealed class ModalProject
         Structure = structure ?? StructureGeometry.Empty;
         _ = Structure.Nodes(items);
         SharedModal = sharedModal;
+        SignalSetup = signalSetup;
         Measurements = Array.AsReadOnly(items); Cmp = cmp; SelectedModeNumber = selectedModeNumber; VoltageRecord = voltageRecord;
     }
 
     public SharedModalResult? SharedModal { get; }
+    public ModalTesting.Core.Signals.SignalSetup? SignalSetup { get; }
     public StructureGeometry Structure { get; }
     public IReadOnlyList<Measurement> Measurements { get; }
     public Guid SelectedMeasurementId { get; }

@@ -123,6 +123,7 @@ public sealed partial class MainWindowViewModel
     {
         if (!CanStartSignalRecording) return;
         var demo = UseSignalDemo;
+        var setup = SignalCaptureSetup;
         VoltageCaptureSettings? settings = null;
         double rate;
         try
@@ -131,6 +132,7 @@ public sealed partial class MainWindowViewModel
             rate = double.Parse(VoltageRate, CultureInfo.InvariantCulture);
             if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
             if (!demo) settings = new(SelectedVoltageDevice!.Name, new(VoltageChannel1, VoltageCoupling), new(VoltageChannel2, VoltageCoupling), rate, 4096);
+            if (setup.Channels.Count != 2) throw new ArgumentException("当前采集通路仅支持两个通道，请使用双通道配置。");
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
@@ -160,7 +162,7 @@ public sealed partial class MainWindowViewModel
                 var handedToRecorder = false;
                 try
                 {
-                    await using var sink = await SignalFileWriter.CreateAsync(path, source.Header);
+                    await using var sink = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup));
                     handedToRecorder = true;
                     var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe);
                     return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token, monitor);
@@ -231,7 +233,7 @@ public sealed partial class MainWindowViewModel
             signalVisibleStart = 0; signalVisibleEnd = reader.DurationSeconds;
             signalStart = "0"; signalEnd = reader.DurationSeconds.ToString("G17", CultureInfo.InvariantCulture); signalChannel = 0;
             signalOverlap = 50; signalRemoveMean = true; signalWindow = SignalWindows[0]; signalCurve = SignalCurves[0];
-            RestoreSignalCalibrations(null);
+            RestoreSignalCalibrations(new(reader.Header.RecordedCalibration(0), reader.Header.RecordedCalibration(1)));
             signalLength = (reader.SampleCount >= 4096 ? 4096 : reader.SampleCount >= 1024 ? 1024 : 256).ToString(CultureInfo.InvariantCulture);
             foreach (var name in new[] { nameof(SignalChannels), nameof(SelectedSignalChannel), nameof(SignalStartSeconds), nameof(SignalEndSeconds),
                 nameof(SignalSegmentLength), nameof(SignalOverlap), nameof(SignalRemoveMean), nameof(SignalWindow), nameof(SignalCurve), nameof(SignalRecordSummary), nameof(SignalRecordTitle), nameof(SignalIntegrity), nameof(SignalIntegritySummary), nameof(IsSignalInterrupted), nameof(SignalFilePath) }) Changed(name);

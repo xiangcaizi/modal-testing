@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 10;
+    public const int FormatVersion = 11;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -28,10 +28,14 @@ public sealed partial class ProjectStore
             new JsonStringEnumConverter<InputCoupling>(allowIntegerValues: false),
             new JsonStringEnumConverter<MultiModeSource>(allowIntegerValues: false),
             new JsonStringEnumConverter<JointTrialKind>(allowIntegerValues: false),
-            new JsonStringEnumConverter<MeasurementDirection>(allowIntegerValues: false) }
+            new JsonStringEnumConverter<MeasurementDirection>(allowIntegerValues: false),
+            new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
-    public Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
+    public async Task<ModalProject> ReadFileAsync(string path, CancellationToken cancellationToken = default) =>
+        (await ReadFileWithVersionAsync(path, cancellationToken)).Project;
+
+    public Task<(ModalProject Project, int Version)> ReadFileWithVersionAsync(string path, CancellationToken cancellationToken = default) =>
         Task.Run(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -45,7 +49,7 @@ public sealed partial class ProjectStore
                 cancellationToken.ThrowIfCancellationRequested();
                 var project = FromDocument(document);
                 cancellationToken.ThrowIfCancellationRequested();
-                return project;
+                return (project, document.Version);
             }
             catch (JsonException error)
             {
@@ -148,7 +152,8 @@ public sealed partial class ProjectStore
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
-        if (document.Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or FormatVersion)) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 11 && document.SignalSetup is not null) throw new FormatException("旧版工程不能包含通道与传感器配置。");
         ValidateMeasurements(document);
         if (document.Version < 9 && document.SharedModal is not null) throw new FormatException("版本 1—8 不支持共同模态结果。");
         ValidateSharedModal(document.SharedModal);

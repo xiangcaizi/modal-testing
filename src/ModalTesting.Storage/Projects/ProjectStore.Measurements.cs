@@ -15,7 +15,7 @@ public sealed partial class ProjectStore
         }).ToArray();
         return global with { Version = FormatVersion, Frf = null, Fit = null, View = null, Acquisition = null,
             Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
-            Structure = project.Structure.Edges.Count == 0 ? null : new(StructureGeometry.Format, project.Structure.Edges.ToArray()) };
+            Structure = project.Structure.Edges.Count == 0 ? null : new(StructureGeometry.Format, project.Structure.Edges.ToArray()), SignalSetup = project.SignalSetup };
     }
 
     // Reuse the established data validation and reconstruction, with no nested projects on disk.
@@ -50,10 +50,10 @@ public sealed partial class ProjectStore
 
     private static ModalProject FromMeasurements(ProjectDocument document)
     {
-        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null });
+        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null });
         var items = document.Measurements!.Select(m => new Measurement(
             new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation),
             FromDocument(MeasurementDataDocument(document, m)).SelectedMeasurement.Data)).ToArray();
-        return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges));
+        return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges), document.SignalSetup);
     }
 }

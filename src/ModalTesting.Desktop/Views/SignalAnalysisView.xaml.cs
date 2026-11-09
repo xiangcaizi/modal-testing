@@ -196,6 +196,7 @@ public partial class SignalAnalysisView : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await model.OpenSignalRecipeAsync(dialog.FileName);
     }
     private void Cancel_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel model) model.StopSignalOperation(); }
+    private void RestoreCalibration_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel model) model.UseRecordedSignalCalibration(); }
     private void FrequencyPlot_Down(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanReadSignal: true, SignalSpectrumPlot: { } plot } model || model.SignalCursorMode.Slot == 0) return;

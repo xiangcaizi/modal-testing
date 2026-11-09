@@ -16,7 +16,7 @@ public sealed partial class MainWindowViewModel
     public string SignalContextDetail => (SelectedTab == 9
         ? HasSignalCapturePath ? SignalCapturePath : "选择保存位置后开始采集。"
         : HasSignalRecording ? SignalFilePath : "打开记录后进行时域和频谱分析。")
-        + "\n信号记录与分析方案目前独立保存，不包含在模态工程中。";
+        + "\n通道与传感器配置随工程保存；信号记录与分析方案仍独立保存。";
 
     // A running signal task must retain its stop/cancel action when the user visits another page.
     public bool ShowWorkbenchProgress => IsBusy && !(SelectedTab == 9 && IsSignalRecording)

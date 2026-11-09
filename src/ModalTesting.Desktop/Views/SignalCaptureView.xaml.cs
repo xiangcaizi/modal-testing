@@ -9,6 +9,12 @@ public partial class SignalCaptureView : UserControl
 {
     private bool? parametersExpanded;
     public SignalCaptureView() => InitializeComponent();
+    private void ConfigureChannels_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { CanImport: true } model) return;
+        var dialog = new SignalSetupWindow(model.CreateSignalSetupEditor()) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true && dialog.Result is { } setup) model.ApplySignalSetup(setup);
+    }
     private void RecentRecords_Click(object sender, RoutedEventArgs e)
     {
         var show = RecentRecordsPane.Visibility != Visibility.Visible;
