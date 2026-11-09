@@ -20,4 +20,6 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <ItemGroup><InternalsVisibleTo Include="ModalTesting.Integration.Tests" /></ItemGroup>
+
 </Project>

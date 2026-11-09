@@ -26,6 +26,15 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-soak"))
+                {
+                    var option = Array.IndexOf(args, "--soak-seconds");
+                    var seconds = option < 0 ? 1800 : int.Parse(args[option + 1], System.Globalization.CultureInfo.InvariantCulture);
+                    if (seconds is < 10 or > 3600) throw new ArgumentOutOfRangeException(nameof(seconds), "Use 10—3600 seconds; release endurance validation requires at least 1800.");
+                    await ValidateSignalSoak(seconds);
+                    app.Shutdown(0);
+                    return;
+                }
                 if (args.Contains("--signal-bands"))
                 {
                     await ValidateSignalBands();

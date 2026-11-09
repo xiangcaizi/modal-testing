@@ -49,6 +49,14 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "项目: 发布免安装包",
+      "type": "process",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/packaging/Publish-Portable.ps1"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": "$msCompile"
+    },
+    {
       "label": "项目: 检查开发环境",
       "type": "process",
       "command": "python",

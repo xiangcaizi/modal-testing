@@ -1,5 +1,16 @@
 # 数值验证工具
 
+0.26.0 使用 `--signal-soak` 按真实时间运行 1800 秒、102400 Hz、双通道演示录制，生成约 3 GB 原始记录。`--soak-seconds 10` 只用于快速验证工具本身，不算耐久验收；支持 10—3600 秒。实际调用生产 ViewModel、写盘、容量查询、滚动预览和 WPF 绑定，每秒检查预览，约每 10 秒记录文件/内存/句柄/线程；60 秒及每 5 分钟进行一次回收后托管内存观察，结束时检查相对 60 秒基线的增长小于 64 MiB。普通观测不强制回收；该阈值用于本轮回归，并非产品内存保证。
+
+结束时通过“停止并保存”路径完成写入和自动重开，全扫描所有块校验，独立核对双通道首/中/尾各 256 点，再分析最后两个完整秒。每次运行放在 `artifacts/validation/signal-soak/<UTC时间-随机值>/`；包含进度、截图、观察和最终报告，失败写 `failure.json`。`latest-run.txt` 指向最近一次运行；顶层 `report.json` 仅在 ≥30 分钟成功时更新，短运行写 `smoke-report.json`。本测试不调用 NI、不访问用户草稿、不加速生成替代实际持续时间。
+
+```powershell
+dotnet build tools/validation/OfflineValidation --artifacts-path artifacts/isolated-build
+dotnet artifacts/isolated-build/bin/OfflineValidation/debug/OfflineValidation.dll --signal-soak
+```
+
+发布包自检见[构建与交付工具](../packaging/README.md)。`Test-PackageGuards.ps1 -PackageDirectory <包目录>` 在新复制件中验证文件损坏/多余文件拒绝、命令参数错误和已有输出保护，随后恢复复制件并重新跑成功流程；不会修改输入包。报告位于 `artifacts/validation/package-guards/`。
+
 0.25.0 使用 `--signal-bands` 验证频段均方值/RMS/占比/参考变化、参考标签、PSD 缓存复用、无效/无频点/窄频段、零参考、集合重开复算、参数同步与独立图表快照。输出 `artifacts/validation/signal-bands/report.json` 与 14 张实际 WPF 离屏截图，覆盖 1200×820、940×680 主窗口及 900×600 图表内容。使用独立合成数据和隔离工作区，不访问 NI 或真实用户草稿；既有 `--signal-regions` 也按新视图布局复跑。见[频段验收](../../docs/requirements/signal-bands.md)。
 
 0.24.0 使用 `--signal-regions` 验证命名区段添加与选择、RMS/PSD 解析比值、缓存和取消、统计/频谱比较、集合保存重开/定位、多窗口保护和不同记录通道选值。输出 `artifacts/validation/signal-regions/report.json` 与 9 张实际 WPF 截图，含 940×680 布局；另复用或生成约 236 MB 的一小时合成记录，比较四个分散的 2 秒区段。它不是一小时实时采集测试，不接入 NI，也不访问真实用户工作区。

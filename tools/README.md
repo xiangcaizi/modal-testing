@@ -2,7 +2,9 @@
 
 `OfflineValidation --signal-capture` 验证连续采集空间保护、界面状态和 102400 Hz 双通道演示源的一分钟实时节拍录制，输出位于 `artifacts/validation/signal-capture/`。独立工作区和容量替身用于异常注入，不调用 NI、不填满真实磁盘；压力阶段使用实际磁盘容量查询。见[验收记录](../docs/requirements/signal-capture-health.md)。
 
-workspace 用于开发环境检查；reference 用于资料来源和提取；validation 用于合成与结果比较；packaging 用于未来安装包生成。
+workspace 用于开发环境检查；reference 用于资料来源和提取；validation 用于合成与结果比较；packaging 已提供 Windows x64 自带运行时的免安装包构建与解压自检，见[交付工具](packaging/README.md)。
+
+0.26.0 的 `OfflineValidation --signal-soak` 运行 30 分钟真实时间、102400 Hz 双通道写盘，检查文件增长、内存、滚动预览和停止后的完整读取；短运行可用 `--soak-seconds 10`。证据单独保存在 `artifacts/validation/signal-soak/`，测试不调用 NI。运行中的工具所用输出目录不要同时重建；发布脚本使用独立的 `artifacts/package-build/`。
 
 工具产生的报告和安装文件写入 artifacts，产品运行算法放在 src。
 

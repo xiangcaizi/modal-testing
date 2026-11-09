@@ -1,0 +1,85 @@
+#requires -Version 7.2
+param([ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Suffix, [switch]$AllowDirty, [switch]$UpdateLockFiles)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$repoPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+Push-Location -LiteralPath $repoPath
+try {
+    [xml]$properties = Get-Content -LiteralPath (Join-Path $repoPath 'Directory.Build.props') -Raw
+    $version = [string]$properties.Project.PropertyGroup.Version
+    $runtimeVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'runtime-version.txt') -Raw).Trim()
+    $sourceCommit = (& git rev-parse HEAD).Trim()
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source revision.' }
+    $dirty = [bool](& git status --porcelain)
+    if ($dirty -and -not $AllowDirty) { throw 'Commit the reviewed source first, or explicitly use -AllowDirty for a candidate.' }
+    $name = "ModalTesting-$version-win-x64" + $(if ($Suffix) { "-$Suffix" } else { '' })
+    $packageRoot = Join-Path $repoPath 'artifacts/packages'
+    $finalPath = Join-Path $packageRoot $name
+    $zipPath = "$finalPath.zip"
+    if ((Test-Path -LiteralPath $finalPath) -or (Test-Path -LiteralPath $zipPath)) { throw 'This package already exists; use a different candidate suffix.' }
+    $runId = [Guid]::NewGuid().ToString('N')
+    $stageRoot = Join-Path $repoPath "artifacts/package-staging/$runId"
+    $stagePath = Join-Path $stageRoot $name
+    $buildPath = Join-Path $repoPath 'artifacts/package-build'
+    New-Item -ItemType Directory -Path $stagePath, $packageRoot -Force | Out-Null
+    $project = Join-Path $repoPath 'src/ModalTesting.Desktop/ModalTesting.Desktop.csproj'
+    $common = @('--runtime', 'win-x64', '--artifacts-path', $buildPath, '-p:SelfContained=true', "-p:RuntimeFrameworkVersion=$runtimeVersion", '-p:PackagingBuild=true')
+    $restoreArgs = @('restore', $project) + $common + @('--verbosity', 'minimal')
+    if (-not $UpdateLockFiles) { $restoreArgs += '--locked-mode' }
+    & dotnet @restoreArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Package restore failed.' }
+    & dotnet publish $project --configuration Release --no-restore @common --output $stagePath -p:PublishTrimmed=false -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false -p:UseSharedCompilation=false -m:1 -nr:false --verbosity minimal
+    if ($LASTEXITCODE -ne 0) { throw 'Package build failed.' }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'QuickStart.txt') -Destination (Join-Path $stagePath '使用说明.txt')
+    $docPath = Join-Path $stagePath 'docs'; New-Item -ItemType Directory -Path $docPath | Out-Null
+    foreach ($doc in @('user-guide/portable-package.md', 'user-guide/continuous-signals.md', 'algorithms/signal-band-power.md', 'formats/mtsignal.md', 'formats/mtsignalset.md', 'formats/signal-workspace.md')) {
+        $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
+    }
+    $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
+    $cachePath = $assets.project.restore.packagesPath
+    $dependencies = [Collections.Generic.List[object]]::new()
+    $licensePath = Join-Path $stagePath 'licenses'; New-Item -ItemType Directory -Path $licensePath | Out-Null
+    $libraryPaths = @($assets.libraries.GetEnumerator() | Where-Object { $_.Value.type -eq 'package' } | ForEach-Object { $_.Value.path })
+    $libraryPaths += @("microsoft.netcore.app.runtime.win-x64/$runtimeVersion", "microsoft.windowsdesktop.app.runtime.win-x64/$runtimeVersion")
+    foreach ($library in $libraryPaths | Sort-Object -Unique) {
+        $libraryRoot = Join-Path $cachePath $library
+        $libraryName = $library.Replace('/', '-')
+        $destination = Join-Path $licensePath $libraryName
+        New-Item -ItemType Directory -Path $destination | Out-Null
+        $licenseFiles = @(Get-ChildItem -LiteralPath $libraryRoot -File | Where-Object { $_.Name -match '^(LICENSE|THIRD-PARTY-NOTICES)' })
+        foreach ($file in $licenseFiles) { Copy-Item -LiteralPath $file.FullName -Destination $destination }
+        if ($library -like 'oxyplot.*') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses/OxyPlot.txt') -Destination $destination }
+        if ($library -like 'pdfsharp-wpf/*') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses/PDFsharp.txt') -Destination $destination }
+        if (@(Get-ChildItem -LiteralPath $destination -File).Count -eq 0) { throw "Missing license text for $library" }
+        $nuspec = @(Get-ChildItem -LiteralPath $libraryRoot -Filter '*.nuspec' -File)[0]
+        Copy-Item -LiteralPath $nuspec.FullName -Destination $destination
+        $dependencies.Add([ordered]@{ Package = $library; Notices = "licenses/$libraryName" })
+    }
+    $files = @(Get-ChildItem -LiteralPath $stagePath -Recurse -File | Sort-Object FullName | ForEach-Object {
+        [ordered]@{ Path = [IO.Path]::GetRelativePath($stagePath, $_.FullName).Replace('\', '/'); Bytes = $_.Length; Sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+    })
+    [ordered]@{ Version = $version; RuntimeIdentifier = 'win-x64'; RuntimeVersion = $runtimeVersion; SelfContained = $true;
+        SourceCommit = $sourceCommit; SourceDirty = $dirty; BuiltUtc = [DateTime]::UtcNow.ToString('O'); Dependencies = $dependencies; Files = $files
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $stagePath 'package-manifest.json') -Encoding utf8
+    $evidenceRoot = Join-Path $repoPath "artifacts/validation/portable-package/$runId"
+    & (Join-Path $PSScriptRoot 'Test-Portable.ps1') -PackageDirectory $stagePath -EvidenceDirectory (Join-Path $evidenceRoot 'before-zip')
+    $stagedZip = Join-Path $stageRoot "$name.zip"
+    [IO.Compression.ZipFile]::CreateFromDirectory($stagePath, $stagedZip, [IO.Compression.CompressionLevel]::Optimal, $true)
+    $unzipRoot = Join-Path $evidenceRoot '解压 复测'
+    [IO.Compression.ZipFile]::ExtractToDirectory($stagedZip, $unzipRoot)
+    & (Join-Path $PSScriptRoot 'Test-Portable.ps1') -PackageDirectory (Join-Path $unzipRoot $name) -EvidenceDirectory (Join-Path $evidenceRoot 'after-unzip')
+    # Move only new, fully verified build outputs; both resolved targets must stay within this repository's artifacts.
+    $artifactRoot = [IO.Path]::GetFullPath((Join-Path $repoPath 'artifacts')) + [IO.Path]::DirectorySeparatorChar
+    foreach ($movePath in @($stagePath, $finalPath, $stagedZip, $zipPath)) {
+        if (-not [IO.Path]::GetFullPath($movePath).StartsWith($artifactRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Package move escaped artifacts.' }
+    }
+    Move-Item -LiteralPath $stagePath -Destination $finalPath
+    Move-Item -LiteralPath $stagedZip -Destination $zipPath
+    $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+    "$zipHash  $name.zip" | Set-Content -LiteralPath "$zipPath.sha256" -Encoding ascii
+    [ordered]@{ Status = 'passed'; Version = $version; Package = $finalPath; Zip = $zipPath; ZipBytes = (Get-Item -LiteralPath $zipPath).Length; ZipSha256 = $zipHash;
+        Files = $files.Count; SourceCommit = $sourceCommit; SourceDirty = $dirty; Evidence = $evidenceRoot
+    } | ConvertTo-Json | Set-Content -LiteralPath "$finalPath.validation.json" -Encoding utf8
+    Write-Output "Verified portable package: $zipPath"
+} finally { Pop-Location }
