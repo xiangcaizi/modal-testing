@@ -9,6 +9,26 @@ namespace ModalTesting.Integration.Tests;
 
 public sealed partial class SignalWorkflowTests
 {
+    [Fact]
+    public Task DeletingMeasurementPreservesProjectSignalAndRawFiles() => OnDispatcher(async () =>
+    {
+        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware());
+        try
+        {
+            var path = await files.Record(); var bytes = await File.ReadAllBytesAsync(path);
+            Assert.True(await model.OpenSignalAsync(path)); await model.AnalyzeSignalAsync();
+            var result = model.SignalResult; var project = files.Path("delete-measurement.mtproj");
+            Assert.True(await model.SaveProjectAsync(project), model.ErrorMessage);
+            var archive = Assert.Single(model.ProjectSignalRecords).FilePath;
+            Assert.True(model.DeleteCurrentMeasurement(_ => true));
+            Assert.Single(model.ProjectSignalRecords); Assert.Same(result, model.SignalResult); Assert.True(model.HasSignalRecording);
+            Assert.Equal(bytes, await File.ReadAllBytesAsync(path)); Assert.Equal(bytes, await File.ReadAllBytesAsync(archive));
+            Assert.True(await model.SaveProjectAsync(project), model.ErrorMessage);
+            Assert.Single((await new ProjectStore().ReadFileAsync(project)).Signals!.Records);
+        }
+        finally { model.DisposeSignals(); }
+    });
+
     private static async Task<string> ProjectFixture(Files files, MainWindowViewModel model, string name, int channels = 2)
     {
         var setup = ConfigureChannels(model, channels);

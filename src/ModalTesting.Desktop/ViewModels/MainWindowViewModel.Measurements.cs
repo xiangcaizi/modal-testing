@@ -54,6 +54,7 @@ public sealed partial class MainWindowViewModel
         new(MeasurementDirection.NegativeY, "−Y"), new(MeasurementDirection.PositiveZ, "+Z"), new(MeasurementDirection.NegativeZ, "−Z")];
     public string MeasurementSummary => CurrentMeasurement is not { } d ? "" : $"{Measurements.Count} 个测量项 · 当前 {d.Name} · 激励 {PointText(d.Excitation)} → 响应 {PointText(d.Response)}";
     public string MeasurementIdentity => CurrentMeasurement is { } d ? $"测量项 ID：{d.Id}" : "";
+    public bool CanDeleteMeasurement => !IsBusy && selectedMeasurement is not null;
     private string PointText(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未设置" : p.Code)} {MeasurementDirections.Single(d => d.Kind == p.Direction).Label}";
     public RelayCommand AddMeasurementCommand { get; private set; } = null!;
     public RelayCommand ApplyMeasurementCommand { get; private set; } = null!;
@@ -83,6 +84,32 @@ public sealed partial class MainWindowViewModel
         if (IsBusy || measurements.Count >= ModalProject.MaximumMeasurements) return false;
         CommitCurrentMeasurement(); AddEmptyMeasurement(); MarkProjectChanged(); SelectedTab = 0;
         StatusText = "已新增空白测量项；填写测点信息后可导入 FRF 或关联信号后处理结果。"; return true;
+    }
+    public bool DeleteCurrentMeasurement(Func<string, bool> confirm)
+    {
+        ArgumentNullException.ThrowIfNull(confirm);
+        if (!CanDeleteMeasurement || CurrentMeasurement is not { } current) return false;
+        var linkedEdges = structure.Edges.Count(e => e.Start == current.Id || e.End == current.Id);
+        var usedBySharedFit = SharedModal?.Input.Channels.Any(c => c.Definition.Id == current.Id) == true;
+        var message = $"删除测量项“{current.Name}”？\n\n此项的测点信息、FRF、敲击记录和拟合结果将从工程中移除。" +
+            (linkedEdges > 0 ? $"\n同时移除关联的 {linkedEdges} 条结构连线。" : "") +
+            (usedBySharedFit ? "\n包含此项的共同模态结果将清除，需要重新拟合。" : "") +
+            (measurements.Count == 1 ? "\n这是最后一个测量项，删除后将建立一个空白项。" : "") +
+            "\n\n原始信号文件和工程信号记录保留。此操作不能撤销；请保存工程以保留删除结果。";
+        if (!confirm(message)) return false;
+        // A modal confirmation pumps the dispatcher; never apply it to a new selection or a busy operation.
+        if (!CanDeleteMeasurement || CurrentMeasurement?.Id != current.Id) return false;
+        var index = measurements.FindIndex(m => m.Definition.Id == current.Id);
+        PauseStructureAnimation();
+        structure = new StructureGeometry(structure.Edges.Where(e => e.Start != current.Id && e.End != current.Id));
+        measurements.RemoveAt(index);
+        measurementDrafts.Remove(current.Id);
+        if (measurements.Count == 0) AddEmptyMeasurement();
+        else LoadMeasurement(measurements[Math.Min(index, measurements.Count - 1)]);
+        MarkProjectChanged(); SelectedTab = 0; ErrorMessage = "";
+        StatusText = $"已删除“{current.Name}”，当前为“{CurrentMeasurement!.Name}”。" +
+            (usedBySharedFit ? "相关共同模态结果已清除，请重新拟合。" : "") + "保存工程以保留此更改。";
+        return true;
     }
     private void AddEmptyMeasurement()
     {
@@ -156,5 +183,5 @@ public sealed partial class MainWindowViewModel
         RefreshSharedSelections();
     }
     private void RefreshMeasurementCommands()
-    { AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }
+    { Changed(nameof(CanDeleteMeasurement)); AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }
 }

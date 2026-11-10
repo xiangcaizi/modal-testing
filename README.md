@@ -2,7 +2,9 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.36.0
+## 当前版本：0.36.1
+
+- 新增“删除当前项”：在顶部选择测量项后删除并确认。保留其他项和原始信号文件，移除关联连线与失效共同模态结果；最后一项删除后建立空白项。详见[测量项操作](docs/user-guide/multi-point-projects.md)。
 
 - 新采集统一从“信号采集”开始；物理输入、传感器、AC/DC 和 IEPE 集中在“通道与传感器”配置。外部默认耦合及旧固定点数采集入口已移除。
 - 正式软件不再提供演示信号、模拟敲击或场景接口。生成器仅编译到开发测试工具；历史非实测记录保留来源标识并可继续读取。
@@ -14,7 +16,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.36.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.36.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.36.1-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.36.1-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

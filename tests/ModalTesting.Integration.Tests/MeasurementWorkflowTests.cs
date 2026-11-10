@@ -101,6 +101,8 @@ public sealed class MeasurementWorkflowTests : IDisposable
         Assert.Equal(2, vm.Measurements.Count); Assert.False(vm.IsDirty);
         vm.AnalysisMethod = vm.AnalysisMethods[1]; vm.AnalysisSeeds = "120, 175";
         var running = vm.RunAnalysisAsync(); Assert.True(vm.IsBusy);
+        Assert.False(vm.CanDeleteMeasurement);
+        Assert.False(vm.DeleteCurrentMeasurement(_ => throw new InvalidOperationException("Busy deletion must not ask for confirmation.")));
         vm.SelectedMeasurement = vm.Measurements.Single(m => m.Id == second);
         Assert.False(vm.AddMeasurement()); Assert.False(vm.ApplyMeasurement()); Assert.Equal(first, vm.CurrentMeasurement!.Id);
         await running; Assert.False(vm.HasError, vm.ErrorMessage); Assert.NotNull(vm.MultiMode);

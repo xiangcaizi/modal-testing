@@ -4,7 +4,9 @@ requirements：需求与验收；architecture：数据与依赖；algorithms：�
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。
 
-当前版本 0.36.0 见[统一采集与波形概览验收](requirements/unified-workbench.md)、[连续信号使用说明](user-guide/continuous-signals.md)及[免安装包使用](user-guide/portable-package.md)。以下版本条目为阶段记录，已移除的模拟采集与独立硬件电压采集不再作为现行操作入口。
+0.36.1 补齐[测量项删除](requirements/measurement-deletion.md)，操作见[多测点工程](user-guide/multi-point-projects.md)。
+
+0.36.0 见[统一采集与波形概览验收](requirements/unified-workbench.md)、[连续信号使用说明](user-guide/continuous-signals.md)及[免安装包使用](user-guide/portable-package.md)。以下版本条目为阶段记录，已移除的模拟采集与独立硬件电压采集不再作为现行操作入口。
 
 0.34.0 见[敲击分段与复核](user-guide/recorded-impacts.md)、[验收](requirements/recorded-impacts.md)。0.33.0 见[连续记录多响应 H1](user-guide/continuous-h1.md)、[验收](requirements/continuous-h1.md)。0.32.0 见[通道总览与传感器档案](user-guide/sensor-catalog.md)、[本轮验收](requirements/sensor-catalog.md)。0.31.0 见[统一工程与信号归档验收](requirements/project-signals.md)、[工程保存说明](user-guide/projects.md)、[可变通道与设备能力验收](requirements/signal-multichannel.md)、[连续信号使用说明](user-guide/continuous-signals.md)和[工程采集统一规划](architecture/project-acquisition-evolution.md)。
 

@@ -1,6 +1,8 @@
 # 用户说明
 
-当前版本为 0.36.0。新录制统一使用[信号采集](continuous-signals.md)，在“通道与传感器”中设置物理输入、AC/DC、IEPE 和标定；随后可进行[敲击复核](recorded-impacts.md)、[多响应 H1](continuous-h1.md)及模态分析。软件打开方式见[免安装包使用](portable-package.md)。
+0.36.1 新增[测量项删除](multi-point-projects.md)：顶部选择测量项后点击“删除当前项”，确认后保存工程。
+
+当前版本为 0.36.1。新录制统一使用[信号采集](continuous-signals.md)，在“通道与传感器”中设置物理输入、AC/DC、IEPE 和标定；随后可进行[敲击复核](recorded-impacts.md)、[多响应 H1](continuous-h1.md)及模态分析。软件打开方式见[免安装包使用](portable-package.md)。
 
 以下版本条目是历史说明；模拟采集和旧硬件电压采集入口已移除，已有记录仍可读取。
 

@@ -90,13 +90,15 @@
         <Border x:Name="WorkspaceContextBar" Height="48" DockPanel.Dock="Top" Background="White" Padding="16,4" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid>
                 <Grid x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="320" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="320" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock Text="当前测量" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ComboBox x:Name="MeasurementSelector" Grid.Column="1" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}" IsEnabled="{Binding CanImport}"
                               DisplayMemberPath="Name" Margin="0,0,12,0" AutomationProperties.Name="当前测量项" />
                     <Button Grid.Column="2" Content="新增测量项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
                     <Button Grid.Column="3" Content="测点信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
-                    <TextBlock Grid.Column="4" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" Margin="12,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="DeleteMeasurementButton" Grid.Column="4" Content="删除当前项" Click="DeleteMeasurement_Click" IsEnabled="{Binding CanDeleteMeasurement}"
+                            Style="{StaticResource QuietButton}" Margin="12,0,0,0" ToolTip="删除当前测量项及其分析结果；操作前会再次确认，原始信号文件保留。" AutomationProperties.Name="删除当前测量项" />
+                    <TextBlock Grid.Column="5" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" Margin="12,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                 </Grid>
                 <Grid x:Name="SignalContextToolbar" Style="{StaticResource SignalToolbar}" VerticalAlignment="Center" ToolTip="{Binding SignalContextDetail}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

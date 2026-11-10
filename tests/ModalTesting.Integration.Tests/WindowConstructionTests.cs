@@ -159,11 +159,12 @@ public sealed class WindowConstructionTests
     });
 
     [Fact]
-    public Task MeasurementSelectorKeepsItsBindingAcrossAddRenameAndSwitch() => OnDispatcher(async () =>
+    public Task MeasurementSelectorKeepsItsBindingAcrossAddRenameSwitchAndDelete() => OnDispatcher(async () =>
     {
         var model = new MainWindowViewModel(); var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         root.Measure(new Size(940, 680)); root.Arrange(new Rect(0, 0, 940, 680)); root.UpdateLayout();
         var selector = Assert.IsType<ComboBox>(window.FindName("MeasurementSelector"));
+        var delete = Assert.IsType<Button>(window.FindName("DeleteMeasurementButton")); Assert.True(delete.IsEnabled);
         var first = model.CurrentMeasurement!.Id;
         Assert.True(model.AddMeasurement()); await Dispatcher.Yield(DispatcherPriority.DataBind);
         var second = model.CurrentMeasurement!.Id; Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
@@ -173,6 +174,12 @@ public sealed class WindowConstructionTests
         Assert.Equal(first, model.CurrentMeasurement!.Id); Assert.Equal("测量 1", model.MeasurementSetup.Name);
         selector.SelectedItem = model.Measurements.Single(m => m.Id == second); await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Equal("P2 response", model.MeasurementSetup.Name); Assert.NotNull(BindingOperations.GetBinding(selector, Selector.SelectedItemProperty));
+        Assert.True(model.DeleteCurrentMeasurement(_ => true)); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.Equal(first, model.CurrentMeasurement!.Id); Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
+        Assert.Equal("测量 1", selector.Text); Assert.Single(selector.Items);
+        Assert.True(model.DeleteCurrentMeasurement(_ => true)); await Dispatcher.Yield(DispatcherPriority.DataBind);
+        Assert.NotEqual(first, model.CurrentMeasurement!.Id); Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
+        Assert.NotEqual("", selector.SelectionBoxItem); Assert.True(delete.IsEnabled);
         window.DataContext = null; window.Close();
     });
 
