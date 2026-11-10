@@ -20,7 +20,7 @@ public sealed partial class SignalWorkflowTests
         {
             var path = files.Path("legacy.mtproj"); Assert.True(await model.SaveProjectAsync(path));
             var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!;
-            json["version"] = 10; json.AsObject().Remove("signalSetup"); await File.WriteAllTextAsync(path, json.ToJsonString());
+            json["version"] = 10; json.AsObject().Remove("signalSetup"); json.AsObject().Remove("workbench"); await File.WriteAllTextAsync(path, json.ToJsonString());
             var before = await File.ReadAllBytesAsync(path); Assert.True(await model.OpenProjectAsync(path));
             Assert.True(model.ProjectRequiresSaveAs); ConfigureSensors(model);
             Assert.False(await model.SaveProjectAsync(path)); Assert.Equal(before, await File.ReadAllBytesAsync(path));

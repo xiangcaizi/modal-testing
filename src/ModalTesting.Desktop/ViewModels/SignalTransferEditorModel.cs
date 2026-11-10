@@ -40,23 +40,23 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public SignalHeader Header { get; }
     public SignalAnalysisOptions Options { get; }
     public bool IsSaved { get; }
-    public bool CanEdit => !Busy && !IsSaved;
+    public bool CanEdit => !Busy && !IsSaved && !Owner.IsBusy;
     public bool Busy { get => busy; set { busy = value; Notify(); Refresh(); } }
-    public int ReferenceIndex { get => referenceIndex; set { if (!CanEdit || referenceIndex == value) return; referenceIndex = value; Notify(); Clear(); } }
+    public int ReferenceIndex { get => referenceIndex; set { if (!CanEdit || referenceIndex == value || !References.Any(c => c.Index == value)) return; referenceIndex = value; Notify(); Clear(); } }
     public IReadOnlyList<SignalChannelChoice> References { get; }
     public IReadOnlyList<TransferChannelChoice> Responses { get; }
     public IReadOnlyList<SignalTransferSpectrum> Results { get; private set; } = [];
     public IReadOnlyList<SignalChannelChoice> ResultChannels => Results.Select((r, i) => new SignalChannelChoice(i, r.Source.Header.Channels[r.Source.ResponseChannel].Name)).ToArray();
-    public int ResultIndex { get => resultIndex; set { if (value < 0 || value >= Results.Count) return; resultIndex = value; Notify(); Draw(); } }
+    public int ResultIndex { get => resultIndex; set { if (value < 0 || value >= Results.Count || value == resultIndex) return; resultIndex = value; Notify(); Draw(); } }
     public SignalTransferSpectrum? SelectedResult => Results.ElementAtOrDefault(resultIndex);
     public IReadOnlyList<string> Curves { get; } = ["幅值", "相位", "实部", "虚部"];
-    public int Curve { get => curve; set { curve = value; Notify(); Draw(); } }
-    public string MinimumHz { get => minimum; set { if (Busy) return; minimum = value; Notify(); Refresh(); } }
-    public string MaximumHz { get => maximum; set { if (Busy) return; maximum = value; Notify(); Refresh(); } }
+    public int Curve { get => curve; set { if (value is < 0 or > 3 || value == curve) return; curve = value; Notify(); Draw(); } }
+    public string MinimumHz { get => minimum; set { if (Busy || value == minimum) return; minimum = value; Notify(); Refresh(); } }
+    public string MaximumHz { get => maximum; set { if (Busy || value == maximum) return; maximum = value; Notify(); Refresh(); } }
     public string Message { get => message; set { message = value; Notify(); } }
-    public bool CanCompute => CanEdit && ReferenceIndex >= 0 && Responses.Any(r => r.Included) && (!IsImpact || (ImpactError.Length == 0 && ImpactReview?.AcceptedCount > 0));
+    public bool CanCompute => CanEdit && Owner.CanUseFrequencyDraft(this) && ReferenceIndex >= 0 && Responses.Any(r => r.Included) && (!IsImpact || (ImpactError.Length == 0 && ImpactReview?.AcceptedCount > 0));
     public bool HasResults => Results.Count > 0;
-    public bool CanAdd => !Busy && !IsSaved && HasResults && BandError.Length == 0;
+    public bool CanAdd => CanEdit && Owner.CanUseFrequencyDraft(this) && HasResults && BandError.Length == 0 && !IsAddedToProject;
     public string BandError
     {
         get { if (!HasResults) return "计算后选择要保存的共同有效正频率范围。"; try { _ = Inputs(); return ""; } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return e.Message; } }
@@ -82,10 +82,10 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         minimum = (low ?? (bestCount > 0 ? results[0].Bins[bestStart].FrequencyHz : Header.ActualRateHz / Options.SegmentLength)).ToString("G17", CultureInfo.InvariantCulture);
         maximum = (high ?? (bestCount > 0 ? results[0].Bins[bestStart + bestCount - 1].FrequencyHz : Header.ActualRateHz / 2)).ToString("G17", CultureInfo.InvariantCulture);
         foreach (var p in new[] { nameof(Results), nameof(ResultChannels), nameof(ResultIndex), nameof(MinimumHz), nameof(MaximumHz) }) Notify(p);
-        Message = IsSaved ? "已保存的 H1 来源；参数和谱数据来自工程快照。" : "计算完成。可保存频响项及来源，也可之后继续模态分析。"; Draw(); Refresh();
+        Message = IsSaved ? "频响项的只读来源快照；保存状态见上方。" : "计算完成。可加入工程生成频响项，按 Ctrl+S 保存草稿及来源。"; Draw(); Refresh();
     }
     private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
-    private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); }
+    private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); TouchDraft(); }
     private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); RefreshImpacts(); }
     private void Draw()
     {
@@ -108,5 +108,9 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = y, StringFormat = "G4" }); return plot;
     }
     public event PropertyChangedEventHandler? PropertyChanged;
-    private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+    private void Notify([CallerMemberName] string? name = null)
+    {
+        PropertyChanged?.Invoke(this, new(name));
+        if (name is nameof(MinimumHz) or nameof(MaximumHz) or nameof(Curve) or nameof(ResultIndex) or nameof(ImpactIndex) or nameof(ImpactResponseIndex) or nameof(RejectReason)) TouchDraft();
+    }
 }

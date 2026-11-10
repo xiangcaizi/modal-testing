@@ -152,7 +152,8 @@ internal static class PackageVerification
             await using (var writer = await SignalFileWriter.CreateAsync(path, header))
             { await writer.AppendAsync(new(0, samples)); await writer.CompleteAsync(new(1024, DateTimeOffset.UtcNow, Core.Signals.SignalCompletion.Stopped, "")); }
             await model.OpenSignalAsync(path); model.SignalStartSeconds = "0"; model.SignalEndSeconds = "1"; model.SignalSegmentLength = "256";
-            var editor = model.CreateSignalTransferEditor();
+            Check(model.PrepareFrequencyWorkspace(), model.ErrorMessage);
+            var editor = model.FrequencyTransferEditor!;
             if (impacts)
             {
                 editor.AnalysisMode = 1; editor.ImpactThreshold = "0.5"; editor.ImpactPreTrigger = "32";
@@ -160,6 +161,12 @@ internal static class PackageVerification
             }
             await model.ComputeSignalTransferAsync(editor);
             Check(editor.Results.Count == 1 && Math.Abs(editor.Results[0].Bins[25].H1!.Value.Real - 2) < 1e-10, "Packaged continuous H1 failed.");
+            var draftPath = Path.Combine(directory, stem + "-draft.mtproj");
+            editor.TabIndex = 2; Check(await model.SaveProjectAsync(draftPath), model.ErrorMessage);
+            model.NewProject(); Check(await model.OpenProjectAsync(draftPath), model.ErrorMessage);
+            editor = model.FrequencyTransferEditor!;
+            Check(model.SelectedTab == 4 && !model.IsDirty && editor is { IsSaved: false, HasResults: true, CanCompute: true, TabIndex: 2 }, "Packaged editable H1 draft was not restored.");
+            if (impacts) Check(editor.ImpactReview?.AcceptedCount == 3, "Packaged draft impact decisions were not restored.");
             editor.MinimumHz = "12"; editor.MaximumHz = "400"; Check(model.AddSignalTransferMeasurements(editor), editor.Message);
             var project = Path.Combine(directory, stem + ".mtproj"); Check(await model.SaveProjectAsync(project), model.ErrorMessage);
             model.NewProject(); Check(await model.OpenProjectAsync(project), model.ErrorMessage);

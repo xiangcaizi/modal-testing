@@ -54,9 +54,22 @@ internal static partial class Program
             await model.ComputeSignalTransferAsync(editor); Require(editor.HasResults, editor.Message);
             ((TabControl)view.FindName("TransferTabs")).SelectedIndex = 2;
             await Render("frequency-result-wide", 1200, 820); await Render("frequency-result-compact", 760, 600);
+            editor.MinimumHz = "90"; editor.MaximumHz = "150"; editor.ChartTabIndex = 1;
+            var draftPath = Path.Combine(output, "未完成频响.mtproj");
+            Require(await model.SaveProjectAsync(draftPath), model.ErrorMessage);
+            Require(editor.PersistenceSummary.Contains("草稿已随工程保存"), "Draft disk state is unclear.");
+            Require(await model.OpenSignalAsync(ordinaryPath), model.ErrorMessage);
+            Require(await model.OpenSignalAsync(signal), model.ErrorMessage);
+            Require(model.OpenFrequencyForCurrentRecord() && ReferenceEquals(editor, model.FrequencyTransferEditor), "Switching records lost the draft.");
+            Require(await model.OpenProjectAsync(draftPath), model.ErrorMessage);
+            editor = model.FrequencyTransferEditor!;
+            Require(!model.IsDirty && model.SelectedTab == 4 && !editor.IsSaved && editor.HasResults && editor.CanAdd && editor.ChartTabIndex == 1, "Editable draft and work position did not reopen.");
+            await Render("reopened-editable-draft-wide", 1200, 820);
+            await Render("reopened-editable-draft-compact", 760, 600);
+            Require(((TabControl)view.FindName("ChartTabs")).SelectedIndex == 1 && ((TabControl)view.FindName("TransferTabs")).SelectedIndex == 2, "Visible restored tabs differ from the draft.");
             ((ScrollViewer)frequency.FindName("FrequencyScroll")).ScrollToBottom();
             await Render("frequency-result-compact-scrolled", 760, 600);
-            var plot = (FrameworkElement)view.FindName("TransferPlot");
+            var plot = (FrameworkElement)view.FindName(editor.ChartTabIndex == 1 ? "CoherencePlot" : "TransferPlot");
             Require(plot.ActualHeight >= 180, "Frequency plot collapsed in the minimum window.");
             ((ScrollViewer)frequency.FindName("FrequencyScroll")).ScrollToTop();
             model.SelectedTab = 10; model.SelectedTab = 4; Require(ReferenceEquals(editor, model.FrequencyTransferEditor), "Navigation discarded the draft.");
@@ -86,7 +99,7 @@ internal static partial class Program
             Require(hash.SequenceEqual(finalHash), "Original recording changed.");
             Require(errors.Messages.Count == 0, string.Join(Environment.NewLine, errors.Messages)); Require(hardware.Calls == 0, "Hardware access during offline verification.");
             await File.WriteAllTextAsync(Path.Combine(output, "validation.json"), JsonSerializer.Serialize(new { Passed = true, Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3),
-                OrdinaryWorkflowIndependent = true, DraftRetained = true, FrequencySavedWithoutModalFit = true, SavedSourceIsolated = true, LegacyAndImportedSources = true,
+                OrdinaryWorkflowIndependent = true, DraftRetained = true, EditableDraftReopened = true, WorkPositionRestored = true, FrequencySavedWithoutModalFit = true, SavedSourceIsolated = true, LegacyAndImportedSources = true,
                 RawUnchanged = true, HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Separated workflows verified: " + output);
             async Task<string> WriteRecord(string name, SignalHeader header)

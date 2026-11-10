@@ -29,7 +29,7 @@ public sealed class StructureWorkflowTests : IDisposable
         vm.StructurePhase = 180; vm.StructureAmplitude = 30; vm.StructureSpeed = 1.5; vm.StructureView = vm.StructureViews[2];
         Assert.False(vm.IsDirty); Assert.Same(result, vm.SharedModal);
         var copy = new MainWindowViewModel(); Assert.True(await copy.OpenProjectAsync(PathFor("structure.mtproj")), copy.ErrorMessage);
-        Assert.Equal(8, copy.SelectedTab); Assert.Equal(vm.Structure.Edges, copy.Structure.Edges); Assert.Equal(0, copy.StructurePhase); Assert.False(copy.StructurePlaying);
+        Assert.Equal(vm.SelectedTab, copy.SelectedTab); Assert.Equal(vm.Structure.Edges, copy.Structure.Edges); Assert.Equal(0, copy.StructurePhase); Assert.False(copy.StructurePlaying);
         Assert.Equal(15, copy.StructureAmplitude); Assert.False(copy.IsDirty); Assert.NotNull(copy.StructureScene);
         copy.RemoveStructureEdgeCommand.Execute(null); Assert.Equal(3, copy.Structure.Edges.Count); Assert.NotNull(copy.SharedModal);
         copy.ClearStructureCommand.Execute(null); Assert.Empty(copy.Structure.Edges); Assert.Null(copy.StructurePlot); Assert.NotNull(copy.SharedModal);

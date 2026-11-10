@@ -259,6 +259,7 @@ public sealed partial class MainWindowViewModel
         }
         finally { signalDraftRestoring = false; }
         CaptureSignalDraft();
+        ActivateFrequencyDraft();
     }
     private void InvalidateSignalResult()
     {

@@ -13,7 +13,7 @@
   </StackPanel>
   <WrapPanel Grid.Row="1" Margin="0,0,0,8">
    <ComboBox x:Name="FrequencySourceSelector" Width="225" ItemsSource="{Binding FrequencySources}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedFrequencySourceKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" AutomationProperties.Name="频响数据来源" Margin="0,0,8,8"/>
-   <Button x:Name="PrepareFrequency" Content="使用后处理当前选段" Click="Prepare_Click" IsEnabled="{Binding CanPrepareFrequencyRecord}" Margin="0,0,8,8"/>
+   <Button x:Name="PrepareFrequency" Content="重新准备当前选段" Click="Prepare_Click" IsEnabled="{Binding CanPrepareFrequencyRecord}" ToolTip="{Binding FrequencyPreparationMessage}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,8"/>
    <Button x:Name="EnterModalAnalysis" Content="进入模态分析 →" Click="Modal_Click" IsEnabled="{Binding CanEnterModalFromFrequency}" Margin="0,0,0,8"/>
   </WrapPanel>
   <TextBlock Grid.Row="2" Text="{Binding FrequencyContext}" Style="{StaticResource Description}" Margin="0,0,0,10"/>
@@ -29,7 +29,7 @@
     <StackPanel Visibility="{Binding ShowFrequencyEmpty, Converter={StaticResource VisibleWhen}}" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
      <TextBlock Text="先选择同步记录与分析选段" FontSize="20" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,12"/>
      <TextBlock Text="在信号后处理中核对力与加速度通道、灵敏度及时间范围。仅查看波形、频谱或统计量时，可直接在后处理中完成。" Style="{StaticResource Description}" TextAlignment="Center"/>
-     <Button Content="前往信号后处理" Click="PostProcess_Click" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+     <TextBlock Text="{Binding FrequencyPreparationMessage}" TextWrapping="Wrap" Margin="0,12,0,0"/><Button Content="前往信号后处理" Click="PostProcess_Click" HorizontalAlignment="Center" Margin="0,16,0,0"/>
     </StackPanel>
    </Grid>
   </Border>

@@ -10,7 +10,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
     MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null,
     ModalTesting.Core.Signals.SignalSetup? SignalSetup = null, ProjectSignalsDocument? Signals = null,
-    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null);
+    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null);
 internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.Signals.ProjectSignalRecord[] Records);
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);

@@ -9,7 +9,7 @@ public partial class SignalTransferView : UserControl
     public SignalTransferView()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) => { TransferTabs.SelectedIndex = Editor?.HasResults == true ? 2 : 0; ImpactTabs.SelectedIndex = Editor?.IsSaved == true ? 1 : 0; };
+
     }
     public SignalTransferView(SignalTransferEditorModel editor) : this() => DataContext = editor;
     private async void Compute_Click(object sender, RoutedEventArgs e)
@@ -23,6 +23,8 @@ public partial class SignalTransferView : UserControl
     private void RejectImpact_Click(object sender, RoutedEventArgs e) => Editor?.DecideImpact(false);
     private async void PreviewImpact_Click(object sender, RoutedEventArgs e)
     { if (Editor is { } editor) { await editor.Owner.PreviewSignalImpactAsync(editor); if (ReferenceEquals(Editor, editor) && editor.ImpactPlot is not null) ImpactTabs.SelectedIndex = 2; } }
+    private void PlotViewChanged(object sender, System.Windows.Input.MouseEventArgs e)
+    { var editor = Editor; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => editor?.NotifyPlotViewChanged())); }
     private void Cancel_Click(object sender, RoutedEventArgs e) => Editor?.Owner.StopSignalOperation();
     private void Back_Click(object sender, RoutedEventArgs e) { if (Editor is { } editor) editor.Owner.SelectedTab = 10; }
 }

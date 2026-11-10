@@ -90,9 +90,9 @@
                         </StackPanel>
                         <Grid><Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><Grid x:Name="SignalPlots" SizeChanged="Plots_SizeChanged">
                             <Grid.RowDefinitions><RowDefinition x:Name="TimePlotRow" Height="*" /><RowDefinition x:Name="PlotDividerRow" Height="8" /><RowDefinition x:Name="FrequencyPlotRow" Height="*" /></Grid.RowDefinitions>
-                            <oxy:PlotView x:Name="TimePlot" Model="{Binding SignalTimePlot}" AutomationProperties.Name="所选信号时域波形，Shift 加左键拖动选段" Margin="0,0,0,12" PreviewMouseLeftButtonDown="TimePlot_Down" PreviewMouseMove="TimePlot_Move" PreviewMouseLeftButtonUp="TimePlot_Up" LostMouseCapture="TimePlot_LostCapture" PreviewKeyDown="TimePlot_KeyDown" />
+                            <oxy:PlotView x:Name="TimePlot" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged" Model="{Binding SignalTimePlot}" AutomationProperties.Name="所选信号时域波形，Shift 加左键拖动选段" Margin="0,0,0,12" PreviewMouseLeftButtonDown="TimePlot_Down" PreviewMouseMove="TimePlot_Move" PreviewMouseLeftButtonUp="TimePlot_Up" LostMouseCapture="TimePlot_LostCapture" PreviewKeyDown="TimePlot_KeyDown" />
                             <GridSplitter x:Name="PlotDivider" Grid.Row="1" Height="8" HorizontalAlignment="Stretch" Background="{StaticResource CanvasBrush}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="调整波形频谱高度" />
-                            <oxy:PlotView x:Name="FrequencyPlot" Grid.Row="2" Model="{Binding SignalSpectrumPlot}" AutomationProperties.Name="所选信号频谱" PreviewMouseLeftButtonDown="FrequencyPlot_Down" />
+                            <oxy:PlotView x:Name="FrequencyPlot" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged" Grid.Row="2" Model="{Binding SignalSpectrumPlot}" AutomationProperties.Name="所选信号频谱" PreviewMouseLeftButtonDown="FrequencyPlot_Down" />
                         </Grid><ScrollViewer x:Name="PlotScroll" Grid.Row="1" Visibility="Collapsed" MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding SignalWaveformDetail}" Style="{StaticResource Description}" FontSize="12" /><TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" FontSize="12" Margin="0,4,0,0" /></StackPanel>
                         <Expander x:Name="FixedReadouts" Header="固定游标 A / B 与两点差值" IsExpanded="True" Margin="0,12,0,0"><StackPanel Margin="0,10,0,0">
                             <TextBlock Text="时域读取当前通道的原始样本；频谱吸附到实际频点。可通过上方图表模式点击，也可输入数值后固定。" Style="{StaticResource Description}" Margin="0,0,0,10" />
@@ -153,7 +153,7 @@
             </Border>
         </Grid>
         <WrapPanel Grid.Row="4" Margin="0,10,0,0"><WrapPanel.Style><Style TargetType="WrapPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=ResultTabs}" Value="5"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></WrapPanel.Style>
-            <Button x:Name="OpenTransfer" Content="频响与相干 →" Click="Transfer_Click" IsEnabled="{Binding CanAnalyzeSignal}" Margin="0,0,8,0" />
+            <Button x:Name="OpenTransfer" Content="频响与相干 →" Click="Transfer_Click" IsEnabled="{Binding CanOpenFrequencyWorkspace}" ToolTip="{Binding FrequencyPreparationMessage}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,0" />
             <Button x:Name="ComputeSignal" Content="计算当前选段" Command="{Binding AnalyzeSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="SaveRecipeBeforeCompute" Content="导出当前分析方案…" Tag="recipe" Click="Export_Click" IsEnabled="{Binding CanSaveSignalRecipe}" ToolTip="可选交换文件：保存选段、各通道灵敏度与计算参数，不包含原始样本。日常使用 Ctrl+S 保存工程。" />
         </WrapPanel>

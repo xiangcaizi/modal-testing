@@ -48,6 +48,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeSharedModal();
         InitializeStructure();
         InitializeSignals();
+        workbenchReady = true;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -267,7 +268,8 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         if (name is nameof(CurrentSignalTransfer) or nameof(CanViewSignalTransfer) or nameof(Data) or nameof(SelectedMeasurement) or nameof(HasLegacyImpactRecords) or nameof(HasSpectra)) RefreshFrequencyWorkspace();
-        if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); }
+        if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); Changed(nameof(CanOpenFrequencyWorkspace)); Changed(nameof(FrequencyPreparationMessage)); }
+        if (name == nameof(IsBusy)) RefreshFrequencyAccess();
         if (name == nameof(HasLegacyImpactRecords)) Changed(nameof(ShowLegacyImpactNavigation));
         if (name == nameof(IsBusy)) Changed(nameof(CanManageProjectSignal));
         if (name is nameof(SignalCalibration) or nameof(SelectedSignalChannel) or nameof(SignalRecordTitle))

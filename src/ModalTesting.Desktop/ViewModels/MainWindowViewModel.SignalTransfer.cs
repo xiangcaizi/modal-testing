@@ -15,7 +15,7 @@ public sealed partial class MainWindowViewModel
         var input = CurrentSignalTransfer ?? throw new ArgumentException("当前频响项没有连续 H1 来源。");
         var editor = new SignalTransferEditorModel(this, input.Spectrum.Source.Header, input.Spectrum.Source.Options, true, input.Spectrum.Source.ResponseChannel);
         if (input.Spectrum.Source.Impacts is { } impacts) editor.RestoreImpacts(impacts);
-        editor.Publish([input.Spectrum], input.MinimumHz, input.MaximumHz); return editor;
+        editor.Publish([input.Spectrum], input.MinimumHz, input.MaximumHz); editor.TabIndex = 2; editor.ImpactTabIndex = 1; return editor;
     }
     public async Task ComputeSignalTransferAsync(SignalTransferEditorModel editor)
     {

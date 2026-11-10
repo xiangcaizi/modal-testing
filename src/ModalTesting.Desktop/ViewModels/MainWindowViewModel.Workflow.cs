@@ -21,8 +21,10 @@ public sealed partial class MainWindowViewModel
         set
         {
             if (IsBusy || value is < 0 or > 1) return;
+            if (modalWorkflow == (value == 1)) return;
             SetModalWorkflow(value == 1);
             if (!modalWorkflow && IsModalPage(SelectedTab)) SelectedTab = 0;
+            MarkWorkbenchChanged();
         }
     }
     public bool IsModalWorkflow => modalWorkflow;
@@ -42,14 +44,14 @@ public sealed partial class MainWindowViewModel
     }
 
     private static readonly FrequencySourceChoice SignalRecordChoice = new(FrequencySourceKind.SignalRecord, "信号记录选段");
-    private static readonly FrequencySourceChoice SavedH1Choice = new(FrequencySourceKind.SavedH1, "当前频响项 · 已保存 H1");
+    private static readonly FrequencySourceChoice SavedH1Choice = new(FrequencySourceKind.SavedH1, "当前频响项 · H1 来源快照");
     private static readonly FrequencySourceChoice ImportedFrfChoice = new(FrequencySourceKind.ImportedFrf, "当前频响项 · 导入 FRF");
     private static readonly FrequencySourceChoice LegacyImpactsChoice = new(FrequencySourceKind.LegacyImpacts, "当前频响项 · 旧敲击记录");
     public ObservableCollection<FrequencySourceChoice> FrequencySources { get; } = [SignalRecordChoice];
     public FrequencySourceChoice? SelectedFrequencySource
     {
         get => FrequencySources.FirstOrDefault(s => s.Kind == frequencySource);
-        set { if (IsBusy || refreshingFrequencySources || value is null || value.Kind == frequencySource || !FrequencySources.Contains(value)) return; frequencySource = value.Kind; RefreshFrequencyWorkspace(); }
+        set { if (IsBusy || refreshingFrequencySources || value is null || value.Kind == frequencySource || !FrequencySources.Contains(value)) return; frequencySource = value.Kind; RefreshFrequencyWorkspace(); MarkWorkbenchChanged(); }
     }
     public FrequencySourceKind? SelectedFrequencySourceKind
     {
@@ -67,19 +69,24 @@ public sealed partial class MainWindowViewModel
     public bool CanEnterModalFromFrequency => !IsBusy && frequencySource != FrequencySourceKind.SignalRecord && (frequencySource == FrequencySourceKind.LegacyImpacts ? HasSpectra : HasData);
     public string FrequencyContext => frequencySource == FrequencySourceKind.SignalRecord
         ? transferDraft is not null ? $"信号选段草稿 · {transferRecordTitle} · 使用准备时的选段与换算设置。" : "从信号后处理选择时间段并核对各通道灵敏度，再准备 H1 分析。普通信号测量无需进入此步骤。"
-        : $"工程频响项：{CurrentMeasurement?.Name} · " + (frequencySource == FrequencySourceKind.SavedH1 ? "已保存的 H1 来源快照；与当前打开的信号文件独立。" : frequencySource == FrequencySourceKind.LegacyImpacts ? "旧敲击记录的频响计算。" : "导入的复数 FRF；文件未提供相干，不能从 FRF 单独推算相干。");
+        : $"工程频响项：{CurrentMeasurement?.Name} · " + (frequencySource == FrequencySourceKind.SavedH1 ? "频响项的只读 H1 来源快照；与当前打开的信号文件独立。" : frequencySource == FrequencySourceKind.LegacyImpacts ? "旧敲击记录的频响计算。" : "导入的复数 FRF；文件未提供相干，不能从 FRF 单独推算相干。");
     public bool PrepareFrequencyWorkspace(Func<string, bool>? confirmReplace = null)
     {
         if (!CanPrepareFrequencyRecord) return false;
         try
         {
+            if (FrequencyPreparationMessage is { Length: > 0 } reason) { ErrorMessage = reason; return false; }
             var candidate = CreateSignalTransferEditor();
-            if (transferDraft is { } previous && (previous.HasResults || previous.ImpactRows.Count > 0) &&
-                (confirmReplace is null || !confirmReplace("重新准备会替换尚未保存的 H1 和敲击复核草稿。使用后处理最新选段与换算设置继续？"))) return false;
+            if (frequencyDrafts.ContainsKey(candidate.Header.Id) &&
+                (confirmReplace is null || !confirmReplace("重新准备会替换本记录的 H1 草稿，包括参数、复核决定和计算结果；已加入工程的频响项保留。采用后处理最新选段与换算设置继续？"))) return false;
             if (IsBusy || signalReader?.Header.Id != candidate.Header.Id) return false;
+            AddCurrentSignalToProject();
+            if (ShowAddCurrentSignalToProject) return false;
+            RegisterFrequencyDraft(candidate);
             transferDraft = candidate; transferRecordTitle = SignalRecordTitle; frequencySource = FrequencySourceKind.SignalRecord;
             RefreshFrequencyWorkspace(); SelectedTab = 4;
-            StatusText = "已准备频响分析；设置固定为本次选段快照。切换页面保留草稿，切换信号记录会清除草稿。";
+            MarkWorkbenchChanged();
+            StatusText = "已准备频响草稿；切换页面或记录后仍可继续。Ctrl+S 保存草稿和原始记录。";
             return true;
         }
         catch (Exception error) when (IsSignalError(error)) { ErrorMessage = error.Message; return false; }

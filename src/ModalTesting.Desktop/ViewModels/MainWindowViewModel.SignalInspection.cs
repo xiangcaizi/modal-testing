@@ -213,6 +213,7 @@ public sealed partial class MainWindowViewModel
     }
     private void ReleaseSignalReader()
     {
+        RememberSignalPlots();
         CancelSignalViewport(); CancelSignalReading();
         var old = signalReader; signalReader = null;
         ResetFrequencyDraft();

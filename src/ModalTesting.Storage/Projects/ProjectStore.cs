@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 17;
+    public const int FormatVersion = 18;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -153,6 +153,8 @@ public sealed partial class ProjectStore
     private static void ValidateDocument(ProjectDocument document)
     {
         if (document.Format != Format) throw new FormatException("这不是本软件的工程格式。");
+        if (document.Version < 18 && document.Workbench is not null) throw new FormatException("旧工程版本不能包含工作位置与频响草稿。");
+        FromDocument(document.Workbench)?.Validate(document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records));
         if (document.SignalSensors is { } sensors)
         {
             if (document.Version < 14) throw new FormatException("旧工程版本不能包含传感器档案。");

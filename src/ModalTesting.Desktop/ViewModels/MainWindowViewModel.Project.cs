@@ -28,7 +28,8 @@ public sealed partial class MainWindowViewModel
     public ModalProject CaptureProject()
     {
         CommitCurrentMeasurement();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, SnapshotProjectSignals(), SignalSensors);
+        var signals = SnapshotProjectSignals();
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench());
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -108,14 +109,16 @@ public sealed partial class MainWindowViewModel
                 }
             }
             cancellation.Token.ThrowIfCancellationRequested();
+            restoringWorkbench = true;
             RestoreProject(project, fullPath);
             suppressProjectSignalTracking = true;
             try
             {
                 if (activeReader is not null) { AttachSignal(activeReader); activeReader = null; SelectedTab = 10; }
                 if (analysisResult is not null) PublishSignalResult(analysisResult);
+                RestoreWorkbenchPosition(project.Workbench);
             }
-            finally { suppressProjectSignalTracking = false; }
+            finally { suppressProjectSignalTracking = false; restoringWorkbench = false; }
             ProjectRequiresSaveAs = loaded.Version < ProjectStore.FormatVersion;
             RefreshProjectState();
             StatusText = $"已打开工程 {ProjectName}。" + (ProjectSignalRecords.Any(r => !File.Exists(r.FilePath)) ? "部分信号文件缺失，请到工程概览定位；原有分析设置已保留。" : "工程数据与分析设置已恢复。") + (ProjectRequiresSaveAs ? "保存时将另存新版，保留旧文件。" : "");
@@ -124,7 +127,7 @@ public sealed partial class MainWindowViewModel
         catch (OperationCanceledException) { StatusText = "已取消打开工程，当前数据保持不变。"; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
         { ErrorMessage = "无法打开工程：" + error.Message; StatusText = "打开失败，当前工程和数据保持不变。"; }
-        finally { activeReader?.Dispose(); projectCancellation = null; IsBusy = false; }
+        finally { restoringWorkbench = false; activeReader?.Dispose(); projectCancellation = null; IsBusy = false; }
         return false;
     }
 
@@ -157,6 +160,7 @@ public sealed partial class MainWindowViewModel
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
             RestoreProjectSignalList(project.Signals);
             ClearCurrentProjectSignal();
+            RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
             SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
@@ -198,5 +202,6 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(ProjectPath), nameof(IsDirty), nameof(ProjectName), nameof(WindowTitle),
             nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject), nameof(ProjectRequiresSaveAs), nameof(ProjectSignalSummary) }) Changed(name);
         Changed(nameof(SignalContextState));
+        RefreshFrequencyAccess();
     }
 }

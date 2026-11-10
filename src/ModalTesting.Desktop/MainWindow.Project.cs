@@ -20,7 +20,7 @@ public partial class MainWindow
         var dialog = new OpenFileDialog { Title = "定位同一份原始信号记录", Filter = "原始信号 (*.mtsignal)|*.mtsignal", CheckFileExists = true };
         if (dialog.ShowDialog(this) == true) await viewModel.OpenProjectSignalAsync(dialog.FileName);
     }
-    private void RemoveProjectSignal_Click(object sender, RoutedEventArgs e) => viewModel.RemoveProjectSignal();
+    private void RemoveProjectSignal_Click(object sender, RoutedEventArgs e) => viewModel.RemoveProjectSignal(message => MessageBox.Show(this, message, "移除工程记录", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
 
     private void Project_CanExecute(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = !viewModel.IsBusy && !projectDialogOpen;

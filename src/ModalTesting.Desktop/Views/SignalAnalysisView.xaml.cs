@@ -17,8 +17,10 @@ public partial class SignalAnalysisView : UserControl
     private void Transfer_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel model) return;
-        FrequencyWorkspaceView.Prepare(model, Window.GetWindow(this));
+        model.OpenFrequencyForCurrentRecord();
     }
+    private void PlotViewChanged(object sender, System.Windows.Input.MouseEventArgs e)
+    { var model = observed; Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => model?.RememberSignalViewChange())); }
     private void AddSignalToProject_Click(object sender, RoutedEventArgs e)
     { if (DataContext is MainWindowViewModel model) model.AddCurrentSignalToProject(); }
     private readonly DispatcherTimer viewportTimer = new() { Interval = TimeSpan.FromMilliseconds(140) };

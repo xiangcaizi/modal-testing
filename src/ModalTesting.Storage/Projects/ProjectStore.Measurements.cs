@@ -17,7 +17,7 @@ public sealed partial class ProjectStore
             Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
             Structure = project.Structure.Edges.Count == 0 ? null : new(StructureGeometry.Format, project.Structure.Edges.ToArray()), SignalSetup = project.SignalSetup,
             Signals = project.Signals is null ? null : new(project.Signals.ActiveId, project.Signals.Records.ToArray()),
-            SignalSensors = project.SignalSensors.Components.Count == 0 ? null : project.SignalSensors };
+            SignalSensors = project.SignalSensors.Components.Count == 0 ? null : project.SignalSensors, Workbench = ToDocument(project.Workbench) };
     }
 
     // Reuse the established data validation and reconstruction, with no nested projects on disk.
@@ -55,12 +55,12 @@ public sealed partial class ProjectStore
 
     private static ModalProject FromMeasurements(ProjectDocument document)
     {
-        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null, Signals = null, SignalSensors = null });
+        var global = FromDocument(document with { Version = 7, Measurements = null, SelectedMeasurementId = null, SharedModal = null, Structure = null, SignalSetup = null, Signals = null, SignalSensors = null, Workbench = null });
         var items = document.Measurements!.Select(m => new Measurement(
             new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation),
             RestoreTransferData(document, m))).ToArray();
         return new ModalProject(items, document.SelectedMeasurementId!.Value, global.Cmp, global.SelectedModeNumber, global.VoltageRecord, FromDocument(document.SharedModal, items), document.Structure is null ? null : new StructureGeometry(document.Structure.Edges), document.SignalSetup,
-            document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records), document.SignalSensors);
+            document.Signals is null ? null : new(document.Signals.ActiveId, document.Signals.Records), document.SignalSensors, FromDocument(document.Workbench));
     }
 
     private static SignalTransferDocument? ToDocument(ModalTesting.Core.Signals.SignalTransferInput? input) => input is null ? null : new(

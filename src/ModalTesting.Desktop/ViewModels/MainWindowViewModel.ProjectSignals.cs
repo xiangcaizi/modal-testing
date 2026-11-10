@@ -135,6 +135,7 @@ public sealed partial class MainWindowViewModel
                 SelectedProjectSignal = updated; activeProjectSignal = entry.Record.Id;
                 AttachSignal(reader); reader = null;
                 if (result is not null) PublishSignalResult(result);
+                RestoreSignalPlots();
             }
             finally { suppressProjectSignalTracking = false; }
             if (changed) MarkProjectSignalsChanged();
@@ -145,10 +146,17 @@ public sealed partial class MainWindowViewModel
         finally { reader?.Dispose(); projectCancellation = null; IsBusy = false; }
     }
 
-    public void RemoveProjectSignal()
+    public void RemoveProjectSignal(Func<string, bool>? confirm = null)
     {
         if (!CanManageProjectSignal) return;
-        var choice = SelectedProjectSignal!; ProjectSignalRecords.Remove(choice);
+        var choice = SelectedProjectSignal!;
+        if (frequencyDrafts.ContainsKey(choice.Value.Record.Id) && (confirm is null || !confirm("移除记录也会移除对应的频响草稿和复核决定。已加入的频响项及原始文件保留。继续？"))) return;
+        if (IsBusy || !ReferenceEquals(choice, SelectedProjectSignal)) return;
+        if (frequencyDrafts.Remove(choice.Value.Record.Id, out var draft)) draft.DraftChanged -= MarkWorkbenchChanged;
+        signalPlotStates.Remove(choice.Value.Record.Id);
+        if (transferDraft?.Header.Id == choice.Value.Record.Id) ResetFrequencyDraft();
+        Changed(nameof(FrequencyDraftCount)); Changed(nameof(CanOpenFrequencyWorkspace));
+        ProjectSignalRecords.Remove(choice);
         if (activeProjectSignal == choice.Value.Record.Id) activeProjectSignal = null;
         SelectedProjectSignal = ProjectSignalRecords.FirstOrDefault(); MarkProjectSignalsChanged();
         StatusText = "已从本工程移除；原始文件和已有归档副本均保留。";

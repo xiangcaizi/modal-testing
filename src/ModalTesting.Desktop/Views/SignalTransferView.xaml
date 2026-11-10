@@ -3,8 +3,8 @@
  FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" UseLayoutRounding="True" Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}">
  <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
  <Grid Margin="12" Background="{StaticResource CanvasBrush}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Expander Header="选段与计算设置" Margin="0,0,0,8"><TextBlock Text="{Binding InputSummary}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
-  <TabControl Grid.Row="1" x:Name="TransferTabs">
+  <Expander Margin="0,0,0,8" ToolTip="展开选段与计算设置"><Expander.Header><TextBlock Text="{Binding PersistenceSummary}" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" AutomationProperties.LiveSetting="Polite"/></Expander.Header><TextBlock Text="{Binding InputSummary}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
+  <TabControl Grid.Row="1" x:Name="TransferTabs" SelectedIndex="{Binding TabIndex}">
    <TabItem Header="通道与方式" Style="{StaticResource WorkspaceTabItem}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
     <StackPanel IsEnabled="{Binding CanEdit}">
      <TextBlock Text="分析方式" Style="{StaticResource FieldLabel}"/>
@@ -14,23 +14,23 @@
      <TextBlock Text="加速度响应通道（可多选）" Style="{StaticResource FieldLabel}"/>
      <ItemsControl ItemsSource="{Binding Responses}"><ItemsControl.ItemTemplate><DataTemplate><CheckBox IsChecked="{Binding Included}" Content="{Binding Label}" Padding="4,8" Margin="0,0,0,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
     </StackPanel>
-     <TextBlock Text="通道来自本条记录的实际输入顺序，默认按采集时的参考/响应用途选择。灵敏度采用准备分析时的后处理设置；需要修改时返回后处理选择对应通道调整换算后再重新准备。" Style="{StaticResource Description}" Margin="0,16,0,0"/>
+     <TextBlock Text="{Binding PairingSummary}" TextWrapping="Wrap" Margin="0,12,0,0"/><TextBlock Text="通道来自本条记录的实际输入顺序，默认按采集时的参考/响应用途选择。灵敏度采用准备分析时的后处理设置；需要修改时返回后处理选择对应通道调整换算后再重新准备。" Style="{StaticResource Description}" Margin="0,16,0,0"/>
     <TextBlock Text="适用于同一采集卡同步记录的力与加速度。连续激励使用 Welch 分段；力锤敲击选择“敲击识别与复核”，先检查候选，再计算 H1。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
    </StackPanel></ScrollViewer></TabItem>
    <TabItem Header="敲击复核" x:Name="ImpactTab">
     <TabItem.Style><Style TargetType="TabItem" BasedOn="{StaticResource WorkspaceTabItem}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsImpact}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TabItem.Style>
-    <TabControl Margin="8" x:Name="ImpactTabs">
+    <TabControl Margin="8" x:Name="ImpactTabs" SelectedIndex="{Binding ImpactTabIndex}">
      <TabItem Header="识别参数" Style="{StaticResource WorkspaceTabItem}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
       <WrapPanel IsEnabled="{Binding CanEdit}">
-       <StackPanel Margin="0,0,16,8"><TextBlock Text="正向触发阈值 (N)" Style="{StaticResource FieldLabel}"/><TextBox Width="150" Text="{Binding ImpactThreshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击力阈值"/></StackPanel>
-       <StackPanel Margin="0,0,16,8"><TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}"/><TextBox Width="150" Text="{Binding ImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击预触发点数"/></StackPanel>
+       <StackPanel Margin="0,0,16,8"><TextBlock Text="正向触发阈值 (N)" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactThreshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击力阈值"/></StackPanel>
+       <StackPanel Margin="0,0,16,8"><TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击预触发点数"/></StackPanel>
       </WrapPanel>
       <Expander Header="质量筛查阈值" Margin="0,0,0,8"><WrapPanel IsEnabled="{Binding CanEdit}" Margin="0,8">
-       <StackPanel Margin="0,0,16,8"><TextBlock Text="尾部 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox Width="150" Text="{Binding ImpactTail, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="尾部比值上限"/></StackPanel>
-       <StackPanel><TextBlock Text="触发前 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox Width="150" Text="{Binding ImpactPreLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="触发前比值上限"/></StackPanel>
+       <StackPanel Margin="0,0,16,8"><TextBlock Text="尾部 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactTail, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="尾部比值上限"/></StackPanel>
+       <StackPanel><TextBlock Text="触发前 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactPreLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="触发前比值上限"/></StackPanel>
       </WrapPanel></Expander>
       <TextBlock Text="固定使用矩形窗、无重叠、预触发去均值；段长沿用后处理 FFT 点数。阈值仅作辅助筛查，异常片段需调整后重新识别。" Style="{StaticResource Description}"/>
-      <TextBlock Text="切页保留本次草稿；切换信号记录或重新准备会清除草稿。保存频响项并保存工程后可恢复复核。" Style="{StaticResource Description}" Margin="0,4,0,0"/>
+      <TextBlock Text="切换页面或记录保留草稿。按 Ctrl+S 保存后，重新打开工程可继续复核；重新准备前会确认替换。" Style="{StaticResource Description}" Margin="0,4,0,0"/>
       <TextBlock Text="{Binding ImpactError}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8"/>
       <Button x:Name="DetectImpacts" Content="识别敲击" Click="DetectImpacts_Click" IsEnabled="{Binding CanDetectImpacts}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
       <TextBlock Text="{Binding ImpactSummary}" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -52,15 +52,15 @@
    <TabItem Header="频响与相干" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><Grid Margin="8">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <WrapPanel Margin="0,0,0,8"><TextBlock Text="查看响应" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="ResultSelector" Width="200" ItemsSource="{Binding ResultChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ResultIndex}" AutomationProperties.Name="查看 H1 响应"/><ComboBox Width="100" ItemsSource="{Binding Curves}" SelectedIndex="{Binding Curve}" AutomationProperties.Name="H1 曲线类型" Margin="8,0,0,0"/></WrapPanel>
-    <TabControl Grid.Row="1" x:Name="ChartTabs">
-     <TabItem Header="H1 频响" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="TransferPlot" Model="{Binding H1Plot}"/></TabItem>
-     <TabItem Header="相干" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="CoherencePlot" Model="{Binding CoherencePlot}"/></TabItem>
+    <TabControl Grid.Row="1" x:Name="ChartTabs" SelectedIndex="{Binding ChartTabIndex}">
+     <TabItem Header="H1 频响" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="TransferPlot" Model="{Binding H1Plot}" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
+     <TabItem Header="相干" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="CoherencePlot" Model="{Binding CoherencePlot}" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
     </TabControl>
    </Grid></TabItem>
-   <TabItem Header="保存频响项" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+   <TabItem Header="频段与归档" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
     <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-    <TextBlock Text="保存所有响应的共同有效频段 (Hz)" Style="{StaticResource FieldLabel}"/>
-    <WrapPanel IsEnabled="{Binding CanEdit}"><TextBox Width="150" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存起始频率"/><TextBlock Text="至" VerticalAlignment="Center" Margin="12,0"/><TextBox Width="150" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存结束频率"/></WrapPanel>
+    <TextBlock Text="加入工程的共同有效频段 (Hz)" Style="{StaticResource FieldLabel}"/>
+    <WrapPanel IsEnabled="{Binding CanEdit}"><TextBox MaxLength="128" Width="150" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存起始频率"/><TextBlock Text="至" VerticalAlignment="Center" Margin="12,0"/><TextBox MaxLength="128" Width="150" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存结束频率"/></WrapPanel>
     <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,8,0,12"/>
     <TextBlock Text="加入时将所选加速度/力 H1 转为位移/力 (m/N)，每个响应新建一个频响项，保留 H1 谱、相干、记录身份和换算来源。现有频响项保持原样，原始记录一起加入工程；按 Ctrl+S 完成保存。" Style="{StaticResource Description}"/>
     <TextBlock Text="共同拟合还需明确测点、方向及同一参考；不同响应轴分别分析。自动识别仅提供敲击候选与质量提示，当前不自动判断真实模态阶数。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
@@ -73,7 +73,7 @@
     <Button Content="返回信号后处理" Click="Back_Click" Margin="0,4,8,0"/>
     <Button Content="取消计算" Click="Cancel_Click" IsEnabled="{Binding Busy}" Margin="0,4,8,0"/>
     <Button x:Name="ComputeTransfer" Content="计算 H1" Click="Compute_Click" IsEnabled="{Binding CanCompute}" Margin="0,4,8,0"/>
-    <Button x:Name="AddTransfer" Content="保存频响项" Click="Add_Click" IsEnabled="{Binding CanAdd}" Style="{StaticResource PrimaryButton}" Margin="0,4,0,0"/>
+    <Button Content="保存工程" Command="ApplicationCommands.Save" Margin="0,4,8,0"/><Button x:Name="AddTransfer" Content="加入工程" Click="Add_Click" IsEnabled="{Binding CanAdd}" Style="{StaticResource PrimaryButton}" Margin="0,4,0,0"/>
    </WrapPanel>
   </StackPanel>
  </Grid>
