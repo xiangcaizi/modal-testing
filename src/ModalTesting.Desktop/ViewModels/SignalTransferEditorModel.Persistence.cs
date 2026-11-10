@@ -29,7 +29,7 @@ public sealed partial class SignalTransferEditorModel
     private int tabIndex, impactTabIndex, chartTabIndex;
     public int TabIndex { get => tabIndex; set { if (value is < 0 or > 3 || value == tabIndex) return; tabIndex = value; Notify(); TouchDraft(); } }
     public int ImpactTabIndex { get => impactTabIndex; set { if (value is < 0 or > 2 || value == impactTabIndex) return; impactTabIndex = value; Notify(); TouchDraft(); } }
-    public int ChartTabIndex { get => chartTabIndex; set { if (value is < 0 or > 1 || value == chartTabIndex) return; chartTabIndex = value; Notify(); TouchDraft(); } }
+    public int ChartTabIndex { get => chartTabIndex; set { if (value is < 0 or > 3 || value == chartTabIndex) return; chartTabIndex = value; Notify(); TouchDraft(); } }
     public string PersistenceSummary => Owner.FrequencyPersistenceSummary(this);
     public string PairingSummary => ReferenceIndex < 0 ? "请先设置力参考通道。" :
         "参考：" + Describe(ReferenceIndex) + " → 响应：" + string.Join("；", Responses.Where(r => r.Included).Select(r => Describe(r.Index)));

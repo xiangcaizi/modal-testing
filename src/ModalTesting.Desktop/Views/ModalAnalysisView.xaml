@@ -31,7 +31,7 @@
                                 <Style.Triggers><DataTrigger Binding="{Binding IsJointAnalysis}" Value="False">
                                     <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" /><Setter Property="Content" Value="开始拟合" /><Setter Property="Background" Value="{StaticResource AccentBrush}" />
                                     <Setter Property="Foreground" Value="White" /><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                                </DataTrigger></Style.Triggers>
+                                </DataTrigger><DataTrigger Binding="{Binding IsAdvancedAnalysis}" Value="True"><Setter Property="Content" Value="扫描模型阶次" /></DataTrigger></Style.Triggers>
                             </Style></Button.Style>
                         </Button>
                         <Button Content="清除当前结果" Command="{Binding ClearAnalysisCommand}" Style="{StaticResource QuietButton}" Margin="0" />
@@ -65,6 +65,15 @@
                             <TextBlock Text="用逗号分隔；自动推荐时可留空。" Style="{StaticResource Description}" FontSize="12" />
 
                         </WrapPanel>
+                        <StackPanel Visibility="{Binding IsAdvancedAnalysis, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
+                            <TextBlock Text="模型阶次（偶数，非模态数）" Style="{StaticResource FieldLabel}" />
+                            <UniformGrid Columns="2" Margin="0,0,0,10"><TextBox Text="{Binding AdvancedLowOrder, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" AutomationProperties.Name="最小模型阶次"/><TextBox Text="{Binding AdvancedHighOrder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="最大模型阶次"/></UniformGrid>
+                            <Expander Header="稳定比较容差"><StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="频率相对变化上限 (%)" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding AdvancedFrequencyTolerance, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="频率稳定容差"/>
+                                <TextBlock Text="阻尼相对变化上限 (%)" Style="{StaticResource FieldLabel}" Margin="0,8,0,0"/><TextBox Text="{Binding AdvancedDampingTolerance, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="阻尼稳定容差"/>
+                                <TextBlock Text="相邻阶次步长 2；推荐需连续通过 2 次比较。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
+                            </StackPanel></Expander>
+                        </StackPanel>
                         <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,0,0,14" />
                         <TextBlock Text="拟合提示" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding AnalysisHelp}" Style="{StaticResource Description}" FontSize="12" />
@@ -92,7 +101,26 @@
                                     <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
                                 </Style></TextBlock.Style>
                             </TextBlock>
-            <StackPanel x:Name="ResultPanel" Visibility="{Binding HasAnalysisResult, Converter={StaticResource VisibleWhen}}">
+            <StackPanel x:Name="AdvancedPanel" Visibility="{Binding HasAdvancedScan, Converter={StaticResource VisibleWhen}}">
+                <TextBlock Text="{Binding AdvancedCriteria}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                <TextBlock Text="{Binding AdvancedSelectionQuality}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
+                <TextBlock Text="○ 频率与阻尼均稳定　△ 仅频率稳定　× 新极点" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,10,0,8" IsEnabled="{Binding CanImport}"><Button Content="勾选稳定候选" Command="{Binding SuggestAdvancedCommand}" Margin="0,0,8,8"/><Button Content="重构所选" Command="{Binding ReconstructAdvancedCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/></WrapPanel>
+                <TextBlock Text="{Binding AdvancedSelectionSummary}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                <oxy:PlotView x:Name="StabilityPlot" Model="{Binding AdvancedStabilityPlot}" Height="280" AutomationProperties.Name="LSCF 稳定图"/>
+                <DataGrid x:Name="AdvancedPoles" ItemsSource="{Binding AdvancedRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsEnabled="{Binding CanImport}" Height="220" EnableRowVirtualization="True" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Header="选" Binding="{Binding Included, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
+                        <DataGridTextColumn Header="Hz" Binding="{Binding Pole.FrequencyHz, StringFormat=G7}" IsReadOnly="True" Width="90"/>
+                        <DataGridTextColumn Header="阻尼 %" Binding="{Binding Pole.DampingPercent, StringFormat=G5}" IsReadOnly="True" Width="85"/>
+                        <DataGridTextColumn Header="阶次" Binding="{Binding Pole.Order}" IsReadOnly="True" Width="50"/>
+                        <DataGridTextColumn Header="判据" Binding="{Binding State}" IsReadOnly="True" Width="100"/>
+                        <DataGridTextColumn Header="比较依据" Binding="{Binding Evidence}" IsReadOnly="True" Width="330"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <Expander Header="各阶次诊断与质量限制" Margin="0,10,0,12"><TextBlock Text="{Binding AdvancedDiagnostics}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
+            </StackPanel>
+            <StackPanel x:Name="ResultPanel" Visibility="{Binding HasLocalAnalysisResult, Converter={StaticResource VisibleWhen}}">
                 <Border Background="{StaticResource WarningSurfaceBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,12">
                     <TextBlock Text="{Binding AnalysisQuality}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" />
                 </Border>
@@ -106,8 +134,6 @@
                         <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="150" Header="带符号柔度 (m/N)" Binding="{Binding StaticCompliance, StringFormat=G7}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="260" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />
-                <oxy:PlotView x:Name="ResidualPlot" Model="{Binding AnalysisResidualPlot}" Height="210" Margin="0,0,0,16" AutomationProperties.Name="拟合残差" />
                 <Expander Header="结果来源与保留规则" Margin="0,0,0,16">
                     <StackPanel Margin="0,10,0,0">
                         <TextBlock Text="{Binding AnalysisResultProvenance}" Style="{StaticResource Description}" Margin="0,0,0,8" />
@@ -138,6 +164,10 @@
                     </StackPanel>
                 </Expander>
             </StackPanel>
+                <StackPanel Visibility="{Binding HasAnyReconstruction, Converter={StaticResource VisibleWhen}}">
+                <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="260" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />
+                <oxy:PlotView x:Name="ResidualPlot" Model="{Binding AnalysisResidualPlot}" Height="210" Margin="0,0,0,16" AutomationProperties.Name="拟合残差" />
+                </StackPanel>
                             <Border Padding="20" Margin="0,8,0,16" Background="{StaticResource CanvasBrush}" CornerRadius="4">
                                 <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers><DataTrigger Binding="{Binding HasAnalysisInput}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>

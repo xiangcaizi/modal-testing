@@ -50,16 +50,28 @@
     </TabControl>
    </TabItem>
    <TabItem Header="频响与相干" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><Grid Margin="8">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <WrapPanel Margin="0,0,0,8"><TextBlock Text="查看响应" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="ResultSelector" Width="200" ItemsSource="{Binding ResultChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ResultIndex}" AutomationProperties.Name="查看 H1 响应"/><ComboBox Width="100" ItemsSource="{Binding Curves}" SelectedIndex="{Binding Curve}" AutomationProperties.Name="H1 曲线类型" Margin="8,0,0,0"/></WrapPanel>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+     <WrapPanel Margin="0,0,0,8"><TextBlock Text="查看响应" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="ResultSelector" Width="180" ItemsSource="{Binding ResultChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ResultIndex}" AutomationProperties.Name="查看 H1 响应"/><ComboBox Width="90" ItemsSource="{Binding Curves}" SelectedIndex="{Binding Curve}" AutomationProperties.Name="H1 曲线类型" Margin="8,0,0,0"/></WrapPanel>
+     <WrapPanel><CheckBox Content="拖动选频" IsChecked="{Binding SelectBand}" IsEnabled="{Binding CanSelectBand}" VerticalAlignment="Center" Margin="0,0,12,6"/>
+      <TextBox Width="105" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频起点" Margin="0,0,4,6"/><TextBlock Text="—" VerticalAlignment="Center" Margin="0,0,4,6"/>
+      <TextBox Width="105" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频终点" Margin="0,0,4,6"/><TextBlock Text="Hz" VerticalAlignment="Center" Margin="0,0,8,6"/>
+      <Button Content="定位选段" Click="FocusBand_Click" Padding="8,5" Margin="0,0,8,6"/><Button Content="恢复初始候选" Click="ResetBand_Click" IsEnabled="{Binding CanSelectBand}" Padding="8,5" Margin="0,0,8,6"/><Button Content="全图" Click="ResetZoom_Click" Padding="8,5" Margin="0,0,0,6"/>
+     </WrapPanel>
+     <TextBlock Text="{Binding BandState}" ToolTip="{Binding BandExplanation}" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,4"/>
+     <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,4"/>
+    </StackPanel>
     <TabControl Grid.Row="1" x:Name="ChartTabs" SelectedIndex="{Binding ChartTabIndex}">
-     <TabItem Header="H1 频响" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="TransferPlot" Model="{Binding H1Plot}" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
-     <TabItem Header="相干" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="CoherencePlot" Model="{Binding CoherencePlot}" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
+     <TabItem Header="H1 频响" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="TransferPlot" Model="{Binding H1Plot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
+     <TabItem Header="相干" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="CoherencePlot" Model="{Binding CoherencePlot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
+     <TabItem Header="力谱" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="ForcePlot" Model="{Binding ForceSpectrumPlot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
+     <TabItem Header="响应谱" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="ResponsePlot" Model="{Binding ResponseSpectrumPlot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
     </TabControl>
+    <Expander Grid.Row="2" Header="判断依据与选频说明" Margin="0,6,0,0"><ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="180"><StackPanel Margin="4,8"><TextBlock Text="{Binding BandExplanation}" Style="{StaticResource Description}"/><TextBlock Text="{Binding EvidenceSummary}" TextWrapping="Wrap" Margin="0,8"/><TextBlock Text="{Binding BandEvidence}" TextWrapping="Wrap"/><TextBlock Text="未勾选拖动选频时：左键查看数值，滚轮缩放，右键平移；四图共用频率视野。" Style="{StaticResource Description}" Margin="0,8,0,0"/></StackPanel></ScrollViewer></Expander>
    </Grid></TabItem>
    <TabItem Header="频段与归档" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
-    <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-    <TextBlock Text="加入工程的共同有效频段 (Hz)" Style="{StaticResource FieldLabel}"/>
+    <TextBlock Text="{Binding BandState}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding BandExplanation}" Style="{StaticResource Description}" Margin="0,8"/><TextBlock Text="{Binding EvidenceSummary}" TextWrapping="Wrap"/><TextBlock Text="{Binding BandEvidence}" TextWrapping="Wrap" Margin="0,8"/><TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+    <TextBlock Text="拟用于归档的共同频段 (Hz)" Style="{StaticResource FieldLabel}"/>
     <WrapPanel IsEnabled="{Binding CanEdit}"><TextBox MaxLength="128" Width="150" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存起始频率"/><TextBlock Text="至" VerticalAlignment="Center" Margin="12,0"/><TextBox MaxLength="128" Width="150" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存结束频率"/></WrapPanel>
     <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,8,0,12"/>
     <TextBlock Text="加入时将所选加速度/力 H1 转为位移/力 (m/N)，每个响应生成一个频响项，保留原始 H1、相干、记录和换算来源。初始未填写的空白项会复用；按 Ctrl+S 保存工程。需要拟合时，可点击上方“加入工程并进入模态分析”。" Style="{StaticResource Description}"/>

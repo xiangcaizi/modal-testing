@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.40.0；写入工程格式版本：19，兼容读取版本 1—18。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.41.0；写入工程格式版本：20，兼容读取版本 1—19。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `19`；支持读取 `1`—`19`，未知版本拒绝 |
+| version | 写入整数 `20`；支持读取 `1`—`20`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 17；桌面读取版本 1—16 后，保存会进入另存为，禁止覆盖其原路径。0.34.0 及更早程序不支持版本 17。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 20；桌面读取版本 1—19 后，保存会进入另存为，禁止覆盖其原路径。0.40.0 及更早程序不支持版本 20。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -196,3 +196,11 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 ## 版本 19：背景诊断基线
 
 可选 `workbench.background` 保存 `minimumHz`、`maximumHz` 及可选 `reference`（`recordId` 和 `SignalAnalysisOptions`）。引用必须对应工程归档记录，通道数量及选段参数须有效；缺失字段表示没有基线，旧版工程不能携带此字段。基线计算结果不序列化，重新载入时校验原始文件并按保存参数复算。
+
+## 版本 20 高级识别
+
+每个 measurement 可含 `advancedModal`：算法 `lscf-real-z-lsfd-v1`、源 FRF 指纹、`options`（分析频段、最小/最大模型阶次、频率/阻尼相对容差、连续稳定次数）、完整 `orders` 扫描，以及已提交的 `residues`、`upperResidual`、`lowerResidual`。
+
+每个阶次保存有效秩、排除根数量、失败原因、正频率极点。每个极点保存阶次/索引、频率/阻尼、稳定类别、相邻阶次索引、相对变化和连续次数。加载重新验证匹配的一对一性与判据，拒绝来源或比较证据不一致；从留数和极点重构曲线，不重新识别。旧版本不能携带非空高级结果。
+
+频响草稿的 `chartTab` 扩展为 0—3（H1、相干、力谱、响应谱）；沿用原有起止频率保存用户选区。只读来源由归档的实际选频范围生成。力/响应 PSD 从已保存自谱重建，不重复存储。

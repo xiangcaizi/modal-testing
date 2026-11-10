@@ -11,7 +11,7 @@ public sealed partial class ProjectStore
         {
             var d = ToLegacyDocument(new ModalProject([m], m.Definition.Id));
             return new MeasurementDocument(m.Definition.Id, m.Definition.Name, m.Definition.Response, m.Definition.Excitation,
-                d.Frf, d.Fit, d.View, d.Acquisition, d.Spectral, d.SpectralFit, d.MultiMode, ToDocument(m.Data.SignalTransfer));
+                d.Frf, d.Fit, d.View, d.Acquisition, d.Spectral, d.SpectralFit, d.MultiMode, ToDocument(m.Data.SignalTransfer), ToDocument(m.Data.AdvancedModal));
         }).ToArray();
         return global with { Version = FormatVersion, Frf = null, Fit = null, View = null, Acquisition = null,
             Spectral = null, SpectralFit = null, MultiMode = null, Measurements = measurements, SelectedMeasurementId = project.SelectedMeasurementId, SharedModal = ToDocument(project.SharedModal),
@@ -47,9 +47,10 @@ public sealed partial class ProjectStore
         {
             if (document.Version < 15 && m.SignalTransfer is not null) throw new FormatException("旧工程版本不能包含连续 H1 来源。");
             if (document.Version < 16 && m.SignalTransfer?.Source?.Impacts is not null) throw new FormatException("旧工程版本不能包含敲击分段复核。");
+            if (document.Version < 20 && m.AdvancedModal is not null) throw new FormatException("旧工程版本不能包含高级识别结果。");
             _ = new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation);
             ValidateDocument(MeasurementDataDocument(document, m));
-            if (m.SignalTransfer is not null) _ = RestoreTransferData(document, m);
+            if (m.SignalTransfer is not null || m.AdvancedModal is not null) _ = RestoreTransferData(document, m);
         }
     }
 
@@ -71,6 +72,9 @@ public sealed partial class ProjectStore
     private static MeasurementData RestoreTransferData(ProjectDocument parent, MeasurementDocument measurement)
     {
         var data = FromDocument(MeasurementDataDocument(parent, measurement)).SelectedMeasurement.Data;
+        if (measurement.AdvancedModal is { } advanced)
+            data = new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
+                advancedModal: RestoreAdvanced(advanced, data.Frf));
         if (measurement.SignalTransfer is not { } d) return data;
         if (d.Source is null || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
             throw new FormatException("连续 H1 算法或谱数据无效。");
@@ -78,6 +82,16 @@ public sealed partial class ProjectStore
             d.Densities.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
         if (spectrum.AlgorithmId != d.Algorithm || spectrum.Fingerprint != d.Fingerprint) throw new FormatException("H1 算法、来源或谱数据指纹不一致。");
         return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
-            new(spectrum, d.MinimumHz, d.MaximumHz));
+            new(spectrum, d.MinimumHz, d.MaximumHz), data.AdvancedModal);
+    }
+    private static AdvancedModalDocument? ToDocument(AdvancedModalResult? result) => result is null ? null : new(
+        AdvancedModalResult.Algorithm, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual);
+    private static AdvancedModalResult RestoreAdvanced(AdvancedModalDocument d, FrequencyResponse? input)
+    {
+        if (d.Algorithm != AdvancedModalResult.Algorithm || input is null || d.Options is null || d.Orders is null || d.Residues is null)
+            throw new FormatException("高级识别算法或输入不完整。");
+        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual);
+        if (result.SourceFingerprint != d.SourceFingerprint) throw new FormatException("高级识别来源校验不一致。");
+        return result;
     }
 }

@@ -122,6 +122,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
             PrepareFrfImport();
             Data = response; CurrentSignalTransfer = null; Changed(nameof(CanViewSignalTransfer));
             InvalidateMultiMode(MultiModeSource.ImportedFrf);
+            RestoreAdvanced(null);
             ClearFit();
             foreach (var property in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath), nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus) })
                 Changed(property);

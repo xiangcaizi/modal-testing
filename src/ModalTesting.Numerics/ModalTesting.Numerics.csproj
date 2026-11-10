@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModalTesting.Core\ModalTesting.Core.csproj" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -33,7 +33,7 @@ public sealed class FrequencyAnalysisDraft
             settings.Responses.Count > 63 || settings.Responses.Distinct().Count() != settings.Responses.Count ||
             settings.Responses.Any(i => i < 0 || i >= header.Channels.Count || i == settings.Reference || options.Calibrations.ForChannel(i).Kind != SignalSensorKind.Acceleration) ||
             settings.Curve is < 0 or > 3 || settings.ResultIndex < 0 || settings.ImpactIndex < -1 || settings.ImpactResponseIndex < 0 ||
-            settings.Tab is < 0 or > 3 || settings.ImpactTab is < 0 or > 2 || settings.ChartTab is < 0 or > 1 || results.Count > 63 || results.Any(r => r is null))
+            settings.Tab is < 0 or > 3 || settings.ImpactTab is < 0 or > 2 || settings.ChartTab is < 0 or > 3 || results.Count > 63 || results.Any(r => r is null))
             throw new ArgumentException("频响草稿的通道或显示设置无效。");
         foreach (var text in new[] { settings.Threshold, settings.PreTrigger, settings.TailLimit, settings.PreLimit, settings.MinimumHz, settings.MaximumHz })
             if (text is null || text.Length > 128 || text.Any(char.IsControl)) throw new ArgumentException("频响草稿参数文本无效。");

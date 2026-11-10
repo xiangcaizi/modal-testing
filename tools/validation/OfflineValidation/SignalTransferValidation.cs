@@ -33,6 +33,10 @@ internal static partial class Program
             await model.ComputeSignalTransferAsync(editor); Require(editor.Results.Count == 2, editor.Message);
             tabs.SelectedIndex = 2; await Draw("h1-wide", 1040, 760); editor.ResultIndex = 1; editor.Curve = 1; await Draw("phase-compact", 660, 600);
             ((TabControl)dialog.FindName("ChartTabs")).SelectedIndex = 1; await Draw("coherence-compact", 660, 600);
+            editor.SetBandFromPlot(90,210); editor.FocusBand();
+            ((TabControl)dialog.FindName("ChartTabs")).SelectedIndex = 2; await Draw("force-spectrum-compact", 660, 600);
+            ((TabControl)dialog.FindName("ChartTabs")).SelectedIndex = 3; await Draw("response-spectrum-compact", 660, 600);
+            Require(editor.ResponseSpectrumPlot!.Axes[0].ActualMinimum==editor.H1Plot!.Axes[0].ActualMinimum,"Frequency axes did not link");
             tabs.SelectedIndex = 3; editor.MinimumHz = "20"; editor.MaximumHz = "210"; await Draw("invalid-band", 660, 600);
             Require(!editor.CanAdd, "Missing force spectrum was silently bridged."); editor.MinimumHz = "90"; await Draw("ready-band", 1040, 760);
             Require(model.AddSignalTransferMeasurements(editor), editor.Message);

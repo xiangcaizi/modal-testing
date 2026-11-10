@@ -2,6 +2,11 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "MathNet.Numerics": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "pg1W2VwaEQMAiTpGK840hZgzavnqjlCMTVSbtVCXVyT+7AX4mc1o89SPv4TBlAjhgCOo9c1Y+jZ5m3ti2YgGgA=="
+      },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
         "resolved": "8.0.2",
@@ -48,7 +53,7 @@
       "modaltesting.acquisition": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.17.0, )"
+          "ModalTesting.Core": "[0.40.0, )"
         }
       },
       "modaltesting.core": {
@@ -57,10 +62,10 @@
       "modaltesting.desktop": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Acquisition": "[0.17.0, )",
-          "ModalTesting.Core": "[0.17.0, )",
-          "ModalTesting.Numerics": "[0.17.0, )",
-          "ModalTesting.Storage": "[0.17.0, )",
+          "ModalTesting.Acquisition": "[0.40.0, )",
+          "ModalTesting.Core": "[0.40.0, )",
+          "ModalTesting.Numerics": "[0.40.0, )",
+          "ModalTesting.Storage": "[0.40.0, )",
           "OxyPlot.Wpf": "[2.2.0, )",
           "PDFsharp-WPF": "[6.2.4, )"
         }
@@ -68,13 +73,14 @@
       "modaltesting.numerics": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.17.0, )"
+          "MathNet.Numerics": "[5.0.0, )",
+          "ModalTesting.Core": "[0.40.0, )"
         }
       },
       "modaltesting.storage": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.17.0, )"
+          "ModalTesting.Core": "[0.40.0, )"
         }
       }
     }

@@ -1,0 +1,36 @@
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Units;
+
+namespace ModalTesting.Storage.Exports;
+public sealed partial class ResultExport
+{
+    private static ResultExport PrepareAdvanced(ModalProject project, ResultExportRequest request)
+    {
+        var result = project.SelectedMeasurement.Data.AdvancedModal ?? throw new ArgumentException("没有高级识别结果。");
+        if (request.Format != ExportFormat.Csv || request.MinimumHz is not null || request.MaximumHz is not null || request.Unit is not null && request.Unit != FrfUnit.MetresPerNewton ||
+            request.Content is not (ExportContent.Stability or ExportContent.Parameters or ExportContent.Comparison)) throw new ArgumentException("高级识别导出使用 CSV、SI 单位和已完成的扫描频段。");
+        if (request.Content != ExportContent.Stability && result.Selected.Count == 0) throw new ArgumentException("请先选择极点并重构；扫描表可直接导出。");
+        var o = result.Options; var definition = project.SelectedMeasurement.Definition;
+        string[] common = ["schema","algorithm","input_source","input_fingerprint","measurement_id","measurement_name","minimum_hz","maximum_hz","minimum_order","maximum_order","frequency_tolerance_relative","damping_tolerance_relative","stable_transitions","relative_error","warnings"];
+        object?[] metadata = [Schema,AdvancedModalResult.Algorithm,result.Input.Source,result.SourceFingerprint,definition.Id.ToString(),definition.Name,o.MinimumHz,o.MaximumHz,o.MinimumOrder,o.MaximumOrder,o.FrequencyTolerance,o.DampingTolerance,o.StableTransitions,result.RelativeError,
+            "跨阶次稳定不等于真实物理模态；当前为单输入单响应 LSCF。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? [])];
+        object?[] Row(params object?[] values) => [..metadata,..values];
+        string[] headers; Func<IEnumerable<object?[]>> rows;
+        if (request.Content == ExportContent.Stability)
+        {
+            headers = [..common,"order","effective_rank","excluded_roots","failure","pole_key","frequency_hz","damping_ratio","stability","consecutive","previous_index","frequency_change_relative","damping_change_relative","selected"];
+            rows = () => result.Orders.SelectMany(s => s.Poles.Count == 0 ? [Row(s.Order,s.EffectiveRank,s.ExcludedPoles,s.Failure,null,null,null,null,null,null,null,null,null)] : s.Poles.Select(p=>Row(s.Order,s.EffectiveRank,s.ExcludedPoles,s.Failure,p.Key,p.FrequencyHz,p.DampingRatio,p.Stability.ToString(),p.Consecutive,p.PreviousIndex,p.FrequencyChange,p.DampingChange,result.Selected.Any(r=>r.PoleKey==p.Key))));
+        }
+        else if (request.Content == ExportContent.Parameters)
+        {
+            headers = [..common,"pole_key","frequency_hz","damping_ratio","residue_real_m_per_n_s","residue_imaginary_m_per_n_s","upper_residual_m_per_n","lower_residual_m_per_n_s2"];
+            rows = () => result.Selected.Select((r,i)=>Row(r.PoleKey,result.SelectedPoles[i].FrequencyHz,result.SelectedPoles[i].DampingRatio,r.Real,r.Imaginary,result.UpperResidual,result.LowerResidual));
+        }
+        else
+        {
+            headers = [..common,"frequency_hz","measured_real_m_per_n","measured_imaginary_m_per_n","reconstructed_real_m_per_n","reconstructed_imaginary_m_per_n","residual_real_m_per_n","residual_imaginary_m_per_n"];
+            rows = () => result.Samples.Select((s,i)=>Row(s.FrequencyHz,result.Band[i].Value.Real,result.Band[i].Value.Imaginary,s.Value.Real,s.Value.Imaginary,result.ResidualSamples[i].Value.Real,result.ResidualSamples[i].Value.Imaginary));
+        }
+        return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"LSCF · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content}");
+    }
+}

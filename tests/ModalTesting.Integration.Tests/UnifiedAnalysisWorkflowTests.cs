@@ -127,11 +127,13 @@ public sealed class UnifiedAnalysisWorkflowTests : IDisposable
         vm.AnalysisMinimum = "100"; vm.AnalysisMaximum = "180"; Assert.True(vm.PreviewAnalysisRange());
         var preview = Assert.IsType<LineSeries>(vm.AnalysisInputPlot!.Series[0]);
         Assert.True(double.IsNaN(preview.Points.Single(p => p.X == 121).Y));
-        foreach (var method in vm.AnalysisMethods)
+        foreach (var method in vm.AnalysisMethods.Where(m => m.Kind != AnalysisFitKind.Advanced))
         {
             vm.AnalysisMethod = method; vm.AnalysisSeeds = "120, 160"; await vm.RunAnalysisAsync();
             Assert.True(vm.HasError); Assert.Contains("缺口", vm.ErrorMessage); Assert.False(vm.HasAnalysisResult); Assert.False(vm.IsDirty);
         }
+        vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
+        Assert.False(vm.CanRunAnalysis); Assert.Null(vm.AdvancedModal);
     }
 
     [Fact]

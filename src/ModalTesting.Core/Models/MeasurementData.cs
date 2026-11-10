@@ -9,7 +9,8 @@ public sealed class MeasurementData
     public MeasurementData(FrequencyResponse? frf = null, SingleModeFitResult? fit = null,
         FrfViewState? view = null, AcquisitionSession? acquisition = null,
         SpectralOptions? spectralOptions = null, SpectralAnalysis? spectra = null,
-        SpectralModeFit? spectralFit = null, MultiModeAnalysis? multiMode = null, Signals.SignalTransferInput? signalTransfer = null)
+        SpectralModeFit? spectralFit = null, MultiModeAnalysis? multiMode = null, Signals.SignalTransferInput? signalTransfer = null,
+        AdvancedModalResult? advancedModal = null)
     {
         if ((frf is null) != (view is null)) throw new ArgumentException("FRF 与显示频段必须同时存在或同时缺省。");
         if (view is not null && (!double.IsFinite(view.MinimumHz) || !double.IsFinite(view.MaximumHz) ||
@@ -37,6 +38,8 @@ public sealed class MeasurementData
             frf.Source != signalTransfer.Response.Source || !frf.Samples.SequenceEqual(signalTransfer.Response.Samples)))
             throw new ArgumentException("连续 H1 来源与测量项 FRF 不一致。");
         SignalTransfer = signalTransfer;
+        if (advancedModal is not null && !ReferenceEquals(advancedModal.Input, frf)) throw new ArgumentException("高级识别与当前频响输入不一致。");
+        AdvancedModal = advancedModal;
         Spectra = spectra; SpectralFit = spectralFit; MultiMode = multiMode;
     }
 
@@ -49,4 +52,5 @@ public sealed class MeasurementData
     public SpectralModeFit? SpectralFit { get; }
     public MultiModeAnalysis? MultiMode { get; }
     public Signals.SignalTransferInput? SignalTransfer { get; }
+    public AdvancedModalResult? AdvancedModal { get; }
 }

@@ -104,7 +104,7 @@ public partial class MainWindow : Window
         viewModel.CancelAcquisition();
         viewModel.CancelSpectra();
         viewModel.CancelSpectralFit();
-        viewModel.CancelMultiMode();
+        viewModel.CancelMultiMode(); viewModel.CancelAdvanced();
         viewModel.CancelSharedModal();
         viewModel.CancelVoltage();
         viewModel.StopSignalOperation();
@@ -143,7 +143,7 @@ public partial class MainWindow : Window
         viewModel.CancelAcquisition();
         viewModel.CancelSpectra();
         viewModel.CancelSpectralFit();
-        viewModel.CancelMultiMode();
+        viewModel.CancelMultiMode(); viewModel.CancelAdvanced();
         viewModel.CancelSharedModal();
         viewModel.CancelExport();
         viewModel.PauseStructureAnimation();

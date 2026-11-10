@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel
                 : $"连续 H1 · {transfer.AverageCount} 段平均；";
             return records + $"\n可用频响 {valid} 项，待填 {Measurements.Count - valid} 项。当前：{CurrentFrfOrigin}；{h1}" +
                 $"FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；单模态 {(HasFit || HasSpectralFit ? "已拟合" : "未拟合")}；多模态 {(MultiMode is null ? "未拟合" : MultiMode.Fit.Modes.Count + " 阶")}。" +
+                $"高级识别 {(AdvancedModal is null ? "未扫描" : AdvancedModal.Selected.Count == 0 ? "已扫描 / 待重构" : "已重构 " + AdvancedModal.Selected.Count + " 个极点")}。" +
                 $"\n共同模态 {(SharedModal is null ? "未拟合" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")} · 结构连线 {Structure.Edges.Count} 条" +
                 (HasModalData ? $" · 导入模态参数 {ModalData!.Modes.Count} 阶" : "") +
                 (impacts.Count > 0 ? $"\n历史敲击记录 {impacts.Count} 条；旧 H1 {(spectra is null ? "未计算" : spectra.AverageCount + " 次平均")}。" : "") +
@@ -180,7 +181,7 @@ public sealed partial class MainWindowViewModel
             ClearCurrentProjectSignal();
             RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
-            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
@@ -202,6 +203,7 @@ public sealed partial class MainWindowViewModel
         var snapshot = new ModalProject([new Measurement(CurrentMeasurement!, project)], CurrentMeasurement!.Id);
         RestoreSpectra(snapshot);
         RestoreMultiMode(snapshot);
+        RestoreAdvanced(project.AdvancedModal);
         RefreshFitState();
         if (HasData) RebuildPlot(); else Plot = null;
         RestoreAnalysisWorkspace();

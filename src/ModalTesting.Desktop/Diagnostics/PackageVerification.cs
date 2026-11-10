@@ -117,10 +117,11 @@ internal static class PackageVerification
                 Runtime = RuntimeInformation.FrameworkDescription, RuntimeAssembly = typeof(object).Assembly.Location,
                 WpfAssembly = typeof(Window).Assembly.Location, PlotAssembly = typeof(OxyPlot.PlotModel).Assembly.Location,
                 PdfAssembly = typeof(PdfDocument).Assembly.Location, Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
+                NumericsAssembly = typeof(MathNet.Numerics.LinearAlgebra.Matrix<double>).Assembly.Location,
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
-                ContinuousH1Restored = true, RecordedImpactsRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }
@@ -190,6 +191,19 @@ internal static class PackageVerification
                 var report = Storage.Exports.AnalysisReport.Prepare(snapshot, source, "Package check", "Synthetic", "check");
                 var subtitle = Reporting.ReportFigures.Model("Package check", report).Subtitle;
                 Check(subtitle.Contains(impacts ? "模拟敲击分段 H1" : "模拟连续记录 H1") && !subtitle.Contains("回放"), "Packaged report mislabels H1 origin.");
+            }
+            if (!impacts)
+            {
+                // Reuse the existing diagnostic H1 to exercise the packaged matrix dependency and persistence.
+                // This constant accelerance has no claimed physical modal truth.
+                model.AnalysisMethod = model.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
+                model.AdvancedHighOrder = "16"; await model.RunAnalysisAsync();
+                Check(model.AdvancedModal?.Orders.Count == 7, "Packaged advanced scan failed: " + model.ErrorMessage);
+                var advancedPath = Path.Combine(directory, "advanced-scan.mtproj"); Check(await model.SaveProjectAsync(advancedPath), model.ErrorMessage);
+                model.NewProject(); Check(await model.OpenProjectAsync(advancedPath), model.ErrorMessage);
+                Check(model.AdvancedModal?.Orders.Count == 7 && !model.IsDirty, "Packaged advanced scan did not reopen.");
+                model.ExportAnalysisCommand.Execute(null);
+                Check(await model.ExportResultsAsync(Path.Combine(directory, "advanced-scan.csv")), model.ErrorMessage);
             }
         }
         finally { model.DisposeSignals(); }

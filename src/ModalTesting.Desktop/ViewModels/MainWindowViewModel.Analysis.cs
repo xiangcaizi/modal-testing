@@ -10,7 +10,7 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public enum AnalysisFitKind { Single, Joint }
+public enum AnalysisFitKind { Single, Joint, Advanced }
 public sealed record AnalysisMethodOption(AnalysisFitKind Kind, string Label);
 public sealed record AnalysisModeRow(int Number, double FrequencyHz, double DampingPercent, double StaticCompliance);
 public sealed record AnalysisInputRow(double FrequencyHz, Complex? Value)
@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel
     private double analysisPreviewMinimum, analysisPreviewMaximum;
     private AnalysisDraft CurrentAnalysisDraft => analysisDrafts[AnalysisSource.Kind];
     public IReadOnlyList<AnalysisMethodOption> AnalysisMethods { get; } =
-        [new(AnalysisFitKind.Single, "单模态（1 阶）"), new(AnalysisFitKind.Joint, "多模态（2—4 阶）")];
+        [new(AnalysisFitKind.Single, "单模态（1 阶）"), new(AnalysisFitKind.Joint, "多模态（2—4 阶）"), new(AnalysisFitKind.Advanced, "高级识别 · LSCF 稳定图")];
     public MultiSourceOption AnalysisSource
     {
         get => analysisSource;
@@ -70,11 +70,11 @@ public sealed partial class MainWindowViewModel
     }
     public bool AnalysisPreviewExpanded { get => analysisPreviewExpanded; set => Set(ref analysisPreviewExpanded, value); }
     public bool IsJointAnalysis => AnalysisMethod.Kind == AnalysisFitKind.Joint;
-    private SingleModeFitResult? AnalysisSingle => IsJointAnalysis ? null : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? FitResult : SpectralFit?.Fit;
+    private SingleModeFitResult? AnalysisSingle => IsJointAnalysis || IsAdvancedAnalysis ? null : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? FitResult : SpectralFit?.Fit;
     private MultiModeAnalysis? AnalysisJoint => IsJointAnalysis && MultiMode?.Source == AnalysisSource.Kind ? MultiMode : null;
-    public bool HasAnalysisResult => AnalysisSingle is not null || AnalysisJoint is not null;
+    public bool HasAnalysisResult => HasAdvancedScan || AnalysisSingle is not null || AnalysisJoint is not null;
     public bool HasAnalysisInput => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? HasData : HasSpectra;
-    public bool CanRunAnalysis => !IsBusy && (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CanFit : HasSpectra);
+    public bool CanRunAnalysis => !IsBusy && (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CanFit : !IsAdvancedAnalysis && HasSpectra);
     public bool CanAssessAnalysis => !IsBusy && AnalysisJoint is not null;
     public string AnalysisInputSummary => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? $"{FileName} · {Summary}\n{UnitSummary}"
         : HasSpectra ? $"敲击 H1 · {spectra!.AverageCount} 次平均 · Δf = {spectra.ResolutionHz:G6} Hz。预览及拟合均转换为位移/力 (m/N)，零频率不参与。"
@@ -82,12 +82,12 @@ public sealed partial class MainWindowViewModel
     public string AnalysisInputPath => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? SourcePath : SpectralSummary;
     public string AnalysisSourceDescription => AnalysisSource.Kind == MultiModeSource.ImpactSpectra ? "旧敲击 H1 · 加速度/力 → 位移/力 (m/N)"
         : CurrentFrfOrigin + (CurrentSignalTransfer is not null ? "\n加速度/力 → 位移/力 (m/N)" : HasData ? "\n输入物理量单位：" + Data!.SourceUnit.SiSymbol : "");
-    public string AnalysisHelp => (AnalysisSource.Kind == MultiModeSource.ImportedFrf && HasData && !CanFit && !IsBusy
+    public string AnalysisHelp => IsAdvancedAnalysis ? "先扫描，再选择跨阶次重复出现的极点并重构。模型阶次不等于物理模态数。当前入口使用本频响项的单输入单响应位移/力 FRF；旧敲击请通过新 H1 流程归档后使用。" : (AnalysisSource.Kind == MultiModeSource.ImportedFrf && HasData && !CanFit && !IsBusy
         ? "当前导入量不支持拟合，请使用位移/力 FRF。" : IsJointAnalysis
         ? "自动推荐可寻找 2—4 个候选并执行扰动检查；手动拟合需填写递增初值，用逗号分隔。候选数不等于真实模态数。"
         : "选择覆盖一个孤立共振峰两侧的频段。多个相邻峰互相影响时，可切换多模态联合拟合。")
         + (AnalysisSource.Kind == MultiModeSource.ImpactSpectra ? " H1 缺口保持为空，不能补零拟合；低频转换会放大噪声。" : "");
-    public string AnalysisResultSummary => AnalysisJoint is { } joint ? $"{joint.Fit.Modes.Count} 阶联合结果 · 复数相对误差 {joint.Fit.RelativeErrorPercent:G5}%"
+    public string AnalysisResultSummary => IsAdvancedAnalysis ? AdvancedSummary : AnalysisJoint is { } joint ? $"{joint.Fit.Modes.Count} 阶联合结果 · 复数相对误差 {joint.Fit.RelativeErrorPercent:G5}%"
         : AnalysisSingle is { } single ? $"单模态结果 · {single.FrequencyHz:G8} Hz · 阻尼 {single.DampingPercent:G6}% · 复数相对误差 {single.RelativeErrorPercent:G5}%"
         : "当前来源及拟合方式尚无结果。";
     public string AnalysisResultProvenance => AnalysisJoint is not null ? MultiProvenance
@@ -137,14 +137,14 @@ public sealed partial class MainWindowViewModel
         FullAnalysisRangeCommand = new(FullAnalysisRange, () => !IsBusy && HasAnalysisInput);
         ResetAnalysisZoomCommand = new(() =>
         {
-            foreach (var plot in new[] { AnalysisInputPlot, AnalysisResultPlot, AnalysisResidualPlot })
+            foreach (var plot in new[] { AnalysisInputPlot, AnalysisResultPlot, AnalysisResidualPlot, AdvancedStabilityPlot })
             { plot?.ResetAllAxes(); plot?.InvalidatePlot(false); }
         }, () => !IsBusy && HasAnalysisInput);
         ClearAnalysisCommand = new(ClearAnalysisResult, () => !IsBusy && HasAnalysisResult);
         AssessAnalysisCommand = new(() => _ = AssessMultiModeAsync(), () => CanAssessAnalysis);
         ExportAnalysisCommand = new(ExportAnalysisResult, () => !IsBusy && HasAnalysisResult);
         OpenSpectralAnalysisCommand = new(() => { AnalysisSource = MultiSources[1]; SelectedTab = 2; }, () => !IsBusy && HasSpectra);
-        analysisInitialized = true; RefreshAnalysisState();
+        InitializeAdvanced(); analysisInitialized = true; RefreshAnalysisState();
     }
 
     public async Task RunAnalysisAsync(CancellationToken token = default, bool automatic = false)
@@ -153,6 +153,7 @@ public sealed partial class MainWindowViewModel
         if (!CanRunAnalysis) { ErrorMessage = "请先准备当前来源的有效频响数据；导入 FRF 拟合仅支持位移/力。"; return; }
         if (automatic && !IsJointAnalysis) { ErrorMessage = "自动推荐当前用于 2—4 阶联合拟合，请先选择多模态。"; return; }
         if (!TryAnalysisBand(out var low, out var high)) return;
+        if (IsAdvancedAnalysis) { await ScanAdvancedAsync(token); return; }
         if (IsJointAnalysis)
         {
             MultiSource = AnalysisSource; MultiMinimum = AnalysisMinimum; MultiMaximum = AnalysisMaximum; MultiSeeds = AnalysisSeeds;
@@ -200,7 +201,8 @@ public sealed partial class MainWindowViewModel
 
     private void ClearAnalysisResult()
     {
-        if (IsJointAnalysis) ClearMultiModeCommand.Execute(null);
+        if (IsAdvancedAnalysis) { RestoreAdvanced(null); RefreshAnalysisState(); MarkProjectChanged(); }
+        else if (IsJointAnalysis) ClearMultiModeCommand.Execute(null);
         else if (AnalysisSource.Kind == MultiModeSource.ImportedFrf) ClearFit();
         else ClearSpectralFitCommand.Execute(null);
         AnalysisPreviewExpanded = true;
@@ -208,9 +210,9 @@ public sealed partial class MainWindowViewModel
 
     private void ExportAnalysisResult()
     {
-        var source = IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
+        var source = IsAdvancedAnalysis ? ExportSource.AdvancedModes : IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
         SelectedExportSource = ExportSources.Single(s => s.Kind == source);
-        SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.Parameters);
+        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : ExportContent.Parameters));
         SelectedTab = 6;
     }
 
@@ -221,8 +223,8 @@ public sealed partial class MainWindowViewModel
         analysisSource = MultiSources.Single(s => s.Kind == source); analysisMethod = AnalysisMethods.Single(m => m.Kind == method);
         if (updateDraft)
         {
-            var low = AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint!.Fit.MinimumFrequencyHz;
-            var high = AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint!.Fit.MaximumFrequencyHz;
+            var low = IsAdvancedAnalysis ? AdvancedModal!.Options.MinimumHz : AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint!.Fit.MinimumFrequencyHz;
+            var high = IsAdvancedAnalysis ? AdvancedModal!.Options.MaximumHz : AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint!.Fit.MaximumFrequencyHz;
             CurrentAnalysisDraft.Minimum = low.ToString("G17", CultureInfo.InvariantCulture); CurrentAnalysisDraft.Maximum = high.ToString("G17", CultureInfo.InvariantCulture);
             if (AnalysisJoint is { } joint) CurrentAnalysisDraft.Seeds = string.Join(", ", joint.Fit.InitialFrequencies.Select(f => f.ToString("G17", CultureInfo.InvariantCulture)));
         }
@@ -241,7 +243,8 @@ public sealed partial class MainWindowViewModel
         analysisDrafts[MultiModeSource.ImportedFrf] = new(StartFrequency, EndFrequency);
         analysisDrafts[MultiModeSource.ImpactSpectra] = new(SpectralFitMinimum, SpectralFitMaximum);
         analysisCurve = SelectedCurve;
-        if (MultiMode is { } joint) ShowAnalysisResult(joint.Source, AnalysisFitKind.Joint);
+        if (AdvancedModal is not null) ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
+        else if (MultiMode is { } joint) ShowAnalysisResult(joint.Source, AnalysisFitKind.Joint);
         else if (SpectralFit is not null) ShowAnalysisResult(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single);
         else if (FitResult is not null) ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Single);
         else
@@ -298,11 +301,11 @@ public sealed partial class MainWindowViewModel
         if (!analysisInitialized) return;
         Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
-        var input = AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
-        var samples = AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;
-        var residuals = AnalysisSingle?.ResidualSamples ?? AnalysisJoint?.Fit.ResidualSamples;
-        var low = AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint?.Fit.MinimumFrequencyHz ?? 0;
-        var high = AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint?.Fit.MaximumFrequencyHz ?? 0;
+        var input = HasAdvancedReconstruction ? AdvancedModal!.Input : AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
+        var samples = HasAdvancedReconstruction ? AdvancedModal!.Samples : AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;
+        var residuals = HasAdvancedReconstruction ? AdvancedModal!.ResidualSamples : AnalysisSingle?.ResidualSamples ?? AnalysisJoint?.Fit.ResidualSamples;
+        var low = HasAdvancedReconstruction ? AdvancedModal!.Options.MinimumHz : AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint?.Fit.MinimumFrequencyHz ?? 0;
+        var high = HasAdvancedReconstruction ? AdvancedModal!.Options.MaximumHz : AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint?.Fit.MaximumFrequencyHz ?? 0;
         AnalysisResultPlot = input is null ? null : CreateAnalysisPlot("输入与拟合 · " + AnalysisCurve.Label, "m/N", low, high,
             input.Samples.Where(p => p.FrequencyHz >= low && p.FrequencyHz <= high).Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), samples, false);
         AnalysisResidualPlot = residuals is null ? null : CreateAnalysisPlot("复数残差的幅值", "m/N", low, high,
@@ -310,7 +313,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(IsJointAnalysis), nameof(HasAnalysisResult), nameof(AnalysisResultSummary), nameof(AnalysisResultProvenance), nameof(AnalysisQuality),
             nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisRows), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
-        RefreshAnalysisCommands();
+        RefreshAdvancedCommands(); RefreshAnalysisCommands();
     }
 
     private PlotModel CreateAnalysisPlot(string title, string unit, double low, double high, IEnumerable<AnalysisInputRow> input, IReadOnlyList<FrfSample>? fit, bool residual)
