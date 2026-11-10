@@ -7,6 +7,7 @@ internal interface INiDaqmxApi
 {
     IReadOnlyList<VoltageDevice> GetDevices();
     nint CreateTask();
+    void CreateInput(nint task, VoltageInput input);
     void ConfigureInput(nint task, VoltageInput input);
     void ConfigureClock(nint task, double rateHz, ulong bufferSamples);
     void Commit(nint task);

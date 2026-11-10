@@ -1,4 +1,5 @@
 using ModalTesting.Acquisition.NiDaqmx;
+using ModalTesting.Acquisition.Signals;
 using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Acquisition.Tests;
@@ -13,6 +14,8 @@ public sealed class NiDaqmxTests
     {
         public List<string> Calls { get; } = new();
         public List<VoltageInput> Inputs { get; } = new();
+        public List<VoltageInput> ConfiguredInputs { get; } = new();
+        public List<VoltageInput> DisabledInputs { get; } = new();
         public IReadOnlyList<VoltageDevice> Devices = new[] { Device() };
         public Action<string>? Before;
         public double Rate = 4096.25;
@@ -23,7 +26,16 @@ public sealed class NiDaqmxTests
         private void Call(string name) { Calls.Add(name); Before?.Invoke(name); }
         public IReadOnlyList<VoltageDevice> GetDevices() { Call("devices"); return Devices; }
         public nint CreateTask() { Call("create"); index = 0; activeInputs.Clear(); return 42; }
-        public void ConfigureInput(nint task, VoltageInput input) { Call(input.PhysicalChannel); Inputs.Add(input); activeInputs.Add(input); }
+        public void CreateInput(nint task, VoltageInput input)
+        {
+            Call(input.PhysicalChannel);
+            var number = int.Parse(input.PhysicalChannel.Split("ai")[1]);
+            if (activeInputs.Any(i => int.Parse(i.PhysicalChannel.Split("ai")[1]) >= number))
+                throw new NiDaqmxException("电压输入", -200618, "Physical AI channels must be created in ascending order.");
+            Inputs.Add(input); activeInputs.Add(input);
+        }
+        public void ConfigureInput(nint task, VoltageInput input)
+        { Assert.Contains(input, activeInputs); ConfiguredInputs.Add(input); Call("configure:" + input.PhysicalChannel); }
         public void ConfigureClock(nint task, double rateHz, ulong bufferSamples)
         { Call("clock"); Assert.Equal(4096, rateHz); Assert.True(bufferSamples >= rateHz); }
         public void Commit(nint task) => Call("commit");
@@ -44,7 +56,11 @@ public sealed class NiDaqmxTests
             return ShortRead ? count - 1 : count;
         }
         public void Stop(nint task) => Call("stop");
-        public void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs) => Call("power-off");
+        public void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs)
+        {
+            Assert.All(inputs, input => Assert.Contains(input, activeInputs));
+            DisabledInputs.AddRange(inputs); Call("power-off");
+        }
         public void Clear(nint task) => Call("clear");
     }
     private static NiDaqmxDeviceProvider Provider(Api api) => new(api, TimeSpan.FromMilliseconds(40));
@@ -76,10 +92,33 @@ public sealed class NiDaqmxTests
         Assert.Equal(new[] { "stop", "power-off", "clear" }, api.Calls.TakeLast(3));
     }
     [Theory] [InlineData("commit")] [InlineData("verify:Dev1/ai0")] [InlineData("clock")]
+    [InlineData("configure:Dev1/ai0")] [InlineData("configure:Dev1/ai1")]
     public void FailedConfigurationStillDisablesExcitation(string stage)
     {
         var api = PoweredApi(); api.Before = s => { if (s == stage) throw new IOException(stage); };
         Assert.Throws<IOException>(() => Provider(api).Open(PoweredSettings()));
+        Assert.Equal(new[] { "power-off", "clear" }, api.Calls.TakeLast(2));
+        Assert.Equal(new[] { PoweredSettings().Channel1 }, api.DisabledInputs);
+    }
+    [Theory] [InlineData("Dev1/ai0")] [InlineData("Dev1/ai1")]
+    public void FailedChannelCreationDoesNotAttemptPowerConfigurationOrCleanupForMissingChannels(string stage)
+    {
+        var api = PoweredApi(); api.Before = s => { if (s == stage) throw new NiDaqmxException(stage, -200618, "fixture"); };
+        var error = Assert.Throws<NiDaqmxException>(() => Provider(api).Open(PoweredSettings()));
+        Assert.Equal(-200618, error.Code);
+        Assert.Empty(api.ConfiguredInputs); Assert.Empty(api.DisabledInputs);
+        Assert.DoesNotContain("commit", api.Calls); Assert.DoesNotContain("power-off", api.Calls);
+        Assert.Single(api.Calls, call => call == "clear");
+    }
+    [Fact]
+    public void ReversedPoweredChannelsKeepPerInputConditioningAndAreDisabledBeforeClear()
+    {
+        var api = PoweredApi(); var settings = new VoltageCaptureSettings("Dev1",
+            new("Dev1/ai1", InputCoupling.AC, excitationAmps: .0021), new("Dev1/ai0", InputCoupling.DC), 4096, 256);
+        using (var stream = Provider(api).Open(settings)) Assert.Equal(settings, stream.Info.Settings);
+        Assert.Equal(new[] { settings.Channel2, settings.Channel1 }, api.Inputs);
+        Assert.Equal(api.Inputs, api.ConfiguredInputs);
+        Assert.Equal(new[] { settings.Channel1 }, api.DisabledInputs);
         Assert.Equal(new[] { "power-off", "clear" }, api.Calls.TakeLast(2));
     }
     [Fact]
@@ -104,9 +143,16 @@ public sealed class NiDaqmxTests
         var action = () => NiDaqmxNativeApi.ValidateInputReadback(PoweredSettings().Channel1, -10, 10, coupling, source, current);
         if (valid) action(); else Assert.Throws<IOException>(action);
     }
+    [Theory] [InlineData(10230, 0, true)] [InlineData(10200, 0, false)]
+    [InlineData(10230, .0021, false)] [InlineData(10230, double.NaN, false)]
+    public void ShutdownReadbackMustConfirmSourceOffAndZeroCurrent(int source, double current, bool valid)
+    {
+        var action = () => NiDaqmxNativeApi.ValidateExcitationOff(source, current);
+        if (valid) action(); else Assert.Throws<IOException>(action);
+    }
 
-    [Theory] [InlineData(1)] [InlineData(3)] [InlineData(4)]
-    public async Task VariableChannelTaskUsesRequestedPhysicalOrderAndReleasesOnce(int count)
+    [Theory] [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)]
+    public async Task VariableChannelTaskCreatesAscendingInputsButPublishesRequestedOrderAcrossBlocks(int count)
     {
         var device = new VoltageDevice("Dev1", "USB-4431", "TEST", false, Enumerable.Range(0, 4).Select(i => $"Dev1/ai{i}"),
             new(true, 4, 1000, 102400, null, "fixture capabilities"));
@@ -114,14 +160,33 @@ public sealed class NiDaqmxTests
         var settings = new VoltageCaptureSettings("Dev1", order.Select(c => new VoltageInput($"Dev1/ai{c}", InputCoupling.DC)).ToArray(), 4096, 256);
         using (var stream = Provider(api).Open(settings))
         {
-            await foreach (var block in stream.ReadAsync())
+            Assert.Equal(settings, stream.Info.Settings);
+            using var source = new VoltageSignalSource(stream);
+            Assert.Equal(settings.Inputs.Select(i => i.PhysicalChannel), source.Header.Channels.Select(c => c.PhysicalChannel));
+            var blocks = 0;
+            await foreach (var block in source.ReadAsync())
             {
                 Assert.Equal(count, block.ChannelCount); Assert.Equal(37, block.SampleCount);
-                for (var c = 0; c < count; c++) Assert.Equal(3 * ((order[c] % 2 == 0 ? 1 : -1) * (order[c] + 1) * .001), block.Value(3, c));
-                break;
+                Assert.Equal(blocks * 37, block.StartSample);
+                for (var i = 0; i < block.SampleCount; i++)
+                    for (var c = 0; c < count; c++)
+                        Assert.Equal((block.StartSample + i) * ((order[c] % 2 == 0 ? 1 : -1) * (order[c] + 1) * .001), block.Value(i, c));
+                if (++blocks == 3) break;
             }
         }
-        Assert.Equal(settings.Inputs, api.Inputs); Assert.Single(api.Calls, s => s == "clear"); Assert.Single(api.Calls, s => s == "stop");
+        Assert.Equal(order.Order().Select(c => settings.Inputs.Single(i => i.PhysicalChannel == $"Dev1/ai{c}")), api.Inputs);
+        Assert.Single(api.Calls, s => s == "clear"); Assert.Single(api.Calls, s => s == "stop");
+    }
+    [Fact]
+    public async Task SwappedHammerAndAccelerometerInputsKeepRecordingSamplesPairedWithTheirMetadata()
+    {
+        var api = new Api(); var settings = new VoltageCaptureSettings("Dev1",
+            new("Dev1/ai1", InputCoupling.AC), new("Dev1/ai0", InputCoupling.DC), 4096, 521);
+        var record = await new VoltageRecorder().CaptureAsync(Provider(api), settings);
+        Assert.Equal(settings, record.Info.Settings);
+        Assert.Equal(Enumerable.Range(0, 521).Select(i => new RawVoltageSample(-i * .002, i * .001)), record.Samples);
+        Assert.Equal(new[] { settings.Channel2, settings.Channel1 }, api.Inputs);
+        Assert.Equal(api.Inputs, api.ConfiguredInputs);
     }
     [Fact]
     public void ExceedingCapabilitiesIsRejectedBeforeCreatingNativeTask()

@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+0.35.2 修复 USB-4431 对调物理输入或重排通道时报错 -200618：驱动按 AI 编号创建通道，读数恢复到工程的逻辑顺序，灵敏度与记录头保持对应。所有通道创建成功后才配置 IEPE，创建失败不再尝试关闭不存在的通道；断电回读只核对激励来源与零电流。文件格式不变。见[验收记录](docs/requirements/ni-channel-order.md)。
+
 0.35.1 修正灵敏度重新载入后的浮点尾数显示（例如 0.2420 显示为 0.242），保留数值与计算精度，文件格式不变。
 
 0.35.0 支持连续采集逐通道 AC/DC 与 IEPE，供电等待、回读核对、停止/取消主动断电；工程 v17 与带调理记录 v4 保留输入配置。见[直连传感器说明](docs/user-guide/continuous-signals.md)。实机验收继续由用户操作完成。
@@ -44,7 +46,7 @@ V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2
 
 ## 直接运行免安装版
 
-0.35.1 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.35.1-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.35.1-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/recorded-impacts.md)。
+0.35.2 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.35.2-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.35.2-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/ni-channel-order.md)。
 
 开发侧可在 VS Code 运行“项目: 发布免安装包”，或使用[发布脚本](tools/packaging/README.md)。产物附带版本/依赖清单、第三方许可及 SHA-256，压缩前和解压后均运行独立自检；正式包记录干净的源码提交。
 

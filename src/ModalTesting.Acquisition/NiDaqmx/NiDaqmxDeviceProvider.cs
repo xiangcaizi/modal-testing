@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Win32.SafeHandles;
 using ModalTesting.Core.Acquisition;
@@ -25,11 +26,18 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             ?? throw new IOException("未找到所选设备，请连接设备后刷新。");
         if (device.Product != "USB-4431") throw new NotSupportedException("此型号尚未提供经配置核对的 NI 采集适配。");
         _ = new VoltageStreamInfo(device, settings, settings.RequestedRateHz);
+        // DSA devices require ascending physical AI numbers, independently of UI/sensor order.
+        var nativeInputs = settings.Inputs.Select((input, index) => (Input: input, LogicalIndex: index))
+            .OrderBy(item => int.Parse(item.Input.PhysicalChannel.AsSpan(settings.DeviceName.Length + 3), CultureInfo.InvariantCulture)).ToArray();
         var task = new OwnedTask(api, api.CreateTask());
         try
         {
-            foreach (var input in settings.Inputs)
+            // Create every channel before setting excitation. A failed creation must not attempt
+            // to disable/commit channels that never existed in the task.
+            foreach (var item in nativeInputs) api.CreateInput(task.Value, item.Input);
+            foreach (var item in nativeInputs)
             {
+                var input = item.Input;
                 if (input.ExcitationAmps > 0) task.ExcitedInputs.Add(input);
                 api.ConfigureInput(task.Value, input);
             }
@@ -37,7 +45,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             api.Commit(task.Value);
             foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input);
             var info = new VoltageStreamInfo(device, settings, api.GetActualRate(task.Value));
-            return new Stream(api, task, info, noDataTimeout);
+            return new Stream(api, task, info, noDataTimeout, nativeInputs.Select(item => item.LogicalIndex).ToArray());
         }
         catch (Exception original)
         {
@@ -84,8 +92,9 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         }
     }
 
-    private sealed class Stream(INiDaqmxApi api, OwnedTask task, VoltageStreamInfo info, TimeSpan noDataTimeout) : IVoltageStream
+    private sealed class Stream(INiDaqmxApi api, OwnedTask task, VoltageStreamInfo info, TimeSpan noDataTimeout, int[] nativeToLogical) : IVoltageStream
     {
+        private readonly bool reorderSamples = nativeToLogical.Where((logical, native) => logical != native).Any();
         private int readerStarted, disposed;
         private bool startAttempted;
         private Exception? readFailure;
@@ -136,6 +145,14 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                 var read = api.Read(task.Value, count, buffer);
                 token.ThrowIfCancellationRequested();
                 if (read != count) throw new InvalidDataException("NI 返回的点数与请求不符；未继续拼接可能不完整的数据。");
+                if (reorderSamples)
+                {
+                    var logicalBuffer = new double[buffer.Length];
+                    for (var scan = 0; scan < buffer.Length; scan += nativeToLogical.Length)
+                        for (var channel = 0; channel < nativeToLogical.Length; channel++)
+                            logicalBuffer[scan + nativeToLogical[channel]] = buffer[scan + channel];
+                    buffer = logicalBuffer;
+                }
                 return new RawVoltageBlock(next, Info.Settings.Inputs.Count, buffer);
             }
             catch (Exception error) { readFailure = error; throw; }

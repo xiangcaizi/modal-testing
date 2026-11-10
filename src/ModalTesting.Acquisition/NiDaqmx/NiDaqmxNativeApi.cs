@@ -57,9 +57,10 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
         if (code != 0 && task != 0) Native.DAQmxClearTask(task);
         Check(code, "创建任务"); return task;
     }
+    public void CreateInput(nint task, VoltageInput input) =>
+        Check(Native.DAQmxCreateAIVoltageChan(task, input.PhysicalChannel, "", -1, -input.RangeVolts, input.RangeVolts, 10348, null), "电压输入");
     public void ConfigureInput(nint task, VoltageInput input)
     {
-        Check(Native.DAQmxCreateAIVoltageChan(task, input.PhysicalChannel, "", -1, -input.RangeVolts, input.RangeVolts, 10348, null), "电压输入");
         Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, input.ExcitationAmps > 0 ? 10200 : 10230), "设置 IEPE 来源");
         Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, input.ExcitationAmps), "设置 IEPE 电流");
         Check(Native.DAQmxSetAICoupling(task, input.PhysicalChannel, input.Coupling == InputCoupling.DC ? 10050 : 10045), "输入耦合");
@@ -98,15 +99,28 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
         }
         Attempt(() => Commit(task));
         foreach (var input in inputs)
-            Attempt(() => VerifyInput(task, new(input.PhysicalChannel, input.Coupling, input.RangeVolts)));
+            Attempt(() =>
+            {
+                // Configuration may have failed before coupling/range was applied. Power-off
+                // confirmation depends on excitation only, not on unrelated input settings.
+                Check(Native.DAQmxGetAIExcitSrc(task, input.PhysicalChannel, out var source), "核对 IEPE 关闭来源");
+                Check(Native.DAQmxGetAIExcitVal(task, input.PhysicalChannel, out var current), "核对 IEPE 关闭电流");
+                ValidateExcitationOff(source, current);
+            });
         if (errors.Count > 0) throw new AggregateException("未能完成所有通道的 IEPE 关闭与核对。", errors);
+    }
+    internal static void ValidateExcitationOff(int source, double current)
+    {
+        if (source != 10230 || !double.IsFinite(current) || current != 0)
+            throw new IOException("驱动未确认 IEPE 来源关闭且电流为零。");
     }
     public void Start(nint task) => Check(Native.DAQmxStartTask(task), "开始采集");
     public uint Available(nint task)
     { Check(Native.DAQmxGetReadAvailSampPerChan(task, out var value), "查询可读点数"); return value; }
     public int Read(nint task, int samplesPerChannel, double[] interleaved)
     {
-        // bool32 is uint, not the one-byte C# bool. GroupByScanNumber preserves the channel pair order.
+        // bool32 is uint, not the one-byte C# bool. Scans follow native task creation order;
+        // the provider restores the caller's logical channel order before publishing samples.
         Check(Native.DAQmxReadAnalogF64(task, samplesPerChannel, .25, 1, interleaved, (uint)interleaved.Length, out var read, 0), "读取电压");
         return read;
     }
