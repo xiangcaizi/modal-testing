@@ -49,7 +49,7 @@ public partial class MainWindow : Window
 
     private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateNavigation();
     private void DeleteMeasurement_Click(object sender, RoutedEventArgs e) => viewModel.DeleteCurrentMeasurement(message =>
-        MessageBox.Show(this, message, "删除测量项", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        MessageBox.Show(this, message, "删除频响项", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
     private void ImportMenu_Click(object sender, RoutedEventArgs e)
     {
         var button = (System.Windows.Controls.Button)sender;

@@ -32,7 +32,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         var indices = Enumerable.Range(0, header.Channels.Count).Where(i => options.Calibrations!.ForChannel(i).Kind == SignalSensorKind.Acceleration).ToArray();
         var hasRoles = indices.Any(i => Setup(i)?.Role == SignalChannelRole.Response);
         Responses = indices.Select(i => new TransferChannelChoice(i, Label(i), saved ? i == savedResponse : !hasRoles || Setup(i)?.Role == SignalChannelRole.Response, Clear)).ToArray();
-        if (References.Count == 0 || Responses.Count == 0) message = "先在后处理的“传感器灵敏度换算”中设置至少一个力通道和一个加速度通道，再打开此窗口。";
+        if (References.Count == 0 || Responses.Count == 0) message = "先在后处理的“传感器灵敏度换算”中设置至少一个力通道和一个加速度通道，再重新准备频响分析。";
     }
     private SignalChannelSetup? Setup(int i) => Header.Configuration?.ForPhysicalChannel(Header.Channels[i].PhysicalChannel);
     private string Label(int i) { var c = Options.Calibrations!.ForChannel(i); return $"{Header.Channels[i].Name} · {Header.Channels[i].PhysicalChannel} · {c.Sensitivity:G6} {c.SensitivityLabel()}"; }
@@ -59,7 +59,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public bool CanAdd => !Busy && !IsSaved && HasResults && BandError.Length == 0;
     public string BandError
     {
-        get { if (!HasResults) return "计算后选择用于模态分析的正频率范围。"; try { _ = Inputs(); return ""; } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return e.Message; } }
+        get { if (!HasResults) return "计算后选择要保存的共同有效正频率范围。"; try { _ = Inputs(); return ""; } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return e.Message; } }
     }
     public SignalTransferInput[] Inputs()
     {
@@ -67,7 +67,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         return Results.Select(r => new SignalTransferInput(r, low, high)).ToArray();
     }
     public string InputSummary => $"{(Header.Origin == SignalOrigin.Simulation ? "模拟记录" : "实测记录")} · [{Options.StartSample / Header.ActualRateHz:G6}, {(Options.StartSample + Options.SampleCount) / Header.ActualRateHz:G6}) s · {Options.SegmentLength} 点/段 · " + (IsImpact ? "敲击分段 · 矩形窗 · 预触发去均值\n" : $"{(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")} · 重叠 {Options.OverlapPercent}% · {(Options.RemoveMean ? "逐段去均值" : "保留均值")}\n") +
-        "使用打开窗口时的选段及各通道换算；参考统一为 N，响应统一为 m/s²。";
+        "使用准备分析时的选段及各通道换算；参考统一为 N，响应统一为 m/s²。";
     public string ResultSummary => SelectedResult is not { } r ? "选择参考与响应后计算 H1。" :
         $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点" + (r.Source.Impacts is null ? $" · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" : "\n") + string.Join("\n", r.Warnings);
     public PlotModel? H1Plot { get; private set; }
@@ -82,7 +82,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         minimum = (low ?? (bestCount > 0 ? results[0].Bins[bestStart].FrequencyHz : Header.ActualRateHz / Options.SegmentLength)).ToString("G17", CultureInfo.InvariantCulture);
         maximum = (high ?? (bestCount > 0 ? results[0].Bins[bestStart + bestCount - 1].FrequencyHz : Header.ActualRateHz / 2)).ToString("G17", CultureInfo.InvariantCulture);
         foreach (var p in new[] { nameof(Results), nameof(ResultChannels), nameof(ResultIndex), nameof(MinimumHz), nameof(MaximumHz) }) Notify(p);
-        Message = IsSaved ? "已保存的 H1 来源；参数和谱数据来自工程快照。" : "计算完成。下方已建议共同有效频段，请复核后加入工程。"; Draw(); Refresh();
+        Message = IsSaved ? "已保存的 H1 来源；参数和谱数据来自工程快照。" : "计算完成。可保存频响项及来源，也可之后继续模态分析。"; Draw(); Refresh();
     }
     private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
     private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); }

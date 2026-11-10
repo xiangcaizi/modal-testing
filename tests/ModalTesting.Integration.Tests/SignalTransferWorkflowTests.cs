@@ -29,7 +29,7 @@ public sealed partial class SignalWorkflowTests
             var path = await TransferRecord(files); var hash = SHA256.HashData(await File.ReadAllBytesAsync(path));
             await model.OpenSignalAsync(path); TransferOptions(model); var editor = model.CreateSignalTransferEditor();
             Assert.Equal(2, editor.ReferenceIndex); Assert.Equal(2, editor.Responses.Count); Assert.True(editor.CanCompute);
-            var window = new SignalTransferWindow(editor); Layout((System.Windows.FrameworkElement)window.Content); await Dispatcher.Yield(DispatcherPriority.DataBind);
+            var window = new SignalTransferView(editor); Layout((System.Windows.FrameworkElement)window.Content); await Dispatcher.Yield(DispatcherPriority.DataBind);
             Assert.Equal(2, ((ComboBox)window.FindName("ReferenceSelector")).SelectedValue);
             await model.ComputeSignalTransferAsync(editor); Assert.True(editor.HasResults, editor.Message);
             editor.MinimumHz = "20"; editor.MaximumHz = "150"; Assert.False(editor.CanAdd);
@@ -48,7 +48,7 @@ public sealed partial class SignalWorkflowTests
             var twoForces = saved.Options with { Channel = 1, Calibrations = SignalCalibrationSet.From([saved.Options.Calibrations!.ForChannel(0), saved.Options.Calibrations.ForChannel(2), saved.Options.Calibrations.ForChannel(2)]) };
             var explicitReference = new SignalTransferEditorModel(reopened, saved.Header, twoForces, true, 0);
             Assert.Equal(1, explicitReference.ReferenceIndex); // Saved selection overrides the recording's default reference role.
-            Assert.Equal(hash, SHA256.HashData(await File.ReadAllBytesAsync(path))); window.Close();
+            Assert.Equal(hash, SHA256.HashData(await File.ReadAllBytesAsync(path))); window.DataContext = null;
         }
         finally { model.DisposeSignals(); reopened.DisposeSignals(); }
     });

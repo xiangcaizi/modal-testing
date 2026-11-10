@@ -47,7 +47,7 @@ public sealed partial class MainWindowViewModel
     public string SharedSeeds { get => sharedSeeds; set { if (!IsBusy) Set(ref sharedSeeds, value); } }
     public bool SharedReferenceConfirmed { get => sharedReferenceConfirmed; set { if (!IsBusy && Set(ref sharedReferenceConfirmed, value)) RefreshSharedCommands(); } }
     public bool CanFitShared => !IsBusy && sharedReferenceConfirmed && SharedSelections.Count(p => p.IsSelected) is >= 2 and <= SharedModalInput.MaximumChannels;
-    public string SharedSelectionSummary => $"已选择 {SharedSelections.Count(p => p.IsSelected)} 个测量项；需要 2—32 项、同一固定激励参考、同一响应轴及完全相同的频率网格。";
+    public string SharedSelectionSummary => $"已选择 {SharedSelections.Count(p => p.IsSelected)} 个频响项；需要 2—32 项、同一固定激励参考、同一响应轴及完全相同的频率网格。";
     public string SharedSummary => SharedModal is not { } r ? "尚无共同模态结果。" : $"已完成结果：{r.Input.Channels.Count} 个测点 · {r.Modes.Count} 阶共同模态 · {(r.Input.Source == MultiModeSource.ImportedFrf ? "位移/力 FRF" : "敲击 H1")} · 总复数误差 {r.RelativeErrorPercent:G5}% · 频段 {r.Input.MinimumHz:G8}—{r.Input.MaximumHz:G8} Hz";
     public string SharedQuality => SharedModal is not { } r ? "" : (r.Warnings.Count == 0 ? "当前重构误差检查通过，仍需复核频段、阶数和参考条件。" : string.Join("\n", r.Warnings))
         + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。"

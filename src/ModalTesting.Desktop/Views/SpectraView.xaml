@@ -13,7 +13,7 @@
         <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0">
-                <TextBlock Text="频响与相干" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="旧敲击记录 · 谱计算" Style="{StaticResource SectionTitle}" />
                 <TextBlock Text="从已接受的敲击记录计算 H1，结合相干复核频响质量。" Style="{StaticResource Description}" />
             </StackPanel>
             <Button Grid.Column="1" Content="前往模态分析 →" Command="{Binding OpenSpectralAnalysisCommand}" VerticalAlignment="Top" />

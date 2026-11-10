@@ -215,6 +215,7 @@ public sealed partial class MainWindowViewModel
     {
         CancelSignalViewport(); CancelSignalReading();
         var old = signalReader; signalReader = null;
+        ResetFrequencyDraft();
         if (old is null) return;
         var pending = Task.WhenAll(signalViewportTask, signalReadingTask);
         if (pending.IsCompleted) old.Dispose();

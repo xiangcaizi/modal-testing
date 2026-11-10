@@ -19,7 +19,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly FrfReader reader = new();
     private bool isBusy;
-    private string errorMessage = "", statusText = "就绪，可导入 FRF 或 CMP 文件。";
+    private string errorMessage = "", statusText = "就绪；配置通道后开始信号测量，或打开已有记录进行后处理。";
     private string startFrequency = "", endFrequency = "";
     private int selectedTab;
     private CurveOption selectedCurve;
@@ -80,7 +80,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public string StatusText { get => statusText; private set => Set(ref statusText, value); }
     public string StartFrequency { get => startFrequency; set => Set(ref startFrequency, value); }
     public string EndFrequency { get => endFrequency; set => Set(ref endFrequency, value); }
-    public int SelectedTab { get => selectedTab; set { if (Set(ref selectedTab, value)) { if (value != 8) PauseStructureAnimation(); RefreshStructureCommands(); } } }
+    public int SelectedTab { get => selectedTab; set { if (IsModalPage(value)) SetModalWorkflow(true); if (Set(ref selectedTab, value)) { if (value != 8) PauseStructureAnimation(); RefreshStructureCommands(); } } }
     public PlotModel? Plot { get => plot; private set => Set(ref plot, value); }
     public CurveOption SelectedCurve
     {
@@ -123,7 +123,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
                 Changed(property);
             FullRange();
             ResetImportedAnalysis();
-            SelectedTab = 2;
+            frequencySource = FrequencySourceKind.ImportedFrf;
+            RefreshFrequencyWorkspace();
+            SelectedTab = 4;
             MarkProjectChanged();
             StatusText = $"已导入 {FileName}。";
         }
@@ -264,6 +266,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private void Changed([CallerMemberName] string? name = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name is nameof(CurrentSignalTransfer) or nameof(CanViewSignalTransfer) or nameof(Data) or nameof(SelectedMeasurement) or nameof(HasLegacyImpactRecords) or nameof(HasSpectra)) RefreshFrequencyWorkspace();
+        if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); }
+        if (name == nameof(HasLegacyImpactRecords)) Changed(nameof(ShowLegacyImpactNavigation));
         if (name == nameof(IsBusy)) Changed(nameof(CanManageProjectSignal));
         if (name is nameof(SignalCalibration) or nameof(SelectedSignalChannel) or nameof(SignalRecordTitle))
         { Changed(nameof(SignalRecordedChannelDetails)); Changed(nameof(SignalCalibrationOrigin)); }

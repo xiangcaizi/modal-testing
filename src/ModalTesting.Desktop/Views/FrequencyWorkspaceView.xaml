@@ -1,0 +1,38 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.FrequencyWorkspaceView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:views="clr-namespace:ModalTesting.Desktop.Views" xmlns:oxy="http://oxyplot.org/wpf">
+ <UserControl.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries>
+  <BooleanToVisibilityConverter x:Key="VisibleWhen"/>
+ </ResourceDictionary></UserControl.Resources>
+ <ScrollViewer x:Name="FrequencyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,12,20,12">
+ <Grid MinHeight="630" Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <StackPanel Margin="0,0,0,10"><TextBlock Text="频响与相干" Style="{StaticResource PageTitle}"/>
+   <TextBlock Text="分析输入与响应的关系；可独立保存频响，之后再按需进行模态拟合。" Style="{StaticResource Description}"/>
+  </StackPanel>
+  <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+   <ComboBox x:Name="FrequencySourceSelector" Width="225" ItemsSource="{Binding FrequencySources}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedFrequencySourceKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" AutomationProperties.Name="频响数据来源" Margin="0,0,8,8"/>
+   <Button x:Name="PrepareFrequency" Content="使用后处理当前选段" Click="Prepare_Click" IsEnabled="{Binding CanPrepareFrequencyRecord}" Margin="0,0,8,8"/>
+   <Button x:Name="EnterModalAnalysis" Content="进入模态分析 →" Click="Modal_Click" IsEnabled="{Binding CanEnterModalFromFrequency}" Margin="0,0,0,8"/>
+  </WrapPanel>
+  <TextBlock Grid.Row="2" Text="{Binding FrequencyContext}" Style="{StaticResource Description}" Margin="0,0,0,10"/>
+  <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
+   <Grid>
+    <views:SignalTransferView x:Name="TransferWorkspace" DataContext="{Binding FrequencyTransferEditor}" Visibility="{Binding DataContext.ShowTransferEditor, Converter={StaticResource VisibleWhen}, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+    <views:SpectraView DataContext="{Binding LegacyFrequencyContext}" Visibility="{Binding DataContext.ShowLegacyFrequency, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}"/>
+    <Grid DataContext="{Binding ImportedFrequencyContext}" Visibility="{Binding DataContext.ShowImportedFrequency, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}" Margin="16">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <WrapPanel><ComboBox Width="130" ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" DisplayMemberPath="Label" AutomationProperties.Name="导入频响曲线"/><TextBlock Text="仅含 FRF，不含相干" VerticalAlignment="Center" Margin="12,0"/></WrapPanel>
+     <oxy:PlotView Grid.Row="1" Model="{Binding Plot}" Margin="0,12,0,0"/>
+    </Grid>
+    <StackPanel Visibility="{Binding ShowFrequencyEmpty, Converter={StaticResource VisibleWhen}}" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+     <TextBlock Text="先选择同步记录与分析选段" FontSize="20" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,12"/>
+     <TextBlock Text="在信号后处理中核对力与加速度通道、灵敏度及时间范围。仅查看波形、频谱或统计量时，可直接在后处理中完成。" Style="{StaticResource Description}" TextAlignment="Center"/>
+     <Button Content="前往信号后处理" Click="PostProcess_Click" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+ </Grid>
+ </ScrollViewer>
+</UserControl>

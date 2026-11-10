@@ -4,6 +4,8 @@ requirements：需求与验收；architecture：数据与依赖；algorithms：�
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。
 
+0.37.0 分离[信号测量与频响模态流程](requirements/separated-workflows.md)，普通测量无需激励点，频响先保存再按需拟合。操作见[频响与相干](user-guide/continuous-h1.md)。
+
 0.36.1 补齐[测量项删除](requirements/measurement-deletion.md)，操作见[多测点工程](user-guide/multi-point-projects.md)。
 
 0.36.0 见[统一采集与波形概览验收](requirements/unified-workbench.md)、[连续信号使用说明](user-guide/continuous-signals.md)及[免安装包使用](user-guide/portable-package.md)。以下版本条目为阶段记录，已移除的模拟采集与独立硬件电压采集不再作为现行操作入口。

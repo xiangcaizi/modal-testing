@@ -22,7 +22,7 @@ internal static partial class Program
         var fixture = new SignalTransferFixture.Reader(dualMode: true); var path = Path.Combine(directory, "多响应解析记录.mtsignal");
         await using (var writer = await SignalFileWriter.CreateAsync(path, fixture.Header))
         { await writer.AppendAsync(new RawVoltageBlock(0, 3, Enumerable.Range(0, (int)fixture.SampleCount).SelectMany(i => fixture.Values.Select(c => c[i])))); await writer.CompleteAsync(fixture.Footer); }
-        var model = new MainWindowViewModel(); SignalTransferWindow? dialog = null; var screenshots = new List<string>();
+        var model = new MainWindowViewModel(); SignalTransferView? dialog = null; var screenshots = new List<string>();
         try
         {
             await model.OpenSignalAsync(path); model.SignalStartSeconds = "0"; model.SignalEndSeconds = "3"; model.SignalSegmentLength = "1024";
@@ -42,13 +42,13 @@ internal static partial class Program
             var project = Path.Combine(directory, "H1 工程.mtproj"); Require(await model.SaveProjectAsync(project), model.ErrorMessage);
             var copy = Path.Combine(directory, "另存 H1.mtproj"); Require(await model.SaveProjectAsync(copy), model.ErrorMessage);
             model.NewProject(); Require(await model.OpenProjectAsync(copy), model.ErrorMessage); Require(model.HasSharedModal && model.CurrentSignalTransfer is not null, "H1/fit provenance was not restored.");
-            dialog.Close(); dialog = new(model.CreateSavedTransferEditor()); await Draw("reopened-source", 1040, 760);
+            dialog.DataContext = null; dialog = new(model.CreateSavedTransferEditor()); await Draw("reopened-source", 1040, 760);
             Require(errors.Messages.Count == 0, string.Join(Environment.NewLine, errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(new { Screenshots = screenshots, BindingErrors = errors.Messages,
                 Source = "Actual offscreen WPF with analytical three-channel recording; no hardware calls", SharedFrequencies = model.SharedModal!.Modes.Select(m => m.FrequencyHz), SaveAsReopened = true }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Continuous H1 WPF validation passed: " + directory);
         }
-        finally { dialog?.Close(); model.DisposeSignals(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
+        finally { if (dialog is not null) dialog.DataContext = null; model.DisposeSignals(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
         async Task Draw(string name, int width, int height)
         {
             var root = (FrameworkElement)dialog!.Content; root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();

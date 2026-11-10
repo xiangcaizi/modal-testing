@@ -12,7 +12,7 @@ public sealed partial class MainWindowViewModel
         ? throw new ArgumentException("请先打开连续记录并等待当前操作结束。") : new(this, signalReader.Header, SignalOptions());
     public SignalTransferEditorModel CreateSavedTransferEditor()
     {
-        var input = CurrentSignalTransfer ?? throw new ArgumentException("当前测量项没有连续 H1 来源。");
+        var input = CurrentSignalTransfer ?? throw new ArgumentException("当前频响项没有连续 H1 来源。");
         var editor = new SignalTransferEditorModel(this, input.Spectrum.Source.Header, input.Spectrum.Source.Options, true, input.Spectrum.Source.ResponseChannel);
         if (input.Spectrum.Source.Impacts is { } impacts) editor.RestoreImpacts(impacts);
         editor.Publish([input.Spectrum], input.MinimumHz, input.MaximumHz); return editor;
@@ -35,13 +35,13 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (IsSignalError(e)) { editor.Message = "H1 计算失败：" + e.Message; }
         finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; editor.Busy = false; }
     }
-    public bool AddSignalTransferMeasurements(SignalTransferEditorModel editor)
+    public bool AddSignalTransferMeasurements(SignalTransferEditorModel editor, bool continueToModalAnalysis = true)
     {
         if (IsBusy || !editor.CanAdd || signalReader?.Header.Id != editor.Header.Id) return false;
         try
         {
             var inputs = editor.Inputs();
-            if (measurements.Count + inputs.Length > ModalProject.MaximumMeasurements) throw new ArgumentException("加入后测量项将超过 128 个，请新建工程。");
+            if (measurements.Count + inputs.Length > ModalProject.MaximumMeasurements) throw new ArgumentException("加入后频响项将超过 128 个，请新建工程。");
             if (ShowAddCurrentSignalToProject && ProjectSignalRecords.Count >= ProjectSignals.MaximumRecords) throw new ArgumentException("工程原始记录已达上限，请新建工程。");
             var names = measurements.Select(m => m.Definition.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var added = inputs.Select(input =>
@@ -56,8 +56,9 @@ public sealed partial class MainWindowViewModel
             }).ToArray();
             _ = Structure.Nodes(measurements.Concat(added));
             CommitCurrentMeasurement(); AddCurrentSignalToProject(); measurements.AddRange(added);
-            LoadMeasurement(added[0]); AnalysisSource = MultiSources[0]; SelectedTab = 2; MarkProjectChanged();
-            StatusText = $"已加入 {added.Length} 个{(editor.IsImpact ? "敲击分段" : "连续")} H1 测量项及原始记录。可进行单项或共同模态拟合；Ctrl+S 保存工程。";
+            LoadMeasurement(added[0]); AnalysisSource = MultiSources[0]; MarkProjectChanged();
+            if (continueToModalAnalysis) SelectedTab = 2; else OpenSavedFrequencyWorkspace();
+            StatusText = $"已加入 {added.Length} 个{(editor.IsImpact ? "敲击分段" : "连续")} H1 频响项及原始记录。可独立查看或继续模态拟合；Ctrl+S 保存工程。";
             return true;
         }
         catch (Exception e) when (IsSignalError(e)) { editor.Message = e.Message; return false; }

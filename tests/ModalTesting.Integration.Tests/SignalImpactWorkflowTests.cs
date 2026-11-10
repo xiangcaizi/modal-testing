@@ -31,7 +31,7 @@ public sealed partial class SignalWorkflowTests
         try
         {
             var path = await ImpactRecord(files, true); var rawHash = SHA256.HashData(await File.ReadAllBytesAsync(path));
-            await model.OpenSignalAsync(path); var editor = ImpactEditor(model); var window = new SignalTransferWindow(editor);
+            await model.OpenSignalAsync(path); var editor = ImpactEditor(model); var window = new SignalTransferView(editor);
             Layout((System.Windows.FrameworkElement)window.Content); Assert.False(editor.CanCompute); Assert.True(editor.CanDetectImpacts);
             await model.DetectSignalImpactsAsync(editor); Assert.Equal(3, editor.ImpactRows.Count); Assert.Equal(0, editor.ImpactReview!.AcceptedCount);
             await model.PreviewSignalImpactAsync(editor); Assert.NotNull(editor.ImpactPlot);
@@ -47,7 +47,7 @@ public sealed partial class SignalWorkflowTests
             Assert.True(await reopened.OpenProjectAsync(files.Path("copy.mtproj")), reopened.ErrorMessage);
             var saved = reopened.CreateSavedTransferEditor(); Assert.True(saved.IsImpact); Assert.True(saved.HasResults); Assert.False(saved.CanDetectImpacts);
             Assert.Equal(2, saved.ImpactReview!.AcceptedCount); Assert.Equal("用于复核的排除试次", saved.ImpactReview.Candidates[1].Reason);
-            Assert.True(reopened.HasFit); Assert.Equal(rawHash, SHA256.HashData(await File.ReadAllBytesAsync(path))); window.Close();
+            Assert.True(reopened.HasFit); Assert.Equal(rawHash, SHA256.HashData(await File.ReadAllBytesAsync(path))); window.DataContext = null;
         }
         finally { model.DisposeSignals(); reopened.DisposeSignals(); }
     });

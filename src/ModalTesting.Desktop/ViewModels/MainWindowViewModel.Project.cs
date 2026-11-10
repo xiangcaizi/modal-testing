@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel
     public string WindowTitle => $"{ProjectName}{(IsDirty ? " *" : "")} · 模态测试";
     public string ProjectLocation => ProjectPath ?? "尚未保存；可先采集或导入数据，再保存为工程。";
     public string ProjectState => ProjectRequiresSaveAs ? "旧版工程 · 保存时另存新版" : IsDirty ? "有未保存的更改" : ProjectPath is null ? "新工程" : "已保存";
-    public string ProjectContents => $"工程共 {Measurements.Count} 个测量项。当前项：FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；FRF 单模态拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}；敲击拟合：{(HasSpectralFit ? "1 个局部结果" : "无")}；多模态拟合：{(MultiMode is null ? "无" : MultiMode.Fit.Modes.Count + " 阶")}。工程公共内容：结构连线 {Structure.Edges.Count} 条；共同模态 {(SharedModal is null ? "无" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")}；CMP {(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；硬件电压：{(VoltageRecord is null ? "无" : VoltageRecord.Samples.Count + " 点/通道")}。";
+    public string ProjectContents => !IsModalWorkflow ? $"本工程 {ProjectSignalRecords.Count} 份信号记录 · {SignalCaptureSetup.Channels.Count} 个已配置通道。波形、频谱、统计量和分析设置随工程保存；普通测量无需填写激励点。" : $"工程共 {Measurements.Count} 个频响项。当前项：FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；FRF 单模态拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}；敲击拟合：{(HasSpectralFit ? "1 个局部结果" : "无")}；多模态拟合：{(MultiMode is null ? "无" : MultiMode.Fit.Modes.Count + " 阶")}。工程公共内容：结构连线 {Structure.Edges.Count} 条；共同模态 {(SharedModal is null ? "无" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")}；CMP {(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；硬件电压：{(VoltageRecord is null ? "无" : VoltageRecord.Samples.Count + " 点/通道")}。";
 
     public ModalProject CaptureProject()
     {
@@ -132,7 +132,7 @@ public sealed partial class MainWindowViewModel
     {
         if (IsBusy) return;
         RestoreProject(new ModalProject(null, null, null, null, null), null);
-        StatusText = "已新建工程，可导入 FRF 或 CMP。";
+        StatusText = "已新建信号测量工程；配置通道后即可采集，也可在工程概览切换至频响与模态。";
     }
 
     public void CancelProjectOperation() => projectCancellation?.Cancel();
@@ -157,7 +157,8 @@ public sealed partial class MainWindowViewModel
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
             RestoreProjectSignalList(project.Signals);
             ClearCurrentProjectSignal();
-            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra ? 4 : HasData ? 2 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
+            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
@@ -196,5 +197,6 @@ public sealed partial class MainWindowViewModel
         RefreshExportState();
         foreach (var name in new[] { nameof(ProjectPath), nameof(IsDirty), nameof(ProjectName), nameof(WindowTitle),
             nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject), nameof(ProjectRequiresSaveAs), nameof(ProjectSignalSummary) }) Changed(name);
+        Changed(nameof(SignalContextState));
     }
 }

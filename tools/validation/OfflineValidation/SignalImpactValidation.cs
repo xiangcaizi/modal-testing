@@ -29,7 +29,7 @@ internal static partial class Program
             await writer.CompleteAsync(fixture.Footer);
         }
         var originalHash = SHA256.HashData(await File.ReadAllBytesAsync(path));
-        var model = new MainWindowViewModel(); SignalTransferWindow? dialog = null; var screenshots = new List<string>();
+        var model = new MainWindowViewModel(); SignalTransferView? dialog = null; var screenshots = new List<string>();
         try
         {
             await model.OpenSignalAsync(path); model.SignalStartSeconds = "0"; model.SignalEndSeconds = (fixture.SampleCount / fixture.Header.ActualRateHz).ToString("G17", CultureInfo.InvariantCulture); model.SignalSegmentLength = "1024";
@@ -60,7 +60,7 @@ internal static partial class Program
             var copy = Path.Combine(directory, "另存工程.mtproj"); Require(await model.SaveProjectAsync(copy), model.ErrorMessage);
             model.NewProject(); Require(await model.OpenProjectAsync(copy), model.ErrorMessage); var saved = model.CreateSavedTransferEditor();
             Require(saved.ImpactReview?.AcceptedCount == 2 && saved.ImpactReview.Candidates[1].Reason == "复核排除示例", "Review provenance lost.");
-            dialog.Close(); dialog = new(saved); ((TabControl)dialog.FindName("TransferTabs")).SelectedIndex = 1; await Draw("reopened-review", 1040, 760);
+            dialog.DataContext = null; dialog = new(saved); ((TabControl)dialog.FindName("TransferTabs")).SelectedIndex = 1; await Draw("reopened-review", 1040, 760);
             var finalHash = SHA256.HashData(await File.ReadAllBytesAsync(path));
             Require(originalHash.SequenceEqual(finalHash), "Raw recording changed.");
             // Actual v15 artifact from 0.33, when present, proves old fingerprints remain readable.
@@ -73,7 +73,7 @@ internal static partial class Program
                 SaveAsReopened = true, RawUnchanged = true, LegacyV15Read = legacyChecked, PdfPages = rendered.Pages.Count }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Impact review WPF validation passed: " + directory);
         }
-        finally { dialog?.Close(); model.DisposeSignals(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
+        finally { if (dialog is not null) dialog.DataContext = null; model.DisposeSignals(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); }
         async Task Draw(string name, int width, int height)
         {
             var root = (FrameworkElement)dialog!.Content; root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();

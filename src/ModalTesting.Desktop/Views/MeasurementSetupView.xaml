@@ -3,9 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" CornerRadius="8" Padding="20">
         <StackPanel IsEnabled="{Binding CanImport}">
-            <TextBlock Text="测点与测量信息" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <TextBlock Text="频响项 · 激励与响应" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12" />
             <TextBlock Text="{Binding MeasurementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <TextBlock Text="测量项名称（工程内唯一）" />
+            <TextBlock Text="频响项名称（工程内唯一）" />
             <TextBox Text="{Binding MeasurementSetup.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,12" Padding="6" MaxLength="80" />
             <TextBlock Text="响应测点" FontWeight="SemiBold" Margin="0,10,0,6" />
             <WrapPanel>
@@ -29,7 +29,7 @@
                        TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,12" />
             <Button Content="应用测点信息" Command="{Binding ApplyMeasurementCommand}" HorizontalAlignment="Left" Padding="16,8" />
             <TextBlock Text="{Binding MeasurementIdentity}" FontSize="11" Foreground="#566278" Margin="0,12,0,0" />
-            <TextBlock Text="每个测量项保留自己的 FRF、敲击记录和拟合结果。已有 FRF 时再次导入会新增测量项。编辑信息后需先应用，再保存工程。"
+            <TextBlock Text="这里配置一对激励与响应，不是采集通道设置；普通信号测量无需填写。每项保留自己的 FRF、敲击记录和拟合结果。已有 FRF 时再次导入会新增频响项。编辑信息后需先应用，再保存工程。"
                        TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,0" />
         </StackPanel>
     </Border>

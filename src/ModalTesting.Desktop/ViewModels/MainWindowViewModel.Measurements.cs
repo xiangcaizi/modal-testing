@@ -52,8 +52,8 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<DirectionOption> MeasurementDirections { get; } = [new(MeasurementDirection.Unknown, "未设置"),
         new(MeasurementDirection.PositiveX, "+X"), new(MeasurementDirection.NegativeX, "−X"), new(MeasurementDirection.PositiveY, "+Y"),
         new(MeasurementDirection.NegativeY, "−Y"), new(MeasurementDirection.PositiveZ, "+Z"), new(MeasurementDirection.NegativeZ, "−Z")];
-    public string MeasurementSummary => CurrentMeasurement is not { } d ? "" : $"{Measurements.Count} 个测量项 · 当前 {d.Name} · 激励 {PointText(d.Excitation)} → 响应 {PointText(d.Response)}";
-    public string MeasurementIdentity => CurrentMeasurement is { } d ? $"测量项 ID：{d.Id}" : "";
+    public string MeasurementSummary => CurrentMeasurement is not { } d ? "" : $"{Measurements.Count} 个频响项 · 当前 {d.Name} · 激励 {PointText(d.Excitation)} → 响应 {PointText(d.Response)}";
+    public string MeasurementIdentity => CurrentMeasurement is { } d ? $"频响项 ID：{d.Id}" : "";
     public bool CanDeleteMeasurement => !IsBusy && selectedMeasurement is not null;
     private string PointText(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未设置" : p.Code)} {MeasurementDirections.Single(d => d.Kind == p.Direction).Label}";
     public RelayCommand AddMeasurementCommand { get; private set; } = null!;
@@ -82,8 +82,8 @@ public sealed partial class MainWindowViewModel
     public bool AddMeasurement()
     {
         if (IsBusy || measurements.Count >= ModalProject.MaximumMeasurements) return false;
-        CommitCurrentMeasurement(); AddEmptyMeasurement(); MarkProjectChanged(); SelectedTab = 0;
-        StatusText = "已新增空白测量项；填写测点信息后可导入 FRF 或关联信号后处理结果。"; return true;
+        SetModalWorkflow(true); CommitCurrentMeasurement(); AddEmptyMeasurement(); MarkProjectChanged(); SelectedTab = 0;
+        StatusText = "已新增空白频响项；填写测点信息后可导入 FRF 或关联信号后处理结果。"; return true;
     }
     public bool DeleteCurrentMeasurement(Func<string, bool> confirm)
     {
@@ -91,10 +91,10 @@ public sealed partial class MainWindowViewModel
         if (!CanDeleteMeasurement || CurrentMeasurement is not { } current) return false;
         var linkedEdges = structure.Edges.Count(e => e.Start == current.Id || e.End == current.Id);
         var usedBySharedFit = SharedModal?.Input.Channels.Any(c => c.Definition.Id == current.Id) == true;
-        var message = $"删除测量项“{current.Name}”？\n\n此项的测点信息、FRF、敲击记录和拟合结果将从工程中移除。" +
+        var message = $"删除频响项“{current.Name}”？\n\n此项的测点信息、FRF、敲击记录和拟合结果将从工程中移除。" +
             (linkedEdges > 0 ? $"\n同时移除关联的 {linkedEdges} 条结构连线。" : "") +
             (usedBySharedFit ? "\n包含此项的共同模态结果将清除，需要重新拟合。" : "") +
-            (measurements.Count == 1 ? "\n这是最后一个测量项，删除后将建立一个空白项。" : "") +
+            (measurements.Count == 1 ? "\n这是最后一个频响项，删除后将建立一个空白项。" : "") +
             "\n\n原始信号文件和工程信号记录保留。此操作不能撤销；请保存工程以保留删除结果。";
         if (!confirm(message)) return false;
         // A modal confirmation pumps the dispatcher; never apply it to a new selection or a busy operation.
@@ -121,13 +121,13 @@ public sealed partial class MainWindowViewModel
     private void PrepareFrfImport()
     {
         if (Data is null) return;
-        if (measurements.Count >= ModalProject.MaximumMeasurements) throw new ArgumentException("测量项已达 128 个上限，请新建工程。");
+        if (measurements.Count >= ModalProject.MaximumMeasurements) throw new ArgumentException("频响项已达 128 个上限，请新建工程。");
         CommitCurrentMeasurement(); AddEmptyMeasurement();
     }
     private void SwitchMeasurement(Guid id)
     {
         var tab = SelectedTab; CommitCurrentMeasurement(); LoadMeasurement(measurements.Single(m => m.Definition.Id == id)); SelectedTab = tab;
-        MarkProjectChanged(); StatusText = $"已切换至 {CurrentMeasurement!.Name}，各测量项的数据和结果独立保留。";
+        MarkProjectChanged(); StatusText = $"已切换至 {CurrentMeasurement!.Name}，各频响项的数据和结果独立保留。";
     }
     private void LoadMeasurement(Measurement measurement)
     {
@@ -155,7 +155,7 @@ public sealed partial class MainWindowViewModel
         {
             var definition = MeasurementSetup.ToDefinition(current.Id);
             if (measurements.Any(m => m.Definition.Id != current.Id && m.Definition.Name.Equals(definition.Name, StringComparison.OrdinalIgnoreCase)))
-                throw new ArgumentException("测量项名称已存在，请使用不同名称。");
+                throw new ArgumentException("频响项名称已存在，请使用不同名称。");
             _ = Structure.Nodes(measurements.Select(m => m.Definition.Id == current.Id ? new Measurement(definition, m.Data) : m));
             CommitCurrentMeasurement();
             var index = measurements.FindIndex(m => m.Definition.Id == current.Id);

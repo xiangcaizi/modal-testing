@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--separated-workflows"))
+                { await ValidateSeparatedWorkflows(); app.Shutdown(0); return; }
                 if (args.Contains("--measurement-deletion"))
                 { await ValidateMeasurementDeletion(); app.Shutdown(0); return; }
                 if (args.Length == 2 && args[0] == "--unified-workbench")

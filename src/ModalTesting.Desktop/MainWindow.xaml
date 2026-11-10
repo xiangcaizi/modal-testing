@@ -27,13 +27,13 @@
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         <Style x:Key="ModalToolbar" TargetType="FrameworkElement">
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsSignalWorkspace}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                <DataTrigger Binding="{Binding ShowMeasurementContext}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
             </Style.Triggers>
         </Style>
         <Style x:Key="SignalToolbar" TargetType="FrameworkElement">
             <Setter Property="Visibility" Value="Collapsed" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsSignalWorkspace}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                <DataTrigger Binding="{Binding ShowSignalContext}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
             </Style.Triggers>
         </Style>
         <Style TargetType="TextBlock">
@@ -91,13 +91,13 @@
             <Grid>
                 <Grid x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="320" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <TextBlock Text="当前测量" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="当前频响项" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ComboBox x:Name="MeasurementSelector" Grid.Column="1" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}" IsEnabled="{Binding CanImport}"
-                              DisplayMemberPath="Name" Margin="0,0,12,0" AutomationProperties.Name="当前测量项" />
-                    <Button Grid.Column="2" Content="新增测量项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
-                    <Button Grid.Column="3" Content="测点信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
+                              DisplayMemberPath="Name" Margin="0,0,12,0" AutomationProperties.Name="当前频响项" />
+                    <Button Grid.Column="2" Content="新增频响项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
+                    <Button Grid.Column="3" Content="配对信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
                     <Button x:Name="DeleteMeasurementButton" Grid.Column="4" Content="删除当前项" Click="DeleteMeasurement_Click" IsEnabled="{Binding CanDeleteMeasurement}"
-                            Style="{StaticResource QuietButton}" Margin="12,0,0,0" ToolTip="删除当前测量项及其分析结果；操作前会再次确认，原始信号文件保留。" AutomationProperties.Name="删除当前测量项" />
+                            Style="{StaticResource QuietButton}" Margin="12,0,0,0" ToolTip="删除当前频响项及其分析结果；操作前会再次确认，原始信号文件保留。" AutomationProperties.Name="删除当前频响项" />
                     <TextBlock Grid.Column="5" Text="{Binding ProjectState}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" Margin="12,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                 </Grid>
                 <Grid x:Name="SignalContextToolbar" Style="{StaticResource SignalToolbar}" VerticalAlignment="Center" ToolTip="{Binding SignalContextDetail}">
@@ -125,13 +125,13 @@
                     <ListBoxItem Content="工程概览"><ListBoxItem.Tag><sys:Int32>0</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="信号采集"><ListBoxItem.Tag><sys:Int32>9</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="信号后处理"><ListBoxItem.Tag><sys:Int32>10</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="旧敲击记录" Visibility="{Binding HasLegacyImpactRecords, Converter={StaticResource BoolVisibility}}"><ListBoxItem.Tag><sys:Int32>1</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="频响与相干"><ListBoxItem.Tag><sys:Int32>4</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="模态分析"><ListBoxItem.Tag><sys:Int32>2</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="共同模态"><ListBoxItem.Tag><sys:Int32>7</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="结构振型"><ListBoxItem.Tag><sys:Int32>8</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="结果导出"><ListBoxItem.Tag><sys:Int32>6</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="模态参数" Margin="0,18,0,2"><ListBoxItem.Tag><sys:Int32>3</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="旧敲击记录" Visibility="{Binding ShowLegacyImpactNavigation, Converter={StaticResource BoolVisibility}}"><ListBoxItem.Tag><sys:Int32>1</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="频响与相干"><ListBoxItem.Tag><sys:Int32>4</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="模态分析"><ListBoxItem.Tag><sys:Int32>2</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="共同模态"><ListBoxItem.Tag><sys:Int32>7</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="结构振型"><ListBoxItem.Tag><sys:Int32>8</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="结果导出"><ListBoxItem.Tag><sys:Int32>6</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="模态参数" Margin="0,18,0,2"><ListBoxItem.Tag><sys:Int32>3</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="旧电压记录" Visibility="{Binding HasLegacyVoltageRecord, Converter={StaticResource BoolVisibility}}"><ListBoxItem.Tag><sys:Int32>5</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                 </ListBox>
             </DockPanel>
@@ -160,8 +160,12 @@
             <TabItem Header="工程概览" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="28,16">
-                        <TextBlock Text="开始一次模态测试" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="从测试设置到模态结果，逐步完成同一条测量流程。"
+                        <WrapPanel Margin="0,0,0,12">
+                            <TextBlock Text="工作流程" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <ComboBox x:Name="WorkflowSelector" Width="180" ItemsSource="{Binding WorkflowChoices}" SelectedIndex="{Binding WorkflowIndex}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="工作流程选择" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding WorkflowTitle}" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{Binding WorkflowDescription}"
                                    Style="{StaticResource Description}" Margin="0,0,0,24" />
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
@@ -189,13 +193,13 @@
                                 <TextBlock Text="{Binding SelectedProjectSignal.FilePath}" ToolTip="{Binding SelectedProjectSignal.FilePath}" TextTrimming="CharacterEllipsis" Style="{StaticResource Description}" />
                             </StackPanel>
                         </Border>
-                        <views:MeasurementSetupView Margin="0,20,0,0" />
+                        <views:MeasurementSetupView x:Name="FrequencyPairSetup" Margin="0,20,0,0" Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" />
                         <TextBlock Text="测试工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
-                        <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
+                        <TextBlock Text="{Binding WorkflowSteps}"
                                    Style="{StaticResource Description}" />
-                        <TextBlock Text="从信号采集开始，在通道设置中核对传感器、耦合和 IEPE。停止保存后可查看时域与频谱、识别敲击、计算 H1 与相干，再进行模态拟合。已有 FRF/CMP 和旧工程仍可导入分析。"
+                        <TextBlock Text="普通测量的测点与方向在“通道与传感器”中设置，用途可选“普通信号”。仅分析输入与输出关系时继续到频响与相干，再按需拟合模态。"
                                    Style="{StaticResource Description}" Margin="0,24,0,0" />
-                        <Button Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
+                        <Button Visibility="{Binding IsModalWorkflow, Converter={StaticResource BoolVisibility}}" Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
                                 HorizontalAlignment="Left" Padding="18,10" Margin="0,18,0,0" />
                     </StackPanel>
                 </ScrollViewer>
@@ -210,7 +214,7 @@
                 <views:ModalParametersView IsEnabled="{Binding CanImport}" />
             </TabItem>
             <TabItem Header="频响与相干" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-                <views:SpectraView />
+                <views:FrequencyWorkspaceView />
             </TabItem>
             <TabItem Header="旧电压记录" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:VoltageAcquisitionView />

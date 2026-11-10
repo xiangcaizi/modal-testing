@@ -101,7 +101,7 @@ public sealed partial class MainWindowViewModel
             return background is { } b ? $"局部背景 (m/N)：{b.Real:G7} + ({b.Imaginary:G7})i；去均值相对误差 {100 * error:G5}%。" : "";
         }
     }
-    public string AnalysisResultNote => "结果曲线使用已提交的实际拟合频段。修改分析设置中的频段或初值不会改写旧结果。当前测量项的单模态结果按来源分别保留；联合结果保留最近一次成功拟合，新联合结果会替换它。";
+    public string AnalysisResultNote => "结果曲线使用已提交的实际拟合频段。修改分析设置中的频段或初值不会改写旧结果。当前频响项的单模态结果按来源分别保留；联合结果保留最近一次成功拟合，新联合结果会替换它。";
     public string AnalysisOtherResult => IsJointAnalysis && MultiMode is { } other && AnalysisJoint is null
         ? $"另有一份{(other.Source == MultiModeSource.ImportedFrf ? "导入 FRF" : "敲击 H1")}联合结果，可切换来源查看。" : "";
     public string AnalysisPreviewSummary { get; private set; } = "尚无输入。";

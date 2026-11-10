@@ -7,12 +7,12 @@ public sealed partial class MainWindowViewModel
     public bool IsSignalWorkspace => SelectedTab is 9 or 10;
     public string SignalContextLabel => SelectedTab == 9
         ? IsSignalRecording ? "正在记录" : HasSignalCapturePath ? "最近采集" : "采集任务"
-        : "当前记录";
+        : SelectedTab == 0 ? "工作流程" : "当前记录";
     public string SignalContextTitle => SelectedTab == 9
         ? HasSignalCapturePath ? Path.GetFileName(SignalCapturePath)
             : SelectedVoltageDevice?.DisplayName ?? "尚未选择设备"
-        : SignalRecordTitle;
-    public string SignalContextState => "信号记录 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
+        : SelectedTab == 0 ? WorkflowTitle : SignalRecordTitle;
+    public string SignalContextState => SelectedTab == 0 ? ProjectState : "信号记录 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
     public string SignalContextDetail => (SelectedTab == 9
         ? HasSignalCapturePath ? SignalCapturePath : "选择保存位置后开始采集。"
         : HasSignalRecording ? SignalFilePath : "打开记录后进行时域和频谱分析。")
@@ -25,7 +25,7 @@ public sealed partial class MainWindowViewModel
 
     private void RefreshWorkbenchContext()
     {
-        foreach (var property in new[] { nameof(IsSignalWorkspace), nameof(SignalContextLabel), nameof(SignalContextTitle),
+        foreach (var property in new[] { nameof(IsSignalWorkspace), nameof(ShowMeasurementContext), nameof(ShowSignalContext), nameof(ShowLegacyImpactNavigation), nameof(SignalContextLabel), nameof(SignalContextTitle),
             nameof(SignalContextState), nameof(SignalContextDetail), nameof(ShowWorkbenchProgress), nameof(WorkbenchCancelText) })
             Changed(property);
     }

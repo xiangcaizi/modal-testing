@@ -26,7 +26,8 @@ public class FrfImportWorkflowTests : IDisposable
         Assert.True(model.HasData);
         Assert.False(model.IsBusy);
         Assert.False(model.HasError);
-        Assert.Equal(2, model.SelectedTab);
+        Assert.Equal(4, model.SelectedTab);
+        Assert.Equal(FrequencySourceKind.ImportedFrf, model.SelectedFrequencySource!.Kind);
         Assert.Equal(3, model.DataRows.Count);
         Assert.Equal(5, Assert.IsType<LineSeries>(model.Plot!.Series[0]).Points[0].Y);
         model.SelectedCurve = model.Curves.Single(c => c.Kind == CurveKind.Real);

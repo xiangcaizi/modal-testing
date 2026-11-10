@@ -24,7 +24,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,14">
-            <TextBlock Text="CMP 为工程公共参考数据，不随测量项切换，也不自动与测点配对。" Foreground="#566278" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock Text="CMP 为工程公共参考数据，不随频响项切换，也不自动与测点配对。" Foreground="#566278" TextWrapping="Wrap" Margin="0,0,0,8" />
             <TextBlock Text="{Binding ModalFileName}" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Text="{Binding ModalSourcePath}" Foreground="#566278" TextTrimming="CharacterEllipsis"
                        TextWrapping="NoWrap" ToolTip="{Binding ModalSourcePath}" Margin="0,6,0,0" />
