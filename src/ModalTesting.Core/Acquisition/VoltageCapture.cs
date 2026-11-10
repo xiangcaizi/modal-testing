@@ -2,7 +2,7 @@ namespace ModalTesting.Core.Acquisition;
 
 public enum InputCoupling { DC, AC }
 
-/// <summary>Uncalibrated inputs. This first hardware workflow is limited to ±10 V with excitation off.</summary>
+/// <summary>Uncalibrated ±10 V inputs; actual excitation support is checked by the device adapter.</summary>
 public sealed record VoltageInput
 {
     public VoltageInput(string physicalChannel, InputCoupling coupling, double rangeVolts = 10, double excitationAmps = 0)
@@ -10,14 +10,16 @@ public sealed record VoltageInput
         if (string.IsNullOrWhiteSpace(physicalChannel) || physicalChannel.Length > 256 ||
             physicalChannel.Split('/') is not [var device, var channel] || string.IsNullOrWhiteSpace(device) ||
             !channel.StartsWith("ai", StringComparison.Ordinal) || !int.TryParse(channel.AsSpan(2), out var number) || number < 0 ||
-            !Enum.IsDefined(coupling) || rangeVolts != 10 || excitationAmps != 0)
-            throw new ArgumentException("电压输入须为设备/ai通道，量程 ±10 V、IEPE 关闭，耦合为 AC 或 DC。");
+            rangeVolts != 10 || !ValidExcitation(coupling, excitationAmps))
+            throw new ArgumentException("电压输入须为设备/ai通道、±10 V，激励电流须在 0—20 mA 内；启用 IEPE 时须用 AC 耦合。");
         PhysicalChannel = physicalChannel; Coupling = coupling; RangeVolts = rangeVolts; ExcitationAmps = excitationAmps;
     }
     public string PhysicalChannel { get; }
     public InputCoupling Coupling { get; }
     public double RangeVolts { get; }
     public double ExcitationAmps { get; }
+    public static bool ValidExcitation(InputCoupling coupling, double amps) => Enum.IsDefined(coupling) &&
+        double.IsFinite(amps) && amps >= 0 && amps <= .02 && (amps == 0 || coupling == InputCoupling.AC);
 }
 
 public sealed record VoltageCaptureSettings

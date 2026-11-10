@@ -44,7 +44,7 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (channels.Length == 0) continue;
             var capabilities = product == "USB-4431"
-                ? new VoltageDeviceCapabilities(true, Math.Min(4, channels.Length), 1000, 102400, null, "NI USB-4431 适配：1—4 路同步电压，±10 V，AC/DC，IEPE 关闭；多通道待实机验收。")
+                ? new VoltageDeviceCapabilities(true, Math.Min(4, channels.Length), 1000, 102400, null, "NI USB-4431：1—4 路同步电压，±10 V；各通道可选 AC/DC、IEPE 关闭或 2.1 mA。实机传感器采集待验收。", .0021)
                 : VoltageDeviceCapabilities.Unsupported;
             devices.Add(new VoltageDevice(name, product, serial.ToString("X"), false, channels, capabilities));
         }
@@ -60,8 +60,8 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
     public void ConfigureInput(nint task, VoltageInput input)
     {
         Check(Native.DAQmxCreateAIVoltageChan(task, input.PhysicalChannel, "", -1, -input.RangeVolts, input.RangeVolts, 10348, null), "电压输入");
-        Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, 10230), "关闭 IEPE");
-        Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, 0), "关闭激励电流");
+        Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, input.ExcitationAmps > 0 ? 10200 : 10230), "设置 IEPE 来源");
+        Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, input.ExcitationAmps), "设置 IEPE 电流");
         Check(Native.DAQmxSetAICoupling(task, input.PhysicalChannel, input.Coupling == InputCoupling.DC ? 10050 : 10045), "输入耦合");
     }
     public void ConfigureClock(nint task, double rateHz, ulong bufferSamples) =>
@@ -76,9 +76,30 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
         Check(Native.DAQmxGetAICoupling(task, input.PhysicalChannel, out var coupling), "读取耦合");
         Check(Native.DAQmxGetAIExcitSrc(task, input.PhysicalChannel, out var source), "读取激励来源");
         Check(Native.DAQmxGetAIExcitVal(task, input.PhysicalChannel, out var excitation), "读取激励电流");
-        if (minimum != -input.RangeVolts || maximum != input.RangeVolts || source != 10230 || excitation != 0 ||
+        ValidateInputReadback(input, minimum, maximum, coupling, source, excitation);
+    }
+    internal static void ValidateInputReadback(VoltageInput input, double minimum, double maximum, int coupling, int source, double excitation)
+    {
+        if (minimum != -input.RangeVolts || maximum != input.RangeVolts || source != (input.ExcitationAmps > 0 ? 10200 : 10230) ||
+            !double.IsFinite(excitation) || Math.Abs(excitation - input.ExcitationAmps) > 1e-12 ||
             coupling != (input.Coupling == InputCoupling.DC ? 10050 : 10045))
             throw new IOException("驱动应用的量程、耦合或激励配置与请求不一致，已取消采集。");
+    }
+    public void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs)
+    {
+        // ClearTask does not remove IEPE on DSA hardware. Commit zero explicitly before clearing.
+        var errors = new List<Exception>();
+        void Attempt(Action action) { try { action(); } catch (Exception error) { errors.Add(error); } }
+        Attempt(() => Check(Native.DAQmxTaskControl(task, 5), "释放资源以关闭 IEPE"));
+        foreach (var input in inputs)
+        {
+            Attempt(() => Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, 0), "IEPE 电流归零"));
+            Attempt(() => Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, 10230), "关闭 IEPE 来源"));
+        }
+        Attempt(() => Commit(task));
+        foreach (var input in inputs)
+            Attempt(() => VerifyInput(task, new(input.PhysicalChannel, input.Coupling, input.RangeVolts)));
+        if (errors.Count > 0) throw new AggregateException("未能完成所有通道的 IEPE 关闭与核对。", errors);
     }
     public void Start(nint task) => Check(Native.DAQmxStartTask(task), "开始采集");
     public uint Available(nint task)

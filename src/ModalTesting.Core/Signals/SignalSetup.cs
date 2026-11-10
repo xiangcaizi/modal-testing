@@ -1,8 +1,19 @@
 using ModalTesting.Core.Models;
+using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Core.Signals;
 
 public enum SignalChannelRole { General, Reference, Response }
+
+/// <summary>Input conditioning belongs to the channel, independently of sensor calibration.</summary>
+public sealed record SignalInputConditioning(InputCoupling Coupling, double ExcitationAmps = 0)
+{
+    public void Validate()
+    {
+        if (!VoltageInput.ValidExcitation(Coupling, ExcitationAmps))
+            throw new ArgumentException("输入耦合或激励电流无效；启用 IEPE 须用 AC 耦合。");
+    }
+}
 
 public sealed record SignalSensorSnapshot(Guid SensorId, Guid ComponentId, string Name, string Model,
     string SerialNumber, string Component, int CalibrationRevision, SignalCalibration Calibration)
@@ -19,7 +30,8 @@ public sealed record SignalSensorSnapshot(Guid SensorId, Guid ComponentId, strin
 
 public sealed record SignalChannelSetup(Guid Id, string Name, string Point, MeasurementDirection Direction,
     SignalChannelRole Role, SignalSensorSnapshot? Sensor = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? InputChannel = null)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? InputChannel = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalInputConditioning? Input = null)
 {
     internal static bool Text(string? text, bool required = false) => text is not null && text.Length <= 128 &&
         !text.Any(char.IsControl) && (!required || !string.IsNullOrWhiteSpace(text));
@@ -30,6 +42,7 @@ public sealed record SignalChannelSetup(Guid Id, string Name, string Point, Meas
         if (InputChannel is not null && (string.IsNullOrWhiteSpace(InputChannel) || InputChannel.Length > 256 || InputChannel.Any(char.IsControl)))
             throw new ArgumentException("通道的物理输入标识无效。");
         Sensor?.Validate();
+        Input?.Validate();
     }
 }
 

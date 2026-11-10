@@ -44,9 +44,66 @@ public sealed class NiDaqmxTests
             return ShortRead ? count - 1 : count;
         }
         public void Stop(nint task) => Call("stop");
+        public void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs) => Call("power-off");
         public void Clear(nint task) => Call("clear");
     }
     private static NiDaqmxDeviceProvider Provider(Api api) => new(api, TimeSpan.FromMilliseconds(40));
+
+    private static VoltageCaptureSettings PoweredSettings() => new("Dev1",
+        new("Dev1/ai0", InputCoupling.AC, excitationAmps: .0021), new("Dev1/ai1", InputCoupling.DC), 4096, 256);
+    private static Api PoweredApi() => new() { Devices = [new("Dev1", "USB-4431", "TEST", false,
+        ["Dev1/ai0", "Dev1/ai1"], new(true, 2, 1000, 102400, null, "fixture", .0021))] };
+
+    [Fact]
+    public async Task IepeWaitsBeforeSamplingAndCancellationExplicitlyPowersOff()
+    {
+        var api = PoweredApi(); using var stream = Provider(api).Open(PoweredSettings());
+        using var stop = new CancellationTokenSource();
+        await using var reader = stream.ReadAsync(stop.Token).GetAsyncEnumerator();
+        var pending = reader.MoveNextAsync().AsTask();
+        Assert.False(pending.IsCompleted); Assert.DoesNotContain("start", api.Calls);
+        stop.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(new[] { "power-off", "clear" }, api.Calls.TakeLast(2));
+        Assert.Single(api.Calls, c => c == "power-off");
+    }
+    [Fact]
+    public async Task IepeNormalStopRetainsRequestedPowerInMetadataAndDisablesBeforeClear()
+    {
+        var api = PoweredApi(); using var stream = Provider(api).Open(PoweredSettings());
+        await foreach (var block in stream.ReadAsync()) { Assert.Equal(0, block.StartSample); break; }
+        Assert.Equal(.0021, stream.Info.Settings.Channel1.ExcitationAmps);
+        Assert.Equal(0, stream.Info.Settings.Channel2.ExcitationAmps);
+        Assert.Equal(new[] { "stop", "power-off", "clear" }, api.Calls.TakeLast(3));
+    }
+    [Theory] [InlineData("commit")] [InlineData("verify:Dev1/ai0")] [InlineData("clock")]
+    public void FailedConfigurationStillDisablesExcitation(string stage)
+    {
+        var api = PoweredApi(); api.Before = s => { if (s == stage) throw new IOException(stage); };
+        Assert.Throws<IOException>(() => Provider(api).Open(PoweredSettings()));
+        Assert.Equal(new[] { "power-off", "clear" }, api.Calls.TakeLast(2));
+    }
+    [Fact]
+    public void IepeShutdownFailureIsReportedButTaskIsStillCleared()
+    {
+        var api = PoweredApi(); api.Before = s => { if (s == "power-off") throw new IOException("fixture"); };
+        var stream = Provider(api).Open(PoweredSettings());
+        var error = Assert.Throws<AggregateException>(() => stream.Dispose());
+        Assert.Contains("未能确认 IEPE 已关闭", error.ToString()); Assert.Equal("clear", api.Calls.Last());
+        stream.Dispose(); Assert.Single(api.Calls, s => s == "clear");
+    }
+    [Fact]
+    public void UnsupportedPowerDoesNotCreateNativeTask()
+    {
+        var api = new Api(); Assert.Throws<NotSupportedException>(() => Provider(api).Open(PoweredSettings()));
+        Assert.DoesNotContain("create", api.Calls);
+    }
+    [Theory] [InlineData(10200, .0021, 10045, true)] [InlineData(10230, .0021, 10045, false)]
+    [InlineData(10200, 0, 10045, false)] [InlineData(10200, .0021, 10050, false)] [InlineData(10200, double.NaN, 10045, false)]
+    public void ReadbackMustMatchExcitationSourceCurrentAndCoupling(int source, double current, int coupling, bool valid)
+    {
+        var action = () => NiDaqmxNativeApi.ValidateInputReadback(PoweredSettings().Channel1, -10, 10, coupling, source, current);
+        if (valid) action(); else Assert.Throws<IOException>(action);
+    }
 
     [Theory] [InlineData(1)] [InlineData(3)] [InlineData(4)]
     public async Task VariableChannelTaskUsesRequestedPhysicalOrderAndReleasesOnce(int count)

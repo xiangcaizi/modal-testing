@@ -29,8 +29,8 @@
                         <TextBlock Text="{Binding VoltageDeviceStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" />
                         <ComboBox ItemsSource="{Binding VoltageDevices}" SelectedItem="{Binding SelectedVoltageDevice}" DisplayMemberPath="DisplayName" AutomationProperties.Name="连续采集设备" Margin="0,0,0,12" />
                         <TextBlock Text="{Binding SignalDeviceCapabilities}" Style="{StaticResource Description}" Margin="0,0,0,12" />
-                        <TextBlock Text="输入耦合" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" AutomationProperties.Name="连续采集耦合方式" Margin="0,0,0,12" />
-                        <TextBlock Text="原始电压，±10 V，IEPE 关闭。更换设备或数据源后，请在“通道与传感器”中检查物理输入绑定。硬件多通道采集仍待实机验收。" Style="{StaticResource Description}" />
+                        <TextBlock Text="未单独设置通道的默认耦合" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" AutomationProperties.Name="连续采集默认耦合方式" Margin="0,0,0,12" />
+                        <TextBlock Text="原始电压，±10 V。请在“通道与传感器”中逐路核对输入、耦合和 IEPE。启用供电后先等待 5 秒才开始记录，结束时主动关闭。实机传感器采集待验收。" Style="{StaticResource Description}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

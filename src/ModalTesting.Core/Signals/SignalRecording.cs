@@ -16,15 +16,21 @@ public sealed class SignalHeader
             !VoltageCaptureSettings.ValidRate(requestedRateHz) || !VoltageCaptureSettings.ValidRate(actualRateHz) ||
             channels is null || channels.Count is < 1 or > 64 || channels.Any(c => c is null || string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > 256 ||
                 string.IsNullOrWhiteSpace(c.PhysicalChannel) || c.PhysicalChannel.Length > 256 || c.Unit != "V" ||
-                c.Coupling is not ("AC" or "DC") || c.RangeVolts != 10 || c.ExcitationAmps != 0) ||
+                c.Coupling is not ("AC" or "DC") || c.RangeVolts != 10 ||
+                !VoltageInput.ValidExcitation(c.Coupling == "AC" ? InputCoupling.AC : InputCoupling.DC, c.ExcitationAmps) ||
+                origin == SignalOrigin.Simulation && c.ExcitationAmps != 0) ||
             channels.Select(c => c.PhysicalChannel).Distinct().Count() != channels.Count)
-            throw new ArgumentException("信号记录须有有效来源、实际采样率及 1—64 个不同的电压通道（±10 V，激励关闭）。");
+            throw new ArgumentException("信号记录须有有效来源、实际采样率及 1—64 个不同的电压通道（±10 V）；IEPE 须用 AC，演示源不能供电。");
         Id = id; StartedUtc = startedUtc; Origin = origin; Device = device; SerialNumber = serialNumber;
         RequestedRateHz = requestedRateHz; ActualRateHz = actualRateHz; Channels = Array.AsReadOnly(channels.ToArray());
         if (configuration is not null && (configuration.Routes.Count != channels.Count ||
             channels.Any(c => !configuration.Routes.Any(r => r.PhysicalChannel == c.PhysicalChannel))))
             throw new ArgumentException("采集配置映射与记录中的物理通道不一致。");
         Configuration = configuration;
+        if (configuration is not null && origin == SignalOrigin.Hardware && channels.Any(c =>
+            configuration.ForPhysicalChannel(c.PhysicalChannel).Input is { } input &&
+            (input.Coupling.ToString() != c.Coupling || input.ExcitationAmps != c.ExcitationAmps)))
+            throw new ArgumentException("记录的实际输入设置与采集配置不一致。");
     }
     public Guid Id { get; }
     public DateTimeOffset StartedUtc { get; }

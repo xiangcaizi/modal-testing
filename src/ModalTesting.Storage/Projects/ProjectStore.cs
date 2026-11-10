@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 16;
+    public const int FormatVersion = 17;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -56,6 +56,7 @@ public sealed partial class ProjectStore
                 throw new FormatException($"工程 JSON 无效（路径 {error.Path ?? "$"}，行 {(error.LineNumber ?? 0) + 1}）：{error.Message}", error);
             }
             catch (ArgumentException error) { throw new FormatException("工程数据无效：" + error.Message, error); }
+            catch (NotSupportedException error) { throw new FormatException("工程包含不受支持的采集配置：" + error.Message, error); }
         }, cancellationToken);
 
     private Task SaveManifestAsync(string path, ModalProject project, CancellationToken cancellationToken = default) =>
@@ -170,6 +171,10 @@ public sealed partial class ProjectStore
         if (document.Version < 12 && document.SignalSetup is { } setup && (setup.Channels.Count != 2 || setup.Channels.Any(c => c.InputChannel is not null)))
             throw new FormatException("旧版工程不能包含可变通道或物理输入绑定。");
         ValidateMeasurements(document);
+        if (document.Version < 17 && (document.SignalSetup?.Channels.Any(c => c.Input is not null) == true ||
+            document.Measurements?.Any(m => m.SignalTransfer?.Source.Header.Configuration?.Setup.Channels.Any(c => c.Input is not null) == true ||
+                m.SignalTransfer?.Source.Header.Channels.Any(c => c.ExcitationAmps != 0) == true) == true))
+            throw new FormatException("旧工程版本不能携带输入调理或 IEPE 设置。");
         if (document.Version < 9 && document.SharedModal is not null) throw new FormatException("版本 1—8 不支持共同模态结果。");
         ValidateSharedModal(document.SharedModal);
         if (document.Structure is { } structure)

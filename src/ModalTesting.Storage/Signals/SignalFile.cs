@@ -14,6 +14,9 @@ internal static class SignalFileFormat
     internal static readonly byte[] Magic = "MTSIG001"u8.ToArray();
     internal static readonly byte[] ConfiguredMagic = "MTSIG002"u8.ToArray();
     internal static readonly byte[] MultiChannelMagic = "MTSIG003"u8.ToArray();
+    internal static readonly byte[] ConditionedMagic = "MTSIG004"u8.ToArray();
+    internal static bool HasConditioning(SignalHeader header) => header.Channels.Any(c => c.ExcitationAmps != 0) ||
+        header.Configuration?.Setup.Channels.Any(c => c.Input is not null) == true;
     internal const uint Data = 0x41544144, End = 0x21444E45;
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -43,6 +46,7 @@ public sealed class SignalFileWriter : ISignalSink
     {
         ArgumentNullException.ThrowIfNull(header);
         if (header.Channels.Count != 2 && header.Configuration is null) throw new ArgumentException("可变通道记录必须保存完整通道配置。");
+        if (SignalFileFormat.HasConditioning(header) && header.Configuration is null) throw new ArgumentException("带输入调理的记录必须保存完整通道配置。");
         if (!string.Equals(Path.GetExtension(path), ".mtsignal", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("连续记录文件须使用 .mtsignal 扩展名。");
         var json = JsonSerializer.SerializeToUtf8Bytes(header, SignalFileFormat.HeaderJson);
@@ -51,7 +55,7 @@ public sealed class SignalFileWriter : ISignalSink
         try
         {
             var multiChannel = header.Channels.Count != 2 || header.Configuration?.Setup.Channels.Any(c => c.InputChannel is not null) == true;
-            await file.WriteAsync(multiChannel ? SignalFileFormat.MultiChannelMagic : header.Configuration is null ? SignalFileFormat.Magic : SignalFileFormat.ConfiguredMagic); await file.WriteAsync(SignalFileFormat.Int32(json.Length));
+            await file.WriteAsync(SignalFileFormat.HasConditioning(header) ? SignalFileFormat.ConditionedMagic : multiChannel ? SignalFileFormat.MultiChannelMagic : header.Configuration is null ? SignalFileFormat.Magic : SignalFileFormat.ConfiguredMagic); await file.WriteAsync(SignalFileFormat.Int32(json.Length));
             await file.WriteAsync(json); await file.WriteAsync(SHA256.HashData(json)); file.Flush(true);
             return new(file, header.Channels.Count);
         }
@@ -116,7 +120,8 @@ public sealed class SignalFileReader : ISignalReader, IDisposable
         try
         {
             var magic = new byte[8]; await file.ReadExactlyAsync(magic, token);
-            var multiChannel = magic.SequenceEqual(SignalFileFormat.MultiChannelMagic);
+            var conditioned = magic.SequenceEqual(SignalFileFormat.ConditionedMagic);
+            var multiChannel = conditioned || magic.SequenceEqual(SignalFileFormat.MultiChannelMagic);
             var configured = multiChannel || magic.SequenceEqual(SignalFileFormat.ConfiguredMagic);
             if (!configured && !magic.SequenceEqual(SignalFileFormat.Magic)) throw new FormatException("不是受支持的信号记录格式。");
             var lengthBytes = new byte[4]; await file.ReadExactlyAsync(lengthBytes, token);
@@ -126,6 +131,7 @@ public sealed class SignalFileReader : ISignalReader, IDisposable
             var hash = new byte[32]; await file.ReadExactlyAsync(hash, token);
             if (!SHA256.HashData(json).SequenceEqual(hash)) throw new FormatException("记录头校验失败。");
             var header = JsonSerializer.Deserialize<SignalHeader>(json, SignalFileFormat.HeaderJson) ?? throw new FormatException("缺少记录头。");
+            if (!conditioned && SignalFileFormat.HasConditioning(header)) throw new FormatException("旧记录版本不能携带输入调理或 IEPE 设置。");
             if (configured != (header.Configuration is not null)) throw new FormatException("记录版本与采集配置快照不一致。");
             if (!multiChannel && header.Channels.Count != 2) throw new FormatException("旧记录版本必须恰有两个通道。");
             if (!multiChannel && header.Configuration?.Setup.Channels.Any(c => c.InputChannel is not null) == true) throw new FormatException("旧记录版本不能携带输入绑定字段。");

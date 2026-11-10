@@ -16,6 +16,7 @@ internal interface INiDaqmxApi
     uint Available(nint task);
     int Read(nint task, int samplesPerChannel, double[] interleaved);
     void Stop(nint task);
+    void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs);
     void Clear(nint task);
 }
 

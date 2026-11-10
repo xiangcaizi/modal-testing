@@ -47,10 +47,13 @@ public partial class SignalSetupWindow : Window
     private void EditorBody_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         var compact = e.NewSize.Width < 920;
+        var shortWindow = compact && e.NewSize.Height < 380;
+        OverviewPanel.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
+        CompactChannelActions.Visibility = shortWindow ? Visibility.Visible : Visibility.Collapsed;
         EditorBody.ColumnDefinitions[1].Width = new GridLength(compact ? 0 : 16);
         EditorBody.ColumnDefinitions[2].Width = new GridLength(compact ? 0 : 400);
-        EditorBody.RowDefinitions[0].Height = compact ? new GridLength(210) : new GridLength(1, GridUnitType.Star);
-        EditorBody.RowDefinitions[1].Height = new GridLength(compact ? 12 : 0);
+        EditorBody.RowDefinitions[0].Height = shortWindow ? new GridLength(0) : compact ? new GridLength(Math.Clamp(e.NewSize.Height * .35, 150, 210)) : new GridLength(1, GridUnitType.Star);
+        EditorBody.RowDefinitions[1].Height = new GridLength(compact && !shortWindow ? 12 : 0);
         EditorBody.RowDefinitions[2].Height = compact ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         System.Windows.Controls.Grid.SetColumnSpan(OverviewPanel, compact ? 3 : 1);
         System.Windows.Controls.Grid.SetColumn(DetailTabs, compact ? 0 : 2);
@@ -70,6 +73,8 @@ public partial class SignalSetupWindow : Window
             {
                 nameof(SignalChannelSetupDraft.Name) => (FrameworkElement)ChannelName,
                 nameof(SignalChannelSetupDraft.PhysicalChannel) => PhysicalInput,
+                nameof(SignalChannelSetupDraft.Coupling) => InputCouplingSelector,
+                nameof(SignalChannelSetupDraft.ExcitationAmps) => ExcitationSelector,
                 nameof(SignalChannelSetupDraft.SensorName) => SensorName,
                 nameof(SignalChannelSetupDraft.Component) => ComponentName,
                 nameof(SignalChannelSetupDraft.Calibration) => SensitivityValue,

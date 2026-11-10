@@ -37,7 +37,7 @@ public sealed partial class MainWindowViewModel
     public string VoltageChannel2 { get => voltageChannel2; set => Set(ref voltageChannel2, value); }
     public string VoltageRate { get => voltageRate; set => Set(ref voltageRate, value); }
     public string VoltageCount { get => voltageCount; set => Set(ref voltageCount, value); }
-    public InputCoupling VoltageCoupling { get => voltageCoupling; set => Set(ref voltageCoupling, value); }
+    public InputCoupling VoltageCoupling { get => voltageCoupling; set { if (Set(ref voltageCoupling, value)) Changed(nameof(SignalSetupSummary)); } }
     public string VoltageDeviceStatus { get => voltageDeviceStatus; private set => Set(ref voltageDeviceStatus, value); }
     public bool IsVoltageCapturing { get; private set; }
     public VoltageRecord? VoltageRecord { get; private set; }

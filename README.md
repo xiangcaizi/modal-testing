@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+0.35.0 支持连续采集逐通道 AC/DC 与 IEPE，供电等待、回读核对、停止/取消主动断电；工程 v17 与带调理记录 v4 保留输入配置。见[直连传感器说明](docs/user-guide/continuous-signals.md)。实机验收继续由用户操作完成。
+
 0.34.0 新增[连续记录敲击识别与复核](docs/user-guide/recorded-impacts.md)：自动候选、过载/连击/衰减筛查、逐次复核、多响应敲击 H1 与模态分析；复核快照随 v16 工程保存。见[本轮验收](docs/requirements/recorded-impacts.md)。
 
 0.33.0 接通连续记录的多响应 H1：选择一个力参考与多个加速度响应，查看频响/相干，选取有效频段加入工程并进行单项或共同模态拟合。工程 v15 保留完整来源及谱数据。见[使用说明](docs/user-guide/continuous-h1.md)与[本轮验收](docs/requirements/continuous-h1.md)。
@@ -16,7 +18,7 @@
 
 当前版本 0.33.0，采用 .NET 10 / WPF。支持独立连续信号采集、手动停止保存和时域/FFT/功率谱/PSD/统计量后处理。按通道设置传感器灵敏度，结果可用 N、g 或 m/s²；分析方案和 CSV 保留换算参数。支持随缩放读取原始波形细节、图上选段、计算前参数预览，以及读取/分析/导出进度与取消。支持最近记录与备注、自动草稿恢复、计算前保存方案，以及原始文件移动后的身份核对与定位。具备原始电压质量检查、主要频谱峰值、A/B 固定游标及工作区多实例保护。支持保存位置检查、容量预警与低空间受控停止，以及固定缓存的最近 5 秒滚动波形。支持最多 16 个命名区段、2—4 区段统计与频谱比较、分析集合和比较 CSV。新增频段 RMS/均方值/占比与参考变化、频谱参数同步和可放大的独立图表快照。原始记录仍为 `.mtsignal`，保存工程时复制到同名 `.data` 文件夹，以相对路径关联。见[连续信号与灵敏度使用说明](docs/user-guide/continuous-signals.md)。
 
-已有多测点工程、模拟敲击、H1/相干、单/多模态拟合、候选推荐与扰动检查、共同模态和同轴相对振型动画，支持工程保存、FRF/CSV 导出及 PDF/PNG 报告。连续信号的 NI USB-4431 适配器已扩展为 1—4 路原始电压，固定点数“硬件电压”页仍为两路，均为 ±10 V、IEPE 关闭。硬件多通道、真实传感器供电/标定、连续采集实机验收、CMP 导出和多轴完整振型仍待完成。
+已有多测点工程、模拟敲击、H1/相干、单/多模态拟合、候选推荐与扰动检查、共同模态和同轴相对振型动画，支持工程保存、FRF/CSV 导出及 PDF/PNG 报告。连续信号的 NI USB-4431 适配器已扩展为 1—4 路原始电压，固定点数“硬件电压”页仍为两路，均为 ±10 V。0.35.0 连续采集可按通道设置 AC/DC 与内部 IEPE 2.1 mA（默认关闭），配置后等待 5 秒再采样，结束时主动断电；固定点数页 IEPE 仍关闭。硬件多通道、真实传感器供电/标定与连续采集实机验收、CMP 导出和多轴完整振型仍待完成。
 
 0.18.0 的 Debug 全量回归 625 项通过，另验证约 236 MB 的一小时双通道合成记录与实际 WPF 界面。详见[本阶段验收](docs/requirements/continuous-signals.md)。
 
@@ -40,7 +42,7 @@ V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2
 
 ## 直接运行免安装版
 
-0.34.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.34.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.34.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/recorded-impacts.md)。
+0.35.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.35.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.35.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/recorded-impacts.md)。
 
 开发侧可在 VS Code 运行“项目: 发布免安装包”，或使用[发布脚本](tools/packaging/README.md)。产物附带版本/依赖清单、第三方许可及 SHA-256，压缩前和解压后均运行独立自检；正式包记录干净的源码提交。
 

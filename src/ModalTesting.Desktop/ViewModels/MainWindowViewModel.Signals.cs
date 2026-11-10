@@ -139,9 +139,12 @@ public sealed partial class MainWindowViewModel
                 throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备或数据源改变后需重新绑定。");
             if (!demo)
             {
-                settings = new(SelectedVoltageDevice!.Name, inputs.Select(p => new VoltageInput(p, VoltageCoupling)).ToArray(), rate, 4096);
+                settings = new(SelectedVoltageDevice!.Name, inputs.Select((p, i) => new VoltageInput(p,
+                    setup.Channels[i].Input?.Coupling ?? VoltageCoupling, excitationAmps: setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
                 SelectedVoltageDevice.Capabilities.Validate(settings);
             }
+            else if (setup.Channels.Any(c => c.Input?.ExcitationAmps > 0))
+                throw new ArgumentException("演示源不能启用 IEPE。请在“通道与传感器”中关闭供电，或选择硬件采集。");
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
@@ -164,10 +167,13 @@ public sealed partial class MainWindowViewModel
         {
             signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, inputs.Length)); NotifySignalStorage();
             stop.Token.ThrowIfCancellationRequested();
-            SignalCaptureState = "正在采集";
-            SignalStatus = (demo ? "演示信号（非实测）" : SelectedVoltageDevice!.DisplayName) + $" · {inputs.Length} 通道连续记录。点击“停止并保存”结束。";
+            var iepe = settings?.Inputs.Any(i => i.ExcitationAmps > 0) == true;
+            SignalCaptureState = iepe ? "配置供电并等待稳定（5 秒）" : "正在采集";
+            SignalStatus = (demo ? "演示信号（非实测）" : SelectedVoltageDevice!.DisplayName) + $" · {inputs.Length} 通道。" +
+                (iepe ? "配置 IEPE 后等待 5 秒再记录，现在请勿敲击；可随时停止。" : "连续记录。点击“停止并保存”结束。");
             var outcome = await Task.Run(async () =>
             {
+                stop.Token.ThrowIfCancellationRequested();
                 ISignalSource source = demo ? new DemoSignalSource(rate, channels: inputs.Select(p => int.Parse(p.AsSpan(5), CultureInfo.InvariantCulture)).ToArray()) : new VoltageSignalSource(voltageProvider.Open(settings!));
                 var handedToRecorder = false;
                 try

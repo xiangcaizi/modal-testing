@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.34.0；写入工程格式版本：16，兼容读取版本 1—15。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.35.0；写入工程格式版本：17，兼容读取版本 1—16。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 16；桌面读取版本 1—15 后，保存会进入另存为，禁止覆盖其原路径。0.33.0 及更早程序不支持版本 16。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 17；桌面读取版本 1—16 后，保存会进入另存为，禁止覆盖其原路径。0.34.0 及更早程序不支持版本 17。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -181,3 +181,8 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 `signalTransfer.source.impacts` 可缺省（连续 Welch 模式）；非空时含 settings（触发 N、预触发点数、尾部和触发前比值上限）、responses（共同复核的响应索引）、candidates（绝对触发样本、额外触发数、质量标记、最大质量比值、原始片段 SHA-256、决定及原因）。最多 100 个不重叠候选；异常候选不得接受，谱结果至少有一次接受。
 
 该模式的 algorithm 为 `recorded-impact-ensemble-h1-v1`；固定矩形窗、0 重叠、预触发去均值，平均次数为接受数。谱指纹覆盖全部决定，读取时核对来源范围、标记、指纹、算法与派生 FRF。v15 的无 impacts 来源保留原序列化和指纹；v1—v15 不允许携带非空 impacts，禁止仅改版本号降级。转换公式标识沿用 v15，原始 `.mtsignal` 格式不变。
+
+
+## v17 输入调理
+
+`signalSetup.channels[].input` 可选，包含 `coupling`（AC/DC）和 `excitationAmps`。非空时验证耦合与电流，IEPE 必须 AC。保存与打开配置不调用硬件；开始采集时由设备能力再次核对支持的电流。此元数据也随 H1 来源的记录头保留，v1—v16 不允许携带新输入设置。旧快照的空 `input` 不序列化，保持既有 H1 指纹。旧工程另存保护继续生效。

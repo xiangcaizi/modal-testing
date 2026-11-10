@@ -57,3 +57,8 @@ FRF 界面验收已由用户确认完成；后续功能的自动测试和开发�
 0.33.0 接通[连续多响应 H1 与模态分析](continuous-h1.md)，包含来源、工程保存及界面自动验证。
 
 0.34.0 完成[连续记录敲击分段与质量复核](recorded-impacts.md)，复核结果贯通 H1、模态和工程。
+
+
+0.35.0 完成连续采集按通道 AC/DC 和 IEPE：默认关闭、适配器能力限制、提交后回读核对、等待 5 秒再采样、停止/取消/配置异常时显式提交零电流再释放。设置和实际输入保存于工程 v17 / 带调理记录 v4，兼容旧记录与工程。原始数据始终为 V，传感器灵敏度独立。
+
+本轮离线验证：Release 955 项测试通过（Core 182、Storage 387、Numerics 127、Integration 181、Acquisition 78），最终窗口和开始前取消修改后 Integration 181 项再次通过。正常 Debug 构建零警告/错误；12 张实际 WPF 离线截图、无绑定错误、旧 v16 敲击 H1 工程读入且原文件不变。证据见 `artifacts/test-results/iepe-release-final`、`artifacts/test-results/iepe-ui-final`、`artifacts/validation/signal-setup/20261110-013829/report.json`。本轮未开启真实硬件供电，USB-4431 + PCB 086D05 / 352A92 的实机采集仍待用户操作验收。

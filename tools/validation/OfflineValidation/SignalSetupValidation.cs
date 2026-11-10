@@ -24,8 +24,19 @@ internal static partial class Program
         var model = new MainWindowViewModel { UseSignalDemo = true }; var editor = model.CreateSignalSetupEditor();
         var dialog = new SignalSetupWindow(editor); var root = (FrameworkElement)dialog.Content;
         var window = new MainWindow(model); var screenshots = new List<string>();
+        int? legacyVersion = null;
         try
         {
+            var args = Environment.GetCommandLineArgs(); var legacyArg = Array.IndexOf(args, "--legacy-project");
+            if (legacyArg >= 0)
+            {
+                var legacyPath = args[legacyArg + 1]; var before = SHA256.HashData(await File.ReadAllBytesAsync(legacyPath));
+                var legacy = await new ModalTesting.Storage.Projects.ProjectStore().ReadFileWithVersionAsync(legacyPath);
+                legacyVersion = legacy.Version;
+                Require(legacy.Project.Measurements.Any(m => m.Data.SignalTransfer is not null), "Legacy fixture lacks H1 results.");
+                var afterLegacy = SHA256.HashData(await File.ReadAllBytesAsync(legacyPath));
+                Require(before.SequenceEqual(afterLegacy), "Legacy project changed.");
+            }
             await Draw(root, "default-voltage", 660, 660);
             var sensor = (ComboBox)dialog.FindName("SensorTypeSelector");
             sensor.SelectedItem = editor.Channels[0].Calibration.SensorTypes.Single(c => c.Kind == SignalSensorKind.Force);
@@ -70,10 +81,34 @@ internal static partial class Program
             model.UseRecordedSignalCalibration(); Require(model.SignalCalibration!.Snapshot().Sensitivity == 10, "Could not restore snapshot.");
             var after = SHA256.HashData(await File.ReadAllBytesAsync(path));
             Require(hash.SequenceEqual(after), "Original samples changed.");
+            var powerEditor = new SignalSetupEditorModel(SignalSetup.VoltagePair(), ["Dev1/ai0", "Dev1/ai1"], iepeCurrentAmps: .0021);
+            var powerDialog = new SignalSetupWindow(powerEditor);
+            try
+            {
+                var powerRoot = (FrameworkElement)powerDialog.Content;
+                await Draw(powerRoot, "iepe-default-off", 1100, 760);
+                var excitation = (ComboBox)powerDialog.FindName("ExcitationSelector");
+                excitation.SelectedValue = .0021;
+                await Dispatcher.Yield(DispatcherPriority.DataBind);
+                Require(powerEditor.Channels[0].ExcitationAmps == .0021 && powerEditor.Channels[0].Coupling == ModalTesting.Core.Acquisition.InputCoupling.AC, "Power choice did not select AC.");
+                Require(powerEditor.Channels[1].ExcitationAmps == 0, "Power choice leaked to another channel.");
+                await Draw(powerRoot, "iepe-enabled-wide", 1100, 760);
+                await Draw(powerRoot, "iepe-enabled-compact", 540, 500);
+                Require(((TabControl)powerDialog.FindName("DetailTabs")).ActualHeight >= 140, "Compact editor has no usable scroll area.");
+                excitation.BringIntoView(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await Draw(powerRoot, "iepe-enabled-compact-scrolled", 540, 500);
+                Require(excitation.ActualWidth > 250, "Power input clipped.");
+                powerEditor.Channels[0].Coupling = ModalTesting.Core.Acquisition.InputCoupling.DC;
+                ((Button)powerDialog.FindName("ApplyButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Require(((TextBlock)powerDialog.FindName("ValidationMessage")).Text.Contains("AC"), "DC with IEPE accepted.");
+                await Draw(powerRoot, "iepe-invalid-coupling", 540, 500);
+            }
+            finally { powerDialog.DataContext = null; powerDialog.Close(); }
             Require(bindings.Messages.Count == 0, string.Join(Environment.NewLine, bindings.Messages));
             await File.WriteAllTextAsync(Path.Combine(directory, "report.json"), JsonSerializer.Serialize(new
             { Source = "Analytical simulation; no hardware", Screenshots = screenshots, BindingErrors = bindings.Messages,
-                CalibrationDefaultsVerified = true, InvalidInputBlocked = true, CompactApplyVisible = true, RawFileUnchanged = true }, new JsonSerializerOptions { WriteIndented = true }));
+                LegacyProjectVersion = legacyVersion, CalibrationDefaultsVerified = true, IepeDefaultsOff = true, IepeSelectsAc = true, IepePerChannel = true,
+                InvalidInputBlocked = true, CompactApplyVisible = true, RawFileUnchanged = true }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Signal setup UI and snapshot validation passed: " + directory);
         }
         finally

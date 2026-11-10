@@ -55,9 +55,10 @@ public sealed partial class MainWindowViewModel
         signalWritten = progress.SampleCount; signalLiveRate = progress.ActualRateHz; signalStorage = progress.Storage;
         if (progress.Preview is { Channel1.Count: > 0 }) { lastCapturePreview = progress; SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
         if (progress.Phase == SignalCapturePhase.Finalizing) signalEnding = true;
-        SignalCaptureState = signalEnding ? "正在结束保存" : "正在采集";
+        var settling = !UseSignalDemo && progress.SampleCount == 0 && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
+        SignalCaptureState = signalEnding ? "正在结束保存" : settling ? "等待传感器稳定（5 秒）" : "正在采集";
         SignalStatus = signalEnding ? (progress.Message.Length > 0 ? progress.Message : "正在停止采集并完成已有数据保存，请稍候。")
-            : "持续记录原始电压；预览为最近 5 秒。点击“停止并保存”结束。";
+            : settling ? "已配置 IEPE，等待 5 秒后开始记录；现在请勿敲击，可随时停止。" : "持续记录原始电压；预览为最近 5 秒。点击“停止并保存”结束。";
         StatusText = SignalStatus; StopSignalCommand.Refresh(); NotifySignalStorage();
     }
 }

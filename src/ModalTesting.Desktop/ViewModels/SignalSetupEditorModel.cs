@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using ModalTesting.Core.Models;
 using ModalTesting.Core.Signals;
+using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Desktop.ViewModels;
 
@@ -21,14 +22,17 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
     private SignalChannelSetupDraft selected;
     private bool refreshing;
     private Guid? selectedComponentId;
+    private readonly double iepeCurrentAmps;
+    private readonly InputCoupling defaultCoupling;
     public SignalSetupEditorModel(SignalSetup setup, IReadOnlyList<string> physicalChannels, IReadOnlyList<string>? availableInputs = null,
-        SignalSensorCatalog? sensors = null)
+        SignalSensorCatalog? sensors = null, double iepeCurrentAmps = 0, InputCoupling defaultCoupling = InputCoupling.DC)
     {
         original = setup; originalCatalog = catalog = sensors ?? SignalSensorCatalog.FromSetup(setup);
+        this.iepeCurrentAmps = iepeCurrentAmps; this.defaultCoupling = defaultCoupling;
         catalog.ValidateBindings(setup);
         if (physicalChannels.Count != setup.Channels.Count) throw new ArgumentException("通道映射数量不一致。");
         AvailableInputs = availableInputs ?? physicalChannels.Where(c => !string.IsNullOrWhiteSpace(c)).ToArray();
-        Channels = new(setup.Channels.Select((c, i) => new SignalChannelSetupDraft(c, physicalChannels[i], AvailableInputs)));
+        Channels = new(setup.Channels.Select((c, i) => new SignalChannelSetupDraft(c, physicalChannels[i], AvailableInputs, iepeCurrentAmps, defaultCoupling)));
         foreach (var channel in Channels) channel.Edited += ChannelEdited;
         selected = Channels[0]; Refresh();
     }
@@ -64,7 +68,7 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
         if (!CanAdd) return;
         var input = AvailableInputs.FirstOrDefault(p => Channels.All(c => c.PhysicalChannel != p)); if (input is null) return;
         var number = 1; while (Channels.Any(c => c.Name == $"通道 {number}")) number++;
-        var channel = new SignalChannelSetupDraft(new(Guid.NewGuid(), $"通道 {number}", "", MeasurementDirection.Unknown, SignalChannelRole.General), input, AvailableInputs);
+        var channel = new SignalChannelSetupDraft(new(Guid.NewGuid(), $"通道 {number}", "", MeasurementDirection.Unknown, SignalChannelRole.General), input, AvailableInputs, iepeCurrentAmps, defaultCoupling);
         channel.Edited += ChannelEdited; Channels.Add(channel); SelectedChannel = channel;
     }
     public void RemoveChannel()
@@ -158,6 +162,7 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
 }
 
 public sealed record SignalRoleChoice(SignalChannelRole Kind, string Label);
+public sealed record SignalExcitationChoice(double Amps, string Label);
 public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDataErrorInfo
 {
     private readonly Guid channelId;
@@ -167,10 +172,22 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     private string name, point, sensorName, sensorModel, sensorSerial, component, physicalChannel;
     private SignalChannelRole role;
     private MeasurementDirection direction;
+    private readonly SignalInputConditioning? originalConditioning;
+    private readonly InputCoupling inheritedCoupling;
+    private readonly double supportedCurrent;
+    private InputCoupling coupling;
+    private double excitationAmps;
     private Dictionary<string, string> externalErrors = [];
-    public SignalChannelSetupDraft(SignalChannelSetup setup, string physicalChannel, IReadOnlyList<string>? availableInputs = null)
+    public SignalChannelSetupDraft(SignalChannelSetup setup, string physicalChannel, IReadOnlyList<string>? availableInputs = null,
+        double iepeCurrentAmps = 0, InputCoupling defaultCoupling = InputCoupling.DC)
     {
         channelId = setup.Id; originalInput = setup.InputChannel; name = setup.Name; point = setup.Point; direction = setup.Direction; role = setup.Role;
+        originalConditioning = setup.Input; inheritedCoupling = defaultCoupling; supportedCurrent = iepeCurrentAmps;
+        coupling = setup.Input?.Coupling ?? defaultCoupling; excitationAmps = setup.Input?.ExcitationAmps ?? 0;
+        var choices = new List<SignalExcitationChoice> { new(0, "关闭（外部供电 / 普通电压）") };
+        if (iepeCurrentAmps > 0) choices.Add(new(iepeCurrentAmps, $"内部 IEPE · {iepeCurrentAmps * 1000:G4} mA"));
+        if (excitationAmps > 0 && excitationAmps != iepeCurrentAmps) choices.Add(new(excitationAmps, $"{excitationAmps * 1000:G4} mA（当前数据源不支持）"));
+        ExcitationChoices = choices.AsReadOnly();
         sensorId = setup.Sensor?.SensorId ?? Guid.NewGuid(); componentId = setup.Sensor?.ComponentId ?? Guid.NewGuid(); originalSensor = setup.Sensor;
         sensorName = setup.Sensor?.Name ?? ""; sensorModel = setup.Sensor?.Model ?? ""; sensorSerial = setup.Sensor?.SerialNumber ?? "";
         component = setup.Sensor?.Component ?? "单轴"; this.physicalChannel = physicalChannel;
@@ -183,6 +200,24 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     public Guid ComponentId => componentId;
     public IReadOnlyList<string> AvailableInputs { get; }
     public string PhysicalChannel { get => physicalChannel; set => Set(ref physicalChannel, value); }
+    public IReadOnlyList<InputCoupling> Couplings { get; } = [InputCoupling.DC, InputCoupling.AC];
+    public IReadOnlyList<SignalExcitationChoice> ExcitationChoices { get; }
+    public InputCoupling Coupling { get => coupling; set { if (coupling != value) { coupling = value; Changed(nameof(Coupling)); } } }
+    public double ExcitationAmps
+    {
+        get => excitationAmps;
+        set
+        {
+            if (excitationAmps == value) return;
+            excitationAmps = value;
+            if (value > 0) Coupling = InputCoupling.AC;
+            Changed(nameof(ExcitationAmps));
+        }
+    }
+    public string InputSummary => $"{Coupling} · " + (ExcitationAmps == 0 ? "IEPE 关" : $"IEPE {ExcitationAmps * 1000:G4} mA");
+    public string PowerHelp => supportedCurrent > 0
+        ? "仅对直连、需要恒流供电的 ICP/IEPE 传感器启用。选择供电会改为 AC；开始采集才通电，先等待 5 秒，结束时关闭。更换传感器后请重新核对。"
+        : "当前数据源不提供 IEPE 供电选项；如需使用，请先选择支持的硬件设备。";
     public SignalCalibrationDraft Calibration { get; private set; }
     public IReadOnlyList<SignalRoleChoice> Roles { get; } = [new(SignalChannelRole.General, "普通信号"), new(SignalChannelRole.Reference, "参考"), new(SignalChannelRole.Response, "响应")];
     public IReadOnlyList<DirectionOption> Directions { get; } = [new(MeasurementDirection.Unknown, "未设置"), new(MeasurementDirection.PositiveX, "+X"), new(MeasurementDirection.NegativeX, "−X"), new(MeasurementDirection.PositiveY, "+Y"), new(MeasurementDirection.NegativeY, "−Y"), new(MeasurementDirection.PositiveZ, "+Z"), new(MeasurementDirection.NegativeZ, "−Z")];
@@ -211,6 +246,9 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
             if (field.Item2.Length > 128 || field.Item2.Any(char.IsControl) || field.Item3 && string.IsNullOrWhiteSpace(field.Item2)) result[field.Item1] = "请填写有效内容（最多 128 字，不能含换行）。";
         if (AvailableInputs.Count > 0 && !AvailableInputs.Contains(PhysicalChannel)) result[nameof(PhysicalChannel)] = "请选择当前数据源的物理输入。";
         if (Calibration.HasErrors) result[nameof(Calibration)] = string.Join(" ", Calibration.GetErrors(nameof(Calibration.SensitivityText)).Cast<string>());
+        if (!VoltageInput.ValidExcitation(Coupling, ExcitationAmps)) result[nameof(Coupling)] = "启用 IEPE 时须选择 AC 耦合。";
+        if (ExcitationAmps != 0 && (supportedCurrent == 0 || ExcitationAmps != supportedCurrent))
+            result[nameof(ExcitationAmps)] = "当前数据源不支持此 IEPE 电流；请选择支持的硬件或关闭供电。";
         return result;
     }
     internal void SetExternalErrors(Dictionary<string, string> errors) { externalErrors = errors; NotifyValidation(); }
@@ -239,7 +277,9 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     public SignalChannelSetup Snapshot()
     {
         if (HasErrors) throw new ArgumentException($"{Name}：{ErrorSummary}");
-        var result = new SignalChannelSetup(channelId, Name.Trim(), Point.Trim(), Direction, Role, SensorSnapshot(), string.IsNullOrWhiteSpace(PhysicalChannel) ? originalInput : PhysicalChannel);
+        var conditioning = originalConditioning is null && Coupling == inheritedCoupling && ExcitationAmps == 0
+            ? null : new SignalInputConditioning(Coupling, ExcitationAmps);
+        var result = new SignalChannelSetup(channelId, Name.Trim(), Point.Trim(), Direction, Role, SensorSnapshot(), string.IsNullOrWhiteSpace(PhysicalChannel) ? originalInput : PhysicalChannel, conditioning);
         result.Validate(); return result;
     }
     private void Set(ref string field, string value, [CallerMemberName] string? property = null) { value ??= ""; if (field != value) { field = value; Changed(property!); } }
@@ -247,8 +287,8 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     private void Changed(string property) { PropertyChanged?.Invoke(this, new(property)); NotifyValidation(); Edited?.Invoke(this, property); }
     private void NotifyValidation()
     {
-        foreach (var p in new[] { nameof(Name), nameof(Point), nameof(PhysicalChannel), nameof(SensorName), nameof(Component), nameof(SensorModel), nameof(SensorSerial), nameof(Calibration) }) ErrorsChanged?.Invoke(this, new(p));
-        foreach (var p in new[] { nameof(HasErrors), nameof(ErrorSummary), nameof(RowState), nameof(SensorSummary), nameof(DirectionLabel), nameof(RoleLabel), nameof(CalibrationSummary) }) PropertyChanged?.Invoke(this, new(p));
+        foreach (var p in new[] { nameof(Name), nameof(Point), nameof(PhysicalChannel), nameof(SensorName), nameof(Component), nameof(SensorModel), nameof(SensorSerial), nameof(Calibration), nameof(Coupling), nameof(ExcitationAmps) }) ErrorsChanged?.Invoke(this, new(p));
+        foreach (var p in new[] { nameof(HasErrors), nameof(ErrorSummary), nameof(RowState), nameof(SensorSummary), nameof(DirectionLabel), nameof(RoleLabel), nameof(CalibrationSummary), nameof(InputSummary) }) PropertyChanged?.Invoke(this, new(p));
     }
 }
 

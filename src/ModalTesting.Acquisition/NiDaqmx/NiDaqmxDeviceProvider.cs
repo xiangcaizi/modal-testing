@@ -5,7 +5,7 @@ using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Acquisition.NiDaqmx;
 
-/// <summary>Physical USB-4431 only. No AO, reset, self-test, or sensor excitation.</summary>
+/// <summary>Physical USB-4431 adapter; explicit per-input IEPE, no AO/reset/self-test.</summary>
 public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
 {
     private readonly INiDaqmxApi api;
@@ -28,7 +28,11 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         var task = new OwnedTask(api, api.CreateTask());
         try
         {
-            foreach (var input in settings.Inputs) api.ConfigureInput(task.Value, input);
+            foreach (var input in settings.Inputs)
+            {
+                if (input.ExcitationAmps > 0) task.ExcitedInputs.Add(input);
+                api.ConfigureInput(task.Value, input);
+            }
             api.ConfigureClock(task.Value, settings.RequestedRateHz, (ulong)Math.Ceiling(settings.RequestedRateHz * 2));
             api.Commit(task.Value);
             foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input);
@@ -47,6 +51,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
     {
         // The SafeHandle finalizer is a last resort; normal paths clear synchronously and report errors.
         private readonly INiDaqmxApi api;
+        public List<VoltageInput> ExcitedInputs { get; } = [];
         public OwnedTask(INiDaqmxApi api, nint value) : base(true)
         {
             this.api = api;
@@ -62,11 +67,20 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             if (IsClosed) return;
             var current = Value;
             SetHandleAsInvalid();
-            api.Clear(current);
+            var errors = new List<Exception>();
+            if (ExcitedInputs.Count > 0)
+                try { api.DisableExcitation(current, ExcitedInputs); }
+                catch (Exception error) { errors.Add(new IOException("未能确认 IEPE 已关闭；请停止使用并断开采集卡 USB 后再换线。", error)); }
+            try { api.Clear(current); } catch (Exception error) { errors.Add(error); }
+            if (errors.Count > 0) throw new AggregateException("关闭 NI 任务失败。", errors);
         }
         protected override bool ReleaseHandle()
         {
-            try { api.Clear(handle); return true; } catch { return false; }
+            var success = true;
+            if (ExcitedInputs.Count > 0) try { api.Stop(handle); } catch { success = false; }
+            if (ExcitedInputs.Count > 0) try { api.DisableExcitation(handle, ExcitedInputs); } catch { success = false; }
+            try { api.Clear(handle); } catch { success = false; }
+            return success;
         }
     }
 
@@ -84,7 +98,14 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             long next = 0;
             try
             {
-                try { cancellationToken.ThrowIfCancellationRequested(); startAttempted = true; api.Start(task.Value); }
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    // Wait after committing IEPE, before starting the sample clock; no samples are discarded.
+                    if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0))
+                        await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested(); startAttempted = true; api.Start(task.Value);
+                }
                 catch (Exception error) { readFailure = error; throw; }
                 while (true)
                 {
