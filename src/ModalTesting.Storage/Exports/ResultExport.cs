@@ -8,7 +8,7 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Storage.Exports;
 
-public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes }
+public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1 }
 public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
@@ -43,8 +43,11 @@ public sealed partial class ResultExport
         var joint = request.Source == ExportSource.JointFit ? project.MultiMode : null;
         var spectrum = request.Source switch { ExportSource.ImpactH1 => project.Spectra, ExportSource.ImpactFit => project.SpectralFit?.Input.Spectrum,
             ExportSource.JointFit => joint?.SpectralInput?.Spectrum, _ => null };
+        var transfer = spectrum is null ? project.SelectedMeasurement.Data.SignalTransfer : null;
+        var rawH1 = request.Source is ExportSource.ImpactH1 or ExportSource.SignalH1;
+        var sourceBins = request.Source == ExportSource.SignalH1 ? transfer?.Spectrum.Bins : spectrum?.Bins;
         var input = request.Source == ExportSource.ImportedFrf ? project.Frf : single?.Input ?? joint?.Fit.Input;
-        if (request.Source == ExportSource.ImpactH1 ? spectrum is null : input is null)
+        if (rawH1 ? sourceBins is null : input is null)
             throw new ArgumentException("所选来源没有当前有效数据，请先导入或完成计算。");
         var isFit = single is not null || joint is not null;
         if (!isFit && request.Content != ExportContent.Curve) throw new ArgumentException("此来源只有曲线可导出。");
@@ -56,26 +59,29 @@ public sealed partial class ResultExport
         if (isFit && quantity != FrfQuantity.DisplacementPerForce) throw new ArgumentException("当前拟合导出只支持位移/力模型。");
         var unit = request.Unit ?? FrfUnit.All.First(u => u.Quantity == quantity && u.ScaleToSi == 1);
         if (unit.Quantity != quantity) throw new ArgumentException("导出单位必须与来源物理量一致，不能用单位选择代替积分转换。");
-        var low = single?.MinimumFrequencyHz ?? joint?.Fit.MinimumFrequencyHz ?? request.MinimumHz ?? input?.MinimumFrequencyHz ?? spectrum!.Bins[0].FrequencyHz;
-        var high = single?.MaximumFrequencyHz ?? joint?.Fit.MaximumFrequencyHz ?? request.MaximumHz ?? input?.MaximumFrequencyHz ?? spectrum!.Bins[^1].FrequencyHz;
+        var low = single?.MinimumFrequencyHz ?? joint?.Fit.MinimumFrequencyHz ?? request.MinimumHz ?? input?.MinimumFrequencyHz ?? sourceBins![0].FrequencyHz;
+        var high = single?.MaximumFrequencyHz ?? joint?.Fit.MaximumFrequencyHz ?? request.MaximumHz ?? input?.MaximumFrequencyHz ?? sourceBins![^1].FrequencyHz;
         if (!double.IsFinite(low) || !double.IsFinite(high) || low < 0 || low >= high ||
-            low < (input?.MinimumFrequencyHz ?? spectrum!.Bins[0].FrequencyHz) || high > (input?.MaximumFrequencyHz ?? spectrum!.Bins[^1].FrequencyHz))
+            low < (input?.MinimumFrequencyHz ?? sourceBins![0].FrequencyHz) || high > (input?.MaximumFrequencyHz ?? sourceBins![^1].FrequencyHz))
             throw new ArgumentException("导出频段须位于当前输入范围内，且起始频率小于截止频率。");
         var curves = single?.Samples ?? joint?.Fit.Samples ?? input?.Samples;
-        var selected = request.Source == ExportSource.ImpactH1
-            ? spectrum!.Bins.Where(b => b.FrequencyHz >= low && b.FrequencyHz <= high).ToArray()
-            : curves!.Where(s => s.FrequencyHz >= low && s.FrequencyHz <= high).Select(s => new SpectralBin(s.FrequencyHz, default, s.Value, null)).ToArray();
+        // Coherence belongs to measured H1, never to a fitted curve. Match the original
+        // frequency exactly; do not interpolate or invent coherence for imported FRF.
+        var coherence = request.Source == ExportSource.ImportedFrf && transfer is not null
+            ? transfer.Spectrum.Bins.ToDictionary(b => b.FrequencyHz, b => b.Coherence) : null;
+        var selected = rawH1
+            ? sourceBins!.Where(b => b.FrequencyHz >= low && b.FrequencyHz <= high).ToArray()
+            : curves!.Where(s => s.FrequencyHz >= low && s.FrequencyHz <= high).Select(s => new SpectralBin(s.FrequencyHz, default, s.Value, coherence?.GetValueOrDefault(s.FrequencyHz))).ToArray();
         if (selected.Length is < 2 or > 200000) throw new ArgumentException("曲线导出需要 2—200000 个频点。");
-        var source = input?.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
-        var transfer = spectrum is null ? project.SelectedMeasurement.Data.SignalTransfer : null;
+        var source = input?.Source ?? transfer?.Response.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
         var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? transfer.Spectrum.AlgorithmId : "imported-frf";
         var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).Concat(transfer?.Spectrum.Warnings ?? []).ToList();
         if (joint?.Assessment is { IsStable: false }) warnings.Add("扰动检查需复核。");
-        var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
+        var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.SignalH1 ? transfer!.Spectrum.Fingerprint : request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
         var measurement = project.SelectedMeasurement.Definition;
         var response = measurement.Response; var excitation = measurement.Excitation;
         object?[] metadata = [Schema, transfer is not null ? (transfer.Spectrum.Source.Impacts is null ? "ContinuousH1" : "RecordedImpactH1") + (isFit ? "Fit" : "") : request.Source.ToString(), source, fingerprint, algorithm,
-            isFit && spectrum is not null ? SpectralFitInput.Conversion : transfer is not null ? Core.Signals.SignalTransferInput.Conversion : "", unit.Symbol, low, high, (long?)spectrum?.AverageCount ?? transfer?.Spectrum.Source.AverageCount, string.Join("\n", warnings),
+            isFit && spectrum is not null ? SpectralFitInput.Conversion : transfer is not null && !rawH1 ? Core.Signals.SignalTransferInput.Conversion : "", unit.Symbol, low, high, (long?)spectrum?.AverageCount ?? transfer?.Spectrum.Source.AverageCount, string.Join("\n", warnings),
             measurement.Id.ToString("D"), measurement.Name, response.Code, response.Direction.ToString(), response.XMetres, response.YMetres, response.ZMetres,
             excitation.Code, excitation.Direction.ToString(), excitation.XMetres, excitation.YMetres, excitation.ZMetres];
         if (metadata.OfType<string>().Any(s => s.Length > 16000)) throw new ArgumentException("导出来源或提示文本超过 16000 字符上限。");
@@ -98,7 +104,7 @@ public sealed partial class ResultExport
                 Complex? value = b.H1 is { } h ? Convert(h, unit) : null;
                 return Row(b.FrequencyHz, value?.Real, value?.Imaginary, value?.Magnitude,
                     value is null || value == Complex.Zero ? null : value.Value.Phase * 180 / Math.PI,
-                    b.Coherence, request.Source == ExportSource.ImpactH1 ? b.Availability : "有效");
+                    b.Coherence, rawH1 ? b.Availability : "有效");
             });
         }
         else if (request.Content == ExportContent.Comparison)

@@ -1,13 +1,15 @@
-# FRF / CSV 结果导出（0.14.0）
+# FRF / CSV 结果导出（0.39.0）
 
-实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 8，导出使用选中测量项。
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 18，导出使用选中频响项；共同模态使用所有参与项。
 
 ## 来源和内容
 
 | source_kind | 来源 | 可导出内容 |
 | --- | --- | --- |
 | ImportedFrf | 导入 FRF 的 SI 数据 | 曲线 |
-| ImpactH1 | 已计算敲击 H1，加速度/力 | 曲线、相干及可用性 |
+| ImpactH1 | 历史敲击 H1，加速度/力 | 曲线、相干及可用性 |
+| ContinuousH1 / RecordedImpactH1 | 连续记录 / 敲击分段 H1 | 原始加速度/力 H1，或转换后的位移/力频响；两者均保留可用相干 |
+| ContinuousH1Fit / RecordedImpactH1Fit | 新流程 H1 的拟合结果 | 拟合曲线、比较、参数及适用的稳定性检查 |
 | ImportedFit | 导入 FRF 的单模态拟合 | 拟合曲线、输入/拟合/残差比较、参数 |
 | ImpactFit | 敲击 H1 转换后的单模态拟合 | 拟合曲线、比较、参数 |
 | JointFit | 当前联合拟合，来源可以是导入 FRF 或转换 H1 | 拟合曲线、比较、参数；若存在检查则可导出检查摘要 |
@@ -46,7 +48,7 @@ UTF-8 BOM、CRLF、逗号分隔，独立表头且所有数据行列数一致。�
 | 参数 | mode_number, frequency_hz, damping_ratio, damping_percent, static_compliance_m_per_n, initial_frequency_hz, background_real_m_per_n, background_imaginary_m_per_n, relative_error_percent, variation_error_percent, assessment |
 | 检查摘要 | trial, trial_minimum_hz, trial_maximum_hz, initial_frequencies_hz, frequency_change_percent, damping_change_percent, compliance_change_percent, common_band_error_percent, passed, detail, automatic_seeds |
 
-H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写明“力谱不足”；单次平均的相干也为空。其他曲线没有相干字段值。零复数相位为空；不会输出 NaN。比较残差为输入减拟合，在对应频点计算。单模态参数没有人工初值字段，留空；不输出推断的质量、刚度或振型。
+H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写明“力谱不足”；单次平均的相干也为空。新流程位移/力输入曲线从来源谱逐频率匹配相干；单独导入 FRF 和拟合曲线的相干留空，不插值或推算。原始 H1 的 conversion 留空，位移/力使用 accelerance-to-receptance 转换标识；物理量以 response_unit 为准。SignalH1 导出复用完整来源谱指纹，默认保留完整频率范围，包括缺口。零复数相位为空；不会输出 NaN。比较残差为输入减拟合，在对应频点计算。单模态参数没有人工初值字段，留空；不输出推断的质量、刚度或振型。
 
 检查摘要严格四行，失败的变化指标留空，保留失败原因；初值列表用分号分隔。每次拟合的完整模型仍保存在工程中，不在此摘要展开。
 

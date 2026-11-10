@@ -63,9 +63,10 @@ internal static class ReportFigures
         }
         return (figures.AsReadOnly(), notes.Distinct().ToList().AsReadOnly());
     }
-    private static PlotModel Model(string title, AnalysisReport report)
+    internal static PlotModel Model(string title, AnalysisReport report)
     {
-        var origin = string.Join(" / ", report.Fields.Where(f => f.Name.EndsWith(" / 数据来源")).Select(f => f.Value == "模拟敲击" ? "模拟敲击" : f.Value.StartsWith("导入") ? "导入 FRF（采集方式未记录）" : "含回放记录（未认定实测）").Distinct());
+        // Use the same verified origin as the report body, including recorded H1.
+        var origin = string.Join(" / ", report.Fields.Where(f => f.Name.EndsWith(" / 数据来源")).Select(f => f.Value.StartsWith("导入") ? "导入 FRF（采集方式未记录）" : f.Value).Distinct());
         var wrappedTitle = string.Join("\n", title.Chunk(36).Select(c => new string(c)));
         var model = new PlotModel { Title = wrappedTitle, TitleFontSize = 21, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 18, SubtitleFontSize = 15,
             Subtitle = $"{AnalysisReport.SourceLabel(report.Source)} · {origin}\n报告 {report.Id:D} · 输入 {report.InputFingerprint}", Background = OxyColors.White, Padding = new OxyThickness(20) };

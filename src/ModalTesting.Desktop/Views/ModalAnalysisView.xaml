@@ -41,8 +41,9 @@
                     <StackPanel Margin="16" IsEnabled="{Binding CanImport}">
                         <TextBlock Text="分析设置" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="数据来源" Style="{StaticResource FieldLabel}" />
-                        <ComboBox x:Name="SourceSelector" ItemsSource="{Binding MultiSources}" SelectedItem="{Binding AnalysisSource}" DisplayMemberPath="Label"
-                                  Margin="0,0,0,14" AutomationProperties.Name="模态分析数据来源" />
+                        <ComboBox x:Name="SourceSelector" ItemsSource="{Binding AnalysisSources}" SelectedItem="{Binding AnalysisSource}" DisplayMemberPath="Label"
+                                  Margin="0,0,0,6" AutomationProperties.Name="模态分析数据来源" />
+                        <TextBlock Text="{Binding AnalysisSourceDescription}" Style="{StaticResource Description}" FontSize="12" Margin="0,0,0,14" />
                         <TextBlock Text="拟合方式" Style="{StaticResource FieldLabel}" />
                         <ComboBox x:Name="MethodSelector" ItemsSource="{Binding AnalysisMethods}" SelectedItem="{Binding AnalysisMethod}" DisplayMemberPath="Label"
                                   Margin="0,0,0,18" AutomationProperties.Name="拟合方式" />
@@ -143,7 +144,7 @@
                                 </Style></Border.Style>
                                 <StackPanel>
                                     <TextBlock Text="准备频响数据" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
-                                    <TextBlock Text="导入 FRF 文件，或在“频响与相干”中计算已接受敲击的 H1，再选择频段开始拟合。" Style="{StaticResource Description}" />
+                                    <TextBlock Text="导入 FRF 文件，或在“频响与相干”中计算 H1，点击“加入工程并进入模态分析”。选择覆盖共振峰的频段后开始拟合。" Style="{StaticResource Description}" />
                                 </StackPanel>
                             </Border>
             <Expander x:Name="InputPreview" Header="输入频响与数值" IsExpanded="{Binding AnalysisPreviewExpanded}" Margin="0,8,0,14">

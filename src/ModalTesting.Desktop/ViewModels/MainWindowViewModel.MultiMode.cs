@@ -20,10 +20,10 @@ public sealed partial class MainWindowViewModel
 {
     private CancellationTokenSource? multiModeCancellation;
     private string multiMinimum = "350", multiMaximum = "650", multiSeeds = "480, 520";
-    private MultiSourceOption multiSource = new(MultiModeSource.ImportedFrf, "位移/力 FRF（导入 / 连续 H1）");
+    private MultiSourceOption multiSource = new(MultiModeSource.ImportedFrf, "当前频响项");
     private CurveOption multiCurve = new(CurveKind.Magnitude, "幅值");
     public IReadOnlyList<MultiSourceOption> MultiSources { get; } = Array.AsReadOnly(new[] {
-        new MultiSourceOption(MultiModeSource.ImportedFrf, "位移/力 FRF（导入 / 连续 H1）"), new MultiSourceOption(MultiModeSource.ImpactSpectra, "已计算的敲击 H1") });
+        new MultiSourceOption(MultiModeSource.ImportedFrf, "当前频响项"), new MultiSourceOption(MultiModeSource.ImpactSpectra, "旧敲击 H1（兼容历史工程）") });
     public MultiSourceOption MultiSource
     {
         get => multiSource;
@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     public string MultiSummary => MultiMode is null ? "尚无联合拟合结果。"
         : $"{MultiMode.Fit.Modes.Count} 阶联合拟合 · 复数相对误差 {MultiMode.Fit.RelativeErrorPercent:G5}% · 去均值相对误差 {100 * MultiMode.Fit.VariationError:G5}%";
     public string MultiProvenance => MultiMode is not { } result ? "" :
-        $"当前结果来源：{(result.Source == MultiModeSource.ImportedFrf ? "位移/力 FRF" : "敲击 H1 转换")} · {result.Fit.Input.Source}\n" +
+        $"当前结果来源：{(result.Source == MultiModeSource.ImportedFrf ? CurrentFrfOrigin : "旧敲击 H1 转换")} · {(result.Source == MultiModeSource.ImportedFrf ? FileName : result.Fit.Input.Source)}\n" +
         $"结果频段 {result.Fit.MinimumFrequencyHz:G8}—{result.Fit.MaximumFrequencyHz:G8} Hz，{result.Fit.Samples.Count} 点；使用初值 {string.Join(", ", result.Fit.InitialFrequencies.Select(f => f.ToString("G8", CultureInfo.InvariantCulture)))} Hz。";
     public string MultiQuality => MultiMode is null ? "" : string.Join("\n", MultiMode.Fit.Warnings.Concat(MultiMode.SpectralInput?.Spectrum.Warnings ?? Array.Empty<string>()).Concat(MultiMode.Source == MultiModeSource.ImportedFrf ? CurrentSignalTransfer?.Spectrum.Warnings ?? [] : [])) is { Length: > 0 } text
         ? "需复核：" + text : "已通过当前拟合质量检查。低残差不能证明模态数正确；扰动检查见下方。";

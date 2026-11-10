@@ -180,7 +180,8 @@ public sealed partial class MainWindowViewModel
         }
         finally { refreshingMeasurements = false; }
         RefreshMeasurementCommands();
-        RefreshSharedSelections();
+        // Shared candidates refresh after the selected item's data has been restored.
+        // Refreshing here would temporarily pair the new ID with the previous input.
     }
     private void RefreshMeasurementCommands()
     { Changed(nameof(CanDeleteMeasurement)); AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }

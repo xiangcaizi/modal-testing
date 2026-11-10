@@ -11,6 +11,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var editor in frequencyDrafts.Values) editor.RefreshAccess();
         savedTransfer?.RefreshAccess();
+        RefreshFrequencyNavigation();
     }
     public int FrequencyDraftCount => frequencyDrafts.Count;
     public bool CanOpenFrequencyWorkspace => !IsBusy && signalReader is not null && (frequencyDrafts.ContainsKey(signalReader.Header.Id) || CanAnalyzeSignal);
@@ -18,9 +19,15 @@ public sealed partial class MainWindowViewModel
     internal bool IsFrequencyDraftAdded(SignalTransferEditorModel editor)
     {
         if (!editor.HasResults) return false;
-        try { return editor.Inputs().All(input => measurements.Any(m => m.Data.SignalTransfer is { } saved &&
-            saved.Spectrum.Fingerprint == input.Spectrum.Fingerprint && saved.MinimumHz == input.MinimumHz && saved.MaximumHz == input.MaximumHz)); }
+        try { return editor.Inputs().All(input => measurements.Any(m => MatchesFrequencyInput(m.Data.SignalTransfer, input))); }
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return false; }
+    }
+    private static bool MatchesFrequencyInput(SignalTransferInput? saved, SignalTransferInput input) => saved is not null &&
+        saved.Spectrum.Fingerprint == input.Spectrum.Fingerprint && saved.MinimumHz == input.MinimumHz && saved.MaximumHz == input.MaximumHz;
+    internal void RefreshFrequencyNavigation()
+    {
+        Changed(nameof(CanEnterModalFromFrequency)); Changed(nameof(EnterModalFromFrequencyLabel)); Changed(nameof(EnterModalFromFrequencyHelp));
+        RefreshWorkbenchContext();
     }
     public string FrequencyPersistenceSummary(SignalTransferEditorModel editor)
     {

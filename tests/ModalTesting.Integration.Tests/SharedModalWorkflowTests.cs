@@ -66,7 +66,7 @@ public sealed class SharedModalWorkflowTests : IDisposable
     {
         var vm = await Open(spectral: true, result: true); Assert.NotNull(vm.SharedModal);
         vm.ResetImpactReviewCommand.Execute(null); Assert.Null(vm.Spectra); Assert.Null(vm.SharedModal);
-        vm.NewProject(); Assert.Single(vm.SharedSelections); Assert.Null(vm.SharedShapePlot); Assert.False(vm.SharedReferenceConfirmed);
+        vm.NewProject(); Assert.Empty(vm.SharedSelections); Assert.Null(vm.SharedShapePlot); Assert.False(vm.SharedReferenceConfirmed);
     }
     [Fact]
     public async Task IndependentFitAndAddingAnotherImportedFrfPreserveSharedInputs()

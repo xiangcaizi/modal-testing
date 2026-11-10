@@ -13,6 +13,8 @@ using ModalTesting.Desktop;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
 using ModalTesting.Storage.Signals;
+using ModalTesting.Storage.Exports;
+using ModalTesting.Desktop.Reporting;
 using ModalTesting.TestSupport;
 
 internal static partial class Program
@@ -66,6 +68,7 @@ internal static partial class Program
             Require(!model.IsDirty && model.SelectedTab == 4 && !editor.IsSaved && editor.HasResults && editor.CanAdd && editor.ChartTabIndex == 1, "Editable draft and work position did not reopen.");
             await Render("reopened-editable-draft-wide", 1200, 820);
             await Render("reopened-editable-draft-compact", 760, 600);
+            Require(((FrameworkElement)window.FindName("MeasurementToolbar")).Visibility == Visibility.Collapsed && model.SignalContextTitle.Contains(".mtsignal"), "Draft toolbar shows an unrelated frequency item.");
             Require(((TabControl)view.FindName("ChartTabs")).SelectedIndex == 1 && ((TabControl)view.FindName("TransferTabs")).SelectedIndex == 2, "Visible restored tabs differ from the draft.");
             ((ScrollViewer)frequency.FindName("FrequencyScroll")).ScrollToBottom();
             await Render("frequency-result-compact-scrolled", 760, 600);
@@ -75,6 +78,12 @@ internal static partial class Program
             model.SelectedTab = 10; model.SelectedTab = 4; Require(ReferenceEquals(editor, model.FrequencyTransferEditor), "Navigation discarded the draft.");
             ((TabControl)view.FindName("TransferTabs")).SelectedIndex = 3; editor.MinimumHz = "90"; editor.MaximumHz = "150";
             await Render("frequency-save", 1200, 820);
+            Require(model.CanEnterModalFromFrequency, "A computed valid draft cannot continue.");
+            ((Button)frequency.FindName("EnterModalAnalysis")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Require(model.SelectedTab == 2 && model.Measurements.Count == 2 && !model.HasFit, "Continue did not add the correct H1 or unexpectedly fitted it.");
+            await Render("direct-continue-modal", 1200, 820);
+            Require(await model.OpenProjectAsync(draftPath), model.ErrorMessage); editor = model.FrequencyTransferEditor!;
+            ((TabControl)view.FindName("TransferTabs")).SelectedIndex = 3;
             ((Button)view.FindName("AddTransfer")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Require(model.SelectedTab == 4 && model.CurrentSignalTransfer is not null && !model.HasFit, "Saving frequency forced modal fitting.");
             await Render("saved-frequency", 1200, 820);
@@ -84,6 +93,21 @@ internal static partial class Program
             Require(model.FrequencyTransferEditor!.Header.Id == fixture.Header.Id, "Saved source followed the current raw record.");
             model.EnterModalFromFrequency(); Require(model.SelectedTab == 2, "Cannot continue to modal analysis.");
             await Render("modal-next-step", 1200, 820);
+            var modal = Descendants(root).OfType<ModalAnalysisView>().Single();
+            var modalSource = (ComboBox)modal.FindName("SourceSelector");
+            Require(modalSource.Items.Count == 1 && Descendants(modalSource).OfType<TextBlock>().Any(t => t.Text == "当前频响项"), "Modal input still offers an empty old H1 branch or has a blank label.");
+            model.SelectedTab = 7; await Render("shared-sources-wide", 1200, 820); await Render("shared-sources-compact", 760, 600);
+            Require(model.SharedSelections.Count == 2 && model.SharedSources.Count == 1, "Empty placeholder leaks into shared fitting.");
+            model.SelectedTab = 0; await Render("modal-overview", 1200, 820);
+            model.SelectedExportSource = model.ExportSources.Single(s => s.Kind == ExportSource.SignalH1); model.SelectedTab = 6;
+            await Render("original-h1-export", 1200, 820); await Render("original-h1-export-compact", 760, 600);
+            var exportView = Descendants(root).OfType<ExportView>().Single(); var units = (ComboBox)exportView.FindName("Units");
+            Require(Descendants(units).OfType<TextBlock>().Any(t => t.Text == "m/s²/N"), $"Original H1 unit label is blank or incorrect: VM={model.SelectedExportUnitSymbol}, selected={units.SelectedValue}, item={units.SelectedItem}, box={units.SelectionBoxItem}, labels={string.Join('|', Descendants(units).OfType<TextBlock>().Select(t => t.Text))}.");
+            model.SelectedExportSource = model.ExportSources.Single(s => s.Kind == ExportSource.ImportedFrf);
+            await Render("derived-frf-export-compact", 760, 600);
+            Require(Descendants(units).OfType<TextBlock>().Any(t => t.Text == "m/N"), "Derived FRF unit label is blank or incorrect.");
+            var report = await ReportRenderer.BuildAsync(AnalysisReport.Prepare(model.CaptureProject(), ExportSource.SignalH1, "离线解析样例", "验证", "0.39.0"));
+            foreach (var figure in report.Figures) await File.WriteAllBytesAsync(Path.Combine(output, "report-" + figure.Name), figure.Png);
             Require(await model.OpenProjectAsync(project), model.ErrorMessage); model.OpenSavedFrequencyWorkspace();
             await Render("reopened-frequency-compact", 900, 680);
             model.NewProject(); await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
@@ -100,6 +124,7 @@ internal static partial class Program
             Require(errors.Messages.Count == 0, string.Join(Environment.NewLine, errors.Messages)); Require(hardware.Calls == 0, "Hardware access during offline verification.");
             await File.WriteAllTextAsync(Path.Combine(output, "validation.json"), JsonSerializer.Serialize(new { Passed = true, Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3),
                 OrdinaryWorkflowIndependent = true, DraftRetained = true, EditableDraftReopened = true, WorkPositionRestored = true, FrequencySavedWithoutModalFit = true, SavedSourceIsolated = true, LegacyAndImportedSources = true,
+                DirectContinueWithoutFitting = true, DraftContextIsolated = true, CurrentModalSourceVisible = true, SharedCandidatesFiltered = true, OriginalH1ReportRendered = true,
                 RawUnchanged = true, HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Separated workflows verified: " + output);
             async Task<string> WriteRecord(string name, SignalHeader header)

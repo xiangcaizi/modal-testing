@@ -15,7 +15,7 @@
     </DataGrid>
     <WrapPanel><Button Content="全选频响项" Command="{Binding SelectAllSharedCommand}" Padding="10,5" Margin="0,0,12,8" /><TextBlock Text="{Binding SharedSelectionSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
     <WrapPanel Margin="0,4,0,0">
-     <TextBlock Text="输入" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding MultiSources}" SelectedItem="{Binding SharedSource}" DisplayMemberPath="Label" Width="220" Margin="0,0,18,8" />
+     <TextBlock Text="输入" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedSources}" SelectedItem="{Binding SharedSource}" DisplayMemberPath="Label" Width="220" Margin="0,0,18,8" />
      <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
      <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
     </WrapPanel>

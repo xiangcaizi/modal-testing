@@ -34,7 +34,7 @@ public sealed partial class SignalWorkflowTests
             await model.ComputeSignalTransferAsync(editor); Assert.True(editor.HasResults, editor.Message);
             editor.MinimumHz = "20"; editor.MaximumHz = "150"; Assert.False(editor.CanAdd);
             editor.MinimumHz = "90"; Assert.True(editor.CanAdd, editor.BandError);
-            Assert.True(model.AddSignalTransferMeasurements(editor), editor.Message); Assert.Equal(3, model.Measurements.Count);
+            Assert.True(model.AddSignalTransferMeasurements(editor), editor.Message); Assert.Equal(2, model.Measurements.Count);
             Assert.NotNull(model.CurrentSignalTransfer); Assert.Single(model.ProjectSignalRecords);
             model.AnalysisMinimum = "90"; model.AnalysisMaximum = "150"; await model.RunAnalysisAsync(); Assert.True(model.HasFit, model.ErrorMessage);
             Assert.InRange(model.FitResult!.FrequencyHz, 119.999, 120.001);

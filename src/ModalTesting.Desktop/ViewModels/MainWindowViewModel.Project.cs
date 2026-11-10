@@ -23,7 +23,25 @@ public sealed partial class MainWindowViewModel
     public string WindowTitle => $"{ProjectName}{(IsDirty ? " *" : "")} · 模态测试";
     public string ProjectLocation => ProjectPath ?? "尚未保存；可先采集或导入数据，再保存为工程。";
     public string ProjectState => ProjectRequiresSaveAs ? "旧版工程 · 保存时另存新版" : IsDirty ? "有未保存的更改" : ProjectPath is null ? "新工程" : "已保存";
-    public string ProjectContents => !IsModalWorkflow ? $"本工程 {ProjectSignalRecords.Count} 份信号记录 · {SignalCaptureSetup.Channels.Count} 个已配置通道。波形、频谱、统计量和分析设置随工程保存；普通测量无需填写激励点。" : $"工程共 {Measurements.Count} 个频响项。当前项：FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；FRF 单模态拟合：{(HasFit ? "1 个局部结果" : "无")}；敲击记录：{impacts.Count} 条；谱分析：{(spectra is null ? "无" : spectra.AverageCount + " 次平均")}；敲击拟合：{(HasSpectralFit ? "1 个局部结果" : "无")}；多模态拟合：{(MultiMode is null ? "无" : MultiMode.Fit.Modes.Count + " 阶")}。工程公共内容：结构连线 {Structure.Edges.Count} 条；共同模态 {(SharedModal is null ? "无" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")}；CMP {(HasModalData ? ModalData!.Modes.Count + " 阶" : "无")}；硬件电压：{(VoltageRecord is null ? "无" : VoltageRecord.Samples.Count + " 点/通道")}。";
+    public string ProjectContents
+    {
+        get
+        {
+            var records = $"本工程 {ProjectSignalRecords.Count} 份信号记录 · {SignalCaptureSetup.Channels.Count} 个已配置通道 · {FrequencyDraftCount} 份频响草稿。";
+            if (!IsModalWorkflow) return records + "波形、频谱、统计量和分析设置随工程保存；普通测量无需填写激励点。";
+            var valid = measurements.Count(m => m.Definition.Id == selectedMeasurement?.Id ? HasData || HasSpectra : m.Data.Frf is not null || m.Data.Spectra is not null);
+            var transfer = CurrentSignalTransfer?.Spectrum.Source;
+            var h1 = transfer is null ? "" : transfer.Impacts is { } review
+                ? $"已接受 {review.AcceptedCount}/{review.Candidates.Count} 次敲击 · {transfer.AverageCount} 次平均；"
+                : $"连续 H1 · {transfer.AverageCount} 段平均；";
+            return records + $"\n可用频响 {valid} 项，待填 {Measurements.Count - valid} 项。当前：{CurrentFrfOrigin}；{h1}" +
+                $"FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；单模态 {(HasFit || HasSpectralFit ? "已拟合" : "未拟合")}；多模态 {(MultiMode is null ? "未拟合" : MultiMode.Fit.Modes.Count + " 阶")}。" +
+                $"\n共同模态 {(SharedModal is null ? "未拟合" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")} · 结构连线 {Structure.Edges.Count} 条" +
+                (HasModalData ? $" · 导入模态参数 {ModalData!.Modes.Count} 阶" : "") +
+                (impacts.Count > 0 ? $"\n历史敲击记录 {impacts.Count} 条；旧 H1 {(spectra is null ? "未计算" : spectra.AverageCount + " 次平均")}。" : "") +
+                (VoltageRecord is null ? "" : $"\n历史硬件电压记录 {VoltageRecord.Samples.Count} 点/通道。");
+        }
+    }
 
     public ModalProject CaptureProject()
     {
@@ -199,6 +217,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshProjectState()
     {
         RefreshExportState();
+        RefreshSharedSelections();
         foreach (var name in new[] { nameof(ProjectPath), nameof(IsDirty), nameof(ProjectName), nameof(WindowTitle),
             nameof(ProjectLocation), nameof(ProjectState), nameof(ProjectContents), nameof(CanSaveProject), nameof(ProjectRequiresSaveAs), nameof(ProjectSignalSummary) }) Changed(name);
         Changed(nameof(SignalContextState));

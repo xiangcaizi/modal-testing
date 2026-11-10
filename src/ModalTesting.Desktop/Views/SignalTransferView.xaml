@@ -62,7 +62,7 @@
     <TextBlock Text="加入工程的共同有效频段 (Hz)" Style="{StaticResource FieldLabel}"/>
     <WrapPanel IsEnabled="{Binding CanEdit}"><TextBox MaxLength="128" Width="150" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存起始频率"/><TextBlock Text="至" VerticalAlignment="Center" Margin="12,0"/><TextBox MaxLength="128" Width="150" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存结束频率"/></WrapPanel>
     <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,8,0,12"/>
-    <TextBlock Text="加入时将所选加速度/力 H1 转为位移/力 (m/N)，每个响应新建一个频响项，保留 H1 谱、相干、记录身份和换算来源。现有频响项保持原样，原始记录一起加入工程；按 Ctrl+S 完成保存。" Style="{StaticResource Description}"/>
+    <TextBlock Text="加入时将所选加速度/力 H1 转为位移/力 (m/N)，每个响应生成一个频响项，保留原始 H1、相干、记录和换算来源。初始未填写的空白项会复用；按 Ctrl+S 保存工程。需要拟合时，可点击上方“加入工程并进入模态分析”。" Style="{StaticResource Description}"/>
     <TextBlock Text="共同拟合还需明确测点、方向及同一参考；不同响应轴分别分析。自动识别仅提供敲击候选与质量提示，当前不自动判断真实模态阶数。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
    </StackPanel></ScrollViewer></TabItem>
   </TabControl>

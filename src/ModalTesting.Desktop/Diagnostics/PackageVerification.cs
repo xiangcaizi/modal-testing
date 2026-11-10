@@ -167,11 +167,23 @@ internal static class PackageVerification
             editor = model.FrequencyTransferEditor!;
             Check(model.SelectedTab == 4 && !model.IsDirty && editor is { IsSaved: false, HasResults: true, CanCompute: true, TabIndex: 2 }, "Packaged editable H1 draft was not restored.");
             if (impacts) Check(editor.ImpactReview?.AcceptedCount == 3, "Packaged draft impact decisions were not restored.");
-            editor.MinimumHz = "12"; editor.MaximumHz = "400"; Check(model.AddSignalTransferMeasurements(editor), editor.Message);
+            editor.MinimumHz = "12"; editor.MaximumHz = "400";
+            Check(model.CanEnterModalFromFrequency, "Packaged H1 cannot continue to modal analysis."); model.EnterModalFromFrequency();
+            Check(model.SelectedTab == 2 && model.Measurements.Count == 1 && !model.HasFit, "Packaged H1 did not reuse the empty item or unexpectedly fitted it.");
             var project = Path.Combine(directory, stem + ".mtproj"); Check(await model.SaveProjectAsync(project), model.ErrorMessage);
             model.NewProject(); Check(await model.OpenProjectAsync(project), model.ErrorMessage);
             Check(model.CurrentSignalTransfer is not null && model.CanViewSignalTransfer && model.ProjectSignalRecords.Count == 1, "Packaged H1 source was not restored.");
             if (impacts) Check(model.CreateSavedTransferEditor().ImpactReview?.AcceptedCount == 3, "Packaged impact decisions were not restored.");
+            var snapshot = model.CaptureProject();
+            foreach (var source in new[] { Storage.Exports.ExportSource.ImportedFrf, Storage.Exports.ExportSource.SignalH1 })
+            {
+                var csv = Path.Combine(directory, stem + "-" + source + ".csv");
+                model.SelectedExportSource = model.ExportSources.Single(s => s.Kind == source);
+                Check(await model.ExportResultsAsync(csv), model.ErrorMessage);
+                var report = Storage.Exports.AnalysisReport.Prepare(snapshot, source, "Package check", "Synthetic", "check");
+                var subtitle = Reporting.ReportFigures.Model("Package check", report).Subtitle;
+                Check(subtitle.Contains(impacts ? "模拟敲击分段 H1" : "模拟连续记录 H1") && !subtitle.Contains("回放"), "Packaged report mislabels H1 origin.");
+            }
         }
         finally { model.DisposeSignals(); }
     }

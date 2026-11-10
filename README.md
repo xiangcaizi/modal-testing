@@ -2,7 +2,9 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.37.0
+## 当前版本：0.39.0
+
+本版统一 H1 到模态分析的来源、跳转和导出：支持“加入工程并进入模态分析”，保留原始 H1 与相干 CSV，修正报告图表来源；共同模态排除空白项。见[流程一致性修复与验证](docs/requirements/frequency-consistency.md)。
 
 - 新工程默认“信号测量”：通道配置 → 采集 → 后处理 → 保存/导出，无需激励点。需要分析输入与输出时切换“频响与模态”。
 - 原“测量项”在界面中明确为“频响项”。后处理与侧栏共用“频响与相干”页面，保存 H1 后可结束，也可按需进入模态拟合。见[本版流程与验证](docs/requirements/separated-workflows.md)。
@@ -21,7 +23,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.38.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.38.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.39.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.39.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 
@@ -32,7 +34,7 @@
 3. 设置请求采样率，选择新文件并开始。内部 IEPE 启用后等待 5 秒才开始记录；停止时主动关闭供电。
 4. 点击“停止并保存”，进入“信号后处理”。选择通道及时间范围，计算时域、FFT、功率谱、PSD、统计量，或比较已保存区段。
 5. 普通信号测量到此即可保存和导出。需要频响时点击“频响与相干 →”，选择力参考和加速度响应；敲击实验先识别并复核，再计算 H1 与相干。
-6. 选择有效频段并“加入工程”，Ctrl+S 归档。需要模态参数时再点击“进入模态分析 →”，进行单模态、多模态或共同模态拟合。
+6. 选择有效频段；只保存频响时点“加入工程”，继续拟合时点“加入工程并进入模态分析 →”。再按 Ctrl+S 归档。单模态与多模态使用“当前频响项”，共同模态使用多个有效频响项。
 
 没有采集卡时，可打开已有记录、工程或导入 FRF/CMP 继续分析；不能生成新的采集记录。软件不会自动以合成信号替代硬件。
 

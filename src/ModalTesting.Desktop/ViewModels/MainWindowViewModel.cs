@@ -57,11 +57,14 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public bool HasData => Data is not null;
     public bool CanImport => !IsBusy;
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
-    public string FileName => Data is null ? "尚未导入频响数据" : Path.GetFileName(Data.Source);
+    public string FileName => Data is null ? "尚无频响数据" : CurrentSignalTransfer is { } transfer
+        ? $"{CurrentFrfOrigin} · {transfer.Spectrum.Source.Header.Channels[transfer.Spectrum.Source.ResponseChannel].Name} / {transfer.Spectrum.Source.Header.Channels[transfer.Spectrum.Source.Options.Channel].Name}"
+        : Path.GetFileName(Data.Source);
     public string SourcePath => Data?.Source ?? "";
-    public string Summary => Data is null ? "请选择一个 FRF 文件，或打开仓库中的参考样例。"
+    public string Summary => Data is null ? "导入 FRF 文件，或将计算好的 H1 加入工程。"
         : $"{Data.Samples.Count:N0} 点  ·  {Data.MinimumFrequencyHz:G8} — {Data.MaximumFrequencyHz:G8} Hz";
-    public string UnitSummary => Data is null ? ""
+    public string UnitSummary => Data is null ? "" : CurrentSignalTransfer is not null
+        ? "原始 H1：加速度/力 ((m/s²)/N) · 拟合与显示：位移/力 (m/N)，按 −1/(2πf)² 转换。"
         : $"原始单位：{Data.SourceUnit.Symbol}（{UnitOriginLabel(Data.UnitOrigin)}）  ·  显示单位：{Data.SourceUnit.SiSymbol}";
     private static string UnitOriginLabel(UnitOrigin origin) => origin switch
     { UnitOrigin.FileHeader => "文件声明", UnitOrigin.UserSelection => "用户指定", UnitOrigin.Derived => "计算转换", _ => "未知" };
@@ -267,6 +270,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private void Changed([CallerMemberName] string? name = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name is nameof(CurrentSignalTransfer) or nameof(Data)) Changed(nameof(CurrentFrfOrigin));
         if (name is nameof(CurrentSignalTransfer) or nameof(CanViewSignalTransfer) or nameof(Data) or nameof(SelectedMeasurement) or nameof(HasLegacyImpactRecords) or nameof(HasSpectra)) RefreshFrequencyWorkspace();
         if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); Changed(nameof(CanOpenFrequencyWorkspace)); Changed(nameof(FrequencyPreparationMessage)); }
         if (name == nameof(IsBusy)) RefreshFrequencyAccess();

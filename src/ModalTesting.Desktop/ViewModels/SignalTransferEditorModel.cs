@@ -86,7 +86,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     }
     private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
     private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); TouchDraft(); }
-    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); RefreshImpacts(); }
+    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); RefreshImpacts(); Owner.RefreshFrequencyNavigation(); }
     private void Draw()
     {
         H1Plot = CoherencePlot = null;

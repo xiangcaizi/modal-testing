@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
     {
         [MultiModeSource.ImportedFrf] = new("", ""), [MultiModeSource.ImpactSpectra] = new("100", "140")
     };
-    private MultiSourceOption analysisSource = new(MultiModeSource.ImportedFrf, "位移/力 FRF（导入 / 连续 H1）");
+    private MultiSourceOption analysisSource = new(MultiModeSource.ImportedFrf, "当前频响项");
     private AnalysisMethodOption analysisMethod = new(AnalysisFitKind.Single, "单模态（1 阶）");
     private CurveOption analysisCurve = new(CurveKind.Magnitude, "幅值");
     private bool analysisInitialized, analysisPreviewExpanded = true;
@@ -78,8 +78,10 @@ public sealed partial class MainWindowViewModel
     public bool CanAssessAnalysis => !IsBusy && AnalysisJoint is not null;
     public string AnalysisInputSummary => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? $"{FileName} · {Summary}\n{UnitSummary}"
         : HasSpectra ? $"敲击 H1 · {spectra!.AverageCount} 次平均 · Δf = {spectra.ResolutionHz:G6} Hz。预览及拟合均转换为位移/力 (m/N)，零频率不参与。"
-        : "请先在“频响与相干”计算已接受记录的 H1。";
+        : "当前频响项没有旧敲击谱。新记录请在“频响与相干”计算 H1 并加入工程。";
     public string AnalysisInputPath => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? SourcePath : SpectralSummary;
+    public string AnalysisSourceDescription => AnalysisSource.Kind == MultiModeSource.ImpactSpectra ? "旧敲击 H1 · 加速度/力 → 位移/力 (m/N)"
+        : CurrentFrfOrigin + (CurrentSignalTransfer is not null ? "\n加速度/力 → 位移/力 (m/N)" : HasData ? "\n输入物理量单位：" + Data!.SourceUnit.SiSymbol : "");
     public string AnalysisHelp => (AnalysisSource.Kind == MultiModeSource.ImportedFrf && HasData && !CanFit && !IsBusy
         ? "当前导入量不支持拟合，请使用位移/力 FRF。" : IsJointAnalysis
         ? "自动推荐可寻找 2—4 个候选并执行扰动检查；手动拟合需填写递增初值，用逗号分隔。候选数不等于真实模态数。"
@@ -89,7 +91,7 @@ public sealed partial class MainWindowViewModel
         : AnalysisSingle is { } single ? $"单模态结果 · {single.FrequencyHz:G8} Hz · 阻尼 {single.DampingPercent:G6}% · 复数相对误差 {single.RelativeErrorPercent:G5}%"
         : "当前来源及拟合方式尚无结果。";
     public string AnalysisResultProvenance => AnalysisJoint is not null ? MultiProvenance
-        : AnalysisSingle is null ? "" : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? (CurrentSignalTransfer is null ? "导入 FRF · " : "连续记录 H1 · ") + FitProvenance : "敲击 H1 · " + SpectralFitProvenance;
+        : AnalysisSingle is null ? "" : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CurrentFrfOrigin + " · " + FitProvenance : "旧敲击 H1 · " + SpectralFitProvenance;
     public string AnalysisQuality => AnalysisJoint is not null ? MultiQuality : AnalysisSingle is null ? ""
         : (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? FitQuality + "\n" + string.Join("\n", CurrentSignalTransfer?.Spectrum.Warnings ?? []) : SpectralFitQuality + "\n" + SpectralWarnings);
     public string AnalysisBackground
@@ -103,7 +105,7 @@ public sealed partial class MainWindowViewModel
     }
     public string AnalysisResultNote => "结果曲线使用已提交的实际拟合频段。修改分析设置中的频段或初值不会改写旧结果。当前频响项的单模态结果按来源分别保留；联合结果保留最近一次成功拟合，新联合结果会替换它。";
     public string AnalysisOtherResult => IsJointAnalysis && MultiMode is { } other && AnalysisJoint is null
-        ? $"另有一份{(other.Source == MultiModeSource.ImportedFrf ? "导入 FRF" : "敲击 H1")}联合结果，可切换来源查看。" : "";
+        ? $"另有一份{(other.Source == MultiModeSource.ImportedFrf ? CurrentFrfOrigin : "旧敲击 H1")}联合结果，可切换来源查看。" : "";
     public string AnalysisPreviewSummary { get; private set; } = "尚无输入。";
     public string AnalysisTableUnit => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? TableUnit : "m/N";
     public IReadOnlyList<AnalysisInputRow> AnalysisInputRows { get; private set; } = [];
@@ -271,7 +273,7 @@ public sealed partial class MainWindowViewModel
             && double.IsFinite(high) && high <= (AnalysisInputRows.LastOrDefault()?.FrequencyHz ?? 0) && high > low;
         analysisPreviewMinimum = validDraft && validHigh ? low : AnalysisInputRows.FirstOrDefault()?.FrequencyHz ?? 0;
         analysisPreviewMaximum = validDraft && validHigh ? high : AnalysisInputRows.LastOrDefault()?.FrequencyHz ?? 0;
-        foreach (var name in new[] { nameof(AnalysisInputRows), nameof(AnalysisInputSummary), nameof(AnalysisInputPath), nameof(AnalysisTableUnit), nameof(HasAnalysisInput) }) Changed(name);
+        foreach (var name in new[] { nameof(AnalysisInputRows), nameof(AnalysisInputSummary), nameof(AnalysisInputPath), nameof(AnalysisSourceDescription), nameof(AnalysisTableUnit), nameof(HasAnalysisInput) }) Changed(name);
         RebuildAnalysisPreview(); RefreshAnalysisCommands();
     }
 
@@ -294,6 +296,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshAnalysisState()
     {
         if (!analysisInitialized) return;
+        Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
         var input = AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
         var samples = AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;

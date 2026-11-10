@@ -28,7 +28,8 @@ public sealed partial class MainWindowViewModel
         }
     }
     public bool IsModalWorkflow => modalWorkflow;
-    public bool ShowMeasurementContext => modalWorkflow && !IsSignalWorkspace;
+    public bool IsFrequencyDraftContext => SelectedTab == 4 && frequencySource == FrequencySourceKind.SignalRecord;
+    public bool ShowMeasurementContext => modalWorkflow && !IsSignalWorkspace && !IsFrequencyDraftContext;
     public bool ShowSignalContext => !ShowMeasurementContext;
     public bool ShowLegacyImpactNavigation => modalWorkflow && HasLegacyImpactRecords;
     public string WorkflowTitle => modalWorkflow ? "频响与模态分析" : "信号测量与后处理";
@@ -66,7 +67,15 @@ public sealed partial class MainWindowViewModel
     public MainWindowViewModel? LegacyFrequencyContext => ShowLegacyFrequency ? this : null;
     public MainWindowViewModel? ImportedFrequencyContext => ShowImportedFrequency ? this : null;
     public bool CanPrepareFrequencyRecord => CanAnalyzeSignal;
-    public bool CanEnterModalFromFrequency => !IsBusy && frequencySource != FrequencySourceKind.SignalRecord && (frequencySource == FrequencySourceKind.LegacyImpacts ? HasSpectra : HasData);
+    public bool CanEnterModalFromFrequency => !IsBusy && (frequencySource == FrequencySourceKind.SignalRecord
+        ? transferDraft is { } draft && (draft.CanAdd || draft.IsAddedToProject)
+        : frequencySource == FrequencySourceKind.LegacyImpacts ? HasSpectra : HasData);
+    public string EnterModalFromFrequencyLabel => frequencySource == FrequencySourceKind.SignalRecord && transferDraft?.IsAddedToProject != true
+        ? "加入工程并进入模态分析 →" : "进入模态分析 →";
+    public string EnterModalFromFrequencyHelp => frequencySource == FrequencySourceKind.SignalRecord
+        ? transferDraft is null ? "先准备选段并计算 H1。" : transferDraft.HasResults ? transferDraft.BandError.Length > 0 ? transferDraft.BandError
+            : "将当前有效频段作为频响项，继续选择拟合频段和阶数；不会自动执行拟合。" : "先复核敲击并计算 H1，或计算连续 H1。"
+        : "使用当前频响项继续选择拟合频段和阶数。";
     public string FrequencyContext => frequencySource == FrequencySourceKind.SignalRecord
         ? transferDraft is not null ? $"信号选段草稿 · {transferRecordTitle} · 使用准备时的选段与换算设置。" : "从信号后处理选择时间段并核对各通道灵敏度，再准备 H1 分析。普通信号测量无需进入此步骤。"
         : $"工程频响项：{CurrentMeasurement?.Name} · " + (frequencySource == FrequencySourceKind.SavedH1 ? "频响项的只读 H1 来源快照；与当前打开的信号文件独立。" : frequencySource == FrequencySourceKind.LegacyImpacts ? "旧敲击记录的频响计算。" : "导入的复数 FRF；文件未提供相干，不能从 FRF 单独推算相干。");
@@ -99,7 +108,17 @@ public sealed partial class MainWindowViewModel
     public void EnterModalFromFrequency()
     {
         if (!CanEnterModalFromFrequency) return;
-        if (frequencySource == FrequencySourceKind.LegacyImpacts) OpenSpectralAnalysisCommand.Execute(null);
+        if (frequencySource == FrequencySourceKind.SignalRecord && transferDraft is { } draft)
+        {
+            if (draft.IsAddedToProject)
+            {
+                var input = draft.Inputs()[draft.ResultIndex];
+                var existing = measurements.First(m => MatchesFrequencyInput(m.Data.SignalTransfer, input));
+                CommitCurrentMeasurement(); LoadMeasurement(existing); AnalysisSource = MultiSources[0]; SelectedTab = 2;
+            }
+            else AddSignalTransferMeasurements(draft);
+        }
+        else if (frequencySource == FrequencySourceKind.LegacyImpacts) OpenSpectralAnalysisCommand.Execute(null);
         else { AnalysisSource = MultiSources[0]; SelectedTab = 2; }
     }
     private void ResetFrequencyDraft()
@@ -121,8 +140,9 @@ public sealed partial class MainWindowViewModel
             foreach (var obsolete in FrequencySources.Where(s => !sources.Contains(s)).ToArray()) FrequencySources.Remove(obsolete);
             for (var i = 0; i < sources.Count; i++) if (!FrequencySources.Contains(sources[i])) FrequencySources.Insert(i, sources[i]);
             foreach (var name in new[] { nameof(SelectedFrequencySource), nameof(SelectedFrequencySourceKind), nameof(FrequencyTransferEditor), nameof(ShowTransferEditor),
-                nameof(ShowLegacyFrequency), nameof(ShowImportedFrequency), nameof(ShowFrequencyEmpty), nameof(LegacyFrequencyContext), nameof(ImportedFrequencyContext), nameof(FrequencyContext), nameof(CanPrepareFrequencyRecord), nameof(CanEnterModalFromFrequency) }) Changed(name);
+                nameof(ShowLegacyFrequency), nameof(ShowImportedFrequency), nameof(ShowFrequencyEmpty), nameof(LegacyFrequencyContext), nameof(ImportedFrequencyContext), nameof(FrequencyContext), nameof(CanPrepareFrequencyRecord), nameof(CanEnterModalFromFrequency), nameof(EnterModalFromFrequencyLabel), nameof(EnterModalFromFrequencyHelp) }) Changed(name);
         }
         finally { refreshingFrequencySources = false; }
+        RefreshWorkbenchContext();
     }
 }

@@ -39,7 +39,7 @@ public sealed class AnalysisReport
     {
         if (new[] { projectName, projectState, version }.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("报告标识信息不完整。");
         var shared = source == ExportSource.SharedModes;
-        var raw = source is ExportSource.ImportedFrf or ExportSource.ImpactH1;
+        var raw = source is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
         var export = ResultExport.Prepare(project, new(source, raw ? ExportContent.Curve : ExportContent.Parameters, ExportFormat.Csv));
         Dictionary<string, object?>[] Read(ResultExport e) => e.Rows().Select(r => e.Headers.Select((h, i) => (h, Value: r[i])).ToDictionary(p => p.h, p => p.Value)).ToArray();
         token.ThrowIfCancellationRequested();
@@ -123,14 +123,14 @@ public sealed class AnalysisReport
                 fields.Add(new(prefix + " / 采样与处理", $"{s.Header.ActualRateHz:G9} Hz；选段 [{o.StartSample}, {o.StartSample + o.SampleCount})；{o.SegmentLength} 点；{o.Window}；重叠 {o.OverlapPercent}%；去均值 {o.RemoveMean}；{s.AverageCount} 段平均"));
                 foreach (var index in new[] { o.Channel, s.ResponseChannel })
                 { var calibration = o.Calibrations!.ForChannel(index); fields.Add(new(prefix + " / " + s.Header.Channels[index].Name, $"{s.Header.Channels[index].PhysicalChannel}；{calibration.Sensitivity:G9} {calibration.SensitivityLabel()}；传感器 {s.Setup(index)?.Sensor?.Name ?? "未记录"}")); }
-                fields.Add(new(prefix + " / 转换", "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));
+                fields.Add(new(prefix + " / 转换", source == ExportSource.SignalH1 ? "原始加速度/力 H1；未转换为位移/力。" : "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));
                 fields.Add(new(prefix + " / H1 质量", string.Join("\n", transfer.Spectrum.Warnings)));
                 if (s.Impacts is { } review)
                 {
                     fields.Add(new(prefix + " / 敲击识别", $"{transfer.Spectrum.AlgorithmId}；阈值 {review.Settings.TriggerNewtons:G6} N；预触发 {review.Settings.PreTriggerSamples} 点；尾部上限 {review.Settings.TailRatioLimit:G6}；触发前上限 {review.Settings.PreTriggerRatioLimit:G6}"));
                     fields.Add(new(prefix + " / 敲击复核", string.Join("\n", review.Candidates.Select(c => $"样本 {c.TriggerSample}：{c.Decision}；{c.Quality}；{c.Reason}"))));
                 }
-                Chart(prefix + (s.Impacts is null ? " / 连续 H1 相干" : " / 敲击 H1 相干"), "γ²", Array.AsReadOnly(transfer.Spectrum.Bins.Select(b => b.FrequencyHz).ToArray()), Trace("相干", transfer.Spectrum.Bins.Select(b => b.Coherence)));
+                Chart(prefix + (s.Impacts is null ? " / 连续 H1 相干" : " / 敲击 H1 相干"), "相干 γ² (无量纲)", Array.AsReadOnly(transfer.Spectrum.Bins.Select(b => b.FrequencyHz).ToArray()), Trace("相干", transfer.Spectrum.Bins.Select(b => b.Coherence)));
             }
             else if (spectral is null)
             {
@@ -160,8 +160,9 @@ public sealed class AnalysisReport
             }
             if (raw)
             {
-                var frequencies = spectral is null ? input!.Samples.Select(s => s.FrequencyHz) : spectral.Bins.Select(b => b.FrequencyHz);
-                var magnitudes = spectral is null ? input!.Samples.Select(s => (double?)s.Magnitude) : spectral.Bins.Select(b => b.Magnitude);
+                var rawBins = source == ExportSource.SignalH1 ? measurement.Data.SignalTransfer!.Spectrum.Bins : spectral?.Bins;
+                var frequencies = rawBins is null ? input!.Samples.Select(s => s.FrequencyHz) : rawBins.Select(b => b.FrequencyHz);
+                var magnitudes = rawBins is null ? input!.Samples.Select(s => (double?)s.Magnitude) : rawBins.Select(b => b.Magnitude);
                 Chart(prefix + " / " + SourceLabel(source), export.Unit.SiSymbol, Array.AsReadOnly(frequencies.ToArray()), Trace("输入幅值", magnitudes));
             }
             else
@@ -182,5 +183,5 @@ public sealed class AnalysisReport
     }
     public static string Format(object? value) => value switch { null => "不可用", double d => d.ToString("G8", CultureInfo.InvariantCulture), bool b => b ? "是" : "否", _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "未记录" };
     private static string Point(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未记录" : p.Code)}；方向 {(p.Direction == MeasurementDirection.Unknown ? "未记录" : (SharedModalInput.Sign(p.Direction) > 0 ? "+" : "-") + SharedModalInput.Axis(p.Direction))}；XYZ (m)：{(p.XMetres is null ? "未记录" : $"{Format(p.XMetres)}, {Format(p.YMetres)}, {Format(p.ZMetres)}")}";
-    public static string SourceLabel(ExportSource source) => source switch { ExportSource.ImportedFrf => "FRF 曲线", ExportSource.ImpactH1 => "敲击 H1（加速度/力）", ExportSource.ImportedFit => "FRF 单模态拟合", ExportSource.ImpactFit => "敲击 H1 单模态拟合", ExportSource.JointFit => "多模态联合拟合", ExportSource.SharedModes => "多测点共同模态", _ => throw new ArgumentException("未知报告来源。") };
+    public static string SourceLabel(ExportSource source) => source switch { ExportSource.ImportedFrf => "当前频响曲线", ExportSource.SignalH1 => "原始 H1（加速度/力）与相干", ExportSource.ImpactH1 => "旧敲击 H1（加速度/力）", ExportSource.ImportedFit => "当前频响项单模态拟合", ExportSource.ImpactFit => "旧敲击 H1 单模态拟合", ExportSource.JointFit => "多模态联合拟合", ExportSource.SharedModes => "多测点共同模态", _ => throw new ArgumentException("未知报告来源。") };
 }

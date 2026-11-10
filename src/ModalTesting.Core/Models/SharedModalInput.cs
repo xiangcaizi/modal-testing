@@ -41,7 +41,7 @@ public sealed class SharedModalInput
                     throw new ArgumentException($"{item.Definition.Name} 的测点定义与原始采集通道点号/方向不一致。");
                 derived = new(spectrum, minimumHz, maximumHz);
             }
-            var response = derived?.Response ?? item.Data.Frf ?? throw new ArgumentException($"{item.Definition.Name} 缺少导入 FRF。");
+            var response = derived?.Response ?? item.Data.Frf ?? throw new ArgumentException($"{item.Definition.Name} 缺少频响数据；请导入 FRF 或将计算好的 H1 加入工程。");
             var selected = MultiModeFitResult.SelectBand(response, derived?.Response.MinimumFrequencyHz ?? minimumHz,
                 derived?.Response.MaximumFrequencyHz ?? maximumHz, seeds);
             if (channels.Count > 0 && !channels[0].Samples.Select(p => p.FrequencyHz).SequenceEqual(selected.Select(p => p.FrequencyHz)))

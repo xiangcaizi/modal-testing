@@ -14,7 +14,7 @@
   <WrapPanel Grid.Row="1" Margin="0,0,0,8">
    <ComboBox x:Name="FrequencySourceSelector" Width="225" ItemsSource="{Binding FrequencySources}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedFrequencySourceKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" AutomationProperties.Name="频响数据来源" Margin="0,0,8,8"/>
    <Button x:Name="PrepareFrequency" Content="重新准备当前选段" Click="Prepare_Click" IsEnabled="{Binding CanPrepareFrequencyRecord}" ToolTip="{Binding FrequencyPreparationMessage}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,8"/>
-   <Button x:Name="EnterModalAnalysis" Content="进入模态分析 →" Click="Modal_Click" IsEnabled="{Binding CanEnterModalFromFrequency}" Margin="0,0,0,8"/>
+   <Button x:Name="EnterModalAnalysis" Content="{Binding EnterModalFromFrequencyLabel}" Click="Modal_Click" IsEnabled="{Binding CanEnterModalFromFrequency}" ToolTip="{Binding EnterModalFromFrequencyHelp}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,8"/>
   </WrapPanel>
   <TextBlock Grid.Row="2" Text="{Binding FrequencyContext}" Style="{StaticResource Description}" Margin="0,0,0,10"/>
   <Border Grid.Row="3" Style="{StaticResource Card}" Padding="0">
