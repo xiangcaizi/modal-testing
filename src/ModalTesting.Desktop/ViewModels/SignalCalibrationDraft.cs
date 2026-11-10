@@ -27,7 +27,8 @@ public sealed class SignalCalibrationDraft : INotifyPropertyChanged, INotifyData
     public SignalCalibrationDraft(SignalCalibration calibration, Func<bool>? canEdit = null)
     {
         calibration.Validate(); kind = calibration.Kind; sensitivityUnit = calibration.SensitivityUnit; outputUnit = calibration.OutputUnit;
-        sensitivity = calibration.Sensitivity.ToString("G17", CultureInfo.InvariantCulture); this.canEdit = canEdit ?? (() => true);
+        // Use the shortest decimal that restores the same value, without exposing binary floating-point tails.
+        sensitivity = calibration.Sensitivity.ToString("R", CultureInfo.InvariantCulture); this.canEdit = canEdit ?? (() => true);
     }
     public event PropertyChangedEventHandler? PropertyChanged;
     public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
