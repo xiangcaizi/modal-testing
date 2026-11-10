@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSignalCommands()
     {
+        RefreshBackgroundAccess();
         Changed(nameof(CanViewSignalTransfer));
         foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
         LocateSignalOverloadCommand?.Refresh();
@@ -284,6 +285,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifySignalResult()
     {
+        RefreshBackground();
         foreach (var name in new[] { nameof(SignalResult), nameof(SignalTimePlot), nameof(SignalSpectrumPlot), nameof(SignalStatistics), nameof(SignalAnalysisSummary) }) Changed(name);
         RefreshSignalCommands();
     }
@@ -328,9 +330,15 @@ public sealed partial class MainWindowViewModel
     public async Task SaveSignalOutputAsync(string path, string kind)
     {
         if (signalReader is null || (kind == "recipe" ? !CanSaveSignalRecipe : !CanExportSignal)) return;
+        if (kind == "background" && !CanExportBackground) return;
+        if (kind == "background" && !string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
+        { ErrorMessage = "诊断输出请使用 .csv 扩展名，不能覆盖工程或原始信号文件。"; return; }
         var result = SignalResult;
         var options = kind == "recipe" ? SignalOptions() : result!.Options;
         if (string.Equals(Path.GetFullPath(path), signalReader.FilePath, StringComparison.OrdinalIgnoreCase)) { ErrorMessage = "不能用分析输出覆盖原始记录。"; return; }
+        if (kind == "background" && (ProjectSignalRecords.Any(r => string.Equals(Path.GetFullPath(path), r.FilePath, StringComparison.OrdinalIgnoreCase)) ||
+            string.Equals(Path.GetFullPath(path), ProjectPath, StringComparison.OrdinalIgnoreCase)))
+        { ErrorMessage = "不能用诊断输出覆盖工程或原始记录。"; return; }
         using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; ErrorMessage = ""; StatusText = "正在保存信号分析输出…";
         var progress = BeginSignalProgress("保存分析输出");
         try
@@ -339,6 +347,9 @@ public sealed partial class MainWindowViewModel
             {
                 "time" => SignalAnalysisFiles.ExportTimeAsync(path, signalReader, options, cancel.Token, progress),
                 "recipe" => SignalAnalysisFiles.SaveRecipeAsync(path, signalReader.FilePath, signalReader.SampleCount, signalReader.Header, signalReader.Footer, options, cancel.Token),
+                "background" => SignalAnalysisFiles.ExportBackgroundAsync(path, result!, BackgroundMetrics!, backgroundReferenceResult,
+                    backgroundReferenceResult is { } baseline ? SignalBackgroundAnalyzer.Calculate(baseline, new(backgroundState.MinimumHz, backgroundState.MaximumHz)) : null,
+                    BackgroundComparison, new(backgroundState.MinimumHz, backgroundState.MaximumHz), cancel.Token),
                 _ => SignalAnalysisFiles.ExportSpectrumAsync(path, result!, cancel.Token, progress)
             });
             StatusText = "已保存 " + Path.GetFileName(path);

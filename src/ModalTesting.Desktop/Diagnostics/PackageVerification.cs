@@ -78,6 +78,8 @@ internal static class PackageVerification
             var bandMeanSquare = model.SignalBandRows[0].MeanSquare;
             await model.AnalyzeSignalAsync(); Check(!model.HasError && model.SignalResult is not null, model.ErrorMessage);
             var signalStatistics = model.SignalResult!.Statistics;
+            model.SetBackgroundReference();
+            Check(model.BackgroundReference is not null && model.BackgroundMetrics is not null, "Background baseline was not created.");
             var setupEditor = model.CreateSignalSetupEditor();
             var sensorChannel = setupEditor.SelectedChannel;
             sensorChannel.SensorName = "Packaged sensor";
@@ -97,6 +99,11 @@ internal static class PackageVerification
             Check(await model.OpenProjectAsync(copyPath), model.ErrorMessage);
             Check(!model.IsDirty && model.SignalResult?.Statistics == signalStatistics && model.SignalRegions.Count == 2,
                 "Project copy did not restore its analysis and regions.");
+            Check(model.BackgroundReference is not null && model.BackgroundComparison is null, "Background reference was lost or stale results were restored.");
+            await model.LoadBackgroundReferenceAsync();
+            Check(!model.HasError && model.BackgroundComparison is { Compatible: false }, "Background baseline did not reload, or self-comparison was accepted.");
+            await model.SaveSignalOutputAsync(Path.Combine(outputDirectory, "background-diagnostic.csv"), "background");
+            Check(!model.HasError && File.Exists(Path.Combine(outputDirectory, "background-diagnostic.csv")), "Background CSV was not exported.");
             Check(model.SignalSensors.Components.Single().SensorId == sensorId && model.SignalCaptureSetup.Channels.All(c => c.Sensor is null),
                 "Unbound sensor catalog did not survive project Save As.");
             await model.FlushSignalWorkspaceAsync();

@@ -77,7 +77,7 @@ public sealed class FrequencyAnalysisDraft
 public sealed class ProjectWorkbenchState
 {
     public ProjectWorkbenchState(bool modalWorkflow, int page, int frequencySource, Guid? frequencyRecordId,
-        IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews)
+        IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews, SignalBackgroundState? background = null)
     {
         if (page is < 0 or > 10 || frequencySource is < 0 or > 3 || frequencyDrafts is null || signalViews is null ||
             frequencyDrafts.Count > ProjectSignals.MaximumRecords || signalViews.Count > ProjectSignals.MaximumRecords ||
@@ -89,6 +89,7 @@ public sealed class ProjectWorkbenchState
         foreach (var view in signalViews) { view.Time?.Validate(); view.Spectrum?.Validate(); }
         ModalWorkflow = modalWorkflow; Page = page; FrequencySource = frequencySource; FrequencyRecordId = frequencyRecordId;
         FrequencyDrafts = Array.AsReadOnly(frequencyDrafts.ToArray()); SignalViews = Array.AsReadOnly(signalViews.ToArray());
+        Background = background;
     }
     public bool ModalWorkflow { get; }
     public int Page { get; }
@@ -96,8 +97,10 @@ public sealed class ProjectWorkbenchState
     public Guid? FrequencyRecordId { get; }
     public IReadOnlyList<FrequencyAnalysisDraft> FrequencyDrafts { get; }
     public IReadOnlyList<SignalPlotState> SignalViews { get; }
+    public SignalBackgroundState? Background { get; }
     public void Validate(ProjectSignals? signals)
     {
+        Background?.Validate(signals);
         foreach (var draft in FrequencyDrafts)
         {
             var record = signals?.Records.SingleOrDefault(r => r.Record.Id == draft.Header.Id)?.Record;

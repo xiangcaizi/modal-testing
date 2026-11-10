@@ -154,6 +154,7 @@ public sealed partial class MainWindowViewModel
         if (IsBusy || !ReferenceEquals(choice, SelectedProjectSignal)) return;
         if (frequencyDrafts.Remove(choice.Value.Record.Id, out var draft)) draft.DraftChanged -= MarkWorkbenchChanged;
         signalPlotStates.Remove(choice.Value.Record.Id);
+        if (BackgroundReference?.RecordId == choice.Value.Record.Id) ClearBackgroundReference();
         if (transferDraft?.Header.Id == choice.Value.Record.Id) ResetFrequencyDraft();
         Changed(nameof(FrequencyDraftCount)); Changed(nameof(CanOpenFrequencyWorkspace));
         ProjectSignalRecords.Remove(choice);

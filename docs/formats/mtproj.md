@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.38.0；写入工程格式版本：18，兼容读取版本 1—17。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.40.0；写入工程格式版本：19，兼容读取版本 1—18。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `18`；支持读取 `1`—`18`，未知版本拒绝 |
+| version | 写入整数 `19`；支持读取 `1`—`19`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -192,3 +192,7 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 根级可选 `workbench` 保存流程选择、页面索引、频响来源、活动草稿记录 ID、逐记录频响草稿及信号图表范围。版本 1—17 不接受此字段；旧工程按原逻辑推断流程，新保存须另存为。
 
 每条草稿保存原始头/点数、准备时选段与标定快照、参考/响应、识别参数文本、复核决定、结果谱密度与来源指纹、频段文本、当前曲线/候选/标签页和图表范围。每个原始记录最多一条草稿，最多 128 条，必须对应工程信号；未完成参数可保存为文本，已有复核/谱结果必须与通道、参数及来源一致。读取重建谱并核验指纹，拒绝混配结果。图表范围必须有限且上下界有序。草稿与已加入频响项相互独立。工程另存为携带完整草稿；原始 `.mtsignal` 内容和格式不变。
+
+## 版本 19：背景诊断基线
+
+可选 `workbench.background` 保存 `minimumHz`、`maximumHz` 及可选 `reference`（`recordId` 和 `SignalAnalysisOptions`）。引用必须对应工程归档记录，通道数量及选段参数须有效；缺失字段表示没有基线，旧版工程不能携带此字段。基线计算结果不序列化，重新载入时校验原始文件并按保存参数复算。

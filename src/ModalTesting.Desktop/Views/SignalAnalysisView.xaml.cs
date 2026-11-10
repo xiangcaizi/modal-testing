@@ -14,6 +14,10 @@ using OxyPlot.Annotations;
 namespace ModalTesting.Desktop.Views;
 public partial class SignalAnalysisView : UserControl
 {
+    private void SetBackground_Click(object sender, RoutedEventArgs e) => (DataContext as MainWindowViewModel)?.SetBackgroundReference();
+    private void ClearBackground_Click(object sender, RoutedEventArgs e) => (DataContext as MainWindowViewModel)?.ClearBackgroundReference();
+    private async void LoadBackground_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel model) await model.LoadBackgroundReferenceAsync(); }
     private void Transfer_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel model) return;

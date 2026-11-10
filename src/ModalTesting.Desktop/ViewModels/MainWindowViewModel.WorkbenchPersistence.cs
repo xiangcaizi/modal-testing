@@ -89,18 +89,20 @@ public sealed partial class MainWindowViewModel
     {
         RememberSignalPlots();
         var drafts = frequencyDrafts.Values.Select(editor => editor.CaptureDraft(ProjectSignalRecords.Single(r => r.Value.Record.Id == editor.Header.Id).Value.Record.Samples)).ToArray();
-        return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray());
+        return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray(), backgroundState);
     }
     private void ClearWorkbenchDrafts()
     {
         foreach (var draft in frequencyDrafts.Values) draft.DraftChanged -= MarkWorkbenchChanged;
         frequencyDrafts.Clear(); signalPlotStates.Clear(); transferDraft = null;
+        RestoreBackground(null);
         Changed(nameof(FrequencyDraftCount));
     }
     private void RestoreWorkbenchDrafts(ProjectWorkbenchState? state)
     {
         ClearWorkbenchDrafts();
         if (state is null) return;
+        RestoreBackground(state.Background);
         foreach (var draft in state.FrequencyDrafts) RegisterFrequencyDraft(SignalTransferEditorModel.RestoreDraft(this, draft));
         foreach (var view in state.SignalViews) signalPlotStates.Add(view.RecordId, view);
     }

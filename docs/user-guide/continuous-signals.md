@@ -226,3 +226,7 @@ USB-4431 的 ±10 V 是固定硬件量程，通道窗口显示“设备固定量
 PCB 086D05 的厂家标称灵敏度为 0.23 mV/N，PCB 352A92 为 0.25 mV/g，两者均需 2—20 mA 恒流、20—30 V 供电。标称值只用于初步联通检查，正式定量测量应填各自证书实测值。352A92 是高冲击、低灵敏度型号，微弱振动时应结合噪声和相干检查适用性，不能靠加大敲击来补偿低信噪比。
 
 供电依据：[NI USB-443x 规格](https://docs-be.ni.com/bundle/usb-443x-seri/raw/resource/enus/372485e.pdf)、[NI 关于清除任务不自动断电的说明](https://knowledge.ni.com/KnowledgeArticleDetails?id=kA03q000000kPGTCA2&l=en-US)、[NI 提交零激励的方法](https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000P69oSAC&l=en-US)、[PCB 086D05](https://www.pcb.com/products?m=086D05)、[PCB 352A92](https://www.pcb.com/products?m=352A92)。硬件真实供电、稳定时间和传感器响应仍需本轮实机操作确认；离线通过不代表实机验收完成。
+
+## 背景诊断与跨记录对比（0.40.0）
+
+“质量检查”支持将已计算静置区段设为基线，切换记录后比较原始电压 / 换算值、指定频段和 PSD。基线随工程保存，重新打开后显式载入复算。可比条件、导出及局限详见[背景诊断](signal-background.md)。

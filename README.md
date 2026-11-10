@@ -2,7 +2,9 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.39.0
+## 当前版本：0.40.0
+
+本版在“信号后处理 → 质量检查”增加背景诊断与跨记录对比：设置静置基线，比较原始电压、换算值和 PSD，核对传感器与采集条件后显示变化率。基线参数随工程保存，重开后从归档记录复算；不自动滤波。见[背景诊断使用说明](docs/user-guide/signal-background.md)。
 
 本版统一 H1 到模态分析的来源、跳转和导出：支持“加入工程并进入模态分析”，保留原始 H1 与相干 CSV，修正报告图表来源；共同模态排除空白项。见[流程一致性修复与验证](docs/requirements/frequency-consistency.md)。
 
@@ -17,13 +19,13 @@
 - 新增多尺寸 EXE、窗口、任务栏图标。旧工程中的固定点数电压与敲击记录可查看、回放和保存，对应导航仅在有旧数据时出现。
 - 输入量程由设备适配能力约束；USB-4431 为固定 ±10 V，不提供虚假的可调增益。其他型号仍需独立适配。
 
-版本说明与验证见[统一采集与波形概览](docs/requirements/unified-workbench.md)。本版不自动过滤 50 Hz，也不改写原始测量；噪声诊断与可追溯滤波为后续工作。
+版本说明与验证见[统一采集与波形概览](docs/requirements/unified-workbench.md)。本版不自动过滤 50 Hz，也不改写原始测量；可追溯滤波为后续工作。背景诊断只提供观察指标，不能据此确认传感器或接线故障。
 
 0.38.0 增加频响草稿与工作位置恢复：Ctrl+S 保存未完成参数、敲击复核及已有 H1；切换记录后可继续。页面明确区分加入工程和写入磁盘。见[本版保存恢复说明](docs/requirements/workbench-recovery.md)。
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.39.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.39.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.40.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.40.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

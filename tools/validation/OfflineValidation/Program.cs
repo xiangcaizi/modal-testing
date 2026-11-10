@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-background"))
+                { await ValidateSignalBackground(); app.Shutdown(0); return; }
                 if (args.Contains("--separated-workflows"))
                 { await ValidateSeparatedWorkflows(); app.Shutdown(0); return; }
                 if (args.Contains("--measurement-deletion"))
