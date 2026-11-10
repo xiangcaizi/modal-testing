@@ -20,4 +20,17 @@
 
 Release 全量回归 966 项通过：Core 182、Storage 387、Integration 181、Numerics 127、Acquisition 89。结果位于 `artifacts/test-results/20261110-ni-channel-order/`。测试均使用离线替身，不调用真实 NI 设备。
 
-0.35.2 免安装包由发布脚本在压缩前和解压后执行独立自检，结果见 `artifacts/packages/ModalTesting-0.35.2-win-x64.validation.json`。真实硬件恢复采集由用户继续操作验收；50 Hz 背景原因仍待通道对调记录分析。
+0.35.2 免安装包由发布脚本在压缩前和解压后执行独立自检，结果见 `artifacts/packages/ModalTesting-0.35.2-win-x64.validation.json`。
+
+## 实机对调记录复核（2026-11-10）
+
+用户保存 `artifacts/human_test/通道对调静置-重试.mtsignal`（ID `c78533c7-67d8-4286-9400-33e84d46f1be`）。记录头保持逻辑顺序为加速度计 Dev1/ai1、力锤 Dev1/ai0，两路均为 AC、±10 V、IEPE 2.1 mA，标定分别为 0.223 mV/g 与 0.242 mV/N。
+
+- 实际采样率 4096.0000769700855 Hz，每通道 628,915 点，时长 153.543698 秒。
+- 10,361 个数据块的 SHA-256、连续样本序号及结束计数均通过复核；结束类型为 Stopped，结束消息为空，未报告任务清理错误。
+- 文件 SHA-256：`fd64ca2edad5792d0ee5902be9a34d70ddaa8d80f315f5bf9612d765c73008d8`。
+- 最后 10 秒加速度电压去均值 RMS 从对调前约 412.3 μV 变为 358.3 μV（按证书换算 18.13 → 15.76 m/s²），50 Hz 附近仍为主要成分；47—53 Hz 功率占比约 62.1%。力锤由 AI1 换至 AI0 后电压去均值 RMS 约 44.4 μV，47—53 Hz 占比约 0.41%。
+
+证据见 `artifacts/analysis/20261110-hammer-check/swapped-analysis.json`。功率采用 4096 点 Hann 窗、50% 重叠的 Welch 估计，每段减去均值；对照为各记录最后 10 秒，不把静置背景换算值直接解释为真实机械振动。
+
+此次实机结果确认倒序双通道配置与连续录制已恢复；不代替全部通道组合或幅相精度验收。50 Hz 现象随加速度计及其线缆迁移，降低 AI0 独有故障的可能性；传感器、线缆/接头、供电及环境振动仍需进一步区分。用户确认传感器胶粘在木质桌面，目前没有备用连接线或转接头。
