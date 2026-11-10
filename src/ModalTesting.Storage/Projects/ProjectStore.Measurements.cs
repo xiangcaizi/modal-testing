@@ -46,6 +46,7 @@ public sealed partial class ProjectStore
         foreach (var m in items)
         {
             if (document.Version < 15 && m.SignalTransfer is not null) throw new FormatException("旧工程版本不能包含连续 H1 来源。");
+            if (document.Version < 16 && m.SignalTransfer?.Source?.Impacts is not null) throw new FormatException("旧工程版本不能包含敲击分段复核。");
             _ = new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation);
             ValidateDocument(MeasurementDataDocument(document, m));
             if (m.SignalTransfer is not null) _ = RestoreTransferData(document, m);
@@ -63,7 +64,7 @@ public sealed partial class ProjectStore
     }
 
     private static SignalTransferDocument? ToDocument(ModalTesting.Core.Signals.SignalTransferInput? input) => input is null ? null : new(
-        ModalTesting.Core.Signals.SignalTransferSpectrum.Algorithm, ModalTesting.Core.Signals.SignalTransferInput.Conversion,
+        input.Spectrum.AlgorithmId, ModalTesting.Core.Signals.SignalTransferInput.Conversion,
         input.Spectrum.Fingerprint, input.Spectrum.Source,
         input.Spectrum.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray(), input.MinimumHz, input.MaximumHz);
 
@@ -71,11 +72,11 @@ public sealed partial class ProjectStore
     {
         var data = FromDocument(MeasurementDataDocument(parent, measurement)).SelectedMeasurement.Data;
         if (measurement.SignalTransfer is not { } d) return data;
-        if (d.Algorithm != ModalTesting.Core.Signals.SignalTransferSpectrum.Algorithm || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
+        if (d.Source is null || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
             throw new FormatException("连续 H1 算法或谱数据无效。");
         var spectrum = new ModalTesting.Core.Signals.SignalTransferSpectrum(d.Source,
             d.Densities.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
-        if (spectrum.Fingerprint != d.Fingerprint) throw new FormatException("连续 H1 来源或谱数据指纹不一致。");
+        if (spectrum.AlgorithmId != d.Algorithm || spectrum.Fingerprint != d.Fingerprint) throw new FormatException("H1 算法、来源或谱数据指纹不一致。");
         return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
             new(spectrum, d.MinimumHz, d.MaximumHz));
     }

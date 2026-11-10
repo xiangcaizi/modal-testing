@@ -10,4 +10,5 @@
   <ItemGroup><Compile Include="../../../tests/Shared/SharedModalFixture.cs" Link="TestSupport/SharedModalFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/AnalyticSpectrum.cs" Link="TestSupport/AnalyticSpectrum.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/SignalTransferFixture.cs" Link="TestSupport/SignalTransferFixture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../tests/Shared/SignalImpactFixture.cs" Link="TestSupport/SignalImpactFixture.cs" /></ItemGroup>
 </Project>

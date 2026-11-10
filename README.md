@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+0.34.0 新增[连续记录敲击识别与复核](docs/user-guide/recorded-impacts.md)：自动候选、过载/连击/衰减筛查、逐次复核、多响应敲击 H1 与模态分析；复核快照随 v16 工程保存。见[本轮验收](docs/requirements/recorded-impacts.md)。
+
 0.33.0 接通连续记录的多响应 H1：选择一个力参考与多个加速度响应，查看频响/相干，选取有效频段加入工程并进行单项或共同模态拟合。工程 v15 保留完整来源及谱数据。见[使用说明](docs/user-guide/continuous-h1.md)与[本轮验收](docs/requirements/continuous-h1.md)。
 
 0.32.0 增加通道总览和工程内传感器档案：可选择已有传感器、解除/移动绑定、移除通道后重新使用，并为三轴传感器建立共用身份的独立分量。字段和总表提示配置问题；宽窄窗口自动调整布局。工程写 v14，旧工程另存保护，原始记录格式不变。见[档案使用说明](docs/user-guide/sensor-catalog.md)与[本轮验收](docs/requirements/sensor-catalog.md)。
@@ -38,7 +40,7 @@ V1 目标：真实敲击采集、质量复核、FRF/相干、模态拟合、1D/2
 
 ## 直接运行免安装版
 
-0.33.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.33.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.33.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/continuous-h1.md)。
+0.34.0 提供 Windows x64 自带 .NET 运行时的发布包。完整解压 [ZIP](artifacts/packages/ModalTesting-0.34.0-win-x64.zip)，或打开已生成文件夹中的 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.34.0-win-x64/ModalTesting.Desktop.exe)，无需启动 VS Code。不要只复制 exe；NI 驱动仍单独安装。草稿依旧按 Windows 用户保存在本机。见[使用说明](docs/user-guide/portable-package.md)和[本轮验收](docs/requirements/recorded-impacts.md)。
 
 开发侧可在 VS Code 运行“项目: 发布免安装包”，或使用[发布脚本](tools/packaging/README.md)。产物附带版本/依赖清单、第三方许可及 SHA-256，压缩前和解压后均运行独立自检；正式包记录干净的源码提交。
 

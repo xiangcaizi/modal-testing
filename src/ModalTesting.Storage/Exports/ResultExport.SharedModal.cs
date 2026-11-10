@@ -19,7 +19,7 @@ public sealed partial class ResultExport
             "excitation_point", "excitation_direction", "excitation_x_m", "excitation_y_m", "excitation_z_m"];
         var transfers = project.Measurements.Where(m => r.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id)).Select(m => m.Data.SignalTransfer).ToArray();
         var sourceKind = r.Input.Source == MultiModeSource.ImportedFrf && transfers.Any(t => t is not null)
-            ? transfers.All(t => t is not null) ? "ContinuousH1" : "MixedFrf" : r.Input.Source.ToString();
+            ? transfers.All(t => t is not null) ? transfers.All(t => t!.Spectrum.Source.Impacts is not null) ? "RecordedImpactH1" : transfers.All(t => t!.Spectrum.Source.Impacts is null) ? "ContinuousH1" : "MixedH1" : "MixedFrf" : r.Input.Source.ToString();
         object?[] metadata = [SharedSchema, SharedModalResult.Algorithm, r.Input.Fingerprint, sourceKind, SharedModalResult.Normalization,
             r.Input.ReferenceConfirmed, r.Input.ResponseAxis, r.Input.MinimumHz, r.Input.MaximumHz, r.Channels.Count, r.RelativeErrorPercent, r.VariationError * 100,
             string.Join("\n", r.Warnings.Concat(r.Input.Source == MultiModeSource.ImportedFrf ? transfers.Where(t => t is not null).SelectMany(t => t!.Spectrum.Warnings).Distinct() : [])), reference.Code, reference.Direction.ToString(), reference.XMetres, reference.YMetres, reference.ZMetres];

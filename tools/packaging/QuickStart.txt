@@ -43,3 +43,5 @@
 
 第三方组件许可见 licenses 目录；包内文件校验值见 package-manifest.json。
 详细说明见 docs 目录。开发侧自检不要求普通用户执行。
+
+11. 力锤连续记录可在“多响应 H1…”选择“敲击识别与复核”：识别候选、复核接受、计算 H1，再加入工程并 Ctrl+S。详见 docs/user-guide/recorded-impacts.md。

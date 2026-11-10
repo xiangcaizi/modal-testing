@@ -10,14 +10,21 @@ namespace ModalTesting.Core.Signals;
 
 /// <summary>One reference/response pair from a continuous recording, with the exact analysis calibration.</summary>
 public sealed record SignalTransferSource(SignalHeader Header, SignalFooter Footer, SignalAnalysisOptions Options,
-    int ResponseChannel, string SampleFingerprint, long ReferenceOverloads, long ResponseOverloads)
+    int ResponseChannel, string SampleFingerprint, long ReferenceOverloads, long ResponseOverloads,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalImpactReview? Impacts = null)
 {
-    public long AverageCount => 1 + (Options.SampleCount - Options.SegmentLength) / (Options.SegmentLength * (100 - Options.OverlapPercent) / 100);
-    public long UnusedTailSamples => Options.SampleCount - (Options.SegmentLength + (AverageCount - 1) * Options.SegmentLength * (100 - Options.OverlapPercent) / 100);
+    public long AverageCount => Impacts?.AcceptedCount ?? 1 + (Options.SampleCount - Options.SegmentLength) / (Options.SegmentLength * (100 - Options.OverlapPercent) / 100);
+    public long UnusedTailSamples => Impacts is null ? Options.SampleCount - (Options.SegmentLength + (AverageCount - 1) * Options.SegmentLength * (100 - Options.OverlapPercent) / 100) : 0;
     public void Validate()
     {
         if (Header is null || Footer is null || Options is null) throw new ArgumentException("H1 来源不完整。");
         Options.Validate(Footer.SampleCount, Header.Channels.Count);
+        if (Impacts is { } impacts)
+        {
+            impacts.Validate(Options, Header.Channels.Count);
+            if (impacts.AcceptedCount == 0 || !impacts.Responses.Contains(ResponseChannel) || ReferenceOverloads != 0 || ResponseOverloads != 0)
+                throw new ArgumentException("敲击 H1 必须来自已接受且无过载的片段。");
+        }
         if (ResponseChannel < 0 || ResponseChannel >= Header.Channels.Count || ResponseChannel == Options.Channel ||
             Options.CalibrationForChannel().Kind != SignalSensorKind.Force || Options.Calibrations!.ForChannel(ResponseChannel).Kind != SignalSensorKind.Acceleration)
             throw new ArgumentException("H1 需要一个力参考通道和不同的加速度响应通道，请先设置各通道灵敏度。");
@@ -32,6 +39,8 @@ public sealed record SignalTransferSource(SignalHeader Header, SignalFooter Foot
 public sealed class SignalTransferSpectrum
 {
     public const string Algorithm = "continuous-welch-h1-v1";
+    public const string ImpactAlgorithm = "recorded-impact-ensemble-h1-v1";
+    public string AlgorithmId => Source.Impacts is null ? Algorithm : ImpactAlgorithm;
     public const double RelativeForceFloor = 1e-8;
     public SignalTransferSpectrum(SignalTransferSource source, IEnumerable<SpectralDensity> densities)
     {
@@ -59,10 +68,11 @@ public sealed class SignalTransferSpectrum
         if (source.Footer.Completion == SignalCompletion.Interrupted) warnings.Add("中断记录：只使用已保存且校验通过的连续部分。");
         if (source.ReferenceOverloads + source.ResponseOverloads > 0) warnings.Add("选段存在疑似过载，禁止将此结果用于模态拟合。");
         if (Bins.Any(b => b.H1 is null)) warnings.Add("力谱低于峰值 −80 dB 的频点保留为空；不插值或补零。");
-        warnings.Add("按连续信号 Welch 分段计算；敲击瞬态需另行检查触发、窗及响应衰减。");
+        warnings.Add(source.Impacts is null ? "按连续信号 Welch 分段计算；敲击瞬态需另行检查触发、窗及响应衰减。" :
+            $"敲击复核：{source.Impacts.Candidates.Count} 个候选中接受 {source.AverageCount} 次；矩形窗，逐段扣除预触发均值。质量阈值是辅助筛查，不代表实测精度保证。");
         Warnings = warnings.AsReadOnly();
         using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
-        writer.Write(Algorithm); writer.Write(JsonSerializer.Serialize(source));
+        writer.Write(AlgorithmId); writer.Write(JsonSerializer.Serialize(source));
         foreach (var d in values) { writer.Write(d.Force); writer.Write(d.Response); writer.Write(d.Cross.Real); writer.Write(d.Cross.Imaginary); }
         writer.Flush(); Fingerprint = Convert.ToHexString(SHA256.HashData(stream.ToArray()));
     }
@@ -88,7 +98,7 @@ public sealed class SignalTransferInput
         var s = spectrum.Source;
         Response = new(bins.Select(b => new FrfSample(b.FrequencyHz, -b.H1!.Value / Math.Pow(2 * Math.PI * b.FrequencyHz, 2))),
             FrfUnit.MetresPerNewton, UnitOrigin.Derived,
-            $"连续记录 H1 · {s.Header.Channels[s.ResponseChannel].Name} / {s.Header.Channels[s.Options.Channel].Name} · {s.Header.Id} · {spectrum.Fingerprint}");
+            $"{(s.Impacts is null ? "连续记录 H1" : "敲击分段 H1")} · {s.Header.Channels[s.ResponseChannel].Name} / {s.Header.Channels[s.Options.Channel].Name} · {s.Header.Id} · {spectrum.Fingerprint}");
     }
     public SignalTransferSpectrum Spectrum { get; }
     public double MinimumHz { get; }

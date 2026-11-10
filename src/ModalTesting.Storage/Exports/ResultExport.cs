@@ -68,13 +68,13 @@ public sealed partial class ResultExport
         if (selected.Length is < 2 or > 200000) throw new ArgumentException("曲线导出需要 2—200000 个频点。");
         var source = input?.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
         var transfer = spectrum is null ? project.SelectedMeasurement.Data.SignalTransfer : null;
-        var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? Core.Signals.SignalTransferSpectrum.Algorithm : "imported-frf";
+        var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? transfer.Spectrum.AlgorithmId : "imported-frf";
         var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).Concat(transfer?.Spectrum.Warnings ?? []).ToList();
         if (joint?.Assessment is { IsStable: false }) warnings.Add("扰动检查需复核。");
         var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
         var measurement = project.SelectedMeasurement.Definition;
         var response = measurement.Response; var excitation = measurement.Excitation;
-        object?[] metadata = [Schema, transfer is not null ? (isFit ? "ContinuousH1Fit" : "ContinuousH1") : request.Source.ToString(), source, fingerprint, algorithm,
+        object?[] metadata = [Schema, transfer is not null ? (transfer.Spectrum.Source.Impacts is null ? "ContinuousH1" : "RecordedImpactH1") + (isFit ? "Fit" : "") : request.Source.ToString(), source, fingerprint, algorithm,
             isFit && spectrum is not null ? SpectralFitInput.Conversion : transfer is not null ? Core.Signals.SignalTransferInput.Conversion : "", unit.Symbol, low, high, (long?)spectrum?.AverageCount ?? transfer?.Spectrum.Source.AverageCount, string.Join("\n", warnings),
             measurement.Id.ToString("D"), measurement.Name, response.Code, response.Direction.ToString(), response.XMetres, response.YMetres, response.ZMetres,
             excitation.Code, excitation.Direction.ToString(), excitation.XMetres, excitation.YMetres, excitation.ZMetres];

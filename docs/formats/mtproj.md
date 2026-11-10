@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.33.0；写入工程格式版本：15，兼容读取版本 1—14。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.34.0；写入工程格式版本：16，兼容读取版本 1—15。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `14`；支持读取 `1`—`14`，未知版本拒绝 |
+| version | 写入整数 `16`；支持读取 `1`—`16`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 14；桌面读取版本 1—13 后，保存会进入另存为，禁止覆盖其原路径。0.31.0 及更早程序不支持版本 14。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 16；桌面读取版本 1—15 后，保存会进入另存为，禁止覆盖其原路径。0.33.0 及更早程序不支持版本 16。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -33,7 +33,7 @@
 
 `id` 为非空且唯一 GUID，`name` 为最多 80 字的单行非空名称，忽略大小写后仍须唯一。两个测点对象都含 `code`（最多 80 字，可空字符串表示未设置）、`direction`（Unknown/PositiveX/NegativeX/PositiveY/NegativeY/PositiveZ/NegativeZ）和 `xMetres/yMetres/zMetres`（三个有限数值或全部 null）。方向缺省时为 Unknown，坐标缺省时为 null。坐标使用工程共同笛卡尔坐标系，不自动根据方向翻转曲线。
 
-根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用当前格式 14。
+根级 `frf/fit/view/acquisition/spectral/spectralFit/multiMode` 必须为 null；根级 `cmp/selectedModeNumber/rawVoltage` 保持工程公共数据。拒绝根级和集合内同时携带测量数据、重复身份/名称、无效选中项以及任何非选中项中的损坏结果。版本 1—7 不接受非空集合字段；旧工程按原规则读取后迁移为一个几何未设置的测量项。下一次保存使用当前格式 16。
 
 限制为每项最多 100 条原始敲击、100 万双通道点，同时整个工程受 64 MiB 总限额约束。并非每项可以分别写到 64 MiB。所有已保存结果保持原数值，不在迁移时重算。实现和状态切换见[测量集合架构](../architecture/measurements.md)。
 
@@ -175,3 +175,9 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 每个 measurement 可包含 signalTransfer：algorithm、conversion、fingerprint、source、densities、minimumHz、maximumHz。source 保存 SignalHeader（含真实通道映射与采集快照）、footer、分析选区/FFT/窗/重叠/去均值/完整换算、参考索引 Options.Channel、响应索引、选区样本 SHA-256 与疑似过载计数。densities 保存单边平均自谱及复互谱，H1/相干读取时重新计算，不能用任意结果值绕过校验。
 
 恢复时核对算法与谱指纹，验证物理谱约束及无过载的连续正频段，重建位移/力 FRF，并逐点核对 measurement.frf。0.32.0 及更早程序不支持 v15；v1—v14 仍可打开并另存。旧工程不存在连续 H1 字段时不补造来源。原始文件沿用 v13 归档规则，信号记录格式未改变。完整计算口径见[连续 H1 算法](../algorithms/continuous-h1.md)。
+
+## 版本 16：连续记录敲击复核
+
+`signalTransfer.source.impacts` 可缺省（连续 Welch 模式）；非空时含 settings（触发 N、预触发点数、尾部和触发前比值上限）、responses（共同复核的响应索引）、candidates（绝对触发样本、额外触发数、质量标记、最大质量比值、原始片段 SHA-256、决定及原因）。最多 100 个不重叠候选；异常候选不得接受，谱结果至少有一次接受。
+
+该模式的 algorithm 为 `recorded-impact-ensemble-h1-v1`；固定矩形窗、0 重叠、预触发去均值，平均次数为接受数。谱指纹覆盖全部决定，读取时核对来源范围、标记、指纹、算法与派生 FRF。v15 的无 impacts 来源保留原序列化和指纹；v1—v15 不允许携带非空 impacts，禁止仅改版本号降级。转换公式标识沿用 v15，原始 `.mtsignal` 格式不变。

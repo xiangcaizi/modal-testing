@@ -14,18 +14,21 @@ public sealed partial class MainWindowViewModel
     {
         var input = CurrentSignalTransfer ?? throw new ArgumentException("当前测量项没有连续 H1 来源。");
         var editor = new SignalTransferEditorModel(this, input.Spectrum.Source.Header, input.Spectrum.Source.Options, true, input.Spectrum.Source.ResponseChannel);
+        if (input.Spectrum.Source.Impacts is { } impacts) editor.RestoreImpacts(impacts);
         editor.Publish([input.Spectrum], input.MinimumHz, input.MaximumHz); return editor;
     }
     public async Task ComputeSignalTransferAsync(SignalTransferEditorModel editor)
     {
         if (IsBusy || !editor.CanCompute || signalReader is null || editor.Header.Id != signalReader.Header.Id) return;
-        var options = editor.Options with { Channel = editor.ReferenceIndex };
+        var options = editor.AnalysisOptions;
         var responses = editor.Responses.Where(r => r.Included).Select(r => r.Index).ToArray();
         using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; editor.Busy = true; editor.Message = "正在计算，可取消…";
         var progress = BeginSignalProgress("计算多响应 H1");
         try
         {
-            var result = await Task.Run(() => new SignalTransferAnalyzer().AnalyzeAsync(signalReader, options, responses, cancel.Token, progress));
+            var result = await Task.Run(() => editor.IsImpact
+                ? new SignalImpactAnalyzer().AnalyzeAsync(signalReader, options, editor.ImpactReview!, cancel.Token, progress)
+                : new SignalTransferAnalyzer().AnalyzeAsync(signalReader, options, responses, cancel.Token, progress));
             cancel.Token.ThrowIfCancellationRequested(); editor.Publish(result);
         }
         catch (OperationCanceledException) { editor.Message = "已取消计算，工程和原始记录保持原样。"; }
@@ -54,7 +57,7 @@ public sealed partial class MainWindowViewModel
             _ = Structure.Nodes(measurements.Concat(added));
             CommitCurrentMeasurement(); AddCurrentSignalToProject(); measurements.AddRange(added);
             LoadMeasurement(added[0]); AnalysisSource = MultiSources[0]; SelectedTab = 2; MarkProjectChanged();
-            StatusText = $"已加入 {added.Length} 个连续 H1 测量项及原始记录。可进行单项或共同模态拟合；Ctrl+S 保存工程。";
+            StatusText = $"已加入 {added.Length} 个{(editor.IsImpact ? "敲击分段" : "连续")} H1 测量项及原始记录。可进行单项或共同模态拟合；Ctrl+S 保存工程。";
             return true;
         }
         catch (Exception e) when (IsSignalError(e)) { editor.Message = e.Message; return false; }

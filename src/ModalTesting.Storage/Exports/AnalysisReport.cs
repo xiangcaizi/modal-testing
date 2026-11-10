@@ -117,7 +117,7 @@ public sealed class AnalysisReport
             if (spectral is null && measurement.Data.SignalTransfer is { } transfer)
             {
                 var s = transfer.Spectrum.Source; var o = s.Options;
-                fields.Add(new(prefix + " / 数据来源", s.Header.Origin == Core.Signals.SignalOrigin.Simulation ? "模拟连续记录 H1" : "硬件连续记录 H1"));
+                fields.Add(new(prefix + " / 数据来源", (s.Header.Origin == Core.Signals.SignalOrigin.Simulation ? "模拟" : "硬件") + (s.Impacts is null ? "连续记录 H1" : "敲击分段 H1")));
                 fields.Add(new(prefix + " / 记录身份", s.Header.Id.ToString("D")));
                 fields.Add(new(prefix + " / H1 指纹", transfer.Spectrum.Fingerprint));
                 fields.Add(new(prefix + " / 采样与处理", $"{s.Header.ActualRateHz:G9} Hz；选段 [{o.StartSample}, {o.StartSample + o.SampleCount})；{o.SegmentLength} 点；{o.Window}；重叠 {o.OverlapPercent}%；去均值 {o.RemoveMean}；{s.AverageCount} 段平均"));
@@ -125,7 +125,12 @@ public sealed class AnalysisReport
                 { var calibration = o.Calibrations!.ForChannel(index); fields.Add(new(prefix + " / " + s.Header.Channels[index].Name, $"{s.Header.Channels[index].PhysicalChannel}；{calibration.Sensitivity:G9} {calibration.SensitivityLabel()}；传感器 {s.Setup(index)?.Sensor?.Name ?? "未记录"}")); }
                 fields.Add(new(prefix + " / 转换", "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));
                 fields.Add(new(prefix + " / H1 质量", string.Join("\n", transfer.Spectrum.Warnings)));
-                Chart(prefix + " / 连续 H1 相干", "γ²", Array.AsReadOnly(transfer.Spectrum.Bins.Select(b => b.FrequencyHz).ToArray()), Trace("相干", transfer.Spectrum.Bins.Select(b => b.Coherence)));
+                if (s.Impacts is { } review)
+                {
+                    fields.Add(new(prefix + " / 敲击识别", $"{transfer.Spectrum.AlgorithmId}；阈值 {review.Settings.TriggerNewtons:G6} N；预触发 {review.Settings.PreTriggerSamples} 点；尾部上限 {review.Settings.TailRatioLimit:G6}；触发前上限 {review.Settings.PreTriggerRatioLimit:G6}"));
+                    fields.Add(new(prefix + " / 敲击复核", string.Join("\n", review.Candidates.Select(c => $"样本 {c.TriggerSample}：{c.Decision}；{c.Quality}；{c.Reason}"))));
+                }
+                Chart(prefix + (s.Impacts is null ? " / 连续 H1 相干" : " / 敲击 H1 相干"), "γ²", Array.AsReadOnly(transfer.Spectrum.Bins.Select(b => b.FrequencyHz).ToArray()), Trace("相干", transfer.Spectrum.Bins.Select(b => b.Coherence)));
             }
             else if (spectral is null)
             {

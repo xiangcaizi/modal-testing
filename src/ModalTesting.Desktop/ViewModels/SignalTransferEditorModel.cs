@@ -18,7 +18,7 @@ public sealed class TransferChannelChoice(int index, string label, bool selected
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-public sealed class SignalTransferEditorModel : INotifyPropertyChanged
+public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
 {
     private int referenceIndex, resultIndex, curve;
     private string minimum = "", maximum = "", message = "";
@@ -54,7 +54,7 @@ public sealed class SignalTransferEditorModel : INotifyPropertyChanged
     public string MinimumHz { get => minimum; set { if (Busy) return; minimum = value; Notify(); Refresh(); } }
     public string MaximumHz { get => maximum; set { if (Busy) return; maximum = value; Notify(); Refresh(); } }
     public string Message { get => message; set { message = value; Notify(); } }
-    public bool CanCompute => CanEdit && ReferenceIndex >= 0 && Responses.Any(r => r.Included);
+    public bool CanCompute => CanEdit && ReferenceIndex >= 0 && Responses.Any(r => r.Included) && (!IsImpact || (ImpactError.Length == 0 && ImpactReview?.AcceptedCount > 0));
     public bool HasResults => Results.Count > 0;
     public bool CanAdd => !Busy && !IsSaved && HasResults && BandError.Length == 0;
     public string BandError
@@ -66,10 +66,10 @@ public sealed class SignalTransferEditorModel : INotifyPropertyChanged
         var low = double.Parse(MinimumHz, CultureInfo.InvariantCulture); var high = double.Parse(MaximumHz, CultureInfo.InvariantCulture);
         return Results.Select(r => new SignalTransferInput(r, low, high)).ToArray();
     }
-    public string InputSummary => $"{(Header.Origin == SignalOrigin.Simulation ? "模拟记录" : "实测记录")} · [{Options.StartSample / Header.ActualRateHz:G6}, {(Options.StartSample + Options.SampleCount) / Header.ActualRateHz:G6}) s · {Options.SegmentLength} 点/段 · {(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")} · 重叠 {Options.OverlapPercent}% · {(Options.RemoveMean ? "逐段去均值" : "保留均值")}\n" +
+    public string InputSummary => $"{(Header.Origin == SignalOrigin.Simulation ? "模拟记录" : "实测记录")} · [{Options.StartSample / Header.ActualRateHz:G6}, {(Options.StartSample + Options.SampleCount) / Header.ActualRateHz:G6}) s · {Options.SegmentLength} 点/段 · " + (IsImpact ? "敲击分段 · 矩形窗 · 预触发去均值\n" : $"{(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")} · 重叠 {Options.OverlapPercent}% · {(Options.RemoveMean ? "逐段去均值" : "保留均值")}\n") +
         "使用打开窗口时的选段及各通道换算；参考统一为 N，响应统一为 m/s²。";
     public string ResultSummary => SelectedResult is not { } r ? "选择参考与响应后计算 H1。" :
-        $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点 · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" + string.Join("\n", r.Warnings);
+        $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点" + (r.Source.Impacts is null ? $" · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" : "\n") + string.Join("\n", r.Warnings);
     public PlotModel? H1Plot { get; private set; }
     public PlotModel? CoherencePlot { get; private set; }
     public void Publish(IReadOnlyList<SignalTransferSpectrum> results, double? low = null, double? high = null)
@@ -84,8 +84,9 @@ public sealed class SignalTransferEditorModel : INotifyPropertyChanged
         foreach (var p in new[] { nameof(Results), nameof(ResultChannels), nameof(ResultIndex), nameof(MinimumHz), nameof(MaximumHz) }) Notify(p);
         Message = IsSaved ? "已保存的 H1 来源；参数和谱数据来自工程快照。" : "计算完成。下方已建议共同有效频段，请复核后加入工程。"; Draw(); Refresh();
     }
-    private void Clear() { Results = []; H1Plot = CoherencePlot = null; Message = "通道选择已更改，请重新计算 H1。"; Notify(nameof(ResultChannels)); Draw(); Refresh(); }
-    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); }
+    private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
+    private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); }
+    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); RefreshImpacts(); }
     private void Draw()
     {
         H1Plot = CoherencePlot = null;

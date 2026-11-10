@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-impacts"))
+                { await ValidateSignalImpacts(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-transfer"))
                 { await ValidateSignalTransfer(); app.Shutdown(0); return; }
                 if (args.Contains("--sensor-catalog"))

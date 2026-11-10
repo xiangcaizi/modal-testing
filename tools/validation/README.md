@@ -48,3 +48,5 @@ dotnet artifacts/isolated-build/bin/OfflineValidation/debug/OfflineValidation.dl
 在仓库根目录执行 `python tools/validation/generate_modal_fixtures.py`。固定样例归档到 [data/fixtures/synthetic](../../data/fixtures/synthetic/README.md)。数值验证由 Numerics.Tests 完成；TRX 等报告写入忽略的 artifacts，不提交生成缓存。原始时域信号、谱分析和更完整的参数比较工具仍待后续扩展。
 
 0.33.0 连续多响应 H1 验证使用 `--signal-transfer`，输出到 `artifacts/validation/signal-transfer/`。以解析三通道原始记录验证通道角色、复数频响/相干、缺口拒绝、双模态共同拟合及另存重开，并渲染宽窄窗口八张截图；不访问真实硬件。数值测试另含非周期含噪信号的独立直接 DFT 对照。
+
+敲击自动识别与复核：`dotnet run --project tools/validation/OfflineValidation/OfflineValidation.csproj --configuration Release --artifacts-path artifacts/isolated-build -- --signal-impacts`。真实离屏 WPF，验证 120 Hz 解析敲击、人工排除保留、宽窄界面、重开及原始 SHA-256 不变，输出至 `artifacts/validation/signal-impacts/`。
