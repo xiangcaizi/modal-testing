@@ -48,7 +48,7 @@ public sealed partial class MainWindowViewModel
     public bool SharedReferenceConfirmed { get => sharedReferenceConfirmed; set { if (!IsBusy && Set(ref sharedReferenceConfirmed, value)) RefreshSharedCommands(); } }
     public bool CanFitShared => !IsBusy && sharedReferenceConfirmed && SharedSelections.Count(p => p.IsSelected) is >= 2 and <= SharedModalInput.MaximumChannels
         && SharedSelections.Where(p => p.IsSelected).All(p => measurements.Any(m => m.Definition.Id == p.Id && HasSharedInput(m)));
-    public string SharedSelectionSummary => $"已选择 {SharedSelections.Count(p => p.IsSelected)} / {SharedSelections.Count} 个可用频响项；空白项及当前来源无数据的项不参与。需要 2—32 项、同一固定激励参考、同一响应轴及完全相同的频率网格。";
+    public string SharedSelectionSummary => $"已选择 {SharedSelections.Count(p => p.IsSelected)} / {SharedSelections.Count} 个可用频响项；空白项及当前来源无数据的项不参与。需要 2—32 项、同一固定激励参考及完全相同的频率网格。" + (UseSharedAdvanced ? "共享极点支持不同响应轴。" : "局部共同拟合需要同一响应轴。");
     public string SharedSummary => SharedModal is not { } r ? "尚无共同模态结果。" : $"已完成结果：{r.Input.Channels.Count} 个测点 · {r.Modes.Count} 阶共同模态 · {(r.Input.Source == MultiModeSource.ImportedFrf ? "位移/力 FRF" : "敲击 H1")} · 总复数误差 {r.RelativeErrorPercent:G5}% · 频段 {r.Input.MinimumHz:G8}—{r.Input.MaximumHz:G8} Hz";
     public string SharedQuality => SharedModal is not { } r ? "" : (r.Warnings.Count == 0 ? "当前重构误差检查通过，仍需复核频段、阶数和参考条件。" : string.Join("\n", r.Warnings))
         + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。"
@@ -106,7 +106,7 @@ public sealed partial class MainWindowViewModel
         var old = SharedSelections.ToDictionary(p => p.Id, p => p.IsSelected);
         SharedSelections = measurements.Where(HasSharedInput).Select(m => new SharedSelection(m.Definition.Id, m.Definition.Name,
             $"{SharedInputOrigin(m)} · {PointText(m.Definition.Excitation)} → {PointText(m.Definition.Response)}",
-            reset ? SharedModal is null || SharedModal.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id) : old.GetValueOrDefault(m.Definition.Id),
+            reset ? UseSharedAdvanced && AdvancedSharedModal is not null ? AdvancedSharedModal.Input.Channels.Any(c=>c.Definition.Id==m.Definition.Id) : SharedModal is null || SharedModal.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id) : old.GetValueOrDefault(m.Definition.Id),
             () => !IsBusy, () => { SharedReferenceConfirmed = false; RefreshSharedCommands(); })).ToArray();
         Changed(nameof(SharedSources)); Changed(nameof(SharedSelections)); RefreshSharedCommands();
     }
@@ -151,7 +151,7 @@ public sealed partial class MainWindowViewModel
     {
         if (!sharedInitialized) return;
         Changed(nameof(CanFitShared)); Changed(nameof(SharedSelectionSummary));
-        FitSharedCommand.Refresh(); ClearSharedCommand.Refresh(); ExportSharedCommand.Refresh(); SelectAllSharedCommand.Refresh();
+        FitSharedCommand.Refresh(); ClearSharedCommand.Refresh(); ExportSharedCommand.Refresh(); SelectAllSharedCommand.Refresh(); RefreshSharedAdvancedCommands();
     }
     private void RebuildSharedPlots()
     {

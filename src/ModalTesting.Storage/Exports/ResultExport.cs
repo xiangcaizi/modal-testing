@@ -8,7 +8,7 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Storage.Exports;
 
-public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes }
+public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes }
 public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
@@ -36,6 +36,7 @@ public sealed partial class ResultExport
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
         if (request.Source == ExportSource.SharedModes) return PrepareShared(project, request);
+        if (request.Source == ExportSource.AdvancedSharedModes) return PrepareAdvancedShared(project, request);
         if (request.Source == ExportSource.AdvancedModes) return PrepareAdvanced(project, request);
         if (request.Content == ExportContent.Shapes) throw new ArgumentException("振型仅适用于共同模态结果。");
         if (request.Format == ExportFormat.Frf && request.Content != ExportContent.Curve)

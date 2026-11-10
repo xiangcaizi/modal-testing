@@ -18,7 +18,7 @@ using PdfSharp.Pdf;
 namespace ModalTesting.Desktop.Diagnostics;
 
 // Explicit developer command. Never opens the normal per-user workspace or NI provider.
-internal static class PackageVerification
+internal static partial class PackageVerification
 {
     internal static async Task RunAsync(string outputDirectory)
     {
@@ -109,6 +109,7 @@ internal static class PackageVerification
             await model.FlushSignalWorkspaceAsync();
             await VerifyContinuousTransfer(outputDirectory, hardware);
             await VerifyContinuousTransfer(outputDirectory, hardware, true);
+            await VerifyAdvancedShared(outputDirectory, hardware);
             Check(errors.Messages.Count == 0 && hardware.Calls == 0, "Unexpected binding error or hardware access.");
             var report = new
             {
@@ -121,7 +122,7 @@ internal static class PackageVerification
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
-                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }

@@ -38,6 +38,7 @@ public sealed partial class MainWindowViewModel
                 $"FRF {(HasData ? Data!.Samples.Count + " 点" : "无")}；单模态 {(HasFit || HasSpectralFit ? "已拟合" : "未拟合")}；多模态 {(MultiMode is null ? "未拟合" : MultiMode.Fit.Modes.Count + " 阶")}。" +
                 $"高级识别 {(AdvancedModal is null ? "未扫描" : AdvancedModal.Selected.Count == 0 ? "已扫描 / 待重构" : "已重构 " + AdvancedModal.Selected.Count + " 个极点")}。" +
                 $"\n共同模态 {(SharedModal is null ? "未拟合" : SharedModal.Input.Channels.Count + " 点 / " + SharedModal.Modes.Count + " 阶")} · 结构连线 {Structure.Edges.Count} 条" +
+                $"\n共享极点 {(AdvancedSharedModal is null ? "未扫描" : AdvancedSharedModal.Channels.Count + " 响应 / " + AdvancedSharedModal.Scan.Selected.Count + " 个已选极点")}" +
                 (HasModalData ? $" · 导入模态参数 {ModalData!.Modes.Count} 阶" : "") +
                 (impacts.Count > 0 ? $"\n历史敲击记录 {impacts.Count} 条；旧 H1 {(spectra is null ? "未计算" : spectra.AverageCount + " 次平均")}。" : "") +
                 (VoltageRecord is null ? "" : $"\n历史硬件电压记录 {VoltageRecord.Samples.Count} 点/通道。");
@@ -48,7 +49,7 @@ public sealed partial class MainWindowViewModel
     {
         CommitCurrentMeasurement();
         var signals = SnapshotProjectSignals();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench());
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench(), AdvancedSharedModal);
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -173,7 +174,9 @@ public sealed partial class MainWindowViewModel
             measurements.Clear(); measurements.AddRange(project.Measurements); measurementDrafts.Clear();
             LoadMeasurement(project.SelectedMeasurement);
             RestoreVoltage(project.VoltageRecord);
+            useSharedAdvanced = project.AdvancedSharedModal is not null;
             RestoreSharedModal(project.SharedModal);
+            RestoreSharedAdvanced(project.AdvancedSharedModal);
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
@@ -181,7 +184,7 @@ public sealed partial class MainWindowViewModel
             ClearCurrentProjectSignal();
             RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
-            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal || AdvancedSharedModal is not null ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
@@ -213,6 +216,7 @@ public sealed partial class MainWindowViewModel
     {
         if (restoringProject) return;
         InvalidateSharedIfChanged();
+        InvalidateAdvancedSharedIfChanged();
         RefreshStructure();
         projectRevision++; IsDirty = true; RefreshProjectState();
     }

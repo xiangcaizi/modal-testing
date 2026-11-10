@@ -14,36 +14,74 @@ public static class AdvancedModalIdentifier
     public static AdvancedModalResult Scan(FrequencyResponse input, ModalScanOptions options,
         CancellationToken token = default, IProgress<int>? progress = null)
     {
-        var band = AdvancedModalResult.SelectBand(input, options); token.ThrowIfCancellationRequested();
-        var scale = band.Max(s => s.Magnitude); var dt = .45 / options.MaximumHz;
+        var band = AdvancedModalResult.SelectBand(input, options);
+        return new(input, options, ScanOrders([band], options, token, progress));
+    }
+
+    public static Task<AdvancedSharedModalResult> ScanSharedAsync(AdvancedSharedModalInput input,
+        CancellationToken token = default, IProgress<int>? progress = null) => Task.Run(() => ScanShared(input, token, progress), token);
+
+    public static AdvancedSharedModalResult ScanShared(AdvancedSharedModalInput input,
+        CancellationToken token = default, IProgress<int>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        // Canonical ordering makes the floating point reduction independent of UI selection order.
+        var bands = input.Channels.OrderBy(c => c.Definition.Id).Select(c => c.Samples).ToArray();
+        var orders = ScanOrders(bands, input.Options, token, progress);
+        return new(input, input.Channels.Select(c => new AdvancedModalResult(c.Response, input.Options, orders)));
+    }
+
+    public static AdvancedSharedModalResult ReconstructShared(AdvancedSharedModalResult scan, IEnumerable<string> keys, CancellationToken token = default)
+    {
+        var selected = keys.ToArray(); var channels = new List<AdvancedModalResult>();
+        foreach (var channel in scan.Channels) { token.ThrowIfCancellationRequested(); channels.Add(Reconstruct(channel, selected, token)); }
+        token.ThrowIfCancellationRequested(); return new(scan.Input, channels);
+    }
+
+    private static IReadOnlyList<ModalOrderResult> ScanOrders(IReadOnlyList<IReadOnlyList<FrfSample>> bands, ModalScanOptions options,
+        CancellationToken token, IProgress<int>? progress)
+    {
+        token.ThrowIfCancellationRequested(); var band = bands[0]; var dt = .45 / options.MaximumHz;
         var scans = new List<ModalOrderResult>(); ModalPole[] previous = [];
         for (var order = options.MinimumOrder; order <= options.MaximumOrder; order += 2)
         {
             token.ThrowIfCancellationRequested();
             try
             {
-                var n = band.Length;
+                var n = band.Count;
                 var basis = Matrix<double>.Build.Dense(2 * n, order + 1);
-                var products = Matrix<double>.Build.Dense(2 * n, order + 1);
                 for (var k = 0; k < n; k++)
                 {
                     var z = Complex.FromPolarCoordinates(1, 2 * Math.PI * band[k].FrequencyHz * dt); var power = Complex.One;
-                    var h = band[k].Value / scale;
                     for (var r = 0; r <= order; r++)
-                    {
-                        basis[k, r] = power.Real; basis[k + n, r] = power.Imaginary;
-                        var hz = h * power; products[k, r] = hz.Real; products[k + n, r] = hz.Imaginary; power *= z;
-                    }
+                    { basis[k, r] = power.Real; basis[k+n, r] = power.Imaginary; power *= z; }
                 }
-                // Eliminate numerator using orthogonal projection, avoiding squared condition numbers of normal equations.
                 var qr = basis.QR(QRMethod.Thin);
                 if (Enumerable.Range(0, order + 1).Any(i => Math.Abs(qr.R[i, i]) < 1e-10 * Math.Sqrt(n)))
                     throw new ArgumentException("频段过窄或模型阶次过高，基函数退化；降低阶次或扩大频段。");
-                var reduced = products - basis * qr.Solve(products);
-                reduced -= basis * qr.Solve(reduced);
+                // Compress each projected response to its small R block; stacking these preserves
+                // the least-squares objective without stacking all frequency rows in memory.
+                var reduced = Matrix<double>.Build.Dense(bands.Count == 1 ? 2*n : bands.Count*(order+1), order+1);
+                for (var channel = 0; channel < bands.Count; channel++)
+                {
+                    token.ThrowIfCancellationRequested(); var values = bands[channel]; var scale = values.Max(s => s.Magnitude);
+                    var products = Matrix<double>.Build.Dense(2*n, order+1);
+                    for (var k = 0; k < n; k++)
+                    {
+                        var h = values[k].Value / scale;
+                        for (var r = 0; r <= order; r++)
+                        {
+                            var hz = h * new Complex(basis[k,r],basis[k+n,r]);
+                            products[k,r] = hz.Real; products[k+n,r] = hz.Imaginary;
+                        }
+                    }
+                    var projected = products - basis * qr.Solve(products);
+                    projected -= basis * qr.Solve(projected);
+                    if (bands.Count == 1) reduced = projected;
+                    else reduced.SetSubMatrix(channel*(order+1), 0, projected.QR(QRMethod.Thin).R);
+                }
                 token.ThrowIfCancellationRequested();
-                // Monic denominator: alpha_p = 1. Real coefficients guarantee conjugate root pairs.
-                var a = reduced.SubMatrix(0, 2 * n, 0, order); var rhs = -reduced.Column(order);
+                var a = reduced.SubMatrix(0, reduced.RowCount, 0, order); var rhs = -reduced.Column(order);
                 var (coefficients, rank) = Solve(a, rhs, 1e-10);
                 var companion = Matrix<double>.Build.Dense(order, order);
                 for (var j = 0; j < order; j++) companion[0, j] = -coefficients[order - 1 - j];
@@ -66,7 +104,7 @@ public static class AdvancedModalIdentifier
         }
         token.ThrowIfCancellationRequested();
         if(scans.All(s=>s.Failure is not null)) throw new ArgumentException("全部模型阶次计算失败，请降低阶次或扩大频段。" + scans[0].Failure);
-        return new(input, options, scans);
+        return scans;
     }
 
     private static ModalPole[] Match(int order, List<(double F, double Z)> values, ModalPole[] previous, ModalScanOptions options)

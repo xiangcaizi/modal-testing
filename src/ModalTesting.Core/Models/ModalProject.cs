@@ -23,7 +23,7 @@ public sealed class ModalProject
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
         ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null,
         ModalTesting.Core.Signals.SignalSetup? signalSetup = null, ModalTesting.Core.Signals.ProjectSignals? signals = null,
-        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null)
+        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null, AdvancedSharedModalResult? advancedSharedModal = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -41,6 +41,8 @@ public sealed class ModalProject
         Structure = structure ?? StructureGeometry.Empty;
         _ = Structure.Nodes(items);
         SharedModal = sharedModal;
+        if (advancedSharedModal is not null && !advancedSharedModal.Input.Matches(items)) throw new ArgumentException("共享极点结果与工程测点或输入不一致。");
+        AdvancedSharedModal = advancedSharedModal;
         SignalSetup = signalSetup;
         SignalSensors = signalSensors ?? ModalTesting.Core.Signals.SignalSensorCatalog.FromSetup(signalSetup);
         SignalSensors.ValidateBindings(signalSetup);
@@ -49,6 +51,7 @@ public sealed class ModalProject
         Measurements = Array.AsReadOnly(items); Cmp = cmp; SelectedModeNumber = selectedModeNumber; VoltageRecord = voltageRecord;
     }
 
+    public AdvancedSharedModalResult? AdvancedSharedModal { get; }
     public SharedModalResult? SharedModal { get; }
     public ModalTesting.Core.Signals.ProjectWorkbenchState? Workbench { get; }
     public ModalTesting.Core.Signals.SignalSetup? SignalSetup { get; }

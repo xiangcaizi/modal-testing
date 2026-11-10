@@ -12,7 +12,7 @@ public sealed partial class MainWindowViewModel
     public string CurrentFrfOrigin => CurrentSignalTransfer is { } transfer ? TransferOrigin(transfer)
         : HasData ? "导入 FRF（采集方式未记录）" : "尚无频响数据";
     public IReadOnlyList<MultiSourceOption> AnalysisSources => HasSpectra ? MultiSources : [MultiSources[0]];
-    public IReadOnlyList<MultiSourceOption> SharedSources => measurements.Any(m => m.Definition.Id == selectedMeasurement?.Id ? HasSpectra : m.Data.Spectra is not null) ? MultiSources : [MultiSources[0]];
+    public IReadOnlyList<MultiSourceOption> SharedSources => !UseSharedAdvanced && measurements.Any(m => m.Definition.Id == selectedMeasurement?.Id ? HasSpectra : m.Data.Spectra is not null) ? MultiSources : [MultiSources[0]];
     private bool HasSharedInput(Measurement measurement)
     {
         var current = measurement.Definition.Id == selectedMeasurement?.Id;

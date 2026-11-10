@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 20;
+    public const int FormatVersion = 21;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -180,6 +180,8 @@ public sealed partial class ProjectStore
             throw new FormatException("旧工程版本不能携带输入调理或 IEPE 设置。");
         if (document.Version < 9 && document.SharedModal is not null) throw new FormatException("版本 1—8 不支持共同模态结果。");
         ValidateSharedModal(document.SharedModal);
+        if (document.Version < 21 && document.AdvancedSharedModal is not null) throw new FormatException("旧版本不能包含共享极点扫描。");
+        ValidateAdvancedShared(document.AdvancedSharedModal);
         if (document.Structure is { } structure)
         {
             if (document.Version < 10 || structure.Format != StructureGeometry.Format || structure.Edges is null) throw new FormatException("结构版本、格式或连线数组无效。");

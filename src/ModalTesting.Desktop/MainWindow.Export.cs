@@ -9,7 +9,7 @@ public partial class MainWindow
     public static RoutedUICommand PreviewReportCommand { get; } = new("分析报告预览", nameof(PreviewReportCommand), typeof(MainWindow));
     private async void Report_Executed(object sender, ExecutedRoutedEventArgs e)
     {
-        if (!viewModel.CanExport || projectDialogOpen) return;
+        if (!viewModel.CanGenerateReport || projectDialogOpen) return;
         projectDialogOpen = true;
         try
         {
@@ -19,7 +19,7 @@ public partial class MainWindow
         finally { projectDialogOpen = false; CommandManager.InvalidateRequerySuggested(); }
     }
     private void ShowExport_Click(object sender, System.Windows.RoutedEventArgs e) => viewModel.SelectedTab = 6;
-    private void Export_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = viewModel.CanExport && !projectDialogOpen;
+    private void Export_CanExecute(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = (e.Command == PreviewReportCommand ? viewModel.CanGenerateReport : viewModel.CanExport) && !projectDialogOpen;
     private async void Export_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         if (!viewModel.CanExport || projectDialogOpen) return;

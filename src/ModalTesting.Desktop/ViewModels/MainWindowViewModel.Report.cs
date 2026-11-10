@@ -8,7 +8,7 @@ public sealed partial class MainWindowViewModel
 {
     public async Task<PreparedReport?> PrepareReportAsync(CancellationToken token = default)
     {
-        if (!CanExport) return null;
+        if (!CanGenerateReport) return null;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         exportCancellation = cancellation; IsBusy = true; ErrorMessage = ""; StatusText = "正在生成报告预览，可使用全局取消…";
         try

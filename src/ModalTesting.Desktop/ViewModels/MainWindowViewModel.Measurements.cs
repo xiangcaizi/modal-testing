@@ -90,7 +90,7 @@ public sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(confirm);
         if (!CanDeleteMeasurement || CurrentMeasurement is not { } current) return false;
         var linkedEdges = structure.Edges.Count(e => e.Start == current.Id || e.End == current.Id);
-        var usedBySharedFit = SharedModal?.Input.Channels.Any(c => c.Definition.Id == current.Id) == true;
+        var usedBySharedFit = SharedModal?.Input.Channels.Any(c => c.Definition.Id == current.Id) == true || AdvancedSharedModal?.Input.Channels.Any(c=>c.Definition.Id==current.Id)==true;
         var message = $"删除频响项“{current.Name}”？\n\n此项的测点信息、FRF、敲击记录和拟合结果将从工程中移除。" +
             (linkedEdges > 0 ? $"\n同时移除关联的 {linkedEdges} 条结构连线。" : "") +
             (usedBySharedFit ? "\n包含此项的共同模态结果将清除，需要重新拟合。" : "") +

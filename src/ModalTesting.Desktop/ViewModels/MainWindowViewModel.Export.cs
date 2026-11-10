@@ -13,7 +13,7 @@ public sealed record ExportFormatOption(ExportFormat Kind, string Label);
 public sealed partial class MainWindowViewModel
 {
     private static readonly ExportSourceOption[] AllExportSources = [new(ExportSource.ImportedFrf, "当前频响曲线"), new(ExportSource.SignalH1, "原始 H1（加速度/力）与相干"), new(ExportSource.ImpactH1, "旧敲击 H1（加速度/力）"),
-        new(ExportSource.ImportedFit, "当前频响项单模态拟合"), new(ExportSource.ImpactFit, "旧敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态"), new(ExportSource.AdvancedModes, "高级识别 LSCF")];
+        new(ExportSource.ImportedFit, "当前频响项单模态拟合"), new(ExportSource.ImpactFit, "旧敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态"), new(ExportSource.AdvancedModes, "高级识别 LSCF"), new(ExportSource.AdvancedSharedModes, "多响应共享极点 LSCF")];
     private static readonly ExportContentOption[] AllExportContents = [new(ExportContent.Curve, "复数曲线"), new(ExportContent.Comparison, "输入、拟合与残差比较"),
         new(ExportContent.Parameters, "模态参数"), new(ExportContent.Stability, "稳定性检查摘要"), new(ExportContent.Shapes, "各测点相对振型")];
     private static readonly ExportFormatOption[] AllExportFormats = [new(ExportFormat.Csv, "CSV 表格"), new(ExportFormat.Frf, "FRF 曲线文件")];
@@ -39,24 +39,26 @@ public sealed partial class MainWindowViewModel
     }
     public string ExportMinimum { get => exportMinimum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMinimum, value); } }
     public string ExportMaximum { get => exportMaximum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMaximum, value); } }
+    public bool CanGenerateReport => CanExport && exportSource?.Kind is not (ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes);
+    public string ReportAvailability => exportSource?.Kind is ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes ? "高级识别支持下方 CSV 导出：扫描、参数、复数重构与残差；共享结果还可导出相对复分量。PDF 报告暂未接入此来源。" : "报告包含来源、参数、质量提示及图表，可预览并导出 PDF、PNG 或图表包。";
     public bool CanExport => !IsBusy && exportSource is not null;
     public bool CanEditExportRange => exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
-    public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
+    public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
     public string ExportExtension => exportFormat.Kind == ExportFormat.Frf ? ".frf" : ".csv";
     public string SuggestedExportName => exportSource?.Kind == ExportSource.SharedModes ? $"shared-modal-{exportContent.Kind}{ExportExtension}" : $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
     public string ExportSummary => exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
-        $"{(exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
+        $"{(exportSource.Kind == ExportSource.AdvancedSharedModes ? SharedAdvancedSummary : exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
         (exportSource.Kind is ExportSource.ImportedFrf or ExportSource.SignalH1 ? CurrentFrfOrigin + "\n" : "") +
         (CanEditExportRange ? "默认完整输入；可填写导出频段，图表缩放不会裁剪导出数据。" : "使用当前结果已提交的完整拟合频段，未提交的分析文字不影响导出。") + "\n" +
         (exportFormat.Kind == ExportFormat.Frf ? "FRF 仅含复数曲线及单位。来源、质量提示、参数和检查详情请使用 CSV 或工程文件。" : "CSV 保留来源和质量提示；无效 H1、不可用相干及零幅值相位留空，不补零。");
     private object? ExportIdentity(ExportSource kind) => kind switch
-    { ExportSource.ImportedFrf => Data, ExportSource.SignalH1 => CurrentSignalTransfer, ExportSource.ImpactH1 => spectra, ExportSource.ImportedFit => FitResult, ExportSource.ImpactFit => SpectralFit, ExportSource.SharedModes => SharedModal, ExportSource.AdvancedModes => AdvancedModal, _ => MultiMode };
+    { ExportSource.ImportedFrf => Data, ExportSource.SignalH1 => CurrentSignalTransfer, ExportSource.ImpactH1 => spectra, ExportSource.ImportedFit => FitResult, ExportSource.ImpactFit => SpectralFit, ExportSource.SharedModes => SharedModal, ExportSource.AdvancedModes => AdvancedModal, ExportSource.AdvancedSharedModes => AdvancedSharedModal, _ => MultiMode };
     private void RefreshExportState()
     {
         ExportSources = AllExportSources.Where(s => ExportIdentity(s.Kind) is not null).ToArray();
         if (exportSource is null || !ExportSources.Contains(exportSource)) exportSource = ExportSources.FirstOrDefault();
         var raw = exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
-        ExportContents = exportSource?.Kind == ExportSource.AdvancedModes ? AllExportContents.Where(c => c.Kind == ExportContent.Stability || AdvancedModal!.Selected.Count > 0 && c.Kind is ExportContent.Parameters or ExportContent.Comparison).ToArray() : exportSource?.Kind == ExportSource.SharedModes ? AllExportContents.Where(c => c.Kind is ExportContent.Parameters or ExportContent.Shapes or ExportContent.Comparison).ToArray() : raw || exportSource is null ? [AllExportContents[0]] : AllExportContents.Where(c => c.Kind != ExportContent.Shapes && (c.Kind != ExportContent.Stability || exportSource.Kind == ExportSource.JointFit && MultiMode?.Assessment is not null)).ToArray();
+        ExportContents = exportSource?.Kind == ExportSource.AdvancedSharedModes ? AllExportContents.Where(c=>c.Kind==ExportContent.Stability || AdvancedSharedModal!.Scan.Selected.Count>0 && c.Kind is ExportContent.Parameters or ExportContent.Comparison or ExportContent.Shapes).ToArray() : exportSource?.Kind == ExportSource.AdvancedModes ? AllExportContents.Where(c => c.Kind == ExportContent.Stability || AdvancedModal!.Selected.Count > 0 && c.Kind is ExportContent.Parameters or ExportContent.Comparison).ToArray() : exportSource?.Kind == ExportSource.SharedModes ? AllExportContents.Where(c => c.Kind is ExportContent.Parameters or ExportContent.Shapes or ExportContent.Comparison).ToArray() : raw || exportSource is null ? [AllExportContents[0]] : AllExportContents.Where(c => c.Kind != ExportContent.Shapes && (c.Kind != ExportContent.Stability || exportSource.Kind == ExportSource.JointFit && MultiMode?.Assessment is not null)).ToArray();
         if (!ExportContents.Contains(exportContent)) exportContent = ExportContents[0];
         ExportFormats = exportContent.Kind == ExportContent.Curve ? AllExportFormats : [AllExportFormats[0]];
         if (!ExportFormats.Contains(exportFormat)) exportFormat = ExportFormats[0];
@@ -70,13 +72,13 @@ public sealed partial class MainWindowViewModel
         {
             exportIdentity = identity;
             var low = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.MinimumFrequencyHz, ExportSource.ImpactH1 or ExportSource.SignalH1 => 0,
-                ExportSource.ImportedFit => FitResult!.MinimumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MinimumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MinimumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MinimumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MinimumHz, _ => (double?)null };
+                ExportSource.ImportedFit => FitResult!.MinimumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MinimumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MinimumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MinimumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MinimumHz, ExportSource.AdvancedSharedModes => AdvancedSharedModal!.Input.Options.MinimumHz, _ => (double?)null };
             var high = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.MaximumFrequencyHz, ExportSource.ImpactH1 => spectra!.Bins[^1].FrequencyHz, ExportSource.SignalH1 => CurrentSignalTransfer!.Spectrum.Bins[^1].FrequencyHz,
-                ExportSource.ImportedFit => FitResult!.MaximumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MaximumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MaximumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MaximumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MaximumHz, _ => (double?)null };
+                ExportSource.ImportedFit => FitResult!.MaximumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MaximumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MaximumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MaximumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MaximumHz, ExportSource.AdvancedSharedModes => AdvancedSharedModal!.Input.Options.MaximumHz, _ => (double?)null };
             exportMinimum = low?.ToString("G17", CultureInfo.InvariantCulture) ?? ""; exportMaximum = high?.ToString("G17", CultureInfo.InvariantCulture) ?? "";
         }
         foreach (var name in new[] { nameof(ExportSources), nameof(ExportContents), nameof(ExportFormats), nameof(ExportUnits), nameof(SelectedExportSource), nameof(SelectedExportContent), nameof(SelectedExportFormat),
-            nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(CanExport), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
+            nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(CanExport), nameof(CanGenerateReport), nameof(ReportAvailability), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
     }
     private ResultExport CreateSelectedExport()
     {

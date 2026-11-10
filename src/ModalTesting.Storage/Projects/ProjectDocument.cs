@@ -10,7 +10,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
     MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null,
     ModalTesting.Core.Signals.SignalSetup? SignalSetup = null, ProjectSignalsDocument? Signals = null,
-    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null);
+    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null);
 internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.Signals.ProjectSignalRecord[] Records);
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
@@ -61,3 +61,6 @@ internal sealed record SharedModalDocument(string Algorithm, string Normalizatio
     SharedPoleDocument[] Modes, SharedChannelDocument[] Channels);
 internal sealed record SharedPoleDocument(double FrequencyHz, double DampingRatio);
 internal sealed record SharedChannelDocument(Guid MeasurementId, double[] Coefficients, double BackgroundReal, double BackgroundImaginary);
+
+internal sealed record AdvancedSharedModalDocument(string Algorithm, bool ReferenceConfirmed, Guid[] MeasurementIds, string InputFingerprint, ModalScanOptions Options, ModalOrderResult[] Orders, AdvancedSharedChannelDocument[] Channels);
+internal sealed record AdvancedSharedChannelDocument(Guid MeasurementId, ModalResidue[] Residues, double UpperResidual, double LowerResidual);

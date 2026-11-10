@@ -7,13 +7,17 @@ public sealed partial class ResultExport
     private static ResultExport PrepareAdvanced(ModalProject project, ResultExportRequest request)
     {
         var result = project.SelectedMeasurement.Data.AdvancedModal ?? throw new ArgumentException("没有高级识别结果。");
+        return PrepareAdvancedRows(result, project.SelectedMeasurement.Definition, request, AdvancedModalResult.Algorithm, "当前为单输入单响应 LSCF。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? []));
+    }
+    private static ResultExport PrepareAdvancedRows(AdvancedModalResult result, MeasurementDefinition definition, ResultExportRequest request, string algorithm, string warnings)
+    {
         if (request.Format != ExportFormat.Csv || request.MinimumHz is not null || request.MaximumHz is not null || request.Unit is not null && request.Unit != FrfUnit.MetresPerNewton ||
             request.Content is not (ExportContent.Stability or ExportContent.Parameters or ExportContent.Comparison)) throw new ArgumentException("高级识别导出使用 CSV、SI 单位和已完成的扫描频段。");
         if (request.Content != ExportContent.Stability && result.Selected.Count == 0) throw new ArgumentException("请先选择极点并重构；扫描表可直接导出。");
-        var o = result.Options; var definition = project.SelectedMeasurement.Definition;
+        var o = result.Options;
         string[] common = ["schema","algorithm","input_source","input_fingerprint","measurement_id","measurement_name","minimum_hz","maximum_hz","minimum_order","maximum_order","frequency_tolerance_relative","damping_tolerance_relative","stable_transitions","relative_error","warnings"];
-        object?[] metadata = [Schema,AdvancedModalResult.Algorithm,result.Input.Source,result.SourceFingerprint,definition.Id.ToString(),definition.Name,o.MinimumHz,o.MaximumHz,o.MinimumOrder,o.MaximumOrder,o.FrequencyTolerance,o.DampingTolerance,o.StableTransitions,result.RelativeError,
-            "跨阶次稳定不等于真实物理模态；当前为单输入单响应 LSCF。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? [])];
+        object?[] metadata = [Schema,algorithm,result.Input.Source,result.SourceFingerprint,definition.Id.ToString(),definition.Name,o.MinimumHz,o.MaximumHz,o.MinimumOrder,o.MaximumOrder,o.FrequencyTolerance,o.DampingTolerance,o.StableTransitions,result.RelativeError,
+            "跨阶次稳定不等于真实物理模态；" + warnings];
         object?[] Row(params object?[] values) => [..metadata,..values];
         string[] headers; Func<IEnumerable<object?[]>> rows;
         if (request.Content == ExportContent.Stability)

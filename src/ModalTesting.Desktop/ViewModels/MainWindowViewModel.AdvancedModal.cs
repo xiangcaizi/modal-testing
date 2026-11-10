@@ -119,25 +119,25 @@ public sealed partial class MainWindowViewModel
         }
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
         AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands)).ToArray() ?? [];
-        AdvancedStabilityPlot = null;
-        if (scan is not null)
-        {
-            var plot = new PlotModel { Title = "稳定图 · 频率与阻尼跨阶次比较", TitleFontSize=14,DefaultFont="Microsoft YaHei UI",DefaultFontSize=12,Background=OxyColors.White };
-            plot.Axes.Add(new LinearAxis { Position=AxisPosition.Bottom,Title="频率 (Hz)",Minimum=scan.Options.MinimumHz,Maximum=scan.Options.MaximumHz });
-            plot.Axes.Add(new LinearAxis { Position=AxisPosition.Left,Title="模型阶次（不是模态数）",Minimum=scan.Options.MinimumOrder-1,Maximum=scan.Options.MaximumOrder+1,MajorStep=2 });
-            foreach (var state in Enum.GetValues<PoleStability>())
-            {
-                var series = new ScatterSeries { Title=state.ToString(), MarkerType=state switch {PoleStability.New=>MarkerType.Cross,PoleStability.Frequency=>MarkerType.Triangle,_=>MarkerType.Circle},
-                    MarkerFill=state switch {PoleStability.New=>OxyColors.Gray,PoleStability.Frequency=>OxyColor.Parse("#B76816"),_=>OxyColor.Parse("#28755B")},MarkerSize=4,
-                    MarkerStroke=state switch {PoleStability.New=>OxyColors.Gray,PoleStability.Frequency=>OxyColor.Parse("#B76816"),_=>OxyColor.Parse("#28755B")},MarkerStrokeThickness=1.2,
-                    TrackerFormatString="频率: {2:G7} Hz\n模型阶次: {4:0}" };
-                foreach(var p in scan.Poles.Where(p=>p.Stability==state)) series.Points.Add(new(p.FrequencyHz,p.Order));
-                plot.Series.Add(series);
-            }
-            AdvancedStabilityPlot=plot;
-        }
+        AdvancedStabilityPlot = scan is null ? null : CreateAdvancedStabilityPlot(scan);
         foreach(var name in new[]{nameof(AdvancedModal),nameof(AdvancedRows),nameof(AdvancedStabilityPlot),nameof(AdvancedSummary),nameof(AdvancedCriteria),nameof(AdvancedSelectionQuality),nameof(AdvancedDiagnostics)}) Changed(name);
         RefreshAdvancedCommands();
+    }
+    private static PlotModel CreateAdvancedStabilityPlot(AdvancedModalResult scan)
+    {
+        var plot = new PlotModel { Title = "稳定图 · 频率与阻尼跨阶次比较", TitleFontSize=14,DefaultFont="Microsoft YaHei UI",DefaultFontSize=12,Background=OxyColors.White };
+        plot.Axes.Add(new LinearAxis { Position=AxisPosition.Bottom,Title="频率 (Hz)",Minimum=scan.Options.MinimumHz,Maximum=scan.Options.MaximumHz });
+        plot.Axes.Add(new LinearAxis { Position=AxisPosition.Left,Title="模型阶次（不是模态数）",Minimum=scan.Options.MinimumOrder-1,Maximum=scan.Options.MaximumOrder+1,MajorStep=2 });
+        foreach (var state in Enum.GetValues<PoleStability>())
+        {
+            var series = new ScatterSeries { Title=state.ToString(), MarkerType=state switch {PoleStability.New=>MarkerType.Cross,PoleStability.Frequency=>MarkerType.Triangle,_=>MarkerType.Circle},
+                MarkerFill=state switch {PoleStability.New=>OxyColors.Gray,PoleStability.Frequency=>OxyColor.Parse("#B76816"),_=>OxyColor.Parse("#28755B")},MarkerSize=4,
+                MarkerStroke=state switch {PoleStability.New=>OxyColors.Gray,PoleStability.Frequency=>OxyColor.Parse("#B76816"),_=>OxyColor.Parse("#28755B")},MarkerStrokeThickness=1.2,
+                TrackerFormatString="频率: {2:G7} Hz\n模型阶次: {4:0}" };
+            foreach(var p in scan.Poles.Where(p=>p.Stability==state)) series.Points.Add(new(p.FrequencyHz,p.Order));
+            plot.Series.Add(series);
+        }
+        return plot;
     }
     private void RefreshAdvancedCommands()
     {
