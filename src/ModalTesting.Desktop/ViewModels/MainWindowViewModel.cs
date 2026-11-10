@@ -268,7 +268,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         if (name is nameof(SignalCalibration) or nameof(SelectedSignalChannel) or nameof(SignalRecordTitle))
         { Changed(nameof(SignalRecordedChannelDetails)); Changed(nameof(SignalCalibrationOrigin)); }
         if (name is nameof(SelectedTab) or nameof(IsBusy) or nameof(IsSignalRecording) or nameof(IsSignalProcessing)
-            or nameof(SignalCapturePath) or nameof(SignalCaptureState) or nameof(UseSignalDemo)
+            or nameof(SignalCapturePath) or nameof(SignalCaptureState)
             or nameof(SelectedVoltageDevice) or nameof(SignalRecordTitle) or nameof(SignalIntegritySummary))
             RefreshWorkbenchContext();
     }

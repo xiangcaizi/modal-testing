@@ -10,30 +10,9 @@
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="22,12">
-            <TextBlock Text="硬件电压采集" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <Border Background="#FFF3D9" BorderBrush="#E6CE93" BorderThickness="1" Padding="12" Margin="0,0,0,12">
-                <TextBlock Text="本页电压记录由整个工程保存，不随测量项切换，也未关联到测点。USB-4431 实机验收待完成。输入固定为 ±10 V、IEPE 关闭；记录单位为 V，尚未换算为力或加速度。" />
-            </Border>
-            <TextBlock Text="{Binding VoltageDeviceStatus}" Margin="0,0,0,10" AutomationProperties.Name="硬件连接状态" />
-            <WrapPanel>
-                <Button Content="刷新设备" Command="{Binding RefreshVoltageDevicesCommand}" />
-                <Button Content="采集完整记录" Command="{Binding CaptureVoltageCommand}" />
-                <Button Content="停止" Command="{Binding StopVoltageCommand}" />
-            </WrapPanel>
-            <StackPanel IsEnabled="{Binding CanImport}">
-                <TextBlock Text="采集设备" />
-                <ComboBox ItemsSource="{Binding VoltageDevices}" SelectedItem="{Binding SelectedVoltageDevice}" DisplayMemberPath="DisplayName" />
-                <UniformGrid Columns="3">
-                    <StackPanel><TextBlock Text="输入通道 1" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel1}" /></StackPanel>
-                    <StackPanel><TextBlock Text="输入通道 2" /><ComboBox ItemsSource="{Binding VoltageChannels}" SelectedItem="{Binding VoltageChannel2}" /></StackPanel>
-                    <StackPanel><TextBlock Text="两路耦合" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" /></StackPanel>
-                </UniformGrid>
-                <UniformGrid Columns="2">
-                    <StackPanel><TextBlock Text="请求采样率 (1000—102400 Hz)" /><TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
-                    <StackPanel><TextBlock Text="每通道点数 (256—262144)" /><TextBox Text="{Binding VoltageCount, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
-                </UniformGrid>
-            </StackPanel>
-            <TextBlock Text="本页保留最近一次完整电压记录；新采集成功后替换，取消或失败时保留原记录。使用“文件 → 保存工程”保存；需要保留多次记录时请分别另存工程。" Foreground="#566278" Margin="0,0,0,12" />
+            <TextBlock Text="旧工程电压记录" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <TextBlock Text="这里仅查看旧版固定点数电压记录，设置以记录中的快照为准。新采集已统一到“信号采集”，逐通道使用 AC/DC、IEPE 和传感器设置。" Margin="0,0,0,12" />
+            <Button Content="前往信号采集" Click="Capture_Click" HorizontalAlignment="Left" />
             <TextBlock Text="{Binding VoltageRecordSummary}" Margin="0,0,0,12" />
             <oxy:PlotView Model="{Binding VoltagePlot}" Height="340" />
         </StackPanel>

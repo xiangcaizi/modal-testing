@@ -13,8 +13,8 @@ public sealed class SpectralFittingWorkflowTests(ITestOutputHelper output) : IDi
     private static async Task<MainWindowViewModel> Fitted()
     {
         var model = new MainWindowViewModel();
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); await model.FitSpectraAsync();
         Assert.False(model.HasError, model.ErrorMessage); Assert.NotNull(model.SpectralFit); return model;
     }
@@ -66,7 +66,7 @@ public sealed class SpectralFittingWorkflowTests(ITestOutputHelper output) : IDi
     public async Task PendingCaptureReplayAndNewSetupPreserveFitUntilRecordIsAccepted()
     {
         var model = await Fitted(); var result = model.SpectralFit;
-        await model.CaptureSimulationAsync(false); Assert.Same(result, model.SpectralFit);
+        await model.CaptureFixtureAsync(false); Assert.Same(result, model.SpectralFit);
         model.RejectImpactCommand.Execute(null); await model.ReplaySelectedImpactAsync(false); Assert.Same(result, model.SpectralFit);
         model.Setup.ResponsePoint = "R2"; model.ApplyAcquisitionSettings(); Assert.Same(result, model.SpectralFit);
         model.AcceptImpactCommand.Execute(null); Assert.Null(model.SpectralFit);
@@ -92,7 +92,7 @@ public sealed class SpectralFittingWorkflowTests(ITestOutputHelper output) : IDi
         var model = new MainWindowViewModel(); await model.FitSpectraAsync(); Assert.Contains("H1", model.ErrorMessage); Assert.False(model.IsDirty);
         await model.ImportAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "isolated-mode-clean.frf"), _ => null);
         await model.FitCurrentRangeAsync(); Assert.NotNull(model.FitResult); var imported = model.FitResult; var data = model.Data;
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); await model.FitSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
         Assert.NotNull(model.SpectralFit); Assert.Same(imported, model.FitResult); Assert.Same(data, model.Data);
         model.RemovePreTriggerMean = false; Assert.Null(model.SpectralFit); Assert.Same(imported, model.FitResult);

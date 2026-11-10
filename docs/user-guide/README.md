@@ -1,5 +1,9 @@
 # 用户说明
 
+当前版本为 0.36.0。新录制统一使用[信号采集](continuous-signals.md)，在“通道与传感器”中设置物理输入、AC/DC、IEPE 和标定；随后可进行[敲击复核](recorded-impacts.md)、[多响应 H1](continuous-h1.md)及模态分析。软件打开方式见[免安装包使用](portable-package.md)。
+
+以下版本条目是历史说明；模拟采集和旧硬件电压采集入口已移除，已有记录仍可读取。
+
 当前可使用 [FRF 导入与曲线查看](frf-import.md)、[CMP 模态参数导入](cmp-import.md)、[基础孤立模态拟合](modal-fitting.md)、[多模态自动分析辅助](automatic-modal-analysis.md)和[工程保存重开](projects.md)。开发环境与启动方式见 [开发说明](../development.md)。真实标定采集及 CMP 导出仍待完成。
 
 0.6.0 新增[模拟敲击、复核与原始记录回放](simulated-acquisition.md)，所有操作均可在无硬件时验证。

@@ -9,7 +9,6 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed record ScenarioOption(SimulationScenario Kind, string Label);
 public sealed record ImpactRow(int Number, ImpactEntry Entry)
 {
     public string Origin => Entry.Record.Origin == CaptureOrigin.Simulation ? "模拟" : "回放";
@@ -62,11 +61,7 @@ public sealed partial class MainWindowViewModel
     private ImpactRow? selectedImpact;
     private PlotModel? forcePlot, responsePlot;
     public AcquisitionSetup Setup { get; private set; } = new();
-    public IReadOnlyList<ScenarioOption> Scenarios { get; } = Array.AsReadOnly(new[] {
-        new ScenarioOption(SimulationScenario.SingleImpact, "正常单次敲击"), new ScenarioOption(SimulationScenario.DoubleImpact, "连击演示"),
-        new ScenarioOption(SimulationScenario.Overload, "过载演示"), new ScenarioOption(SimulationScenario.NoImpact, "无敲击（测试停止/未触发）"),
-        new ScenarioOption(SimulationScenario.TwoModes, "双模态敲击（120 / 180 Hz）") });
-    public ScenarioOption SelectedScenario { get; set; } = new(SimulationScenario.SingleImpact, "正常单次敲击");
+    public bool HasLegacyImpactRecords => impacts.Count > 0;
     public IReadOnlyList<ImpactRow> ImpactRows { get; private set; } = Array.Empty<ImpactRow>();
     public string RejectionReason { get; set; } = "人工复核拒绝";
     public bool IsAcquiring => isAcquiring;
@@ -76,8 +71,7 @@ public sealed partial class MainWindowViewModel
         CaptureState.Armed => "等待触发", CaptureState.Recording => "已触发，正在记录", CaptureState.Review => "记录完整，请复核",
         CaptureState.Stopped => "已停止，未完成的记录已丢弃", CaptureState.Faulted => "本次未完成，请查看提示", _ => "就绪"
     };
-    public string DeviceStatus => IsSignalRecording ? (UseSignalDemo ? "数据源：连续信号演示（非实测）" : "数据源：USB-4431 连续记录") : IsVoltageCapturing ? "数据源：USB-4431 原始电压" : IsAcquiring ? "数据源：" + activeSourceLabel : "硬件状态见“信号采集”页";
-    private string activeSourceLabel = "模拟";
+    public string DeviceStatus => IsSignalRecording ? "数据源：" + SelectedVoltageDevice?.DisplayName : IsAcquiring ? "工程原始记录回放" : "硬件状态见“信号采集”页";
     public string AcquisitionSummary => $"{impacts.Count} 条记录 · 接受 {impacts.Count(e => e.Decision == ImpactDecision.Accepted)} · 拒绝 {impacts.Count(e => e.Decision == ImpactDecision.Rejected)} · 待复核 {impacts.Count(e => e.Decision == ImpactDecision.Pending)}";
     public string AppliedSetupSummary => $"已应用：{acquisitionSettings.SampleRateHz} Hz / {acquisitionSettings.SampleCount} 点 / 预触发 {acquisitionSettings.PreTriggerSamples} 点 / 阈值 {acquisitionSettings.TriggerNewtons:G6} N；记录时长 {acquisitionSettings.SampleCount / (double)acquisitionSettings.SampleRateHz:G4} s。";
     public string SelectedImpactSummary => SelectedImpact is { } row
@@ -96,7 +90,6 @@ public sealed partial class MainWindowViewModel
     public PlotModel? ForcePlot { get => forcePlot; private set => Set(ref forcePlot, value); }
     public PlotModel? ResponsePlot { get => responsePlot; private set => Set(ref responsePlot, value); }
     public RelayCommand ApplyAcquisitionCommand { get; private set; } = null!;
-    public RelayCommand StartSimulationCommand { get; private set; } = null!;
     public RelayCommand StopAcquisitionCommand { get; private set; } = null!;
     public RelayCommand AcceptImpactCommand { get; private set; } = null!;
     public RelayCommand RejectImpactCommand { get; private set; } = null!;
@@ -105,9 +98,7 @@ public sealed partial class MainWindowViewModel
 
     private void InitializeAcquisition()
     {
-        SelectedScenario = Scenarios[0];
         ApplyAcquisitionCommand = new(() => ApplyAcquisitionSettings(), () => !IsBusy);
-        StartSimulationCommand = new(() => _ = CaptureSimulationAsync(), () => !IsBusy);
         StopAcquisitionCommand = new(CancelAcquisition, () => IsAcquiring);
         AcceptImpactCommand = new(() => ReviewImpact(ImpactDecision.Accepted), () => !IsBusy && SelectedImpact is not null);
         RejectImpactCommand = new(() => ReviewImpact(ImpactDecision.Rejected), () => !IsBusy && SelectedImpact is not null);
@@ -127,26 +118,19 @@ public sealed partial class MainWindowViewModel
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)
         { ErrorMessage = "采集设置无效：" + error.Message; return false; }
     }
-    public async Task CaptureSimulationAsync(bool paced = true, CancellationToken cancellationToken = default)
-    {
-        if (!ApplyAcquisitionSettings()) return;
-        if (impacts.Count >= AcquisitionSession.MaximumRecords || impacts.Sum(e => e.Record.Samples.Count) + acquisitionSettings.SampleCount > AcquisitionSession.MaximumTotalSamples)
-        { ErrorMessage = "当前工程已达到敲击记录上限，请保存后新建工程。"; return; }
-        await RunCaptureAsync(new SimulatedImpactSource(acquisitionSettings, SelectedScenario.Kind, paced), null, cancellationToken);
-    }
     public async Task ReplaySelectedImpactAsync(bool paced = true, CancellationToken cancellationToken = default)
     {
         if (IsBusy || SelectedImpact is null) return;
         var original = SelectedImpact.Entry.Record;
         await RunCaptureAsync(new RecordReplaySource(original, paced), original, cancellationToken);
     }
-    private async Task RunCaptureAsync(IAcquisitionSource source, ImpactRecord? replayOriginal, CancellationToken token)
+    internal async Task RunCaptureAsync(IAcquisitionSource source, ImpactRecord? replayOriginal, CancellationToken token)
     {
         if (IsBusy) return;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         acquisitionCancellation = cancellation;
         var generation = ++acquisitionGeneration;
-        isAcquiring = true; activeSourceLabel = source.Origin == CaptureOrigin.Simulation ? "模拟（非实测）" : "工程原始记录回放";
+        isAcquiring = true;
         IsBusy = true; Changed(nameof(IsAcquiring)); Changed(nameof(DeviceStatus)); ErrorMessage = ""; SelectedTab = 1;
         SetCaptureState(CaptureState.Armed);
         var progress = new Progress<CaptureState>(state => { if (generation == acquisitionGeneration && IsAcquiring) SetCaptureState(state); });
@@ -166,7 +150,7 @@ public sealed partial class MainWindowViewModel
                 ShowImpact(record);
             }
             SetCaptureState(CaptureState.Review);
-            StatusText = replayOriginal is null ? "模拟敲击记录完整，待人工复核；原始电压已保留。" : "回放完成：触发和原始样本一致；未增加重复记录或改变复核状态。";
+            StatusText = replayOriginal is null ? "敲击记录完整，待复核；原始电压已保留。" : "回放完成：触发和原始样本一致；未增加重复记录或改变复核状态。";
         }
         catch (OperationCanceledException)
         { SetCaptureState(CaptureState.Stopped); StatusText = "已停止采集/回放；已有完整记录保留。"; }
@@ -182,7 +166,7 @@ public sealed partial class MainWindowViewModel
     private void SetCaptureState(CaptureState state)
     {
         captureState = state; Changed(nameof(CaptureState)); Changed(nameof(CaptureStateLabel));
-        if (state is CaptureState.Armed or CaptureState.Recording) StatusText = activeSourceLabel + " · " + CaptureStateLabel;
+        if (state is CaptureState.Armed or CaptureState.Recording) StatusText = "记录回放 · " + CaptureStateLabel;
     }
     private void ReviewImpact(ImpactDecision decision)
     {
@@ -204,7 +188,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             ImpactRows = Array.AsReadOnly(impacts.Select((e, i) => new ImpactRow(i + 1, e)).ToArray());
-            Changed(nameof(ImpactRows));
+            Changed(nameof(ImpactRows)); Changed(nameof(HasLegacyImpactRecords));
             selectedImpact = ImpactRows.FirstOrDefault(r => r.Entry.Record.Id == selectedId) ?? ImpactRows.LastOrDefault();
             foreach (var property in new[] { nameof(SelectedImpact), nameof(AcquisitionSummary), nameof(SelectedImpactSummary) }) Changed(property);
             ShowImpact(selectedImpact?.Entry.Record); RefreshAcquisitionCommands(); RefreshSpectralInputs();
@@ -220,7 +204,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshAcquisitionCommands()
     {
-        ApplyAcquisitionCommand?.Refresh(); StartSimulationCommand?.Refresh(); StopAcquisitionCommand?.Refresh();
+        ApplyAcquisitionCommand?.Refresh(); StopAcquisitionCommand?.Refresh();
         AcceptImpactCommand?.Refresh(); RejectImpactCommand?.Refresh(); ResetImpactReviewCommand?.Refresh(); ReplayImpactCommand?.Refresh();
     }
     private void ShowImpact(ImpactRecord? record)

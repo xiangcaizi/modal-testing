@@ -11,21 +11,19 @@
     <Grid Margin="20,16,20,20">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12">
-            <TextBlock Text="敲击采集" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="模拟与记录回放 · 复核后计算频响。USB-4431 原始电压请进入“硬件电压”。" Style="{StaticResource Description}" />
+            <TextBlock Text="旧工程敲击记录" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="查看与回放旧工程中的敲击记录。新实验请先录制信号，再在后处理中识别与复核敲击。" Style="{StaticResource Description}" />
         </StackPanel>
-        <Grid Grid.Row="1" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <ComboBox x:Name="ScenarioSelector" ItemsSource="{Binding Scenarios}" SelectedItem="{Binding SelectedScenario}" DisplayMemberPath="Label"
-                IsEnabled="{Binding CanImport}" Margin="0,0,10,0" AutomationProperties.Name="模拟场景" />
-            <Button x:Name="StartCaptureButton" Grid.Column="1" Content="开始模拟敲击" Command="{Binding StartSimulationCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-            <Button Grid.Column="2" Content="停止" Command="{Binding StopAcquisitionCommand}" Margin="0,0,8,0" />
-            <Button Grid.Column="3" Content="回放选中记录" Command="{Binding ReplayImpactCommand}" />
-        </Grid>
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Button Content="前往信号采集" Click="Capture_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+            <Button Content="前往信号后处理" Click="Analysis_Click" Margin="0,0,8,0" />
+            <Button Content="回放选中记录" Command="{Binding ReplayImpactCommand}" Margin="0,0,8,0" />
+            <Button Content="停止回放" Command="{Binding StopAcquisitionCommand}" />
+        </WrapPanel>
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions><ColumnDefinition Width="292" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" Padding="0">
-                <TabControl x:Name="CaptureTabs" Style="{StaticResource WorkspaceTabs}" AutomationProperties.Name="记录与采集设置">
+                <TabControl x:Name="CaptureTabs" Style="{StaticResource WorkspaceTabs}" AutomationProperties.Name="旧工程记录复核">
                     <TabItem Header="记录复核">
                         <Grid Margin="12">
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="132" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -40,7 +38,7 @@
                             </DataGrid>
                             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,10,0,8">
                                 <StackPanel Margin="0,0,6,0">
-                                    <TextBlock Text="{Binding SelectedImpact.Quality, FallbackValue=完成模拟敲击后在此复核质量。}" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                                    <TextBlock Text="{Binding SelectedImpact.Quality, FallbackValue=选择旧工程中的记录以复核质量。}" Style="{StaticResource Description}" Margin="0,0,0,12" />
                                     <UniformGrid Columns="2" Margin="0,0,0,10">
                                         <StackPanel><TextBlock Text="峰值力 / N" Style="{StaticResource FieldLabel}" /><TextBlock Text="{Binding SelectedImpact.ForcePeak, StringFormat=G6, FallbackValue=—}" FontSize="18" FontWeight="SemiBold" ToolTip="{Binding SelectedImpact.ForcePeak}" /></StackPanel>
                                         <StackPanel><TextBlock Text="峰值响应 / m/s²" Style="{StaticResource FieldLabel}" /><TextBlock Text="{Binding SelectedImpact.ResponsePeak, StringFormat=G6, FallbackValue=—}" FontSize="18" FontWeight="SemiBold" ToolTip="{Binding SelectedImpact.ResponsePeak}" /></StackPanel>
@@ -58,40 +56,7 @@
                             </UniformGrid>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="采集设置">
-                        <DockPanel IsEnabled="{Binding CanImport}">
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
-                                <Button Content="应用设置" Command="{Binding ApplyAcquisitionCommand}" />
-                            </Border>
-                            <ScrollViewer x:Name="SetupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel Margin="12,14,2,14">
-                                    <TextBlock Text="采样与触发" Style="{StaticResource SectionTitle}" />
-                                    <UniformGrid Columns="2">
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="采样率 (Hz)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.SampleRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="采样率" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="记录点数" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.SampleCount, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="记录点数" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.PreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="预触发点数" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="正向阈值 (N)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.TriggerForce, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="正向触发阈值" /></StackPanel>
-                                    </UniformGrid>
-                                    <TextBlock Text="力锤通道" Style="{StaticResource SectionTitle}" Margin="0,8,0,12" />
-                                    <UniformGrid Columns="2">
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="测点" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ForcePoint, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="力锤测点" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="方向" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ForceDirection, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="力锤方向" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="灵敏度 (mV/N)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ForceSensitivity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="力锤灵敏度 mV/N" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="电压量程 (±V)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ForceRange, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="力锤电压量程" /></StackPanel>
-                                    </UniformGrid>
-                                    <TextBlock Text="响应通道" Style="{StaticResource SectionTitle}" Margin="0,8,0,12" />
-                                    <UniformGrid Columns="2">
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="测点" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ResponsePoint, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="响应测点" /></StackPanel>
-                                        <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="方向" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ResponseDirection, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="响应方向" /></StackPanel>
-                                    </UniformGrid>
-                                    <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="灵敏度 (mV/(m/s²))" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ResponseSensitivity, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="响应灵敏度 mV/(m/s²)" /></StackPanel>
-                                    <StackPanel Style="{StaticResource SetupField}"><TextBlock Text="响应电压量程 (±V)" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding Setup.ResponseRange, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="响应电压量程" /></StackPanel>
-                                    <TextBlock Text="编辑后应用；开始模拟敲击也会应用当前设置。" Style="{StaticResource Description}" Margin="0,0,10,10" />
-                                    <TextBlock Text="{Binding AppliedSetupSummary}" Style="{StaticResource Description}" Margin="0,0,10,0" />
-                                </StackPanel>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </TabItem>
+
                 </TabControl>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12">
@@ -111,7 +76,7 @@
                     <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="280" Margin="16" IsHitTestVisible="False">
                         <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SelectedImpact}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                         <TextBlock Text="等待第一条敲击记录" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,10" />
-                        <TextBlock Text="选择模拟场景并开始敲击；记录完成后，在左侧复核质量。" Style="{StaticResource Description}" TextAlignment="Center" />
+                        <TextBlock Text="新实验请进入“信号采集”；已有连续记录请进入“信号后处理”。" Style="{StaticResource Description}" TextAlignment="Center" />
                     </StackPanel>
                     <TextBlock Grid.Row="2" Text="显示标定后的 SI 值 · 0 ms 为触发时刻 · 工程保留原始电压" Style="{StaticResource Description}" FontSize="12" Margin="4,8,4,0" />
                 </Grid>

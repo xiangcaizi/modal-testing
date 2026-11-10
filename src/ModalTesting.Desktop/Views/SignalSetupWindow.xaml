@@ -8,6 +8,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,16">
             <TextBlock Text="通道与传感器" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding InputRangeSummary}" Style="{StaticResource Description}" Margin="0,6,0,4" />
             <TextBlock Text="先核对通道总览，再编辑选中通道。传感器档案随工程保存，旧记录保留采集时的设置。" Style="{StaticResource Description}" />
         </StackPanel>
         <Grid x:Name="EditorBody" Grid.Row="1" SizeChanged="EditorBody_SizeChanged">

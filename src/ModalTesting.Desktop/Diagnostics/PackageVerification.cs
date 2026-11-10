@@ -28,16 +28,26 @@ internal static class PackageVerification
         Directory.CreateDirectory(outputDirectory);
         var errors = new PackageBindingErrors(); var previousLevel = PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var hardware = new PackageNoHardware(); var model = new MainWindowViewModel(hardware) { UseSignalDemo = true };
-        var window = new MainWindow(model); var root = (FrameworkElement)window.Content; Task? capture = null;
+        var hardware = new PackageNoHardware(); var model = new MainWindowViewModel(hardware);
+        var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         try
         {
             await model.InitializeSignalWorkspaceAsync(Path.Combine(outputDirectory, "workspace.json"));
             var recording = Path.Combine(outputDirectory, "synthetic.mtsignal");
-            capture = model.StartSignalRecordingAsync(recording);
-            await Task.Delay(TimeSpan.FromSeconds(4.5)); model.StopSignalOperation();
-            await capture.WaitAsync(TimeSpan.FromSeconds(30)); capture = null;
-            Check(!model.HasError && model.HasSignalRecording && model.SignalCaptureState == "已保存", model.ErrorMessage);
+            // Known immutable input for package diagnostics; no simulated acquisition interface.
+            var header = new Core.Signals.SignalHeader(Guid.NewGuid(), DateTimeOffset.UtcNow, Core.Signals.SignalOrigin.Simulation,
+                "Package verification fixture", "NOT-MEASURED", 4096, 4096,
+                [new("Reference", "check/0", "V", "DC", 10, 0), new("Response", "check/1", "V", "DC", 10, 0)]);
+            await using (var writer = await SignalFileWriter.CreateAsync(recording, header))
+            {
+                for (var first = 0; first < 18432; first += 1024)
+                    await writer.AppendAsync(new(first, Enumerable.Range(first, 1024).Select(i =>
+                        new RawVoltageSample(.25 + Math.Sin(2*Math.PI*128*i/4096d) + .4*Math.Sin(2*Math.PI*320*i/4096d),
+                            .6*Math.Sin(2*Math.PI*128*i/4096d + Math.PI/4)))));
+                await writer.CompleteAsync(new(18432, DateTimeOffset.UtcNow, Core.Signals.SignalCompletion.Stopped, ""));
+            }
+            await model.OpenSignalAsync(recording);
+            Check(!model.HasError && model.HasSignalRecording && window.Icon is not null, model.ErrorMessage);
             var originalHash = await Hash(recording);
             model.SignalRegionName = "Reference"; model.SelectSignalRange(0, 2); model.AddSignalRegion();
             model.SignalRegionName = "Comparison"; model.SelectSignalRange(2, 4); model.AddSignalRegion(); await model.ComputeSignalRegionsAsync();
@@ -114,7 +124,6 @@ internal static class PackageVerification
         finally
         {
             model.StopSignalOperation();
-            if (capture is not null) { try { await capture.WaitAsync(TimeSpan.FromSeconds(30)); } catch (Exception error) { Console.Error.WriteLine(error.Message); } }
             window.DataContext = null; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await model.FlushSignalWorkspaceAsync(); model.DisposeSignals(); model.NewProject(); window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = previousLevel;

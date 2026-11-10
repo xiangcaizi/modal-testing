@@ -44,7 +44,7 @@ public sealed partial class SignalWorkflowTests
     [Fact]
     public Task CaptureFreezesCalibrationAndFutureEditsCannotChangeHistoricalSamplesOrAnalysis() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true, VoltageRate = "4096" };
+        using var files = new Files(); var model = FixtureHardware.CreateModel(rate: "4096");
         var fresh = new MainWindowViewModel(new NoHardware());
         try
         {
@@ -112,7 +112,7 @@ public sealed partial class SignalWorkflowTests
     [Fact]
     public Task PerRecordingDraftOverridesCapturedDefaultAndExplicitRestorePersists() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true, VoltageRate = "4096" };
+        using var files = new Files(); var model = FixtureHardware.CreateModel(rate: "4096");
         try
         {
             await model.InitializeSignalWorkspaceAsync(files.Path("workspace.json"));

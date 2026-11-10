@@ -10,7 +10,7 @@ public sealed partial class MainWindowViewModel
         : "当前记录";
     public string SignalContextTitle => SelectedTab == 9
         ? HasSignalCapturePath ? Path.GetFileName(SignalCapturePath)
-            : UseSignalDemo ? "演示信号 · 待开始" : SelectedVoltageDevice?.DisplayName ?? "尚未选择设备"
+            : SelectedVoltageDevice?.DisplayName ?? "尚未选择设备"
         : SignalRecordTitle;
     public string SignalContextState => "信号记录 · " + (SelectedTab == 9 ? SignalCaptureState : SignalIntegritySummary);
     public string SignalContextDetail => (SelectedTab == 9

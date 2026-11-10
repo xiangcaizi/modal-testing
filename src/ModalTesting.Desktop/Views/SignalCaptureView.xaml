@@ -18,8 +18,6 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="16" IsEnabled="{Binding CanImport}">
                         <TextBlock Text="数据源" Style="{StaticResource SectionTitle}" />
-                        <CheckBox Content="使用解析演示信号（非实测）" IsChecked="{Binding UseSignalDemo}" Margin="0,0,0,12" />
-                        <TextBlock Text="演示源提供 16 路输入。可在“通道与传感器”中增删、绑定及调整顺序；演示记录明确标为非实测。" Style="{StaticResource Description}" Margin="0,0,0,16" />
                         <TextBlock Text="请求采样率 (Hz)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="连续采集请求采样率" Margin="0,0,0,16" />
                         <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,8" />
@@ -29,8 +27,7 @@
                         <TextBlock Text="{Binding VoltageDeviceStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" />
                         <ComboBox ItemsSource="{Binding VoltageDevices}" SelectedItem="{Binding SelectedVoltageDevice}" DisplayMemberPath="DisplayName" AutomationProperties.Name="连续采集设备" Margin="0,0,0,12" />
                         <TextBlock Text="{Binding SignalDeviceCapabilities}" Style="{StaticResource Description}" Margin="0,0,0,12" />
-                        <TextBlock Text="未单独设置通道的默认耦合" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding VoltageCouplings}" SelectedItem="{Binding VoltageCoupling}" AutomationProperties.Name="连续采集默认耦合方式" Margin="0,0,0,12" />
-                        <TextBlock Text="原始电压，±10 V。请在“通道与传感器”中逐路核对输入、耦合和 IEPE。启用供电后先等待 5 秒才开始记录，结束时主动关闭。实机传感器采集待验收。" Style="{StaticResource Description}" />
+                        <TextBlock Text="输入、量程、AC/DC 和 IEPE 均在“通道与传感器”中核对。原始电压完整保存；启用 IEPE 后等待 5 秒再记录，停止时主动关闭供电。" Style="{StaticResource Description}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -41,7 +38,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <WrapPanel Margin="0,0,0,8">
                             <TextBlock x:Name="CaptureState" Text="{Binding SignalCaptureState}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,14,0" />
-                            <TextBlock Margin="0,0,12,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="硬件信号" /><Style.Triggers><DataTrigger Binding="{Binding UseSignalDemo}" Value="True"><Setter Property="Text" Value="演示 · 非实测" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                            <TextBlock Text="硬件信号" Margin="0,0,12,0" />
                             <TextBlock Text="{Binding SignalLiveSummary}" TextWrapping="Wrap" />
                         </WrapPanel>
                         <Border Grid.Row="1" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">

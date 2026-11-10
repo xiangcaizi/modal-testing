@@ -13,7 +13,7 @@ public sealed partial class SignalWorkflowTests
     {
         var setup = ConfigureChannels(model, channels);
         var path = files.Path(name + ".mtsignal");
-        var inputs = setup.Channels.Select(c => int.Parse(c.InputChannel!.AsSpan(5))).ToArray();
+        var inputs = setup.Channels.Select(c => int.Parse(c.InputChannel!.AsSpan("fixture/ai".Length))).ToArray();
         using var source = new DemoSignalSource(4096, false, 8192, inputs);
         await using var writer = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup));
         await foreach (var block in source.ReadAsync()) await writer.AppendAsync(block);
@@ -24,7 +24,7 @@ public sealed partial class SignalWorkflowTests
     [Theory] [InlineData(1)] [InlineData(4)] [InlineData(16)]
     public Task ProjectSaveReopenRestoresSignalsUnitsRegionsAndAnalysisWithoutWorkspace(int channels) => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        using var files = new Files(); var model = FixtureHardware.CreateModel();
         var restored = new MainWindowViewModel(new NoHardware());
         try
         {

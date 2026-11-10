@@ -22,10 +22,10 @@ public sealed partial class MainWindowViewModel
 {
     private SignalFileReader? signalReader;
     private CancellationTokenSource? signalCancellation;
-    private bool signalRecording, signalDemo;
+    private bool signalRecording;
     private long signalGeneration, signalWritten;
     private double signalLiveRate;
-    private string signalStatus = "选择记录位置后开始；停止会完成保存。原始信号独立存为 .mtsignal，不随模态工程保存。";
+    private string signalStatus = "选择记录位置后开始；停止会完成保存。原始信号存为 .mtsignal，保存工程时归档到同名数据文件夹。";
     private string signalStart = "0", signalEnd = "1", signalLength = "4096";
     private int signalChannel, signalOverlap = 50;
     private bool signalRemoveMean = true;
@@ -36,9 +36,8 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<int> SignalOverlaps { get; } = [0, 50, 75];
     public IReadOnlyList<SignalCurveChoice> SignalCurves { get; } = [new(0, "FFT 幅值"), new(1, "功率谱"), new(2, "功率谱密度")];
     public IReadOnlyList<SignalChannelChoice> SignalChannels => signalReader?.Header.Channels.Select((c, i) => new SignalChannelChoice(i, c.Name + " · " + c.PhysicalChannel)).ToArray() ?? [];
-    public bool UseSignalDemo { get => signalDemo; set { if (!IsBusy && Set(ref signalDemo, value)) { Changed(nameof(SignalDeviceCapabilities)); RefreshSignalCommands(); } } }
     public bool IsSignalRecording => signalRecording;
-    public bool CanStartSignalRecording => !IsBusy && (UseSignalDemo || SelectedVoltageDevice?.Capabilities.Supported == true);
+    public bool CanStartSignalRecording => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true;
     public bool HasSignalRecording => signalReader is not null;
     public bool CanAnalyzeSignal => !IsBusy && signalReader is { SampleCount: >= 256 } && SignalParametersValid;
     public bool CanExportSignal => !IsBusy && SignalResult is not null;
@@ -125,7 +124,6 @@ public sealed partial class MainWindowViewModel
     public async Task StartSignalRecordingAsync(string path)
     {
         if (!CanStartSignalRecording) return;
-        var demo = UseSignalDemo;
         var setup = SignalCaptureSetup;
         var inputs = ResolveSignalInputs();
         VoltageCaptureSettings? settings = null;
@@ -137,14 +135,10 @@ public sealed partial class MainWindowViewModel
             if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
             if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
                 throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备或数据源改变后需重新绑定。");
-            if (!demo)
-            {
-                settings = new(SelectedVoltageDevice!.Name, inputs.Select((p, i) => new VoltageInput(p,
-                    setup.Channels[i].Input?.Coupling ?? VoltageCoupling, excitationAmps: setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
-                SelectedVoltageDevice.Capabilities.Validate(settings);
-            }
-            else if (setup.Channels.Any(c => c.Input?.ExcitationAmps > 0))
-                throw new ArgumentException("演示源不能启用 IEPE。请在“通道与传感器”中关闭供电，或选择硬件采集。");
+            settings = new(SelectedVoltageDevice!.Name, inputs.Select((p, i) => new VoltageInput(p,
+                setup.Channels[i].Input?.Coupling ?? InputCoupling.DC, rangeVolts: SelectedVoltageDevice.Capabilities.InputRangeVolts,
+                excitationAmps: setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
+            SelectedVoltageDevice.Capabilities.Validate(settings);
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
@@ -169,12 +163,12 @@ public sealed partial class MainWindowViewModel
             stop.Token.ThrowIfCancellationRequested();
             var iepe = settings?.Inputs.Any(i => i.ExcitationAmps > 0) == true;
             SignalCaptureState = iepe ? "配置供电并等待稳定（5 秒）" : "正在采集";
-            SignalStatus = (demo ? "演示信号（非实测）" : SelectedVoltageDevice!.DisplayName) + $" · {inputs.Length} 通道。" +
+            SignalStatus = SelectedVoltageDevice!.DisplayName + $" · {inputs.Length} 通道。" +
                 (iepe ? "配置 IEPE 后等待 5 秒再记录，现在请勿敲击；可随时停止。" : "连续记录。点击“停止并保存”结束。");
             var outcome = await Task.Run(async () =>
             {
                 stop.Token.ThrowIfCancellationRequested();
-                ISignalSource source = demo ? new DemoSignalSource(rate, channels: inputs.Select(p => int.Parse(p.AsSpan(5), CultureInfo.InvariantCulture)).ToArray()) : new VoltageSignalSource(voltageProvider.Open(settings!));
+                ISignalSource source = new VoltageSignalSource(voltageProvider.Open(settings!));
                 var handedToRecorder = false;
                 try
                 {

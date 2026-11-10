@@ -11,4 +11,5 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\ModalTesting.Acquisition\ModalTesting.Acquisition.csproj" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../Shared/Acquisition/*.cs" Link="TestSupport/%(Filename)%(Extension)" /></ItemGroup>
 </Project>

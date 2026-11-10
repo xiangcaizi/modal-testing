@@ -21,7 +21,7 @@ internal static partial class Program
         var directory = Path.GetFullPath("artifacts/validation/signal-ui/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(directory);
         var hardware = new CaptureNoHardware();
-        var model = new MainWindowViewModel(hardware) { UseSignalDemo = true };
+        var model = FixtureHardware.CreateModel();
         var errors = new BindingErrors();
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;

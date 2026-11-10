@@ -21,7 +21,7 @@ internal static partial class Program
         var directory = Path.GetFullPath("artifacts/validation/signal-setup/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(directory);
         var bindings = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(bindings);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var model = new MainWindowViewModel { UseSignalDemo = true }; var editor = model.CreateSignalSetupEditor();
+        var model = FixtureHardware.CreateModel(); var editor = model.CreateSignalSetupEditor();
         var dialog = new SignalSetupWindow(editor); var root = (FrameworkElement)dialog.Content;
         var window = new MainWindow(model); var screenshots = new List<string>();
         int? legacyVersion = null;

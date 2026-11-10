@@ -112,8 +112,8 @@ internal static partial class Program
             await Layout(1200, 820);
             Require(model.AnalysisRows.Count == 1 && Math.Abs(model.AnalysisRows[0].FrequencyHz - 503.25) < .1,
                 "Measurement selector did not restore its own result.");
-            await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
-            await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+            await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
+            await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
             await model.ComputeSpectraAsync(); model.OpenSpectralAnalysisCommand.Execute(null);
             method.SelectedItem = model.AnalysisMethods[0];
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

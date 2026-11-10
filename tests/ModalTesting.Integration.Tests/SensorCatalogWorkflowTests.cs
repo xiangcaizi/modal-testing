@@ -10,8 +10,8 @@ public sealed partial class SignalWorkflowTests
     private static void ApplyCatalog(MainWindowViewModel model, SignalSetupEditorModel editor) => Assert.True(model.ApplySignalSetup(editor.Snapshot(), editor.SnapshotCatalog()));
     [Fact] public Task SensorCanMoveAcrossInputsSurviveChannelRemovalAndReopen() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
-        var reopened = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        using var files = new Files(); var model = FixtureHardware.CreateModel();
+        var reopened = FixtureHardware.CreateModel();
         try
         {
             var original = ConfigureSensors(model); var force = original.Channels[0].Sensor!; var response = original.Channels[1].Sensor!;
@@ -31,7 +31,7 @@ public sealed partial class SignalWorkflowTests
     });
     [Fact] public Task ThreeAxesShareIdentityAndKeepSeparateCalibrations() => OnDispatcher(() =>
     {
-        var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        var model = FixtureHardware.CreateModel();
         try
         {
             var original = ConfigureSensors(model); var sensor = original.Channels[1].Sensor!;
@@ -57,7 +57,7 @@ public sealed partial class SignalWorkflowTests
     });
     [Fact] public Task InvalidInputSelectsTheProblemChannelAndTableTracksBindings() => OnDispatcher(async () =>
     {
-        var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true }; var editor = model.CreateSignalSetupEditor();
+        var model = FixtureHardware.CreateModel(); var editor = model.CreateSignalSetupEditor();
         var window = new SignalSetupWindow(editor);
         try
         {
@@ -68,13 +68,13 @@ public sealed partial class SignalWorkflowTests
             Assert.Same(editor.SelectedChannel, ((DataGrid)window.FindName("ChannelGrid")).SelectedItem);
             editor.Channels[1].Name = "响应"; editor.Channels[1].PhysicalChannel = editor.Channels[0].PhysicalChannel;
             Assert.Contains("重复", editor.Channels[0].ErrorSummary); Assert.Throws<ArgumentException>(() => editor.Snapshot());
-            editor.Channels[1].PhysicalChannel = "demo/1"; Assert.All(editor.Channels, c => Assert.False(c.HasErrors));
+            editor.Channels[1].PhysicalChannel = "fixture/ai1"; Assert.All(editor.Channels, c => Assert.False(c.HasErrors));
         }
         finally { window.DataContext = null; window.Close(); model.DisposeSignals(); }
     });
     [Fact] public Task DiscardedEditorCannotChangeProjectCatalogAndDetachKeepsIdentity() => OnDispatcher(() =>
     {
-        var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        var model = FixtureHardware.CreateModel();
         try
         {
             var setup = ConfigureSensors(model); var saved = model.SignalSensors;

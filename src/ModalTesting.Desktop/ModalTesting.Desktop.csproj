@@ -18,8 +18,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets/ModalTesting.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup><InternalsVisibleTo Include="ModalTesting.Integration.Tests" /></ItemGroup>
 
+  <ItemGroup><Resource Include="Assets/ModalTesting.ico" /><Resource Include="Assets/ModalTesting.png" /><InternalsVisibleTo Include="OfflineValidation" /></ItemGroup>
 </Project>

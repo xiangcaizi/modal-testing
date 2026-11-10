@@ -70,13 +70,13 @@ public sealed class MeasurementWorkflowTests : IDisposable
     public async Task AcquisitionSpectraAndSingleFitsStayWithTheirMeasurementAndDraftsDoNotLeak()
     {
         var vm = new MainWindowViewModel(); var first = vm.CurrentMeasurement!.Id;
-        await vm.CaptureSimulationAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
+        await vm.CaptureFixtureAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
         vm.OpenSpectralAnalysisCommand.Execute(null); await vm.RunAnalysisAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
         var record = vm.SelectedImpact!.Entry.Record; var fit = vm.SpectralFit; var spectrum = vm.Spectra;
         vm.AnalysisMinimum = "111"; vm.Setup.ResponsePoint = "draft P1"; vm.MeasurementSetup.Name = "unapplied name";
         Assert.True(vm.AddMeasurement()); Assert.Empty(vm.ImpactRows); Assert.Null(vm.SpectralFit); Assert.Null(vm.Spectra);
         var second = vm.CurrentMeasurement!.Id;
-        vm.Setup.ResponsePoint = "P2"; await vm.CaptureSimulationAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
+        vm.Setup.ResponsePoint = "P2"; await vm.CaptureFixtureAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
         var secondSpectrum = vm.Spectra;
         vm.SelectedMeasurement = vm.Measurements.Single(m => m.Id == first);
         Assert.Same(record, vm.SelectedImpact!.Entry.Record); Assert.Same(spectrum, vm.Spectra); Assert.Same(fit, vm.SpectralFit);

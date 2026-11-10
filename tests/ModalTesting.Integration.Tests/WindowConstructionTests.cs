@@ -28,7 +28,7 @@ public sealed class WindowConstructionTests
         var grid = new DataGrid { DataContext = model, AutoGenerateColumns = false };
         grid.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(model.ImpactRows)));
         grid.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(model.SelectedImpact)) { Mode = BindingMode.TwoWay });
-        await model.CaptureSimulationAsync(false);
+        await model.CaptureFixtureAsync(false);
         var id = model.SelectedImpact!.Entry.Record.Id;
         Assert.Same(model.SelectedImpact, grid.SelectedItem);
         foreach (var command in new[] { model.AcceptImpactCommand, model.RejectImpactCommand, model.ResetImpactReviewCommand })
@@ -50,7 +50,7 @@ public sealed class WindowConstructionTests
         view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
         var h1 = Assert.IsType<PlotView>(view.FindName("H1View"));
         var coherence = Assert.IsType<PlotView>(view.FindName("CoherenceView"));
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
         await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Equal(Visibility.Visible, h1.Visibility); Assert.Equal(Visibility.Visible, coherence.Visibility);
         Assert.Same(model.H1Plot, h1.Model);
@@ -70,7 +70,7 @@ public sealed class WindowConstructionTests
         view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
         var overlay = Assert.IsType<PlotView>(view.FindName("ResultPlot"));
         var residual = Assert.IsType<PlotView>(view.FindName("ResidualPlot"));
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); await model.FitSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
         await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.Same(model.AnalysisResultPlot, overlay.Model); Assert.NotNull(overlay.Model); Assert.NotNull(residual.Model);

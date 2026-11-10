@@ -19,7 +19,7 @@ internal static partial class Program
         var directory = Path.GetFullPath("artifacts/validation/project-signals/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(directory);
         var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var model = new MainWindowViewModel { UseSignalDemo = true }; var window = new MainWindow(model);
+        var model = FixtureHardware.CreateModel(); var window = new MainWindow(model);
         var root = (FrameworkElement)window.Content; var screenshots = new List<string>();
         try
         {

@@ -14,16 +14,16 @@ public sealed partial class SignalWorkflowTests
     [Fact]
     public Task ChangingSourceRequiresExplicitRebindingAndOfflineEditingKeepsSavedInputs() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        using var files = new Files(); var model = FixtureHardware.CreateModel();
         try
         {
             var original = model.SignalCaptureSetup;
             var configured = new SignalSetup(original.Id, original.Revision + 1,
                 original.Channels.Select((c, i) => c with { InputChannel = $"Absent/ai{i}" }).ToArray());
             Assert.True(model.ApplySignalSetup(configured));
-            model.UseSignalDemo = false;
+            var device = model.SelectedVoltageDevice; model.SelectedVoltageDevice = null;
             Assert.Equal(configured.Channels, model.CreateSignalSetupEditor().Snapshot().Channels);
-            model.UseSignalDemo = true;
+            model.SelectedVoltageDevice = device;
             Assert.Throws<ArgumentException>(() => model.CreateSignalSetupEditor().Snapshot());
             var path = files.Path("must-not-start.mtsignal"); await model.StartSignalRecordingAsync(path);
             Assert.True(model.HasError); Assert.False(File.Exists(path));
@@ -49,7 +49,7 @@ public sealed partial class SignalWorkflowTests
     [Theory] [InlineData(1)] [InlineData(4)] [InlineData(16)]
     public Task LiveCaptureAllChannelsSurviveReorderingAndReopenWithIndependentUnits(int count) => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true, VoltageRate = "4096" };
+        using var files = new Files(); var model = FixtureHardware.CreateModel(rate: "4096");
         try
         {
             var setup = ConfigureChannels(model, count); var path = files.Path("multi.mtsignal");
@@ -57,13 +57,18 @@ public sealed partial class SignalWorkflowTests
             if (count > 4) { model.SelectedSignalPreviewGroup = 3; Assert.True(model.HasMultipleSignalPreviewGroups); }
             model.StopSignalOperation(); await capture; Assert.False(model.HasError, model.ErrorMessage);
             Assert.Equal(count, model.SignalChannels.Count); using var reader = await SignalFileReader.OpenAsync(path);
+            await model.RefreshSignalViewportAsync(0, reader.DurationSeconds, 500);
+            Assert.Equal(count, model.SignalTimePlot!.Series.Count);
+            await model.RefreshSignalViewportAsync(.1, .11, 500);
+            Assert.Equal(count, model.SignalTimePlot.Series.Count);
+            Assert.Contains("原始样本", model.SignalWaveformDetail);
             var hash = SHA256.HashData(await File.ReadAllBytesAsync(path));
             for (var c = 0; c < count; c++)
             {
-                var physical = int.Parse(setup.Channels[c].InputChannel!.AsSpan(5));
+                var physical = int.Parse(setup.Channels[c].InputChannel!.AsSpan("fixture/ai".Length));
                 var raw = await reader.ReadChannelAsync(c, 19, 11);
                 Assert.Equal(Enumerable.Range(19, 11).Select(i => DemoSignalSource.Value(physical, i / 4096d)), raw);
-                Assert.Equal(setup.Channels[c].Id, reader.Header.Configuration!.ForPhysicalChannel($"demo/{physical}").Id);
+                Assert.Equal(setup.Channels[c].Id, reader.Header.Configuration!.ForPhysicalChannel($"fixture/ai{physical}").Id);
                 model.SelectedSignalChannel = c; model.SignalSegmentLength = "4096"; model.SignalEndSeconds = "1";
                 Assert.True(model.CanAnalyzeSignal, model.SignalSettingsError + model.SignalEndError);
                 await model.AnalyzeSignalAsync(); Assert.False(model.HasError, model.ErrorMessage);
@@ -85,12 +90,12 @@ public sealed partial class SignalWorkflowTests
     [Theory] [InlineData(1)] [InlineData(4)] [InlineData(16)]
     public Task MultichannelRecipesRegionsDraftAndProjectRestoreTheSameBindings(int count) => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
-        var restored = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true };
+        using var files = new Files(); var model = FixtureHardware.CreateModel();
+        var restored = FixtureHardware.CreateModel();
         try
         {
             await model.InitializeSignalWorkspaceAsync(files.Path("workspace.json")); var setup = ConfigureChannels(model, count);
-            var path = files.Path("offline.mtsignal"); var order = setup.Channels.Select(c => int.Parse(c.InputChannel!.AsSpan(5))).ToArray();
+            var path = files.Path("offline.mtsignal"); var order = setup.Channels.Select(c => int.Parse(c.InputChannel!.AsSpan("fixture/ai".Length))).ToArray();
             using (var source = new DemoSignalSource(4096, false, 8192, order))
             await using (var writer = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup)))
             { await foreach (var block in source.ReadAsync()) await writer.AppendAsync(block); await writer.CompleteAsync(new(8192, DateTimeOffset.UtcNow, SignalCompletion.Stopped, "")); }

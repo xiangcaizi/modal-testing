@@ -45,7 +45,7 @@ public sealed class MultiModeWorkflowTests : IDisposable
     public async Task ImportedJointResultIsNotInvalidatedByUnrelatedSpectra()
     {
         var model = await Fitted(); var result = model.MultiMode;
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
         model.RemovePreTriggerMean = false; Assert.Same(result, model.MultiMode);
         model.ClearMultiModeCommand.Execute(null); Assert.Null(model.MultiMode); Assert.NotNull(model.Data);
     }
@@ -59,7 +59,7 @@ public sealed class MultiModeWorkflowTests : IDisposable
         var result = model.MultiMode!; Assert.Same(model.Spectra, result.SpectralInput!.Spectrum);
         Assert.InRange(result.Fit.Modes[0].FrequencyHz, 119.999, 120.001);
         await model.ImportAsync(Fixture, _ => null); Assert.Same(result, model.MultiMode);
-        await model.CaptureSimulationAsync(false); Assert.Same(result, model.MultiMode);
+        await model.CaptureFixtureAsync(false); Assert.Same(result, model.MultiMode);
         if (change == "review") model.AcceptImpactCommand.Execute(null);
         if (change == "window") model.SelectedSpectralWindow = model.SpectralWindows[1];
         if (change == "recompute") await model.ComputeSpectraAsync();

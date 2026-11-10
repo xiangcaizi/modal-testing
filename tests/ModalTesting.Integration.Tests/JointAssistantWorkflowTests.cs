@@ -51,10 +51,10 @@ public sealed class JointAssistantWorkflowTests(ITestOutputHelper output) : IDis
     [Fact]
     public async Task TwoModeTimeRecordsThroughFftAutomaticFitAndPersistence()
     {
-        var vm = new MainWindowViewModel(); vm.SelectedScenario = vm.Scenarios.Single(s => s.Kind == SimulationScenario.TwoModes);
+        var vm = new MainWindowViewModel(); vm.SetFixtureScenario(SimulationScenario.TwoModes);
         vm.Setup.SampleRate = "16384"; vm.Setup.SampleCount = "32768";
-        await vm.CaptureSimulationAsync(false); vm.AcceptImpactCommand.Execute(null);
-        await vm.CaptureSimulationAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
+        await vm.CaptureFixtureAsync(false); vm.AcceptImpactCommand.Execute(null);
+        await vm.CaptureFixtureAsync(false); vm.AcceptImpactCommand.Execute(null); await vm.ComputeSpectraAsync();
         vm.MultiSource = vm.MultiSources[1]; vm.MultiMinimum = "90"; vm.MultiMaximum = "210"; vm.MultiSeeds = "";
         await vm.AssistMultiModeAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
         var result = vm.MultiMode!; Assert.Equal(MultiModeSource.ImpactSpectra, result.Source); Assert.Equal(2, vm.Spectra!.AverageCount);

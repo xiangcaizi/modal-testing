@@ -20,7 +20,7 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         var bindings = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(bindings);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var model = new MainWindowViewModel { UseSignalDemo = true, VoltageRate = "4096" };
+        var model = FixtureHardware.CreateModel(rate: "4096");
         var window = new MainWindow(model); var main = (FrameworkElement)window.Content;
         var screenshots = new List<string>(); Task? recording = null;
         try

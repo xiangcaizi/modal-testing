@@ -82,7 +82,7 @@ public sealed partial class MainWindowViewModel
     {
         if (IsBusy || measurements.Count >= ModalProject.MaximumMeasurements) return false;
         CommitCurrentMeasurement(); AddEmptyMeasurement(); MarkProjectChanged(); SelectedTab = 0;
-        StatusText = "已新增空白测量项；填写测点信息后可导入 FRF 或开始模拟采集。"; return true;
+        StatusText = "已新增空白测量项；填写测点信息后可导入 FRF 或关联信号后处理结果。"; return true;
     }
     private void AddEmptyMeasurement()
     {

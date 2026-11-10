@@ -20,7 +20,7 @@ public sealed partial class SignalWorkflowTests
         Assert.Null(saved.Channels[1].Input);
         editor.MoveChannel(1); Assert.Equal(.0021, editor.Snapshot().Channels[1].Input!.ExcitationAmps);
         editor.Channels[1].Coupling = InputCoupling.DC; Assert.Throws<ArgumentException>(() => editor.Snapshot());
-        var unsupported = new SignalSetupEditorModel(saved, ["demo/0", "demo/1"]);
+        var unsupported = new SignalSetupEditorModel(saved, ["fixture/ai0", "fixture/ai1"]);
         Assert.True(unsupported.Channels[0].HasErrors); Assert.Throws<ArgumentException>(() => unsupported.Snapshot());
         unsupported.Channels[0].ExcitationAmps = 0; Assert.Equal(0, unsupported.Snapshot().Channels[0].Input!.ExcitationAmps);
         return Task.CompletedTask;
@@ -29,7 +29,7 @@ public sealed partial class SignalWorkflowTests
     [Fact]
     public Task ContinuousCapturePassesChannelPowerToProviderAndFreezesActualMetadata() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var provider = new IepeFixtureProvider(); var model = new MainWindowViewModel(provider) { UseSignalDemo = false };
+        using var files = new Files(); var provider = new IepeFixtureProvider(); var model = new MainWindowViewModel(provider);
         try
         {
             await model.RefreshVoltageDevicesAsync(); model.SelectedVoltageDevice = model.VoltageDevices.Single();
@@ -42,7 +42,8 @@ public sealed partial class SignalWorkflowTests
             using var reader = await SignalFileReader.OpenAsync(path);
             Assert.Equal(.0021, reader.Header.Configuration!.Setup.Channels[0].Input!.ExcitationAmps);
             Assert.Contains("IEPE 2.1", model.SignalRecordedChannelDetails);
-            model.UseSignalDemo = true;
+            var current = model.SignalCaptureSetup;
+            model.ApplySignalSetup(new(current.Id, current.Revision + 1, current.Channels.Select(c => c with { Input = new(InputCoupling.AC, .004) }).ToArray()));
             await model.StartSignalRecordingAsync(files.Path("invalid.mtsignal"));
             Assert.True(model.HasError); Assert.False(File.Exists(files.Path("invalid.mtsignal"))); Assert.Equal(1, provider.OpenCalls);
         }

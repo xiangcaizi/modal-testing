@@ -25,8 +25,9 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
     private readonly double iepeCurrentAmps;
     private readonly InputCoupling defaultCoupling;
     public SignalSetupEditorModel(SignalSetup setup, IReadOnlyList<string> physicalChannels, IReadOnlyList<string>? availableInputs = null,
-        SignalSensorCatalog? sensors = null, double iepeCurrentAmps = 0, InputCoupling defaultCoupling = InputCoupling.DC)
+        SignalSensorCatalog? sensors = null, double iepeCurrentAmps = 0, InputCoupling defaultCoupling = InputCoupling.DC, double? inputRangeVolts = null)
     {
+        InputRangeSummary = inputRangeVolts is { } range ? $"±{range:G6} V（设备固定量程）" : "连接并选择设备后显示输入量程";
         original = setup; originalCatalog = catalog = sensors ?? SignalSensorCatalog.FromSetup(setup);
         this.iepeCurrentAmps = iepeCurrentAmps; this.defaultCoupling = defaultCoupling;
         catalog.ValidateBindings(setup);
@@ -36,6 +37,7 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
         foreach (var channel in Channels) channel.Edited += ChannelEdited;
         selected = Channels[0]; Refresh();
     }
+    public string InputRangeSummary { get; }
     public event PropertyChangedEventHandler? PropertyChanged;
     public ObservableCollection<SignalChannelSetupDraft> Channels { get; }
     public ObservableCollection<SensorCatalogChoice> SensorChoices { get; } = [];

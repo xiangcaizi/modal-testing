@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:ModalTesting.Desktop.Views"
         xmlns:local="clr-namespace:ModalTesting.Desktop"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
-        Title="{Binding WindowTitle}" Width="1200" Height="820"
+        Icon="/ModalTesting.Desktop;component/Assets/ModalTesting.ico" Title="{Binding WindowTitle}" Width="1200" Height="820"
         MinWidth="760" MinHeight="600" WindowStartupLocation="CenterScreen"
         FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14"
         Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}"
@@ -66,7 +66,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <Button x:Name="NavigationToggle" Content="收起导航" Click="NavigationToggle_Click" Style="{StaticResource QuietButton}" Margin="0,0,12,0" AutomationProperties.Name="展开或收起工作区导航" />
                     <Border Grid.Column="1" Width="32" Height="32" CornerRadius="6" Background="{StaticResource NavigationBrush}" Margin="0,0,12,0">
-                        <Path Data="M 0,12 L 5,12 8,4 12,22 16,0 20,18 23,12 28,12" Stroke="White" StrokeThickness="1.6" Width="28" Height="22" Stretch="Uniform" />
+                        <Image Source="/ModalTesting.Desktop;component/Assets/ModalTesting.png" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <TextBlock Text="模态测试" FontSize="18" FontWeight="SemiBold" />
@@ -123,14 +123,14 @@
                     <ListBoxItem Content="工程概览"><ListBoxItem.Tag><sys:Int32>0</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="信号采集"><ListBoxItem.Tag><sys:Int32>9</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="信号后处理"><ListBoxItem.Tag><sys:Int32>10</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="敲击采集"><ListBoxItem.Tag><sys:Int32>1</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="旧敲击记录" Visibility="{Binding HasLegacyImpactRecords, Converter={StaticResource BoolVisibility}}"><ListBoxItem.Tag><sys:Int32>1</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="频响与相干"><ListBoxItem.Tag><sys:Int32>4</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="模态分析"><ListBoxItem.Tag><sys:Int32>2</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="共同模态"><ListBoxItem.Tag><sys:Int32>7</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="结构振型"><ListBoxItem.Tag><sys:Int32>8</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="结果导出"><ListBoxItem.Tag><sys:Int32>6</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                     <ListBoxItem Content="模态参数" Margin="0,18,0,2"><ListBoxItem.Tag><sys:Int32>3</sys:Int32></ListBoxItem.Tag></ListBoxItem>
-                    <ListBoxItem Content="硬件电压"><ListBoxItem.Tag><sys:Int32>5</sys:Int32></ListBoxItem.Tag></ListBoxItem>
+                    <ListBoxItem Content="旧电压记录" Visibility="{Binding HasLegacyVoltageRecord, Converter={StaticResource BoolVisibility}}"><ListBoxItem.Tag><sys:Int32>5</sys:Int32></ListBoxItem.Tag></ListBoxItem>
                 </ListBox>
             </DockPanel>
         </Border>
@@ -191,14 +191,14 @@
                         <TextBlock Text="测试工作流程" FontSize="16" FontWeight="SemiBold" Margin="0,28,0,12" />
                         <TextBlock Text="01  设置测点与传感器&#10;02  采集敲击并复核质量&#10;03  计算频响与相干&#10;04  拟合模态并保存结果"
                                    Style="{StaticResource Description}" />
-                        <TextBlock Text="当前支持单/双模态模拟、记录回放、H1 频响与相干、FRF/CMP 导入、单/多模态拟合、候选推荐、扰动检查和 FRF/CSV 导出。支持多测点共同频率/阻尼及同轴相对实振型与结构连线动画，工程可保存重开。USB-4431 原始电压采集实机验收、真实传感器标定及多轴完整振型仍待完成。"
+                        <TextBlock Text="从信号采集开始，在通道设置中核对传感器、耦合和 IEPE。停止保存后可查看时域与频谱、识别敲击、计算 H1 与相干，再进行模态拟合。已有 FRF/CMP 和旧工程仍可导入分析。"
                                    Style="{StaticResource Description}" Margin="0,24,0,0" />
                         <Button Content="导入 FRF，查看频率响应" Command="{x:Static ApplicationCommands.Open}"
                                 HorizontalAlignment="Left" Padding="18,10" Margin="0,18,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="敲击采集" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <TabItem Header="旧敲击记录" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:AcquisitionView />
             </TabItem>
             <TabItem Header="模态分析" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
@@ -210,7 +210,7 @@
             <TabItem Header="频响与相干" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:SpectraView />
             </TabItem>
-            <TabItem Header="硬件电压" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <TabItem Header="旧电压记录" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <views:VoltageAcquisitionView />
             </TabItem>
             <TabItem Header="结果导出" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">

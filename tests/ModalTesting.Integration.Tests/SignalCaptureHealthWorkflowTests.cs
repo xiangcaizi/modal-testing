@@ -34,7 +34,7 @@ public sealed partial class SignalWorkflowTests
     public Task WarningThenLowOrUnknownSpaceStopsAutomaticallyAndReopensVerifiedData(bool probeFailure) => OnDispatcher(async () =>
     {
         using var files = new Files(); var probe = new CaptureSpaceProbe { Bytes = 500L * 1048576 };
-        var model = new MainWindowViewModel(new NoHardware(), probe) { UseSignalDemo = true, VoltageRate = "4096" };
+        var model = FixtureHardware.CreateModel(spaceProbe: probe, rate: "4096");
         var view = new SignalCaptureView { DataContext = model }; Layout(view);
         var task = model.StartSignalRecordingAsync(files.Path("controlled-stop.mtsignal"));
         try
@@ -61,7 +61,7 @@ public sealed partial class SignalWorkflowTests
     [Fact]
     public Task ManualStopShowsFinalizingImmediatelyAndFinishesWithSavedState() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var model = new MainWindowViewModel(new NoHardware()) { UseSignalDemo = true, VoltageRate = "4096" };
+        using var files = new Files(); var model = FixtureHardware.CreateModel(rate: "4096");
         var task = model.StartSignalRecordingAsync(files.Path("manual.mtsignal"));
         try
         {
@@ -83,7 +83,7 @@ public sealed partial class SignalWorkflowTests
     public Task ProbeLostBeforeFirstSampleStillProducesAReadableInterruptedRecord() => OnDispatcher(async () =>
     {
         using var files = new Files();
-        var model = new MainWindowViewModel(new NoHardware(), new LostAfterPreflightProbe()) { UseSignalDemo = true };
+        var model = FixtureHardware.CreateModel(spaceProbe: new LostAfterPreflightProbe());
         try
         {
             var path = files.Path("no-samples.mtsignal"); await model.StartSignalRecordingAsync(path);

@@ -1,4 +1,5 @@
 using ModalTesting.Core.Signals;
+using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Desktop.ViewModels;
 
@@ -7,16 +8,16 @@ public sealed partial class MainWindowViewModel
     public SignalSetup SignalCaptureSetup { get; private set; } = SignalSetup.VoltagePair();
     public SignalSensorCatalog SignalSensors { get; private set; } = SignalSensorCatalog.Empty;
     public string SignalSetupSummary => $"{SignalCaptureSetup.Channels.Count} 个通道 · 已绑定 {SignalCaptureSetup.Channels.Count(c => c.Sensor is not null)} 个分量 · 档案 {SignalSensors.Components.Select(c => c.SensorId).Distinct().Count()} 个传感器\n" +
-        string.Join("\n", SignalCaptureSetup.Channels.Select(c => $"{c.Name}：{c.InputChannel ?? "待绑定"} · {c.Input?.Coupling ?? VoltageCoupling} · " +
+        string.Join("\n", SignalCaptureSetup.Channels.Select(c => $"{c.Name}：{c.InputChannel ?? "待绑定"} · {c.Input?.Coupling ?? InputCoupling.DC} · " +
             (c.Input?.ExcitationAmps is > 0 ? $"IEPE {c.Input.ExcitationAmps * 1000:G4} mA" : "IEPE 关")));
-    public IReadOnlyList<string> SignalAvailableInputs => UseSignalDemo ? Enumerable.Range(0, 16).Select(i => $"demo/{i}").ToArray() : VoltageChannels;
-    public string SignalDeviceCapabilities => UseSignalDemo ? "演示源：1—16 通道，按物理输入生成独立信号。"
-        : SelectedVoltageDevice?.Capabilities.Description ?? "选择设备后显示其采集支持范围。";
+    public IReadOnlyList<string> SignalAvailableInputs => VoltageChannels;
+    public string SignalDeviceCapabilities => SelectedVoltageDevice?.Capabilities.Description ?? "选择设备后显示其采集支持范围。";
     private string[] ResolveSignalInputs() => SignalCaptureSetup.Channels.Select((c, i) => c.InputChannel is { } physical
         ? SignalAvailableInputs.Contains(physical) ? physical : ""
-        : !UseSignalDemo && i < 2 ? (i == 0 ? VoltageChannel1 : VoltageChannel2) : SignalAvailableInputs.ElementAtOrDefault(i) ?? "").ToArray();
+        : SignalAvailableInputs.ElementAtOrDefault(i) ?? "").ToArray();
     public SignalSetupEditorModel CreateSignalSetupEditor() => new(SignalCaptureSetup, ResolveSignalInputs(), SignalAvailableInputs, SignalSensors,
-        UseSignalDemo ? 0 : SelectedVoltageDevice?.Capabilities.IepeCurrentAmps ?? 0, VoltageCoupling);
+        SelectedVoltageDevice?.Capabilities.IepeCurrentAmps ?? 0,
+        inputRangeVolts: SelectedVoltageDevice is { Capabilities.Supported: true } device ? device.Capabilities.InputRangeVolts : null);
     public bool ApplySignalSetup(SignalSetup setup, SignalSensorCatalog? sensors = null)
     {
         if (IsBusy) return false;

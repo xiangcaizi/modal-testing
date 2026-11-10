@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Length == 2 && args[0] == "--unified-workbench")
+                { await ValidateUnifiedWorkbench(Path.GetFullPath(args[1])); app.Shutdown(0); return; }
                 if (args.Contains("--signal-impacts"))
                 { await ValidateSignalImpacts(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-transfer"))
@@ -138,10 +140,10 @@ internal static partial class Program
                     var vm = new MainWindowViewModel(); await vm.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/" + file), _ => null);
                     vm.AnalysisMethod = vm.AnalysisMethods[1]; await vm.RunAnalysisAsync(automatic: true); await SaveVerifyAndRender(vm, file, report);
                 }
-                var simulation = new MainWindowViewModel(); simulation.SelectedScenario = simulation.Scenarios.Single(s => s.Kind == SimulationScenario.TwoModes);
+                var simulation = new MainWindowViewModel(); simulation.SetFixtureScenario(SimulationScenario.TwoModes);
                 simulation.Setup.SampleRate = "16384"; simulation.Setup.SampleCount = "32768";
-                await simulation.CaptureSimulationAsync(false); simulation.AcceptImpactCommand.Execute(null);
-                await simulation.CaptureSimulationAsync(false); simulation.AcceptImpactCommand.Execute(null); await simulation.ComputeSpectraAsync();
+                await simulation.CaptureFixtureAsync(false); simulation.AcceptImpactCommand.Execute(null);
+                await simulation.CaptureFixtureAsync(false); simulation.AcceptImpactCommand.Execute(null); await simulation.ComputeSpectraAsync();
                 simulation.OpenSpectralAnalysisCommand.Execute(null); simulation.AnalysisMethod = simulation.AnalysisMethods[1];
                 simulation.AnalysisMinimum = "90"; simulation.AnalysisMaximum = "210";
                 await simulation.RunAnalysisAsync(automatic: true); await SaveVerifyAndRender(simulation, "time-domain", report);
@@ -189,7 +191,7 @@ internal static partial class Program
         await Save("high-residual", await ReportRenderer.BuildAsync(AnalysisReport.Prepare(new(incorrect, incorrect[0].Definition.Id, sharedModal: SharedModalFixture.Exact(incorrect)), ExportSource.SharedModes, "相位不一致示例", "验证数据", "0.17.0")));
         await Save("joint-h1", await ReportRenderer.BuildAsync(AnalysisReport.Prepare(AnalyticSpectrum.AssessedProject(true), ExportSource.JointFit, "H1 与扰动检查示例", "验证数据", "0.17.0")));
         var twoImpacts = new MainWindowViewModel();
-        for (var i = 0; i < 2; i++) { await twoImpacts.CaptureSimulationAsync(false); twoImpacts.AcceptImpactCommand.Execute(null); }
+        for (var i = 0; i < 2; i++) { await twoImpacts.CaptureFixtureAsync(false); twoImpacts.AcceptImpactCommand.Execute(null); }
         await twoImpacts.ComputeSpectraAsync(); twoImpacts.SelectedExportSource = twoImpacts.ExportSources.Single(s => s.Kind == ExportSource.ImpactH1);
         await Save("averaged-h1", await twoImpacts.PrepareReportAsync() ?? throw new InvalidOperationException(twoImpacts.ErrorMessage));
         async Task Save(string name, PreparedReport report)
@@ -319,7 +321,7 @@ internal static partial class Program
         var imported = new MainWindowViewModel(); await imported.ImportAsync(Path.GetFullPath("data/fixtures/synthetic/isolated-mode-clean.frf"), _ => null);
         await Render(imported, "unified-input.png", 940, 680, 0);
         await imported.RunAnalysisAsync();
-        var impact = new MainWindowViewModel(); await impact.CaptureSimulationAsync(false); impact.AcceptImpactCommand.Execute(null);
+        var impact = new MainWindowViewModel(); await impact.CaptureFixtureAsync(false); impact.AcceptImpactCommand.Execute(null);
         await impact.ComputeSpectraAsync(); impact.OpenSpectralAnalysisCommand.Execute(null); await impact.RunAnalysisAsync();
         foreach (var (vm, name) in new[] { (imported, "unified-imported-single"), (impact, "unified-impact-single") })
         {

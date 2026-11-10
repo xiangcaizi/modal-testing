@@ -25,7 +25,7 @@ internal static partial class Program
         var bindingErrors = new BindingErrors();
         PresentationTraceSources.DataBindingSource.Listeners.Add(bindingErrors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var model = new MainWindowViewModel { UseSignalDemo = true, VoltageRate = "4096" };
+        var model = FixtureHardware.CreateModel(rate: "4096");
         var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         var screenshots = new List<string>();
         Task? recording = null;

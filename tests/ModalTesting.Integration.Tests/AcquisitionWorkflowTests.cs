@@ -15,7 +15,7 @@ public sealed class AcquisitionWorkflowTests : IDisposable
     public async Task CaptureReviewSaveReopenReplayAndNewFormACompleteWorkflow()
     {
         var model = new MainWindowViewModel();
-        await model.CaptureSimulationAsync(false);
+        await model.CaptureFixtureAsync(false);
         Assert.False(model.HasError, model.ErrorMessage); Assert.Equal(CaptureState.Review, model.CaptureState);
         var record = Assert.Single(model.ImpactRows).Entry.Record;
         Assert.True(model.IsDirty); Assert.Equal(1, model.SelectedTab);
@@ -27,8 +27,8 @@ public sealed class AcquisitionWorkflowTests : IDisposable
         Assert.True(await model.SaveProjectAsync(FilePath()), model.ErrorMessage);
         await model.ReplaySelectedImpactAsync(false);
         Assert.False(model.IsDirty); Assert.Single(model.ImpactRows); Assert.Same(record, model.ImpactRows[0].Entry.Record);
-        model.SelectedScenario = model.Scenarios.Single(s => s.Kind == SimulationScenario.DoubleImpact);
-        await model.CaptureSimulationAsync(false);
+        model.SetFixtureScenario(SimulationScenario.DoubleImpact);
+        await model.CaptureFixtureAsync(false);
         Assert.Equal(2, model.ImpactRows.Count); Assert.True(model.SelectedImpact!.Entry.Record.HasPossibleDoubleImpact);
         model.RejectionReason = "第二次敲击"; model.RejectImpactCommand.Execute(null);
         Assert.Equal(ImpactDecision.Rejected, model.SelectedImpact!.Entry.Decision);
@@ -46,13 +46,13 @@ public sealed class AcquisitionWorkflowTests : IDisposable
     [Fact]
     public async Task AppliedConfigurationIsSavedWithoutRecalibratingOlderRecords()
     {
-        var model = new MainWindowViewModel(); await model.CaptureSimulationAsync(false);
+        var model = new MainWindowViewModel(); await model.CaptureFixtureAsync(false);
         var first = model.ImpactRows[0].Entry.Record; await model.SaveProjectAsync(FilePath());
         model.Setup.ForceSensitivity = "20"; Assert.False(model.IsDirty);
         Assert.True(model.ApplyAcquisitionSettings()); Assert.True(model.IsDirty);
         Assert.Same(first, model.ImpactRows[0].Entry.Record);
         Assert.Equal(.01, first.Settings.Force.VoltsPerUnit);
-        await model.CaptureSimulationAsync(false);
+        await model.CaptureFixtureAsync(false);
         Assert.Equal(.02, model.ImpactRows[1].Entry.Record.Settings.Force.VoltsPerUnit);
         Assert.Equal(first.ForcePeakNewtons, model.ImpactRows[1].Entry.Record.ForcePeakNewtons, 10);
         await model.SaveProjectAsync(FilePath()); var reopened = new MainWindowViewModel(); await reopened.OpenProjectAsync(FilePath());
@@ -64,18 +64,18 @@ public sealed class AcquisitionWorkflowTests : IDisposable
     [Fact]
     public async Task StopBlocksConcurrentOperationsAndPreservesPreviousRecords()
     {
-        var model = new MainWindowViewModel(); await model.CaptureSimulationAsync(false); await model.SaveProjectAsync(FilePath());
+        var model = new MainWindowViewModel(); await model.CaptureFixtureAsync(false); await model.SaveProjectAsync(FilePath());
         var record = model.ImpactRows[0].Entry.Record;
-        var capture = model.CaptureSimulationAsync();
+        var capture = model.CaptureFixtureAsync();
         Assert.True(model.IsBusy); Assert.True(model.IsAcquiring); Assert.False(model.CanSaveProject);
         model.NewProject(); Assert.False(model.ApplyAcquisitionSettings());
         Assert.False(await model.SaveProjectAsync(FilePath("blocked.mtproj")));
         Assert.False(await model.OpenProjectAsync(FilePath()));
-        await model.CaptureSimulationAsync(false);
+        await model.CaptureFixtureAsync(false);
         model.CancelAcquisition(); await capture;
         Assert.Equal(CaptureState.Stopped, model.CaptureState); Assert.False(model.IsBusy); Assert.False(model.IsAcquiring);
         Assert.False(model.IsDirty); Assert.Same(record, Assert.Single(model.ImpactRows).Entry.Record);
-        await model.CaptureSimulationAsync(false); Assert.Equal(2, model.ImpactRows.Count);
+        await model.CaptureFixtureAsync(false); Assert.Equal(2, model.ImpactRows.Count);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class AcquisitionWorkflowTests : IDisposable
             if (e.PropertyName == nameof(model.CaptureState) && model.CaptureState == CaptureState.Recording)
             { sawRecording = true; model.CancelAcquisition(); }
         };
-        await model.CaptureSimulationAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        await model.CaptureFixtureAsync().WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(sawRecording); Assert.Empty(model.ImpactRows); Assert.Equal(CaptureState.Stopped, model.CaptureState);
         Assert.False(model.IsDirty);
     }
@@ -98,12 +98,12 @@ public sealed class AcquisitionWorkflowTests : IDisposable
         var model = new MainWindowViewModel();
         await File.WriteAllTextAsync(FilePath("source.frf"), "100 1 2 Freq Hz Real m/N Imag m/N\n200 3 4");
         await model.ImportAsync(FilePath("source.frf"), _ => null); var frf = model.Data;
-        await model.CaptureSimulationAsync(false); var record = model.ImpactRows[0].Entry.Record;
+        await model.CaptureFixtureAsync(false); var record = model.ImpactRows[0].Entry.Record;
         await model.SaveProjectAsync(FilePath());
-        model.Setup.TriggerForce = "NaN"; await model.CaptureSimulationAsync(false);
+        model.Setup.TriggerForce = "NaN"; await model.CaptureFixtureAsync(false);
         Assert.True(model.HasError); Assert.False(model.IsDirty); Assert.Single(model.ImpactRows);
-        model.Setup.TriggerForce = "20"; model.SelectedScenario = model.Scenarios.Single(s => s.Kind == SimulationScenario.NoImpact);
-        await model.CaptureSimulationAsync(false); Assert.Equal(CaptureState.Faulted, model.CaptureState);
+        model.Setup.TriggerForce = "20"; model.SetFixtureScenario(SimulationScenario.NoImpact);
+        await model.CaptureFixtureAsync(false); Assert.Equal(CaptureState.Faulted, model.CaptureState);
         Assert.Same(record, Assert.Single(model.ImpactRows).Entry.Record); Assert.False(model.IsDirty);
         await File.WriteAllTextAsync(FilePath("bad.mtproj"), "{\"acquisition\":{\"settings\":null}}");
         Assert.False(await model.OpenProjectAsync(FilePath("bad.mtproj")));
@@ -113,7 +113,7 @@ public sealed class AcquisitionWorkflowTests : IDisposable
     [Fact]
     public async Task RejectionRequiresReasonAndUndoKeepsRawData()
     {
-        var model = new MainWindowViewModel(); await model.CaptureSimulationAsync(false); await model.SaveProjectAsync(FilePath());
+        var model = new MainWindowViewModel(); await model.CaptureFixtureAsync(false); await model.SaveProjectAsync(FilePath());
         var record = model.ImpactRows[0].Entry.Record;
         model.RejectionReason = " "; model.RejectImpactCommand.Execute(null);
         Assert.True(model.HasError); Assert.False(model.IsDirty); Assert.Equal(ImpactDecision.Pending, model.SelectedImpact!.Entry.Decision);

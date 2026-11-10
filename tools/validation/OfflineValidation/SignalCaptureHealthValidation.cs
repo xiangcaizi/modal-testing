@@ -24,7 +24,7 @@ internal static partial class Program
         var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         var provider = new CaptureNoHardware(); var probe = new CaptureValidationProbe();
-        var model = new MainWindowViewModel(provider, probe) { UseSignalDemo = true, VoltageRate = "4096" };
+        var model = FixtureHardware.CreateModel(spaceProbe: probe, rate: "4096");
         var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         var screenshots = new List<string>(); var heaps = new List<object>();
         Task? active = null; MainWindowViewModel? soakModel = null;
@@ -57,7 +57,7 @@ internal static partial class Program
             using (var reader = await SignalFileReader.OpenAsync(lostPath)) Require(reader.Footer.Message.Contains("无法继续监测"), "Probe failure reason missing.");
 
             // Actual one-minute paced recording at the supported maximum rate, using the real filesystem space probe.
-            soakModel = new MainWindowViewModel(provider) { UseSignalDemo = true, VoltageRate = "102400" };
+            soakModel = FixtureHardware.CreateModel(rate: "102400");
             await soakModel.InitializeSignalWorkspaceAsync(Path.Combine(run, "soak-workspace.json")); window.DataContext = soakModel;
             var soakPath = Path.Combine(run, "paced-60s.mtsignal"); var wall = Stopwatch.StartNew();
             active = soakModel.StartSignalRecordingAsync(soakPath); await WaitUntil(() => soakModel.SignalLivePlot is not null);

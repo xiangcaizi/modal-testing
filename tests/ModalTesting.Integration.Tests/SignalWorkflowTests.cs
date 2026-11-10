@@ -99,9 +99,9 @@ public sealed partial class SignalWorkflowTests
     });
 
     [Fact]
-    public Task DemoRecordStopsSavesAndJoinsProjectWithoutCallingHardware() => OnDispatcher(async () =>
+    public Task InjectedDriverRecordStopsSavesAndJoinsProjectWithoutRealHardware() => OnDispatcher(async () =>
     {
-        using var files = new Files(); var provider = new NoHardware(); var model = new MainWindowViewModel(provider) { VoltageRate = "4096", UseSignalDemo = true };
+        using var files = new Files(); var provider = new NoHardware(); var model = FixtureHardware.CreateModel(rate: "4096");
         var capture = new SignalCaptureView { DataContext = model }; Layout(capture);
         try
         {
@@ -114,7 +114,7 @@ public sealed partial class SignalWorkflowTests
             Assert.Equal(10, model.SelectedTab); Assert.Single(model.SignalRecords); Assert.Equal(0, provider.OpenCalls);
             using var reader = await SignalFileReader.OpenAsync(model.SignalFilePath);
             Assert.True(reader.SampleCount >= 4096); Assert.Equal(SignalCompletion.Stopped, reader.Footer.Completion);
-            Assert.Equal(SignalOrigin.Simulation, reader.Header.Origin);
+            Assert.Equal(SignalOrigin.Hardware, reader.Header.Origin); Assert.Contains("DEVELOPMENT FIXTURE", reader.Header.Device);
             var another = new MainWindowViewModel(provider);
             try { Assert.True(await another.OpenSignalAsync(model.SignalFilePath)); await another.AnalyzeSignalAsync(); Assert.NotNull(another.SignalResult); }
             finally { another.DisposeSignals(); }
@@ -189,7 +189,7 @@ public sealed partial class SignalWorkflowTests
     public Task MissingHardwareDoesNotImplicitlyFallBackToSimulatedAcquisition() => OnDispatcher(async () =>
     {
         using var files = new Files(); var provider = new NoHardware(); var model = new MainWindowViewModel(provider);
-        Assert.False(model.UseSignalDemo); Assert.False(model.CanStartSignalRecording);
+        Assert.False(model.CanStartSignalRecording);
         var path = files.Path("capture.mtsignal"); await model.StartSignalRecordingAsync(path);
         Assert.False(File.Exists(path)); Assert.Equal(0, provider.OpenCalls);
     });

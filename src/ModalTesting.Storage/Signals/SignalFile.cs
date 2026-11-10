@@ -105,6 +105,7 @@ public sealed class SignalFileReader : ISignalReader, IDisposable
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly List<(long Sample, long Offset)> index = [];
     private List<Envelope> overview = [];
+    private long overviewBinSamples = 1;
     private long dataEnd;
     private SignalFileReader(FileStream file, SignalHeader header, string path) { this.file = file; Header = header; FilePath = path; }
     public string FilePath { get; }
@@ -181,16 +182,27 @@ public sealed class SignalFileReader : ISignalReader, IDisposable
             if (!SHA256.HashData(payload.AsSpan(0, size)).AsSpan().SequenceEqual(blockHeader.AsSpan(12, 32))) throw new FormatException("信号样本校验失败，不能作为原始记录分析。");
             for (var i = 0; i < count * Header.Channels.Count; i++)
                 if (!double.IsFinite(BinaryPrimitives.ReadDoubleLittleEndian(payload.AsSpan(i * 8)))) throw new FormatException("信号含非有限样本。");
-            var envelope = new Envelope(Header.Channels.Count);
             for (var i = 0; i < count; i++)
-                for (var c = 0; c < Header.Channels.Count; c++)
-                    envelope.Add(start + i, c, BinaryPrimitives.ReadDoubleLittleEndian(payload.AsSpan(i * FrameBytes + c * 8)));
-            overview.Add(envelope);
-            if (overview.Count > 2048)
             {
-                var reduced = new List<Envelope>(1025);
-                for (var i = 0; i < overview.Count; i += 2) { var item = overview[i]; if (i + 1 < overview.Count) item.Merge(overview[i + 1]); reduced.Add(item); }
-                overview = reduced;
+                var sample = start + i;
+                // Every bin uses the same sample width, including bins appended after compaction.
+                // Grouping by file blocks would make the display depend on USB read sizes.
+                if (sample / overviewBinSamples >= 2048)
+                {
+                    var reduced = new List<Envelope>(2048);
+                    for (var bin = 0; bin < overview.Count; bin += 2)
+                    {
+                        var item = overview[bin];
+                        if (bin + 1 < overview.Count) item.Merge(overview[bin + 1]);
+                        reduced.Add(item);
+                    }
+                    overview = reduced;
+                    overviewBinSamples *= 2;
+                }
+                var bucket = (int)(sample / overviewBinSamples);
+                if (bucket == overview.Count) overview.Add(new Envelope(Header.Channels.Count));
+                for (var c = 0; c < Header.Channels.Count; c++)
+                    overview[bucket].Add(sample, c, BinaryPrimitives.ReadDoubleLittleEndian(payload.AsSpan(i * FrameBytes + c * 8)));
             }
             if (blocks++ % 256 == 0) index.Add((start, offset));
             SampleCount += count; dataEnd = file.Position;

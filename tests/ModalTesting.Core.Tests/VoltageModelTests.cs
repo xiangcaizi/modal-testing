@@ -17,7 +17,7 @@ public sealed class VoltageModelTests
     public void ChannelSafetyAndRecordImmutabilityAreEnforcedWithoutInventedCalibration()
     {
         Assert.Throws<ArgumentException>(() => new VoltageInput("Dev1/ai0", InputCoupling.DC, excitationAmps: .0021));
-        Assert.Throws<ArgumentException>(() => new VoltageInput("Dev1/ai0", InputCoupling.DC, rangeVolts: 5));
+        Assert.Throws<ArgumentException>(() => new VoltageInput("Dev1/ai0", InputCoupling.DC, rangeVolts: 0));
         var a = new VoltageInput("Dev1/ai0", InputCoupling.DC); var b = new VoltageInput("Dev1/ai1", InputCoupling.AC);
         Assert.Throws<ArgumentException>(() => new VoltageCaptureSettings("Dev1", a, a, 4096, 256));
         Assert.Throws<ArgumentException>(() => new VoltageCaptureSettings("Dev2", a, b, 4096, 256));
@@ -32,5 +32,17 @@ public sealed class VoltageModelTests
         Assert.Throws<ArgumentException>(() => new VoltageRecord(Guid.NewGuid(), DateTimeOffset.UtcNow, info, samples.Take(255)));
         samples[1] = new(double.NaN, 0);
         Assert.Throws<ArgumentException>(() => new VoltageRecord(Guid.NewGuid(), DateTimeOffset.UtcNow, info, samples));
+    }
+
+    [Fact]
+    public void RangeIsValidatedByDeviceCapabilitiesRatherThanAUniversalTenVoltConstraint()
+    {
+        var input = new VoltageInput("Other/ai0", InputCoupling.DC, 5);
+        var settings = new VoltageCaptureSettings("Other", [input], 4096, 256);
+        var fiveVolt = new VoltageDeviceCapabilities(true, 1, 1000, 102400, null, "Test five volt input", InputRangeVolts: 5);
+        fiveVolt.Validate(settings);
+        Assert.Throws<NotSupportedException>(() => VoltageDeviceCapabilities.LegacyPair.Validate(settings));
+        Assert.Throws<ArgumentException>(() => new VoltageInput("Other/ai0", InputCoupling.DC, double.NaN));
+        Assert.Throws<ArgumentException>(() => new VoltageInput("Other/ai0", InputCoupling.DC, double.PositiveInfinity));
     }
 }

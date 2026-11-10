@@ -13,13 +13,13 @@ public sealed class SpectralWorkflowTests : IDisposable
     private string FilePath => Path.Combine(directory, "spectra.mtproj");
     private static async Task<MainWindowViewModel> OneAccepted()
     {
-        var model = new MainWindowViewModel(); await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null); return model;
+        var model = new MainWindowViewModel(); await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null); return model;
     }
 
     [Fact]
     public async Task CaptureAverageSaveReopenAndRecomputeRetainsExactNumericalResults()
     {
-        var model = await OneAccepted(); await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        var model = await OneAccepted(); await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
         var result = Assert.IsType<SpectralAnalysis>(model.Spectra);
         Assert.Equal(2, result.AverageCount); Assert.Equal(2049, result.Bins.Count); Assert.Equal(1, result.ResolutionHz);
@@ -44,7 +44,7 @@ public sealed class SpectralWorkflowTests : IDisposable
     public async Task AcceptedSetChangesInvalidateResultsWhilePendingCapturesAndReplaysKeepThem()
     {
         var model = await OneAccepted(); await model.ComputeSpectraAsync(); var first = model.Spectra;
-        await model.CaptureSimulationAsync(false); Assert.Same(first, model.Spectra);
+        await model.CaptureFixtureAsync(false); Assert.Same(first, model.Spectra);
         model.RejectImpactCommand.Execute(null); Assert.Same(first, model.Spectra);
         await model.ReplaySelectedImpactAsync(false); Assert.Same(first, model.Spectra);
         model.AcceptImpactCommand.Execute(null); Assert.Null(model.Spectra); Assert.Null(model.H1Plot);
@@ -72,12 +72,12 @@ public sealed class SpectralWorkflowTests : IDisposable
     [Fact]
     public async Task OverloadedOrMixedMeasurementInputsGiveActionableErrorsAndCanBeCorrected()
     {
-        var model = await OneAccepted(); model.SelectedScenario = model.Scenarios.Single(s => s.Kind == SimulationScenario.Overload);
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null);
+        var model = await OneAccepted(); model.SetFixtureScenario(SimulationScenario.Overload);
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null);
         await model.ComputeSpectraAsync(); Assert.Contains("过载", model.ErrorMessage); Assert.Null(model.Spectra);
         model.RejectImpactCommand.Execute(null); await model.ComputeSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
-        model.SelectedScenario = model.Scenarios[0]; model.Setup.ResponsePoint = "R2";
-        await model.CaptureSimulationAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
+        model.SetFixtureScenario(SimulationScenario.SingleImpact); model.Setup.ResponsePoint = "R2";
+        await model.CaptureFixtureAsync(false); model.AcceptImpactCommand.Execute(null); await model.ComputeSpectraAsync();
         Assert.Contains("不一致", model.ErrorMessage); Assert.Null(model.Spectra);
         model.ResetImpactReviewCommand.Execute(null); await model.ComputeSpectraAsync(); Assert.False(model.HasError, model.ErrorMessage);
         Assert.Equal(1, model.Spectra!.AverageCount);

@@ -167,7 +167,7 @@ public sealed partial class MainWindowViewModel
             var first = Math.Max(0, (long)Math.Floor(start * reader.Header.ActualRateHz) - 1);
             var last = Math.Min(reader.SampleCount, (long)Math.Ceiling(end * reader.Header.ActualRateHz) + 1);
             if (last <= first) return;
-            var channels = result is null ? new[] { 0, 1 } : new[] { result.Options.Channel };
+            var channels = result is null ? Enumerable.Range(0, reader.Header.Channels.Count).ToArray() : new[] { result.Options.Channel };
             var scale = result?.Options.CalibrationForChannel().ScalePerVolt() ?? 1;
             var unit = result?.Options.CalibrationForChannel().UnitLabel() ?? "V";
             var waves = await Task.Run(async () =>
@@ -186,13 +186,13 @@ public sealed partial class MainWindowViewModel
             plot.Series.Clear();
             for (var i = 0; i < channels.Length; i++)
             {
-                var line = new LineSeries { Title = reader.Header.Channels[channels[i]].Name, Color = OxyColor.Parse(channels[i] == 0 ? "#2458A6" : "#B66A12"),
-                    LineStyle = channels[i] == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2, CanTrackerInterpolatePoints = false,
+                var line = new LineSeries { Title = reader.Header.Channels[channels[i]].Name, Color = SignalChannelColor(channels[i]),
+                    LineStyle = channels[i] % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2, CanTrackerInterpolatePoints = false,
                     MarkerType = waves[i].IsRaw && waves[i].SampleCount <= 128 ? MarkerType.Circle : MarkerType.None, MarkerSize = 2,
                     TrackerFormatString = "{0}\n时间 {2:G12} s\n幅值 {4:G12} " + unit };
                 line.Points.AddRange(waves[i].Points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line);
             }
-            plot.Title = waves[0].IsRaw ? "可见区间 · 原始样本逐点显示" : "可见区间 · 极值概览";
+            plot.Title = waves[0].IsRaw ? "可见区间 · 原始样本逐点显示" : "可见区间 · 均匀时间分区极值概览";
             SignalWaveformDetail = waves[0].IsRaw ? $"{last - first:N0} 个原始样本/通道 · 光标读取样本值（{unit}）" : $"{last - first:N0} 个样本/通道 → 至多 {waves.Max(w => w.Points.Count):N0} 个极值绘图点 · 继续放大可看原始样本";
             // Preserve the user's horizontal zoom while allowing the vertical axis to fit the visible data.
             plot.InvalidatePlot(true);

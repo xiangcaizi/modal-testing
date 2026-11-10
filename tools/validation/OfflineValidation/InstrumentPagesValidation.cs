@@ -48,20 +48,19 @@ internal static partial class Program
 
             for (var i = 0; i < 2; i++)
             {
-                await model.CaptureSimulationAsync(false);
+                await model.CaptureFixtureAsync(false);
                 await Layout();
                 Require(accept.IsEnabled && accept.Command == model.AcceptImpactCommand, "Review button lost its command.");
                 accept.Command.Execute(null);
             }
-            var scenarioSelector = (ComboBox)capture.FindName("ScenarioSelector");
-            scenarioSelector.SelectedItem = model.Scenarios.Single(s => s.Kind == SimulationScenario.DoubleImpact);
-            await model.CaptureSimulationAsync(false);
+            model.SetFixtureScenario(SimulationScenario.DoubleImpact);
+            await model.CaptureFixtureAsync(false);
             ((TextBox)capture.FindName("RejectionInput")).Text = "连击示例：第二次接触造成额外脉冲，拒绝参与平均；保留原始波形供复核。";
             ((Button)capture.FindName("RejectButton")).Command.Execute(null);
             await Layout(); Save("acquisition-rejected");
             var table = (DataGrid)capture.FindName("ImpactTable");
             table.SelectedItem = model.ImpactRows[0];
-            scenarioSelector.SelectedItem = model.Scenarios[0];
+            model.SetFixtureScenario(SimulationScenario.SingleImpact);
             await Layout();
             Require(model.SelectedImpact?.Number == 1 && model.ImpactRows.Count == 3, "Record selection is not bound.");
             Require(ReferenceEquals(((PlotView)capture.FindName("ForceView")).Model, model.ForcePlot), "Force plot is stale.");
@@ -72,14 +71,6 @@ internal static partial class Program
             var waveScroll = (ScrollViewer)capture.FindName("WaveScroll");
             Require(waveScroll.ScrollableHeight > 0, "Compact waveforms should keep readable height with scrolling.");
             waveScroll.ScrollToEnd(); await Layout(940, 680); Save("acquisition-compact-response", 940, 680); waveScroll.ScrollToTop();
-            var captureTabs = (TabControl)capture.FindName("CaptureTabs");
-            captureTabs.SelectedIndex = 1;
-            await Layout(940, 680); Save("acquisition-settings", 940, 680);
-            var setupScroll = (ScrollViewer)capture.FindName("SetupScroll");
-            setupScroll.ScrollToEnd();
-            await Layout(940, 680); Save("acquisition-settings-lower", 940, 680);
-            captureTabs.SelectedIndex = 0;
-
             model.SelectedTab = 4; await Layout();
             Require(compute.IsEnabled, "Accepted records did not enable spectrum computation.");
             compute.Command.Execute(null);

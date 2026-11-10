@@ -18,7 +18,7 @@ internal static partial class Program
         var directory = Path.GetFullPath("artifacts/validation/sensor-catalog/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(directory);
         var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-        var model = new MainWindowViewModel { UseSignalDemo = true }; var editor = model.CreateSignalSetupEditor();
+        var model = FixtureHardware.CreateModel(); var editor = model.CreateSignalSetupEditor();
         var dialog = new SignalSetupWindow(editor); var root = (FrameworkElement)dialog.Content; var screenshots = new List<string>();
         try
         {
@@ -36,7 +36,7 @@ internal static partial class Program
             editor.Channels[3].PhysicalChannel = editor.Channels[1].PhysicalChannel;
             ((Button)dialog.FindName("ApplyButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Require(editor.SelectedChannel == editor.Channels[1] && ((TextBlock)dialog.FindName("ValidationMessage")).Text.Contains("重复"), "Problem channel was not selected.");
-            await Draw("duplicate-input", 1100, 780); editor.Channels[3].PhysicalChannel = "demo/3";
+            await Draw("duplicate-input", 1100, 780); editor.Channels[3].PhysicalChannel = "fixture/ai3";
             ((TextBlock)dialog.FindName("ValidationMessage")).Text = "";
             editor.SelectedChannel = editor.Channels[3]; ((TabControl)dialog.FindName("DetailTabs")).SelectedIndex = 1;
             await Dispatcher.Yield(DispatcherPriority.DataBind);

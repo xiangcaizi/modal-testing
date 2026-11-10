@@ -26,7 +26,7 @@ internal static partial class Program
         var errors = new BindingErrors(); PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
         PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         var hardware = new CaptureNoHardware();
-        var model = new MainWindowViewModel(hardware) { UseSignalDemo = true, VoltageRate = "102400" };
+        var model = FixtureHardware.CreateModel(rate: "102400");
         var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         var observations = new List<SoakObservation>(); var screenshots = new List<string>();
         var wall = new Stopwatch(); Task? capture = null; long baselineHeap = 0; int maxPoints = 0;

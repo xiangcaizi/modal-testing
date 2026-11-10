@@ -17,7 +17,7 @@ internal static partial class Program
         var directory = Path.GetFullPath("artifacts/validation/workspace-context/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(directory);
         var hardware = new CaptureNoHardware();
-        var model = new MainWindowViewModel(hardware) { UseSignalDemo = true };
+        var model = FixtureHardware.CreateModel();
         var window = new MainWindow(model); var root = (FrameworkElement)window.Content;
         var navigation = (ListBox)window.FindName("PageNavigation");
         var pages = (TabControl)window.FindName("PageHost");
