@@ -9,7 +9,7 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Storage.Exports;
 
 public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes }
-public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes }
+public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
     FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null);
@@ -38,7 +38,7 @@ public sealed partial class ResultExport
         if (request.Source == ExportSource.SharedModes) return PrepareShared(project, request);
         if (request.Source == ExportSource.AdvancedSharedModes) return PrepareAdvancedShared(project, request);
         if (request.Source == ExportSource.AdvancedModes) return PrepareAdvanced(project, request);
-        if (request.Content == ExportContent.Shapes) throw new ArgumentException("振型仅适用于共同模态结果。");
+        if (request.Content is ExportContent.Shapes or ExportContent.ModePairs) throw new ArgumentException("振型仅适用于共同模态结果。");
         if (request.Format == ExportFormat.Frf && request.Content != ExportContent.Curve)
             throw new ArgumentException("FRF 只能保存复数曲线；参数、残差比较和检查记录请选择 CSV。");
         var single = request.Source switch { ExportSource.ImportedFit => project.Fit, ExportSource.ImpactFit => project.SpectralFit?.Fit, _ => null };

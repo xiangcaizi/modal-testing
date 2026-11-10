@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.42.0；写入工程格式版本：21，兼容读取版本 1—20。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.43.0；写入工程格式版本：22，兼容读取版本 1—21。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `21`；支持读取 `1`—`21`，未知版本拒绝 |
+| version | 写入整数 `22`；支持读取 `1`—`22`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,7 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 21；桌面读取版本 1—20 后，保存会进入另存为，禁止覆盖其原路径。0.41.0 及更早程序不支持版本 21。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 22；桌面读取版本 1—21 后，保存会进入另存为，禁止覆盖其原路径。0.42.0 及更早程序不支持版本 22。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
 
 ## 版本 8 测量集合
 
@@ -210,3 +210,9 @@ fit 含 `algorithm`（joint-receptance-v1）、`minimumHz`、`maximumHz`、`init
 可选根字段 `advancedSharedModal` 与原有 `sharedModal`、逐项 `advancedModal` 独立。保存算法 `simo-lscf-equal-channel-lsfd-v1`、参考确认、参与测量 ID 顺序、输入指纹、扫描设置、公共阶次/极点/比较证据及逐响应留数、上下残余项。归一化规则由算法版本固定。
 
 指纹覆盖算法、选段与扫描设置、参与测点定义、完整来源频响及单位。载入先检查 2—32 个不同 ID、引用存在、通道顺序、网格及来源，再重建每响应的只读结果；不重新求解。各响应必须使用完全相同的扫描和所选极点。曲线、残差、组误差和相对复分量从保存参数求值，不另存可漂移副本。v1—20 拒绝携带非空新字段。
+
+## 版本 22 响应一致性证据
+
+`advancedSharedModal.consistency` 可为 null；旧共享扫描没有该字段，不自动计算或标记通过。非空时保存算法 `equal-channel-complex-mac-lsfd-v1`、MAC/误差阈值、全部扫描阶次对应的逐响应留数/U/L 或失败原因。输入指纹仍绑定原扫描及参与频响；载入要求阶次完整、通道 ID 顺序一致、成功阶次包含该阶全部极点留数、参数有限。v1—21 不接受非空 consistency。
+
+MAC、有效响应数、逐阶最大相对误差、联合连续次数和已选成对诊断都由保存参数求值，不重复存储这些派生状态。载入不进行数值拟合；显式补算才修改结果。工程另存为复制信号记录时仍保留此证据。

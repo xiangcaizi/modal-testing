@@ -35,11 +35,15 @@ internal static partial class Program
             Require(vm.AdvancedSharedModal!.Scan.Selected.Count==6,vm.ErrorMessage); Require(vm.AdvancedSharedModal.EqualChannelError<.02,"Reconstruction failed");
             await Render("shared-wide",1200,820); await Render("shared-compact",900,680); await Render("shared-small",760,600);
             var view=Descendants(root).OfType<AdvancedSharedPanel>().Single(); ((FrameworkElement)view.FindName("Candidates")).BringIntoView(); await Render("candidates-small",760,600);
+            ((FrameworkElement)view.FindName("CandidateDetail")).BringIntoView(); await Render("candidate-evidence-small",760,600);
+            var pairChecks=(Expander)view.FindName("PairChecks");pairChecks.IsExpanded=true;pairChecks.BringIntoView();await Render("mode-pairs-small",760,600);
             ((FrameworkElement)view.FindName("ChannelErrors")).BringIntoView(); await Render("reconstruction-small",760,600);
             Require(await vm.SaveProjectAsync(project),vm.ErrorMessage); Require(await vm.OpenProjectAsync(project),vm.ErrorMessage); Require(vm.AdvancedSharedModal?.Scan.Selected.Count==6,"Shared result did not reopen");
+            Require(vm.AdvancedSharedModal!.Consistency is not null && vm.SharedModePairs.Count==15,"Consistency evidence or pair diagnostics missing");
+            Require(vm.SharedAdvancedRows.Any(r=>r.Consistency?.Consecutive>=2),"No jointly stable evidence");
             vm.SharedMaximum="-"; await vm.ScanSharedAdvancedAsync(); Require(vm.AdvancedSharedModal?.Scan.Selected.Count==6,"Invalid input destroyed result");
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedSharedModal!.Scan.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedSharedModal.EqualChannelError,Reopened=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedSharedModal!.Scan.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedSharedModal.EqualChannelError,ConsistencyReopened=vm.AdvancedSharedModal.Consistency is not null,JointStable=vm.AdvancedSharedModal.Consistency!.Evidence.Count(e=>e.Consecutive>=2),PairChecks=vm.SharedModePairs.Count,Reopened=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("Advanced shared validation passed: "+output);
         }
         finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }

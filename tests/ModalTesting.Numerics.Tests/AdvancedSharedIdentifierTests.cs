@@ -13,7 +13,7 @@ public class AdvancedSharedIdentifierTests
     public void SharedScanFindsSixModesIncludingNodesAndWeakResponses(double noise,bool mixed)
     {
         var scan=AdvancedModalIdentifier.ScanShared(AdvancedSharedFixture.Input(AdvancedSharedFixture.Create(noise:noise,mixedNoise:mixed)));
-        var selected=AdvancedModalIdentifier.Suggest(scan.Scan); var poles=scan.Scan.Poles.Where(p=>selected.Contains(p.Key)).ToArray();
+        var selected=AdvancedModalIdentifier.SuggestShared(scan); var poles=scan.Scan.Poles.Where(p=>selected.Contains(p.Key)).ToArray();
         foreach(var f in AdvancedSharedFixture.Frequencies) Assert.Contains(poles,p=>Math.Abs(p.FrequencyHz-f)<.5);
         var keys=AdvancedSharedFixture.Frequencies.Select(f=>poles.MinBy(p=>Math.Abs(p.FrequencyHz-f))!.Key).ToArray();
         var result=AdvancedModalIdentifier.ReconstructShared(scan,keys);

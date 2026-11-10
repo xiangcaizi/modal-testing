@@ -40,7 +40,9 @@ public sealed class ResultExportWorkflowTests : IDisposable
         Assert.True(await model.SaveProjectAsync(PathFor("joint.mtproj"))); var copy = new MainWindowViewModel(); Assert.True(await copy.OpenProjectAsync(PathFor("joint.mtproj")));
         Source(copy, ExportSource.JointFit); Assert.False(copy.CanEditExportRange); Assert.Equal(4, copy.ExportContents.Count);
         copy.MultiMinimum = "600"; copy.MultiSeeds = "bad pending input";
-        foreach (var content in Enum.GetValues<ExportContent>().Where(c => c != ExportContent.Shapes))
+        Assert.DoesNotContain(copy.ExportContents,c=>c.Kind==ExportContent.ModePairs);
+        Assert.Throws<ArgumentException>(()=>ResultExport.Prepare(copy.CaptureProject(),new(ExportSource.JointFit,ExportContent.ModePairs,ExportFormat.Csv)));
+        foreach (var content in new[]{ExportContent.Curve,ExportContent.Parameters,ExportContent.Stability,ExportContent.Comparison})
         {
             Content(copy, content); Assert.True(await copy.ExportResultsAsync(PathFor(content + ".csv")), copy.ErrorMessage);
             var rows = ExportCsv.Read(await File.ReadAllTextAsync(PathFor(content + ".csv")));

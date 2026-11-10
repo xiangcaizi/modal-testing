@@ -63,7 +63,7 @@ public sealed record AdvancedComplexShape(string PoleKey, Guid AnchorMeasurement
 public sealed class AdvancedSharedModalResult
 {
     public const string Algorithm = "simo-lscf-equal-channel-lsfd-v1";
-    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels)
+    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null)
     {
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(channels);
         var results = channels.ToArray();
@@ -78,6 +78,9 @@ public sealed class AdvancedSharedModalResult
                     s.ExcludedPoles != first.Orders[j].ExcludedPoles || s.Failure != first.Orders[j].Failure || !s.Poles.SequenceEqual(first.Orders[j].Poles)).Any())
                 throw new ArgumentException("各响应必须绑定同一输入快照、阶次扫描和所选共同极点。");
         }
+        if(consistency is not null && (!ReferenceEquals(consistency.Input,input) || !consistency.Scan.Poles.SequenceEqual(first.Poles) || !consistency.Scan.Orders.Select(o=>(o.Order,o.Failure,o.EffectiveRank,o.ExcludedPoles)).SequenceEqual(first.Orders.Select(o=>(o.Order,o.Failure,o.EffectiveRank,o.ExcludedPoles)))))
+            throw new ArgumentException("响应一致性记录与共享扫描不一致。");
+        Consistency=consistency;
         Input = input; Channels = Array.AsReadOnly(results);
         EqualChannelError = first.Selected.Count == 0 ? null : Math.Sqrt(results.Average(r => r.RelativeError!.Value * r.RelativeError.Value));
         var shapes = new List<AdvancedComplexShape>();
@@ -94,6 +97,7 @@ public sealed class AdvancedSharedModalResult
         }
         Shapes = shapes.AsReadOnly();
     }
+    public SharedModalConsistency? Consistency { get; }
     public AdvancedSharedModalInput Input { get; }
     public IReadOnlyList<AdvancedModalResult> Channels { get; }
     public AdvancedModalResult Scan => Channels[0];

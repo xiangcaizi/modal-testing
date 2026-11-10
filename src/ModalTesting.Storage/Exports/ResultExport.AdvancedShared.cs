@@ -12,6 +12,12 @@ public sealed partial class ResultExport
         string[] common=["group_fingerprint","response_count","reference_confirmed","equal_channel_relative_error","channel_normalization","excitation_point","excitation_direction","response_point","response_direction"];
         object?[] Metadata(int i)
         {var d=result.Input.Channels[i].Definition;return [result.Input.Fingerprint,result.Channels.Count,true,result.EqualChannelError,"maximum-magnitude-per-channel",d.Excitation.Code,d.Excitation.Direction.ToString(),d.Response.Code,d.Response.Direction.ToString()];}
+        if(request.Content==ExportContent.ModePairs)
+        {
+            if(result.Scan.Selected.Count<2) throw new ArgumentException("至少重构两个极点后才能比较可分辨性。");
+            string[] headers=["group_fingerprint","algorithm","identification_algorithm","measurement_ids","measurement_names","first_pole_key","second_pole_key","first_hz","second_hz","gap_hz","gap_over_sum_halfwidths","equal_channel_complex_mac","reason"];
+            return new(request,headers,()=>SharedModalConsistency.CompareSelected(result).Select(p=>(object?[])[result.Input.Fingerprint,SharedModalConsistency.Algorithm,AdvancedSharedModalResult.Algorithm,string.Join(";",result.Input.Channels.Select(c=>c.Definition.Id)),string.Join(";",result.Input.Channels.Select(c=>c.Definition.Name)),p.FirstKey,p.SecondKey,p.FirstHz,p.SecondHz,p.GapHz,p.WidthRatio,p.Mac,p.Reason]),null,FrfUnit.MetresPerNewton,"已选模态 · 重叠与可分辨性检查");
+        }
         if(request.Content==ExportContent.Shapes)
         {
             if(result.Shapes.Count==0) throw new ArgumentException("请先选择极点并重构。");
@@ -21,6 +27,28 @@ public sealed partial class ResultExport
         }
         var parts=result.Channels.Select((c,i)=>PrepareAdvancedRows(c,result.Input.Channels[i].Definition,request,AdvancedSharedModalResult.Algorithm,
             "单参考多响应公共分母；各通道按自身最大幅值归一化。无参与因子稳定判据。" + string.Join("\n",project.Measurements.Single(m=>m.Definition.Id==result.Input.Channels[i].Definition.Id).Data.SignalTransfer?.Spectrum.Warnings ?? []))).ToArray();
+        if(request.Content==ExportContent.Stability)
+        {
+            string[] extra=["consistency_algorithm","minimum_mac","maximum_order_error","equal_channel_complex_mac","joint_consecutive","supported_responses","order_maximum_relative_error","joint_passed","consistency_reason","order_residue_real","order_residue_imaginary","order_upper_residual","order_lower_residual"];
+            var keyIndex=parts[0].Headers.ToList().IndexOf("pole_key");var orderIndex=parts[0].Headers.ToList().IndexOf("order");
+            IEnumerable<object?[]> Rows()=>parts.SelectMany((part,i)=>part.Rows().Select(row=>
+            {
+                var consistency=result.Consistency;var key=row[keyIndex] as string;var evidence=consistency?.Evidence.FirstOrDefault(e=>e.PoleKey==key);
+                var estimate=consistency?.Estimates.Single(e=>e.Order==(int)row[orderIndex]!);var channel=estimate?.Channels.ElementAtOrDefault(i);var residue=channel?.Residues.FirstOrDefault(r=>r.PoleKey==key);
+                return (object?[])[..Metadata(i),..row,consistency is null ? null : SharedModalConsistency.Algorithm,consistency?.Options.MinimumMac,consistency?.Options.MaximumRelativeError,evidence?.Mac,evidence?.Consecutive,evidence?.SupportedResponses,evidence?.MaximumRelativeError,evidence?.Passed,evidence?.Reason ?? estimate?.Failure ?? "尚未计算响应一致性",residue?.Real,residue?.Imaginary,channel?.UpperResidual,channel?.LowerResidual];
+            }));
+            return new(request,[..common,..parts[0].Headers,..extra],Rows,null,FrfUnit.MetresPerNewton,"共享极点扫描及逐阶响应一致性");
+        }
+        if(request.Content==ExportContent.Parameters)
+        {
+            var keyIndex=parts[0].Headers.ToList().IndexOf("pole_key");
+            IEnumerable<object?[]> Rows()=>parts.SelectMany((part,i)=>part.Rows().Select(row=>
+            {
+                var s=result.Consistency;var e=s?.Evidence.Single(e=>e.PoleKey==(string)row[keyIndex]!);
+                return (object?[])[..Metadata(i),..row,s is null ? null : SharedModalConsistency.Algorithm,s?.Options.MinimumMac,s?.Options.MaximumRelativeError,e?.Mac,e?.Consecutive,e is null ? (bool?)null : e.Consecutive>=result.Input.Options.StableTransitions,e?.Reason ?? "尚未计算响应一致性"];
+            }));
+            return new(request,[..common,..parts[0].Headers,"consistency_algorithm","minimum_mac","maximum_order_error","equal_channel_complex_mac","joint_consecutive","joint_recommended","consistency_reason"],Rows,null,FrfUnit.MetresPerNewton,"共享极点参数与联合稳定依据");
+        }
         return new(request,[..common,..parts[0].Headers],()=>parts.SelectMany((part,i)=>part.Rows().Select(row=>(object?[])[..Metadata(i),..row])),null,FrfUnit.MetresPerNewton,"共享极点 LSCF · "+request.Content);
     }
 }

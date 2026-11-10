@@ -64,7 +64,8 @@ public sealed partial class MainWindowViewModel
     {
         ScanSharedAdvancedCommand = new(()=>_ = ScanSharedAdvancedAsync(),()=>CanFitShared && SharedSource.Kind==MultiModeSource.ImportedFrf);
         SuggestSharedAdvancedCommand = new(()=>
-        { var keys=AdvancedModalIdentifier.Suggest(AdvancedSharedModal!.Scan); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key); },()=>!IsBusy && AdvancedSharedModal is not null);
+        { var keys=AdvancedModalIdentifier.SuggestShared(AdvancedSharedModal!); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key); },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
+        AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
         ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
         ClearSharedAdvancedCommand = new(()=>{RestoreSharedAdvanced(null);MarkProjectChanged();},()=>!IsBusy && AdvancedSharedModal is not null);
         ExportSharedAdvancedCommand = new(()=>
@@ -89,11 +90,12 @@ public sealed partial class MainWindowViewModel
             if(SharedSource.Kind!=MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，再从当前频响项共同扫描。");
             var options=new ModalScanOptions(double.Parse(SharedMinimum,CultureInfo.InvariantCulture),double.Parse(SharedMaximum,CultureInfo.InvariantCulture),
                 int.Parse(SharedLowOrder,CultureInfo.InvariantCulture),int.Parse(SharedHighOrder,CultureInfo.InvariantCulture));
+            var consistencyOptions=ParseSharedConsistencyOptions();
             var snapshot=CaptureProject(); var ids=SharedSelections.Where(s=>s.IsSelected).Select(s=>s.Id).ToHashSet();
             var input=new AdvancedSharedModalInput(snapshot.Measurements.Where(m=>ids.Contains(m.Definition.Id)),options,SharedReferenceConfirmed);
             IsBusy=true;ErrorMessage="";StatusText="正在共同扫描各响应…";
             var result=await AdvancedModalIdentifier.ScanSharedAsync(input,cancel.Token,new Progress<int>(order=>
-            {if(ReferenceEquals(sharedCancellation,cancel)) StatusText=$"共享极点扫描：已完成阶次 {order}/{options.MaximumOrder}…";}));
+            {if(ReferenceEquals(sharedCancellation,cancel)) StatusText=$"扫描及响应一致性检查：当前模型阶次 {order}/{options.MaximumOrder}…";}),consistencyOptions);
             cancel.Token.ThrowIfCancellationRequested();RestoreSharedAdvanced(result);MarkProjectChanged();SelectedTab=7;StatusText="共享极点扫描完成；复核候选后重构。";
         }
         catch(OperationCanceledException){StatusText="已取消共同扫描，原结果保留。";}
@@ -124,12 +126,14 @@ public sealed partial class MainWindowViewModel
             sharedMinimum=result.Input.Options.MinimumHz.ToString("G17",CultureInfo.InvariantCulture);sharedMaximum=result.Input.Options.MaximumHz.ToString("G17",CultureInfo.InvariantCulture);
             sharedLowOrder=result.Input.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture);sharedHighOrder=result.Input.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
         }
-        SharedAdvancedRows=result?.Scan.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,result.Scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshSharedAdvancedCommands)).ToArray() ?? [];
+        SharedAdvancedRows=result?.Scan.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,result.Scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshSharedAdvancedCommands,result.Consistency?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
+        RestoreSharedConsistencyFields(result);
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();
         sharedAdvancedMode=SharedAdvancedModes.FirstOrDefault(p=>p.Key==sharedAdvancedMode?.Key) ?? SharedAdvancedModes.FirstOrDefault();
         SharedAdvancedStabilityPlot=result is null ? null : CreateAdvancedStabilityPlot(result.Scan);
         foreach(var name in new[]{nameof(AdvancedSharedModal),nameof(UseSharedAdvanced),nameof(UseSharedLocal),nameof(SharedSources),nameof(SharedReferenceConfirmed),nameof(SharedMinimum),nameof(SharedMaximum),nameof(SharedLowOrder),nameof(SharedHighOrder),nameof(SharedAdvancedRows),nameof(SharedAdvancedPoints),nameof(SharedAdvancedModes),nameof(SharedAdvancedChannels),nameof(SharedAdvancedPoint),nameof(SharedAdvancedMode),nameof(SharedAdvancedStabilityPlot),nameof(SharedAdvancedSummary),nameof(SharedAdvancedEvidence)}) Changed(name);
+        RefreshSharedConsistencyView();
         RefreshSharedSelections(reset:true);RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshExportState();
     }
     private void RefreshSharedAdvancedCommands()
@@ -142,7 +146,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected);plot.InvalidatePlot(false);
         }
         Changed(nameof(SharedAdvancedSelection));
-        ScanSharedAdvancedCommand?.Refresh();SuggestSharedAdvancedCommand?.Refresh();ReconstructSharedAdvancedCommand?.Refresh();ClearSharedAdvancedCommand?.Refresh();ExportSharedAdvancedCommand?.Refresh();SharedInputRangeCommand?.Refresh();
+        AssessSharedConsistencyCommand?.Refresh();ScanSharedAdvancedCommand?.Refresh();SuggestSharedAdvancedCommand?.Refresh();ReconstructSharedAdvancedCommand?.Refresh();ClearSharedAdvancedCommand?.Refresh();ExportSharedAdvancedCommand?.Refresh();SharedInputRangeCommand?.Refresh();
     }
     private void InvalidateAdvancedSharedIfChanged()
     {

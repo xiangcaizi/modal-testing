@@ -6,7 +6,7 @@ using ModalTesting.Core.Models;
 namespace ModalTesting.Numerics.ModalFitting;
 
 /// <summary>Single-reference, real-coefficient z-domain LSCF followed by conjugate pole-residue LSFD.</summary>
-public static class AdvancedModalIdentifier
+public static partial class AdvancedModalIdentifier
 {
     public static Task<AdvancedModalResult> ScanAsync(FrequencyResponse input, ModalScanOptions options,
         CancellationToken token = default, IProgress<int>? progress = null) => Task.Run(() => Scan(input, options, token, progress), token);
@@ -19,23 +19,24 @@ public static class AdvancedModalIdentifier
     }
 
     public static Task<AdvancedSharedModalResult> ScanSharedAsync(AdvancedSharedModalInput input,
-        CancellationToken token = default, IProgress<int>? progress = null) => Task.Run(() => ScanShared(input, token, progress), token);
+        CancellationToken token = default, IProgress<int>? progress = null, SharedConsistencyOptions? consistencyOptions = null) => Task.Run(() => ScanShared(input, token, progress, consistencyOptions), token);
 
     public static AdvancedSharedModalResult ScanShared(AdvancedSharedModalInput input,
-        CancellationToken token = default, IProgress<int>? progress = null)
+        CancellationToken token = default, IProgress<int>? progress = null, SharedConsistencyOptions? consistencyOptions = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         // Canonical ordering makes the floating point reduction independent of UI selection order.
         var bands = input.Channels.OrderBy(c => c.Definition.Id).Select(c => c.Samples).ToArray();
         var orders = ScanOrders(bands, input.Options, token, progress);
-        return new(input, input.Channels.Select(c => new AdvancedModalResult(c.Response, input.Options, orders)));
+        var scan = new AdvancedSharedModalResult(input, input.Channels.Select(c => new AdvancedModalResult(c.Response, input.Options, orders)));
+        return AssessSharedConsistency(scan, consistencyOptions ?? new(), token, progress);
     }
 
     public static AdvancedSharedModalResult ReconstructShared(AdvancedSharedModalResult scan, IEnumerable<string> keys, CancellationToken token = default)
     {
         var selected = keys.ToArray(); var channels = new List<AdvancedModalResult>();
         foreach (var channel in scan.Channels) { token.ThrowIfCancellationRequested(); channels.Add(Reconstruct(channel, selected, token)); }
-        token.ThrowIfCancellationRequested(); return new(scan.Input, channels);
+        token.ThrowIfCancellationRequested(); return new(scan.Input, channels, scan.Consistency);
     }
 
     private static IReadOnlyList<ModalOrderResult> ScanOrders(IReadOnlyList<IReadOnlyList<FrfSample>> bands, ModalScanOptions options,
@@ -126,9 +127,12 @@ public static class AdvancedModalIdentifier
     }
 
     public static IReadOnlyList<string> Suggest(AdvancedModalResult scan)
+        => Suggest(scan, p => p.Consecutive >= scan.Options.StableTransitions);
+
+    private static IReadOnlyList<string> Suggest(AdvancedModalResult scan, Func<ModalPole,bool> eligible)
     {
         var poles = scan.Poles.ToDictionary(p => p.Key); var selected = new List<ModalPole>(); var ancestors = new HashSet<string>();
-        foreach (var p in scan.Poles.Where(p => p.Consecutive >= scan.Options.StableTransitions)
+        foreach (var p in scan.Poles.Where(eligible)
             .OrderByDescending(p => p.Consecutive).ThenByDescending(p => p.Order).ThenBy(p => p.FrequencyHz))
         {
             if (ancestors.Contains(p.Key)) continue;

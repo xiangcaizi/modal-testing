@@ -8,11 +8,15 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed) : INotifyPropertyChanged
+public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null) : INotifyPropertyChanged
 {
     private bool included = selected;
     public ModalPole Pole { get; } = pole;
     public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this,new(nameof(Included))); changed(); } }
+    public SharedPoleEvidence? Consistency { get; } = consistency;
+    public string MacText => Consistency?.Mac?.ToString("G5",CultureInfo.InvariantCulture) ?? "—";
+    public string CombinedState => Consistency is null ? "未检查响应" : Consistency.Passed ? "联合通过" : State;
+    public string JointCount => Consistency?.Consecutive.ToString() ?? "—";
     public string State => Pole.Stability switch { PoleStability.FrequencyAndDamping => "频率+阻尼", PoleStability.Frequency => "仅频率", _ => "新极点" };
     public string Evidence => $"相邻阶次 Δf：{(Pole.FrequencyChange is { } f ? (f*100).ToString("G4") + "%" : "无匹配")}；Δ阻尼：{(Pole.DampingChange is { } z ? (z*100).ToString("G4") + "%" : "无匹配")}；连续比较 {Pole.Consecutive} 次";
     public event PropertyChangedEventHandler? PropertyChanged;

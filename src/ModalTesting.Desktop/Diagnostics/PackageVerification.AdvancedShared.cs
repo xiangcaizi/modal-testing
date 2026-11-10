@@ -31,8 +31,10 @@ internal static partial class PackageVerification
             model.SuggestSharedAdvancedCommand.Execute(null);await model.ReconstructSharedAdvancedAsync();
             Check(model.AdvancedSharedModal!.Scan.Selected.Count==3 && model.AdvancedSharedModal.EqualChannelError<.02,model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
-            Check(model.AdvancedSharedModal?.Scan.Selected.Count==3 && !model.IsDirty,"Shared advanced result did not reopen.");
+            Check(model.AdvancedSharedModal?.Scan.Selected.Count==3 && model.AdvancedSharedModal.Consistency?.Evidence.Any(e=>e.Consecutive>=2)==true && !model.IsDirty,"Shared advanced result did not reopen.");
             model.ExportSharedAdvancedCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-advanced.csv")),model.ErrorMessage);
+            model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.ModePairs);
+            Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-mode-pairs.csv")),model.ErrorMessage);
         }
         finally{model.DisposeSignals();}
     }
