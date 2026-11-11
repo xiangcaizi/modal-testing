@@ -61,6 +61,30 @@ public sealed class CmifWorkflowTests : IDisposable
         Assert.True(await vm.SaveProjectAsync(Path.Combine(directory,"upgrade.mtproj")),vm.ErrorMessage);Assert.Equal(bytes,await File.ReadAllBytesAsync(ProjectPath));
     }
     [Fact]
+    public async Task DraftChangesIdentifyReasonsWithoutMutatingTheSavedCalculation()
+    {
+        var vm = await Calculate(); Assert.True(await vm.SaveProjectAsync(ProjectPath));
+        var result = vm.Cmif; var plot = vm.CmifPlot; var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.False(vm.CmifNeedsRecalculation); Assert.Contains("一致", vm.CmifSettingsStatus);
+        vm.SharedMinimum = "8e1"; vm.SharedMaximum = "120.000";
+        Assert.False(vm.CmifNeedsRecalculation);
+        vm.SharedMaximum = "110";
+        Assert.True(vm.CmifNeedsRecalculation); Assert.Contains("计算频段", vm.CmifSettingsStatus); Assert.Contains("上次", vm.CmifSettingsStatus);
+        Assert.Contains(nameof(vm.CmifSettingsStatus), changed); Assert.False(vm.IsDirty);
+        vm.SharedSelections[0].IsSelected = false;
+        Assert.Contains("勾选频响项", vm.CmifSettingsStatus);
+        await vm.CalculateCmifAsync(); Assert.Same(result, vm.Cmif); Assert.Same(plot, vm.CmifPlot); Assert.True(vm.CmifNeedsRecalculation);
+        vm.SharedSelections[0].IsSelected = true; vm.SharedMaximum = "120";
+        Assert.False(vm.CmifNeedsRecalculation); Assert.Contains("重新确认", vm.CmifSettingsStatus);
+        vm.MatrixConditionsConfirmed = true; Assert.Contains("一致", vm.CmifSettingsStatus);
+        vm.SharedMinimum = "NaN"; Assert.True(vm.CmifNeedsRecalculation);
+        Assert.True(await vm.OpenProjectAsync(ProjectPath)); Assert.False(vm.CmifNeedsRecalculation); Assert.False(vm.IsDirty);
+        vm.SharedMaximum = "110"; vm.MatrixConditionsConfirmed = true; await vm.CalculateCmifAsync();
+        Assert.False(vm.CmifNeedsRecalculation); Assert.Equal(110, vm.Cmif!.Input.MaximumHz);
+        vm.ClearCmifCommand.Execute(null); Assert.False(vm.CmifNeedsRecalculation); Assert.Contains("尚未计算", vm.CmifSettingsStatus);
+    }
+    [Fact]
     public async Task DeletingOnlyAnInputInvalidatesCmifAndExplainsIt()
     {
         var vm=await Calculate();var result=vm.Cmif;Assert.True(vm.AddMeasurement());Assert.Same(result,vm.Cmif);

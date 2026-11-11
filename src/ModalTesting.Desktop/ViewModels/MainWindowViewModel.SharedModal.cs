@@ -42,8 +42,8 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<SharedModeRow> SharedModes { get; private set; } = [];
     public IReadOnlyList<MeasurementChoice> SharedPoints { get; private set; } = [];
     public MultiSourceOption SharedSource { get => sharedSource; set { if (!IsBusy && value is not null && MultiSources.Contains(value) && Set(ref sharedSource, value)) { SharedReferenceConfirmed = false; RefreshSharedSelections(reset: true); } } }
-    public string SharedMinimum { get => sharedMinimum; set { if (!IsBusy) Set(ref sharedMinimum, value); } }
-    public string SharedMaximum { get => sharedMaximum; set { if (!IsBusy) Set(ref sharedMaximum, value); } }
+    public string SharedMinimum { get => sharedMinimum; set { if (!IsBusy && Set(ref sharedMinimum, value)) RefreshCmifDraftState(); } }
+    public string SharedMaximum { get => sharedMaximum; set { if (!IsBusy && Set(ref sharedMaximum, value)) RefreshCmifDraftState(); } }
     public string SharedSeeds { get => sharedSeeds; set { if (!IsBusy) Set(ref sharedSeeds, value); } }
     public bool SharedReferenceConfirmed { get => sharedReferenceConfirmed; set { if (!IsBusy && Set(ref sharedReferenceConfirmed, value)) RefreshSharedCommands(); } }
     public bool CanFitShared => !IsBusy && sharedReferenceConfirmed && SharedSelections.Count(p => p.IsSelected) is >= 2 and <= SharedModalInput.MaximumChannels

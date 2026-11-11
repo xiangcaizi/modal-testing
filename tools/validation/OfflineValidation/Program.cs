@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--polyreference"))
+                { await ValidatePolyreference(); app.Shutdown(0); return; }
                 if (args.Contains("--cmif"))
                 { await ValidateCmif(); app.Shutdown(0); return; }
                 if (args.Contains("--advanced-shared"))

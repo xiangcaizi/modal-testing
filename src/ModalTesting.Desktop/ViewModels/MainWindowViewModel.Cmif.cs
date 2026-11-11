@@ -12,17 +12,39 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     private bool matrixConditionsConfirmed;
-    public bool MatrixConditionsConfirmed { get => matrixConditionsConfirmed; set { if (!IsBusy && Set(ref matrixConditionsConfirmed,value)) CalculateCmifCommand?.Refresh(); } }
+    public bool MatrixConditionsConfirmed { get => matrixConditionsConfirmed; set { if (!IsBusy && Set(ref matrixConditionsConfirmed,value)) { CalculateCmifCommand?.Refresh(); RefreshCmifDraftState(); } } }
     public CmifResult? Cmif { get; private set; }
     public bool HasCmif => Cmif is not null;
     public DataView? MatrixPreview { get; private set; }
     public string MatrixInspection { get; private set; } = "请选择频响项。";
     public PlotModel? CmifPlot { get; private set; }
+    private IReadOnlyList<string> CmifDraftChanges
+    {
+        get
+        {
+            if (Cmif is not { } result) return [];
+            var changes = new List<string>();
+            if (SharedSource.Kind != MultiModeSource.ImportedFrf) changes.Add("数据来源");
+            if (!SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet().SetEquals(result.Input.Measurements.Select(m => m.Definition.Id))) changes.Add("勾选频响项");
+            if (!double.TryParse(SharedMinimum, NumberStyles.Float, CultureInfo.InvariantCulture, out var minimum) ||
+                !double.TryParse(SharedMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var maximum) ||
+                minimum != result.Input.MinimumHz || maximum != result.Input.MaximumHz) changes.Add("计算频段");
+            return changes;
+        }
+    }
+    public bool CmifNeedsRecalculation => CmifDraftChanges.Count > 0;
+    public string CmifSettingsStatus => Cmif is null ? "尚未计算：请检查矩阵、确认测量条件并计算。" :
+        CmifNeedsRecalculation ? "待重算：" + string.Join("、", CmifDraftChanges) + "已改变。图表、保存与导出仍使用上次计算结果。" :
+        MatrixConditionsConfirmed ? "当前设置与已计算结果一致。" : "当前设置与已计算结果一致；再次计算前请重新确认测量条件。";
+    private void RefreshCmifDraftState()
+    {
+        Changed(nameof(CmifNeedsRecalculation)); Changed(nameof(CmifSettingsStatus));
+    }
     public string CmifSummary => Cmif is not { } r ? "尚未计算 CMIF。矩阵预览按当前勾选显示；计算使用上方频段。" :
         $"已计算：{r.Input.Layout.Rows.Count} 响应 × {r.Input.Layout.Columns.Count} 参考；{r.Input.Frequencies[0]:G8}—{r.Input.Frequencies[^1]:G8} Hz，{r.Input.Frequencies.Count} 条频率行。\n" +
         "使用正轴 SI 位移/力矩阵，无逐通道归一化；曲线为奇异值平方 σ²，序号不是模态编号。\n" +
         (Math.Min(r.Input.Layout.Rows.Count,r.Input.Layout.Columns.Count) == 1 ? "当前只有一条奇异值曲线，不能提供多分量重复模态证据。\n" : "多条曲线提供分布线索，不自动确定模态数量、阻尼或近频可分辨性。\n") +
-        "图表和导出绑定上述已计算输入；更改勾选或频段后需重新计算。零值在对数图中留空，CSV 保留数值零。";
+        "图表和导出绑定上述已计算输入。零值在对数图中留空，CSV 保留数值零。";
     public RelayCommand CalculateCmifCommand { get; private set; } = null!;
     public RelayCommand ExportCmifCommand { get; private set; } = null!;
     public RelayCommand ClearCmifCommand { get; private set; } = null!;
@@ -47,6 +69,7 @@ public sealed partial class MainWindowViewModel
         MatrixInspection = $"当前勾选：{layout.Rows.Count} 响应 × {layout.Columns.Count} 参考。\n" + (layout.Issues.Count == 0 ? "组合完整；计算时继续检查频率行和范围。坐标可全部未知；相同点的坐标须一致。" : string.Join("\n",layout.Issues)) +
             (layout.Columns.Count > 1 ? "\n这是多参考输入，可计算 CMIF；下方单参考 LSCF 不接受此组合。" : "");
         Changed(nameof(MatrixPreview)); Changed(nameof(MatrixInspection));
+        RefreshCmifDraftState();
         CalculateCmifCommand?.Refresh(); ExportCmifCommand?.Refresh(); ClearCmifCommand?.Refresh();
     }
     public async Task CalculateCmifAsync(CancellationToken token = default)

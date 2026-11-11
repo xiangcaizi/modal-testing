@@ -29,8 +29,10 @@ internal static partial class Program
             var panel=Descendants(root).OfType<FrfMatrixPanel>().Single();var section=(Expander)panel.FindName("MatrixSection");section.IsExpanded=true;
             var grid=(DataGrid)panel.FindName("MatrixGrid");grid.BringIntoView();await Render("matrix-wide",1200,820);grid.BringIntoView();await Render("matrix-small",760,600);
             ((FrameworkElement)panel.FindName("MatrixPlot")).BringIntoView();await Render("cmif-small",760,600);
+            vm.SharedMaximum="110";Require(vm.CmifNeedsRecalculation && vm.CmifSettingsStatus.Contains("计算频段"),"Stale frequency range not shown");
+            await Render("state-small",760,600);vm.SharedMaximum="120";Require(!vm.CmifNeedsRecalculation,"Restored draft incorrectly stale");
             Require(await vm.SaveProjectAsync(path),vm.ErrorMessage);Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);Require(vm.Cmif?.Input.Layout.Columns.Count==2,"Matrix not restored");
-            vm.SharedSelections[0].IsSelected=false;Require(vm.MatrixInspection.Contains("缺失"),"Missing cell not shown");section.IsExpanded=true;grid.BringIntoView();await Render("missing-small",760,600);
+            vm.SharedSelections[0].IsSelected=false;Require(vm.MatrixInspection.Contains("缺失") && vm.CmifSettingsStatus.Contains("勾选频响项"),"Missing cell not shown");section.IsExpanded=true;grid.BringIntoView();await Render("missing-small",760,600);
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new{HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Reopened=true,MissingDetected=true,Curves=vm.Cmif!.SingularValues[0].Count,Screenshots=images},new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("CMIF validation passed: "+output);
@@ -41,7 +43,7 @@ internal static partial class Program
             window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             var panel=Descendants(root).OfType<FrfMatrixPanel>().Single();
-            ((FrameworkElement)panel.FindName(name.StartsWith("cmif") ? "MatrixPlot" : "MatrixGrid")).BringIntoView();
+            ((FrameworkElement)panel.FindName(name.StartsWith("cmif") ? "MatrixPlot" : name.StartsWith("state") ? "MatrixResultState" : "MatrixGrid")).BringIntoView();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             var image=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);image.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));
             var path=Path.Combine(output,name+".png");using var stream=File.Create(path);encoder.Save(stream);images.Add(path);

@@ -21,4 +21,5 @@
   <ItemGroup><Compile Include="../Shared/SignalImpactFixture.cs" Link="TestSupport/SignalImpactFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/AdvancedSharedFixture.cs" Link="TestSupport/AdvancedSharedFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/CmifFixture.cs" Link="TestSupport/CmifFixture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Shared/PolyreferenceFixture.cs" Link="TestSupport/PolyreferenceFixture.cs" /></ItemGroup>
 </Project>

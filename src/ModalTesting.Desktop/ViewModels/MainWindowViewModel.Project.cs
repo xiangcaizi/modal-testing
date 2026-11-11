@@ -188,6 +188,7 @@ public sealed partial class MainWindowViewModel
                 foreach (var name in new[] {nameof(SharedSource),nameof(SharedMinimum),nameof(SharedMaximum)}) Changed(name);
                 matrixConditionsConfirmed = true; Changed(nameof(MatrixConditionsConfirmed));
             }
+            RefreshCmifDraftState();
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
