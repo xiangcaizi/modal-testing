@@ -37,7 +37,7 @@ public sealed partial class MainWindowViewModel
     public bool HasAdvancedScan => IsAdvancedAnalysis && AnalysisSource.Kind == MultiModeSource.ImportedFrf && AdvancedModal is not null;
     public bool HasAdvancedReconstruction => HasAdvancedScan && AdvancedModal!.Selected.Count > 0;
     public IReadOnlyList<AdvancedPoleRow> AdvancedRows { get; private set; } = [];
-    public string AdvancedSelectionSummary => $"待重构勾选 {AdvancedRows.Count(r => r.Included)} 个极点；已保存重构 {AdvancedModal?.Selected.Count ?? 0} 个。勾选后点击“重构所选”，旧结果在成功后才替换。";
+    public string AdvancedSelectionSummary => $"待重构勾选 {AdvancedRows.Count(r => r.Included)} 个极点；已重构 {AdvancedModal?.Selected.Count ?? 0} 个。勾选后点击“重构所选”，旧结果在成功后才替换。";
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
         $"LSCF · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
         (scan.RelativeError is { } error ? $"已选 {scan.Selected.Count} 个极点 · 重构复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
@@ -123,7 +123,10 @@ public sealed partial class MainWindowViewModel
         }
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
         AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands)).ToArray() ?? [];
+        advancedCandidate=AdvancedRows.FirstOrDefault(r=>r.Included) ?? AdvancedRows.FirstOrDefault();
+        Changed(nameof(AdvancedCandidate)); Changed(nameof(AdvancedCandidateDetail));
         AdvancedStabilityPlot = scan is null ? null : CreateAdvancedStabilityPlot(scan);
+        UpdatePoleHighlight(false);
         foreach(var name in new[]{nameof(AdvancedModal),nameof(AdvancedRows),nameof(AdvancedStabilityPlot),nameof(AdvancedSummary),nameof(AdvancedCriteria),nameof(AdvancedSelectionQuality),nameof(AdvancedDiagnostics)}) Changed(name);
         RefreshAdvancedCommands();
     }

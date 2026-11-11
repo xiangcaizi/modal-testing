@@ -34,4 +34,5 @@
   <ItemGroup><Compile Include="../Shared/Acquisition/*.cs" Link="TestSupport/%(Filename)%(Extension)" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/WorkbenchFixtures.cs" Link="TestSupport/WorkbenchFixtures.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/AdvancedSharedFixture.cs" Link="TestSupport/AdvancedSharedFixture.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Shared/CmifFixture.cs" Link="TestSupport/CmifFixture.cs" /></ItemGroup>
 </Project>

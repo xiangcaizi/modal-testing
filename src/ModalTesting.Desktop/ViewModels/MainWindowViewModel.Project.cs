@@ -49,7 +49,7 @@ public sealed partial class MainWindowViewModel
     {
         CommitCurrentMeasurement();
         var signals = SnapshotProjectSignals();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench(), AdvancedSharedModal);
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench(), AdvancedSharedModal, Cmif);
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -177,6 +177,17 @@ public sealed partial class MainWindowViewModel
             useSharedAdvanced = project.AdvancedSharedModal is not null;
             RestoreSharedModal(project.SharedModal);
             RestoreSharedAdvanced(project.AdvancedSharedModal);
+            RestoreCmif(project.Cmif);
+            matrixConditionsConfirmed = project.Cmif is not null; Changed(nameof(MatrixConditionsConfirmed));
+            if (project.Cmif is { } cmif && project.AdvancedSharedModal is null && project.SharedModal is null)
+            {
+                sharedSource = MultiSources[0]; sharedMinimum = cmif.Input.MinimumHz.ToString("G17",System.Globalization.CultureInfo.InvariantCulture); sharedMaximum = cmif.Input.MaximumHz.ToString("G17",System.Globalization.CultureInfo.InvariantCulture);
+                RefreshSharedSelections(reset:true);
+                var ids = cmif.Input.Measurements.Select(m => m.Definition.Id).ToHashSet();
+                foreach (var selection in SharedSelections) selection.IsSelected = ids.Contains(selection.Id);
+                foreach (var name in new[] {nameof(SharedSource),nameof(SharedMinimum),nameof(SharedMaximum)}) Changed(name);
+                matrixConditionsConfirmed = true; Changed(nameof(MatrixConditionsConfirmed));
+            }
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
@@ -184,7 +195,7 @@ public sealed partial class MainWindowViewModel
             ClearCurrentProjectSignal();
             RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
-            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal || AdvancedSharedModal is not null ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal || AdvancedSharedModal is not null || Cmif is not null ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
@@ -217,6 +228,7 @@ public sealed partial class MainWindowViewModel
         if (restoringProject) return;
         InvalidateSharedIfChanged();
         InvalidateAdvancedSharedIfChanged();
+        InvalidateCmifIfChanged();
         RefreshStructure();
         projectRevision++; IsDirty = true; RefreshProjectState();
     }

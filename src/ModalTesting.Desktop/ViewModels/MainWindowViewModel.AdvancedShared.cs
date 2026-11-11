@@ -16,6 +16,10 @@ public sealed partial class MainWindowViewModel
 {
     private bool useSharedAdvanced;
     private string sharedLowOrder = "4", sharedHighOrder = "24";
+    private string sharedFrequencyTolerance = "1", sharedDampingTolerance = "10", sharedStableTransitions = "2";
+    public string SharedFrequencyTolerance { get => sharedFrequencyTolerance; set { if (!IsBusy) Set(ref sharedFrequencyTolerance,value); } }
+    public string SharedDampingTolerance { get => sharedDampingTolerance; set { if (!IsBusy) Set(ref sharedDampingTolerance,value); } }
+    public string SharedStableTransitions { get => sharedStableTransitions; set { if (!IsBusy) Set(ref sharedStableTransitions,value); } }
     private MeasurementChoice? sharedAdvancedPoint;
     private ModalPole? sharedAdvancedMode;
     public bool UseSharedAdvanced
@@ -47,7 +51,7 @@ public sealed partial class MainWindowViewModel
         $"已完成：{r.Channels.Count} 条响应 · 模型阶次 {r.Input.Options.MinimumOrder}—{r.Input.Options.MaximumOrder} · {r.Input.Options.MinimumHz:G8}—{r.Input.Options.MaximumHz:G8} Hz\n" +
         (r.EqualChannelError is { } error ? $"已重构 {r.Scan.Selected.Count} 个共同极点；各通道相对误差平方均值开方 {100*error:G5}%。" : "尚未提交重构。") +
         "\n各通道按自身最大幅值归一化后共同求解；噪声通道仍会影响识别，请检查逐点误差并取消勾选不合格响应后重扫。";
-    public string SharedAdvancedSelection => $"待重构勾选 {SharedAdvancedRows.Count(r=>r.Included)} 个极点；已保存 {AdvancedSharedModal?.Scan.Selected.Count ?? 0} 个。推荐阈值：频率 {(AdvancedSharedModal?.Input.Options.FrequencyTolerance ?? .01):P2}、阻尼 {(AdvancedSharedModal?.Input.Options.DampingTolerance ?? .10):P1}，连续通过 {AdvancedSharedModal?.Input.Options.StableTransitions ?? 2} 次。";
+    public string SharedAdvancedSelection => $"待重构勾选 {SharedAdvancedRows.Count(r=>r.Included)} 个极点；已重构 {AdvancedSharedModal?.Scan.Selected.Count ?? 0} 个。推荐阈值：频率 {(AdvancedSharedModal?.Input.Options.FrequencyTolerance ?? .01):P2}、阻尼 {(AdvancedSharedModal?.Input.Options.DampingTolerance ?? .10):P1}，连续通过 {AdvancedSharedModal?.Input.Options.StableTransitions ?? 2} 次。";
     public string SharedAdvancedEvidence => AdvancedSharedModal is not { } r ? "" : string.Join("\n",r.Scan.Orders.Select(o=>
         $"阶次 {o.Order}：{(o.Failure ?? $"保留 {o.Poles.Count} 个极点，有效秩 {o.EffectiveRank}/{o.Order}，排除 {o.ExcludedPoles} 个根")}")) +
         "\n" + string.Join("\n",r.Channels.Select((c,i)=>$"{r.Input.Channels[i].Definition.Name}：" + (c.RelativeError is { } error ? $"复数相对误差 {error:P3}" + (error>.05 ? "（超过 5%，需复核）" : "") : "尚未重构"))) +
@@ -89,7 +93,7 @@ public sealed partial class MainWindowViewModel
         {
             if(SharedSource.Kind!=MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，再从当前频响项共同扫描。");
             var options=new ModalScanOptions(double.Parse(SharedMinimum,CultureInfo.InvariantCulture),double.Parse(SharedMaximum,CultureInfo.InvariantCulture),
-                int.Parse(SharedLowOrder,CultureInfo.InvariantCulture),int.Parse(SharedHighOrder,CultureInfo.InvariantCulture));
+                int.Parse(SharedLowOrder,CultureInfo.InvariantCulture),int.Parse(SharedHighOrder,CultureInfo.InvariantCulture),double.Parse(SharedFrequencyTolerance,CultureInfo.InvariantCulture)/100,double.Parse(SharedDampingTolerance,CultureInfo.InvariantCulture)/100,int.Parse(SharedStableTransitions,CultureInfo.InvariantCulture));
             var consistencyOptions=ParseSharedConsistencyOptions();
             var snapshot=CaptureProject(); var ids=SharedSelections.Where(s=>s.IsSelected).Select(s=>s.Id).ToHashSet();
             var input=new AdvancedSharedModalInput(snapshot.Measurements.Where(m=>ids.Contains(m.Definition.Id)),options,SharedReferenceConfirmed);
@@ -131,6 +135,10 @@ public sealed partial class MainWindowViewModel
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();
         sharedAdvancedMode=SharedAdvancedModes.FirstOrDefault(p=>p.Key==sharedAdvancedMode?.Key) ?? SharedAdvancedModes.FirstOrDefault();
+        sharedFrequencyTolerance=((result?.Input.Options.FrequencyTolerance ?? .01)*100).ToString("G8",CultureInfo.InvariantCulture);
+        sharedDampingTolerance=((result?.Input.Options.DampingTolerance ?? .10)*100).ToString("G8",CultureInfo.InvariantCulture);
+        sharedStableTransitions=(result?.Input.Options.StableTransitions ?? 2).ToString(CultureInfo.InvariantCulture);
+        foreach(var n in new[]{nameof(SharedFrequencyTolerance),nameof(SharedDampingTolerance),nameof(SharedStableTransitions)}) Changed(n);
         SharedAdvancedStabilityPlot=result is null ? null : CreateAdvancedStabilityPlot(result.Scan);
         foreach(var name in new[]{nameof(AdvancedSharedModal),nameof(UseSharedAdvanced),nameof(UseSharedLocal),nameof(SharedSources),nameof(SharedReferenceConfirmed),nameof(SharedMinimum),nameof(SharedMaximum),nameof(SharedLowOrder),nameof(SharedHighOrder),nameof(SharedAdvancedRows),nameof(SharedAdvancedPoints),nameof(SharedAdvancedModes),nameof(SharedAdvancedChannels),nameof(SharedAdvancedPoint),nameof(SharedAdvancedMode),nameof(SharedAdvancedStabilityPlot),nameof(SharedAdvancedSummary),nameof(SharedAdvancedEvidence)}) Changed(name);
         RefreshSharedConsistencyView();
@@ -172,6 +180,7 @@ public sealed partial class MainWindowViewModel
             if(sharedAdvancedMode is { } mode && r.Shapes.FirstOrDefault(s=>s.PoleKey==mode.Key) is { } shape)
                 SharedComplexRows=shape.Components.Select((v,i)=>new SharedComplexRow(PointText(r.Input.Channels[i].Definition.Response),v.Real,v.Imaginary,v.Magnitude,v.Phase*180/Math.PI)).ToArray();
         }
+        UpdatePoleHighlight(true);
         foreach(var name in new[]{nameof(SharedAdvancedFitPlot),nameof(SharedAdvancedResidualPlot),nameof(SharedComplexRows)}) Changed(name);
     }
 }

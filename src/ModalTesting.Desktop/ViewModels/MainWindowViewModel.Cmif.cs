@@ -1,0 +1,99 @@
+using System.Data;
+using System.Globalization;
+using ModalTesting.Core.Models;
+using ModalTesting.Numerics.ModalFitting;
+using ModalTesting.Storage.Exports;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Legends;
+using OxyPlot.Series;
+
+namespace ModalTesting.Desktop.ViewModels;
+public sealed partial class MainWindowViewModel
+{
+    private bool matrixConditionsConfirmed;
+    public bool MatrixConditionsConfirmed { get => matrixConditionsConfirmed; set { if (!IsBusy && Set(ref matrixConditionsConfirmed,value)) CalculateCmifCommand?.Refresh(); } }
+    public CmifResult? Cmif { get; private set; }
+    public bool HasCmif => Cmif is not null;
+    public DataView? MatrixPreview { get; private set; }
+    public string MatrixInspection { get; private set; } = "请选择频响项。";
+    public PlotModel? CmifPlot { get; private set; }
+    public string CmifSummary => Cmif is not { } r ? "尚未计算 CMIF。矩阵预览按当前勾选显示；计算使用上方频段。" :
+        $"已计算：{r.Input.Layout.Rows.Count} 响应 × {r.Input.Layout.Columns.Count} 参考；{r.Input.Frequencies[0]:G8}—{r.Input.Frequencies[^1]:G8} Hz，{r.Input.Frequencies.Count} 条频率行。\n" +
+        "使用正轴 SI 位移/力矩阵，无逐通道归一化；曲线为奇异值平方 σ²，序号不是模态编号。\n" +
+        (Math.Min(r.Input.Layout.Rows.Count,r.Input.Layout.Columns.Count) == 1 ? "当前只有一条奇异值曲线，不能提供多分量重复模态证据。\n" : "多条曲线提供分布线索，不自动确定模态数量、阻尼或近频可分辨性。\n") +
+        "图表和导出绑定上述已计算输入；更改勾选或频段后需重新计算。零值在对数图中留空，CSV 保留数值零。";
+    public RelayCommand CalculateCmifCommand { get; private set; } = null!;
+    public RelayCommand ExportCmifCommand { get; private set; } = null!;
+    public RelayCommand ClearCmifCommand { get; private set; } = null!;
+    private void InitializeCmif()
+    {
+        CalculateCmifCommand = new(() => _ = CalculateCmifAsync(),() => !IsBusy && MatrixConditionsConfirmed && SharedSelections.Any(s => s.IsSelected));
+        ExportCmifCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.Cmif); SelectedTab = 6; },() => !IsBusy && HasCmif);
+        ClearCmifCommand = new(() => { RestoreCmif(null); MarkProjectChanged(); },() => !IsBusy && HasCmif);
+        RefreshMatrixPreview();
+    }
+    private void RefreshMatrixPreview()
+    {
+        var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
+        var layout = new FrfMatrixLayout(measurements.Where(m => ids.Contains(m.Definition.Id)));
+        var table = new DataTable(); table.Columns.Add("Response",typeof(string)).Caption = "响应 ↓ / 激励 →";
+        if (layout.Cells.Count > 0)
+        {
+            for (var c = 0; c < layout.Columns.Count; c++) table.Columns.Add("C"+c,typeof(string)).Caption = layout.Columns[c].Label;
+            for (var r = 0; r < layout.Rows.Count; r++) table.Rows.Add(new object[] {layout.Rows[r].Label}.Concat(layout.Cells.Where(c => c.Row == r).Select(c => (object)c.Label)).ToArray());
+        }
+        MatrixPreview = table.DefaultView;
+        MatrixInspection = $"当前勾选：{layout.Rows.Count} 响应 × {layout.Columns.Count} 参考。\n" + (layout.Issues.Count == 0 ? "组合完整；计算时继续检查频率行和范围。坐标可全部未知；相同点的坐标须一致。" : string.Join("\n",layout.Issues)) +
+            (layout.Columns.Count > 1 ? "\n这是多参考输入，可计算 CMIF；下方单参考 LSCF 不接受此组合。" : "");
+        Changed(nameof(MatrixPreview)); Changed(nameof(MatrixInspection));
+        CalculateCmifCommand?.Refresh(); ExportCmifCommand?.Refresh(); ClearCmifCommand?.Refresh();
+    }
+    public async Task CalculateCmifAsync(CancellationToken token = default)
+    {
+        if (IsBusy) return;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancellation;
+        try
+        {
+            if (SharedSource.Kind != MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，选择当前频响项作为矩阵输入。");
+            var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
+            var input = new FrfMatrixInput(CaptureProject().Measurements.Where(m => ids.Contains(m.Definition.Id)),
+                double.Parse(SharedMinimum,CultureInfo.InvariantCulture),double.Parse(SharedMaximum,CultureInfo.InvariantCulture),MatrixConditionsConfirmed);
+            IsBusy = true; ErrorMessage = ""; StatusText = "正在逐频率计算 CMIF…";
+            var progress = new Progress<int>(n => { if (ReferenceEquals(sharedCancellation,cancellation)) StatusText = $"CMIF：{n}/{input.Frequencies.Count} 个频率行…"; });
+            var result = await Task.Run(() => CmifAnalyzer.Calculate(input,cancellation.Token,progress),cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested(); RestoreCmif(result); MarkProjectChanged();
+            StatusText = "CMIF 已计算；请保存工程。曲线仅辅助判断，不是模态拟合结果。";
+        }
+        catch (OperationCanceledException) { StatusText = "已取消 CMIF，已有结果保留。"; }
+        catch (Exception e) when (e is ArgumentException or FormatException or ArithmeticException or MathNet.Numerics.NonConvergenceException)
+        { ErrorMessage = "无法计算 CMIF："+e.Message; }
+        finally { sharedCancellation = null; IsBusy = false; RefreshMatrixPreview(); }
+    }
+    private void RestoreCmif(CmifResult? result)
+    {
+        Cmif = result; CmifPlot = null;
+        if (result is not null)
+        {
+            var plot = new PlotModel { Title = "CMIF · 奇异值平方", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
+            plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
+            plot.Axes.Add(new LogarithmicAxis { Position = AxisPosition.Left, Title = "σ² ((m/N)²)", StringFormat = "0.##E+0" });
+            plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
+            for (var j = 0; j < result.SingularValues[0].Count; j++)
+            {
+                var series = new LineSeries { Title = "σ"+(j+1)+"²", TrackerFormatString = "{0}\n{2:G8} Hz\n{4:G6} (m/N)²" };
+                for (var k = 0; k < result.Input.Frequencies.Count; k++) { var s = result.SingularValues[k][j]; series.Points.Add(s > 0 && s*s > 0 ? new(result.Input.Frequencies[k],s*s) : DataPoint.Undefined); }
+                plot.Series.Add(series);
+            }
+            CmifPlot = plot;
+        }
+        foreach (var n in new[] {nameof(Cmif),nameof(HasCmif),nameof(CmifPlot),nameof(CmifSummary)}) Changed(n);
+        RefreshExportState(); RefreshMatrixPreview();
+    }
+    private void InvalidateCmifIfChanged()
+    {
+        if (Cmif is null || restoringProject) return;
+        var current = measurements.Select(m => m.Definition.Id == CurrentMeasurement?.Id ? new Measurement(CurrentMeasurement!,CaptureMeasurementData()) : m);
+        if (!Cmif.Input.Matches(current)) { RestoreCmif(null); matrixConditionsConfirmed = false; Changed(nameof(MatrixConditionsConfirmed)); }
+    }
+}

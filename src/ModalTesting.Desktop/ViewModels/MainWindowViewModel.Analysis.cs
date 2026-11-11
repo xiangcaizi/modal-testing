@@ -313,6 +313,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(IsJointAnalysis), nameof(HasAnalysisResult), nameof(AnalysisResultSummary), nameof(AnalysisResultProvenance), nameof(AnalysisQuality),
             nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisRows), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
+        UpdatePoleHighlight(false);
         RefreshAdvancedCommands(); RefreshAnalysisCommands();
     }
 

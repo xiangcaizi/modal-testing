@@ -10,7 +10,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
     MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null,
     ModalTesting.Core.Signals.SignalSetup? SignalSetup = null, ProjectSignalsDocument? Signals = null,
-    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null);
+    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null, CmifDocument? Cmif = null);
 internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.Signals.ProjectSignalRecord[] Records);
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
@@ -67,3 +67,5 @@ internal sealed record AdvancedSharedChannelDocument(Guid MeasurementId, ModalRe
 
 internal sealed record SharedConsistencyDocument(string Algorithm, SharedConsistencyOptions Options, SharedOrderEstimateDocument[] Estimates);
 internal sealed record SharedOrderEstimateDocument(int Order, string? Failure, AdvancedSharedChannelDocument[] Channels);
+
+internal sealed record CmifDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed, string InputFingerprint, double[][] SingularValues);

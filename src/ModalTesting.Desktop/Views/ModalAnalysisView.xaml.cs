@@ -39,6 +39,15 @@ public partial class ModalAnalysisView : UserControl
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
     }
 
+    private Point? poleDown;
+    private void PoleDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => poleDown=e.GetPosition(StabilityPlot);
+    private void PoleUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var position=e.GetPosition(StabilityPlot);
+        if (poleDown is { } start && (position-start).Length<=4 && observedModel is { IsBusy:false } vm && PolePlotInteraction.Hit(StabilityPlot,position,vm.AdvancedRows) is { } key)
+        { vm.SelectPole(key,false); AdvancedPoles.ScrollIntoView(vm.AdvancedCandidate); e.Handled=true; }
+        poleDown=null;
+    }
     private void Fit_Click(object sender, RoutedEventArgs e) => ResultsScroll.ScrollToTop();
 
     private void Preview_Click(object sender, RoutedEventArgs e)

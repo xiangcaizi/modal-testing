@@ -47,6 +47,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeMeasurements();
         InitializeSharedModal();
         InitializeSharedAdvanced();
+        InitializeCmif();
         InitializeStructure();
         InitializeSignals();
         workbenchReady = true;

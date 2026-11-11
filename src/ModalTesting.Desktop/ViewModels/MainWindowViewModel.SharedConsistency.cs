@@ -15,10 +15,10 @@ public sealed partial class MainWindowViewModel
     public string SharedPairDetail => SharedPair is not { } p ? "至少重构两个极点后可比较。" : $"{p.FirstHz:G7} / {p.SecondHz:G7} Hz：{p.Reason}。";
     public string SharedMinimumMac {get=>sharedMinimumMac;set{if(!IsBusy)Set(ref sharedMinimumMac,value);}}
     public string SharedMaximumOrderError {get=>sharedMaximumOrderError;set{if(!IsBusy)Set(ref sharedMaximumOrderError,value);}}
-    public AdvancedPoleRow? SharedCandidate {get=>sharedCandidate;set{if(value is not null && SharedAdvancedRows.Contains(value) && Set(ref sharedCandidate,value))Changed(nameof(SharedCandidateDetail));}}
+    public AdvancedPoleRow? SharedCandidate {get=>sharedCandidate;set{if(!IsBusy && value is not null && SharedAdvancedRows.Contains(value) && Set(ref sharedCandidate,value)) { Changed(nameof(SharedCandidateDetail)); if (SharedAdvancedModes.FirstOrDefault(p=>p.Key==value.Pole.Key) is { } mode) SharedAdvancedMode=mode; UpdatePoleHighlight(true); }}}
     public string SharedCandidateDetail => sharedCandidate is not { } r ? "选中一行查看完整判断依据；复选框决定重构选择。" :
         $"{r.Pole.FrequencyHz:G7} Hz · 阶次 {r.Pole.Order} · {r.Evidence}\n" + (r.Consistency is not { } e ? "此旧扫描尚未检查响应一致性；点击“检查响应一致性”计算。" :
-        $"通道均衡复 MAC：{r.MacText}；联合连续通过 {e.Consecutive} 次；有效响应 {e.SupportedResponses}；本阶最大通道误差 {(e.MaximumRelativeError is { } error ? error.ToString("P3") : "不可用")}。\n{e.Reason}");
+        $"通道均衡复 MAC：{r.MacText}；联合连续通过 {e.Consecutive} 次；有效响应 {e.SupportedResponses}；本阶最大通道误差 {(e.MaximumRelativeError is { } error ? error.ToString("P3") : "不可用")}。\n{e.Reason}") + (AdvancedSharedModal!.Scan.Selected.Any(p=>p.PoleKey==r.Pole.Key) ? "\n该极点属于已提交重构。" : "\n该极点尚未提交重构；当前重构曲线仍是上次结果。");
     public string SharedConsistencySummary => AdvancedSharedModal?.Consistency is not { } s ? "当前无响应一致性记录；旧结果不会自动标记为通过。" :
          $"逐阶留数成功 {s.Estimates.Count(e=>e.Failure is null)} / {s.Estimates.Count} 阶；联合通过 {s.Evidence.Count(e=>e.Passed)} 个候选。\n" +
         $"已应用判据：复 MAC ≥ {s.Options.MinimumMac:G4}，相邻两阶的最大通道误差均 ≤ {s.Options.MaximumRelativeError:P1}，均至少 2 个有效响应。与频率/阻尼同时满足后，推荐需连续 {s.Input.Options.StableTransitions} 次通过。\n" +

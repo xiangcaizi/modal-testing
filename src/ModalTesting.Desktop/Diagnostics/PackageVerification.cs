@@ -110,6 +110,7 @@ internal static partial class PackageVerification
             await VerifyContinuousTransfer(outputDirectory, hardware);
             await VerifyContinuousTransfer(outputDirectory, hardware, true);
             await VerifyAdvancedShared(outputDirectory, hardware);
+            await VerifyCmif(outputDirectory, hardware);
             Check(errors.Messages.Count == 0 && hardware.Calls == 0, "Unexpected binding error or hardware access.");
             var report = new
             {
@@ -122,7 +123,7 @@ internal static partial class PackageVerification
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
-                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, ResponseConsistencyRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, ResponseConsistencyRestored = true, CmifRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }

@@ -1,6 +1,6 @@
 # FRF / CSV 结果导出（0.39.0）
 
-实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 22，导出使用选中频响项；共同模态使用所有参与项。
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 23，导出使用选中频响项；共同模态使用所有参与项。
 
 ## 来源和内容
 
@@ -75,3 +75,8 @@ H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写�
 - 可分辨性表逐对输出极点键、频率、间距、间距与半宽和之比、等通道复 MAC 和提示，同时保留来源指纹、参与测量 ID / 名称、识别算法及一致性算法。它比较已提交的重构；高 MAC 不等于同一模态，低 MAC 也不保证近频可分辨。
 
 一致性算法标识为 `equal-channel-complex-mac-lsfd-v1`。误差阈值及相对误差列为无量纲比例（0.10 表示 10%），MAC 为 0—1；未计算或不可用时留空。逐阶参数及全部设置的可恢复版本以 `.mtproj` 为准，CSV 不提供导入。
+
+
+## 0.44.0 CMIF CSV
+
+来源 `Cmif` 仅导出已计算频段的 CSV 曲线，不能作为普通复 FRF 文件或 PDF 报告。列包括算法、输入指纹、响应/参考自由度、行优先排列的频响项 ID/名称、选段、frequency_hz、singular_index、sigma_m_per_n、sigma_squared_m2_per_n2、sigma_over_first、normalization 和 warning。索引从 1 开始，仅表示逐频率降序排列；首奇异值为零时比值留空。SI 奇异值及其平方单位分别为 m/N 和 (m/N)²，所有零值保留；不允许另选单位或在导出时重裁剪。

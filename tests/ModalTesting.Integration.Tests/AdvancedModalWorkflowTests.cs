@@ -31,6 +31,10 @@ public sealed class AdvancedModalWorkflowTests : IDisposable
         await vm.ReconstructAdvancedAsync(); Assert.False(vm.HasError,vm.ErrorMessage); Assert.True(vm.HasAdvancedReconstruction);
         Assert.NotNull(vm.AnalysisResidualPlot); Assert.True(vm.AdvancedModal!.RelativeError < .02);
         var result=vm.AdvancedModal;
+        vm.SelectPole(result.SelectedPoles.Last().Key,false);
+        Assert.Equal(result.SelectedPoles.Last().Key,vm.AdvancedCandidate!.Pole.Key);
+        Assert.Single(vm.AnalysisResultPlot!.Annotations); Assert.Single(vm.AnalysisResidualPlot!.Annotations);
+        Assert.DoesNotContain("已保存",vm.AdvancedSelectionSummary);
         vm.AnalysisMinimum="20"; vm.AnalysisMaximum="450";
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportSource.AdvancedModes,vm.SelectedExportSource!.Kind);
         Assert.True(await vm.ExportResultsAsync(Path.Combine(directory,"modes.csv")),vm.ErrorMessage);

@@ -16,7 +16,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
     {
         var items=AdvancedSharedFixture.Create();await new ProjectStore().SaveFileAsync(ProjectPath,new ModalProject(items,items[0].Definition.Id));
         var vm=new MainWindowViewModel();Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);
-        vm.UseSharedAdvanced=true;vm.SharedReferenceConfirmed=true;await vm.ScanSharedAdvancedAsync();
+        vm.UseSharedAdvanced=true;vm.SharedFrequencyTolerance="1.2";vm.SharedDampingTolerance="12";vm.SharedReferenceConfirmed=true;await vm.ScanSharedAdvancedAsync();
         Assert.False(vm.HasError,vm.ErrorMessage);Assert.NotNull(vm.AdvancedSharedModal);return vm;
     }
     [Fact]
@@ -25,7 +25,10 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
         var vm=await Scan();var scan=vm.AdvancedSharedModal!;Assert.Equal(3,scan.Channels.Count);Assert.Empty(scan.Scan.Selected);
         vm.SuggestSharedAdvancedCommand.Execute(null);await vm.ReconstructSharedAdvancedAsync();Assert.False(vm.HasError,vm.ErrorMessage);
         var result=vm.AdvancedSharedModal!;Assert.Equal(6,result.Scan.Selected.Count);Assert.True(result.EqualChannelError<.02);
-        Assert.Equal(3,vm.SharedComplexRows.Count);Assert.NotNull(vm.SharedAdvancedResidualPlot);
+        Assert.Equal(3,vm.SharedComplexRows.Count);
+        vm.SelectPole(result.Scan.SelectedPoles.Last().Key,true);Assert.Equal(result.Scan.SelectedPoles.Last().Key,vm.SharedCandidate!.Pole.Key);
+        Assert.Equal(vm.SharedCandidate.Pole.Key,vm.SharedAdvancedMode!.Key);Assert.Single(vm.SharedAdvancedFitPlot!.Annotations);
+        Assert.Contains("已重构",vm.SharedAdvancedSelection);Assert.DoesNotContain("已保存",vm.SharedAdvancedSelection);Assert.NotNull(vm.SharedAdvancedResidualPlot);
         vm.ExportSharedAdvancedCommand.Execute(null);Assert.Equal(ExportSource.AdvancedSharedModes,vm.SelectedExportSource!.Kind);Assert.False(vm.CanGenerateReport);
         foreach(var content in new[]{ExportContent.Stability,ExportContent.Parameters,ExportContent.Comparison,ExportContent.Shapes,ExportContent.ModePairs})
         {
@@ -39,7 +42,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
         var copy=new MainWindowViewModel();Assert.True(await copy.OpenProjectAsync(ProjectPath),copy.ErrorMessage);Assert.True(copy.UseSharedAdvanced);
         Assert.Equal(result.Input.Fingerprint,copy.AdvancedSharedModal!.Input.Fingerprint);Assert.False(copy.IsDirty);
         Assert.Equal(result.Consistency!.Evidence,copy.AdvancedSharedModal.Consistency!.Evidence);
-        Assert.Equal(15,copy.SharedModePairs.Count);
+        Assert.Equal(15,copy.SharedModePairs.Count);Assert.Equal("1.2",copy.SharedFrequencyTolerance);Assert.Equal("12",copy.SharedDampingTolerance);
         for(var i=0;i<3;i++)Assert.Equal(result.Channels[i].Samples,copy.AdvancedSharedModal.Channels[i].Samples);
         Assert.NotNull(ProjectStore.WithSignals(copy.CaptureProject(),null).AdvancedSharedModal);
         Assert.True(copy.ApplyMeasurement());Assert.NotNull(copy.AdvancedSharedModal);

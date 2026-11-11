@@ -23,7 +23,7 @@ public sealed class ModalProject
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
         ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null,
         ModalTesting.Core.Signals.SignalSetup? signalSetup = null, ModalTesting.Core.Signals.ProjectSignals? signals = null,
-        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null, AdvancedSharedModalResult? advancedSharedModal = null)
+        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null, AdvancedSharedModalResult? advancedSharedModal = null, CmifResult? cmif = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -43,6 +43,8 @@ public sealed class ModalProject
         SharedModal = sharedModal;
         if (advancedSharedModal is not null && !advancedSharedModal.Input.Matches(items)) throw new ArgumentException("共享极点结果与工程测点或输入不一致。");
         AdvancedSharedModal = advancedSharedModal;
+        if (cmif is not null && !cmif.Input.Matches(items)) throw new ArgumentException("CMIF 与工程频响或测点不一致。");
+        Cmif = cmif;
         SignalSetup = signalSetup;
         SignalSensors = signalSensors ?? ModalTesting.Core.Signals.SignalSensorCatalog.FromSetup(signalSetup);
         SignalSensors.ValidateBindings(signalSetup);
@@ -52,6 +54,7 @@ public sealed class ModalProject
     }
 
     public AdvancedSharedModalResult? AdvancedSharedModal { get; }
+    public CmifResult? Cmif { get; }
     public SharedModalResult? SharedModal { get; }
     public ModalTesting.Core.Signals.ProjectWorkbenchState? Workbench { get; }
     public ModalTesting.Core.Signals.SignalSetup? SignalSetup { get; }

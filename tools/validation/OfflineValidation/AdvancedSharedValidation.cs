@@ -35,6 +35,13 @@ internal static partial class Program
             Require(vm.AdvancedSharedModal!.Scan.Selected.Count==6,vm.ErrorMessage); Require(vm.AdvancedSharedModal.EqualChannelError<.02,"Reconstruction failed");
             await Render("shared-wide",1200,820); await Render("shared-compact",900,680); await Render("shared-small",760,600);
             var view=Descendants(root).OfType<AdvancedSharedPanel>().Single(); ((FrameworkElement)view.FindName("Candidates")).BringIntoView(); await Render("candidates-small",760,600);
+            var pole=vm.AdvancedSharedModal!.Scan.SelectedPoles.Last();var plotView=(OxyPlot.Wpf.PlotView)view.FindName("StabilityPlot");
+            var x=plotView.Model.Axes.First(a=>a.Position==OxyPlot.Axes.AxisPosition.Bottom);var y=plotView.Model.Axes.First(a=>a.Position==OxyPlot.Axes.AxisPosition.Left);
+            var hit=typeof(AdvancedSharedPanel).Assembly.GetType("ModalTesting.Desktop.Views.PolePlotInteraction")!.GetMethod("Hit",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+            var key=(string?)hit.Invoke(null,[plotView,new Point(x.Transform(pole.FrequencyHz),y.Transform(pole.Order)),vm.SharedAdvancedRows]);Require(key==pole.Key,"Plot pixel hit mismatch");
+            vm.SelectPole(key!,true);((DataGrid)view.FindName("Candidates")).ScrollIntoView(vm.SharedCandidate);await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Require(((DataGrid)view.FindName("Candidates")).SelectedItem==vm.SharedCandidate,"Table selection did not follow plot");
+            Require(vm.SharedAdvancedFitPlot!.Annotations.Count==1,"Reconstruction did not mark selected frequency");
             ((FrameworkElement)view.FindName("CandidateDetail")).BringIntoView(); await Render("candidate-evidence-small",760,600);
             var pairChecks=(Expander)view.FindName("PairChecks");pairChecks.IsExpanded=true;pairChecks.BringIntoView();await Render("mode-pairs-small",760,600);
             ((FrameworkElement)view.FindName("ChannelErrors")).BringIntoView(); await Render("reconstruction-small",760,600);

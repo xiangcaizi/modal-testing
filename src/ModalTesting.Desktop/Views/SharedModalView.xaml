@@ -5,7 +5,7 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="28,16">
    <TextBlock Text="多测点共同模态" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,10" />
-   <TextBlock Text="选择同一固定激励参考的频响项，联合识别共同频率和阻尼，并复核各响应重构。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
+   <TextBlock Text="矩阵与 CMIF 支持多参考；局部共同拟合和共享极点识别仍使用同一固定激励参考。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
    <CheckBox Content="使用共享极点阶次扫描（高级 LSCF）" IsChecked="{Binding UseSharedAdvanced}" IsEnabled="{Binding CanImport}" Margin="0,0,0,12" />
    <StackPanel IsEnabled="{Binding CanImport}">
     <DataGrid x:Name="PointSelection" RowHeight="40" ItemsSource="{Binding SharedSelections}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="180" HeadersVisibility="Column" Margin="0,0,0,8">
@@ -22,7 +22,11 @@
      <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
     </WrapPanel>
     <DockPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,10"><TextBlock Text="初始频率（2—4 阶，逗号分隔）" VerticalAlignment="Center" Margin="0,0,12,0" /><TextBox Text="{Binding SharedSeeds, UpdateSourceTrigger=PropertyChanged}" Padding="5" MaxWidth="450" HorizontalAlignment="Left" MinWidth="220" /></DockPanel>
-    <WrapPanel Visibility="{Binding UseSharedAdvanced, Converter={StaticResource BoolVisibility}}"><Button Content="使用所选项共同频率范围" Command="{Binding SharedInputRangeCommand}" Margin="0,0,12,8" /><TextBlock Text="仅为初始候选范围，请复核激励、相干和共振覆盖后选频。" TextWrapping="Wrap" Margin="0,0,0,8" /></WrapPanel>
+    <WrapPanel><Button Content="使用所选项共同频率范围" Command="{Binding SharedInputRangeCommand}" Margin="0,0,12,8" /><TextBlock Text="仅为初始候选范围，请复核激励、相干和共振覆盖后选频。" TextWrapping="Wrap" Margin="0,0,0,8" /></WrapPanel>
+   </StackPanel>
+   <local:FrfMatrixPanel />
+   <StackPanel IsEnabled="{Binding CanImport}">
+    <TextBlock Text="单参考共同识别" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,10" />
     <CheckBox x:Name="ReferenceConfirmation" IsChecked="{Binding SharedReferenceConfirmed}" Margin="0,0,0,12"><TextBlock Text="已确认：结构状态和固定激励参考相同，各点标定、相位及正负方向约定一致。" TextWrapping="Wrap" /></CheckBox>
     <WrapPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}"><Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" /><Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Padding="14,8" Margin="0,0,10,10" /><Button Content="导出共同结果…" Command="{Binding ExportSharedCommand}" Padding="14,8" Margin="0,0,0,10" /></WrapPanel>
    </StackPanel>

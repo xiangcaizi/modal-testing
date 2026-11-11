@@ -107,8 +107,8 @@
                 <TextBlock Text="○ 频率与阻尼均稳定　△ 仅频率稳定　× 新极点" Style="{StaticResource Description}" Margin="0,0,0,8"/>
                 <WrapPanel Margin="0,10,0,8" IsEnabled="{Binding CanImport}"><Button Content="勾选稳定候选" Command="{Binding SuggestAdvancedCommand}" Margin="0,0,8,8"/><Button Content="重构所选" Command="{Binding ReconstructAdvancedCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/></WrapPanel>
                 <TextBlock Text="{Binding AdvancedSelectionSummary}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
-                <oxy:PlotView x:Name="StabilityPlot" Model="{Binding AdvancedStabilityPlot}" Height="280" AutomationProperties.Name="LSCF 稳定图"/>
-                <DataGrid x:Name="AdvancedPoles" ItemsSource="{Binding AdvancedRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsEnabled="{Binding CanImport}" Height="220" EnableRowVirtualization="True" HeadersVisibility="Column">
+                <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding AdvancedStabilityPlot}" Height="280" AutomationProperties.Name="LSCF 稳定图"/>
+                <DataGrid x:Name="AdvancedPoles" ItemsSource="{Binding AdvancedRows}" SelectedItem="{Binding AdvancedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" IsEnabled="{Binding CanImport}" Height="220" EnableRowVirtualization="True" HeadersVisibility="Column">
                     <DataGrid.Columns>
                         <DataGridCheckBoxColumn Header="选" Binding="{Binding Included, UpdateSourceTrigger=PropertyChanged}" Width="40"/>
                         <DataGridTextColumn Header="Hz" Binding="{Binding Pole.FrequencyHz, StringFormat=G7}" IsReadOnly="True" Width="90"/>
@@ -118,6 +118,7 @@
                         <DataGridTextColumn Header="比较依据" Binding="{Binding Evidence}" IsReadOnly="True" Width="330"/>
                     </DataGrid.Columns>
                 </DataGrid>
+                <TextBlock Text="{Binding AdvancedCandidateDetail}" TextWrapping="Wrap" Margin="0,8"/><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,8"/>
                 <Expander Header="各阶次诊断与质量限制" Margin="0,10,0,12"><TextBlock Text="{Binding AdvancedDiagnostics}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
             </StackPanel>
             <StackPanel x:Name="ResultPanel" Visibility="{Binding HasLocalAnalysisResult, Converter={StaticResource VisibleWhen}}">

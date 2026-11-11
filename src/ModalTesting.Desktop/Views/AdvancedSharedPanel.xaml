@@ -9,6 +9,7 @@
    <TextBlock Text="最高模型阶次" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedHighOrder, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,16,8" />
    <Button Content="扫描共同极点" Command="{Binding ScanSharedAdvancedCommand}" Padding="14,8" Margin="0,0,8,8" />
   </WrapPanel>
+  <Expander Header="频率与阻尼判据（重新扫描后应用）" Margin="0,0,0,10"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="频率容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedFrequencyTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="阻尼容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedDampingTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="连续通过次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedStableTransitions, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,0,8" /></WrapPanel></Expander>
   <Expander Header="响应一致性判据" Margin="0,0,0,10"><StackPanel Margin="8"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="复 MAC 下限" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimumMac, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><TextBlock Text="逐阶通道误差上限 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximumOrderError, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><Button Content="检查响应一致性" Command="{Binding AssessSharedConsistencyCommand}" Margin="0,0,0,8" /></WrapPanel><TextBlock Text="新扫描会自动检查。修改阈值后可重新检查已保存扫描，原极点和已提交重构不变；输入框是待应用设置。" TextWrapping="Wrap" /></StackPanel></Expander>
   <TextBlock Text="阶次为 2—32 的偶数，至少扫描 3 个阶次。模型阶次不是模态数量；最高阶次越大，所需频点越多。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" /></Border>
@@ -22,7 +23,8 @@
   <TextBlock Text="{Binding SharedSelectionConsistencyWarning}" TextWrapping="Wrap" Foreground="#805514" Margin="0,0,0,8" />
   <TextBlock Text="{Binding SharedAdvancedSelection}" TextWrapping="Wrap" Margin="0,0,0,8" />
   <TextBlock Text="× 新极点　△ 仅频率稳定　● 频率与阻尼稳定　◇ 联合通过　□ 已勾选" TextWrapping="Wrap" Foreground="#566278" />
-  <oxy:PlotView Model="{Binding SharedAdvancedStabilityPlot}" Height="280" Margin="0,8,0,12" />
+  <TextBlock Text="点击极点或选择表格行定位同一稳定链；勾选框决定重构。" TextWrapping="Wrap" /><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,8" />
+  <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding SharedAdvancedStabilityPlot}" Height="280" Margin="0,8,0,12" />
   <DataGrid x:Name="Candidates" RowHeight="40" ItemsSource="{Binding SharedAdvancedRows}" SelectedItem="{Binding SharedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="220" HeadersVisibility="Column" IsEnabled="{Binding CanImport}" Margin="0,0,0,12">
    <DataGrid.Columns>
     <DataGridTemplateColumn Header="选择" Width="50"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Included, UpdateSourceTrigger=PropertyChanged}" MinWidth="20" MinHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
