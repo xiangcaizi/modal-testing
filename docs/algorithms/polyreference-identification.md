@@ -1,6 +1,6 @@
-# 多参考 pLSCF 核心（0.45.0）
+# 多参考 pLSCF（0.46.0）
 
-算法标识：`plscf-right-matrix-real-z-v1`。代码入口为 `PolyreferenceModalIdentifier.Scan/ScanAsync` 与 `PolyreferenceReconstructor.Reconstruct`。本轮交付数值核心、独立算例及开发验证报告；尚未接入产品扫描界面、工程持久化或 CSV。产品现有单参考 LSCF 不替换，CMIF 仍只是辅助图。
+算法标识：`plscf-right-matrix-real-z-v1`。代码入口为 `PolyreferenceModalIdentifier.Scan/ScanAsync` 与 `PolyreferenceReconstructor.Reconstruct`。0.45 完成数值核心与独立基准，0.46 接入共同模态工作台、工程 v24 与四类 CSV。现有单参考 LSCF 保留，CMIF 仍只是辅助图。
 
 ## 输入与模型
 
@@ -47,4 +47,4 @@
 
 开发工具 `OfflineValidation --polyreference` 记录六组解析案例的全部次数、有效秩、参与信息、遗漏/额外稳定候选及耗时。初次报告：`artifacts/validation/polyreference/20261111-013723/report.json`。在 p=8 下六组均无遗漏或额外稳定候选；无噪声分离案例最大逐格相对误差约 5.06e-7，弱模态加噪声案例约 0.003053（0.3053%）。本机单组扫描加重构约 94—221 ms，输入均为 801 个频率行、3×2 矩阵；不是上限规模性能承诺或实测精度保证。
 
-下一阶段：将本核心接入矩阵工作台的扫描、参与信息详情、显式候选选择及重构，建立保存/恢复/导出的完整边界。重复簇子空间稳定性、噪声权重、命名分析版本、完整复振型动画仍为后续工作。
+0.46 已接入矩阵工作台的扫描、参与信息详情、显式候选选择及重构，并完成工程 v24 与 CSV。工程恢复复核极点匹配、参与 MAC、连续次数和重复簇标识；从保存分量求值，不重新求解。重复簇子空间稳定性、噪声权重、命名分析版本、完整复振型动画仍为后续工作。

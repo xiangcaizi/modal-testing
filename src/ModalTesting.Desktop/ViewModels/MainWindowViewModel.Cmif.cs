@@ -15,6 +15,7 @@ public sealed partial class MainWindowViewModel
     public bool MatrixConditionsConfirmed { get => matrixConditionsConfirmed; set { if (!IsBusy && Set(ref matrixConditionsConfirmed,value)) { CalculateCmifCommand?.Refresh(); RefreshCmifDraftState(); } } }
     public CmifResult? Cmif { get; private set; }
     public bool HasCmif => Cmif is not null;
+    public bool MatrixSectionExpanded => HasCmif || UsePolyreference;
     public DataView? MatrixPreview { get; private set; }
     public string MatrixInspection { get; private set; } = "请选择频响项。";
     public PlotModel? CmifPlot { get; private set; }
@@ -39,6 +40,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshCmifDraftState()
     {
         Changed(nameof(CmifNeedsRecalculation)); Changed(nameof(CmifSettingsStatus));
+        RefreshPolyreferenceCommands();
     }
     public string CmifSummary => Cmif is not { } r ? "尚未计算 CMIF。矩阵预览按当前勾选显示；计算使用上方频段。" :
         $"已计算：{r.Input.Layout.Rows.Count} 响应 × {r.Input.Layout.Columns.Count} 参考；{r.Input.Frequencies[0]:G8}—{r.Input.Frequencies[^1]:G8} Hz，{r.Input.Frequencies.Count} 条频率行。\n" +
@@ -67,7 +69,7 @@ public sealed partial class MainWindowViewModel
         }
         MatrixPreview = table.DefaultView;
         MatrixInspection = $"当前勾选：{layout.Rows.Count} 响应 × {layout.Columns.Count} 参考。\n" + (layout.Issues.Count == 0 ? "组合完整；计算时继续检查频率行和范围。坐标可全部未知；相同点的坐标须一致。" : string.Join("\n",layout.Issues)) +
-            (layout.Columns.Count > 1 ? "\n这是多参考输入，可计算 CMIF；下方单参考 LSCF 不接受此组合。" : "");
+            (layout.Columns.Count > 1 ? "\n这是多参考输入：可计算 CMIF 或选择矩阵 pLSCF；单参考方法不接受此组合。" : "\n单参考输入也可使用 pLSCF；参考参与 MAC 只有一个分量，不能提供独立的空间判别信息。");
         Changed(nameof(MatrixPreview)); Changed(nameof(MatrixInspection));
         RefreshCmifDraftState();
         CalculateCmifCommand?.Refresh(); ExportCmifCommand?.Refresh(); ClearCmifCommand?.Refresh();
@@ -110,7 +112,7 @@ public sealed partial class MainWindowViewModel
             }
             CmifPlot = plot;
         }
-        foreach (var n in new[] {nameof(Cmif),nameof(HasCmif),nameof(CmifPlot),nameof(CmifSummary)}) Changed(n);
+        foreach (var n in new[] {nameof(Cmif),nameof(HasCmif),nameof(MatrixSectionExpanded),nameof(CmifPlot),nameof(CmifSummary)}) Changed(n);
         RefreshExportState(); RefreshMatrixPreview();
     }
     private void InvalidateCmifIfChanged()

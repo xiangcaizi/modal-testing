@@ -27,11 +27,18 @@ internal static partial class PackageVerification
             Check(model.Cmif?.Input.Layout.Columns.Count==2 && !model.IsDirty,"CMIF did not reopen");
             Check(!model.CmifNeedsRecalculation,"Restored CMIF incorrectly stale");
             model.SharedMaximum="110";Check(model.CmifNeedsRecalculation && model.CmifSettingsStatus.Contains("计算频段"),"CMIF stale state not shown");model.SharedMaximum="120";
-            var scan=PolyreferenceModalIdentifier.Scan(model.Cmif!.Input,new(2,8));
+            model.CommonMethod=model.CommonMethods[2];model.PolyHighDegree="8";model.MatrixConditionsConfirmed=true;
+            await model.ScanPolyreferenceAsync();Check(model.Polyreference is not null,model.ErrorMessage);
+            var scan=model.Polyreference!.Scan;
             var poles=new[]{100d,102d}.Select(f=>scan.Orders.Last().Poles.MinBy(p=>Math.Abs(p.FrequencyHz-f))!).ToArray();
             Check(poles.All(p=>p is not null) && Math.Abs(poles[0].FrequencyHz-100)<.01 && Math.Abs(poles[1].FrequencyHz-102)<.01,"pLSCF core pole check failed");
-            var fit=PolyreferenceReconstructor.Reconstruct(scan,poles.Select(p=>p.Key));
+            foreach(var row in model.PolyCandidates) row.Included=poles.Any(p=>p.Key==row.Pole.Key);
+            await model.ReconstructPolyreferenceAsync();Check(model.Polyreference.Reconstruction is not null,model.ErrorMessage);
+            var fit=model.Polyreference.Reconstruction!;
             Check(fit.RelativeErrors.Where(e=>e is not null).All(e=>e<.01),"pLSCF core reconstruction failed");
+            Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
+            Check(model.UsePolyreference && model.PolyModes.Count==2 && !model.IsDirty,"pLSCF workflow did not reopen");
+            model.ExportPolyCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"polyreference.csv")),model.ErrorMessage);
             model.ExportCmifCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"cmif.csv")),model.ErrorMessage);
         }
         finally{model.DisposeSignals();}

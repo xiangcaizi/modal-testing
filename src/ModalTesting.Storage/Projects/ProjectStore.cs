@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 23;
+    public const int FormatVersion = 24;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -184,6 +184,7 @@ public sealed partial class ProjectStore
         if(document.Version<22 && document.AdvancedSharedModal?.Consistency is not null) throw new FormatException("旧版本不能包含响应一致性检查。");
         ValidateAdvancedShared(document.AdvancedSharedModal);
         if (document.Version < 23 && document.Cmif is not null) throw new FormatException("旧版本不能包含 CMIF。");
+        if (document.Version < 24 && document.Polyreference is not null) throw new FormatException("旧版本不能包含多参考 pLSCF。");
         if (document.Structure is { } structure)
         {
             if (document.Version < 10 || structure.Format != StructureGeometry.Format || structure.Edges is null) throw new FormatException("结构版本、格式或连线数组无效。");

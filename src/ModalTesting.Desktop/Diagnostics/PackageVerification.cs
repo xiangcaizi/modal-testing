@@ -123,7 +123,7 @@ internal static partial class PackageVerification
                 Source = "Explicit simulated signal; isolated verification workspace; offscreen WPF", HardwareCalls = hardware.Calls,
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
-                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, ResponseConsistencyRestored = true, CmifRestored = true, PolyreferenceCoreValidated = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, ResponseConsistencyRestored = true, CmifRestored = true, PolyreferenceCoreValidated = true, PolyreferenceWorkflowRestored = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }

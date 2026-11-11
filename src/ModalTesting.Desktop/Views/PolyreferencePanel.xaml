@@ -1,0 +1,48 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.PolyreferencePanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+ <StackPanel>
+  <TextBlock Text="矩阵 pLSCF · 多参考识别" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,10" />
+  <TextBlock Text="扫描 → 查看依据并勾选 → 联合重构 → 保存工程。使用上方的完整频响矩阵；条件确认位于“频响矩阵与 CMIF”中。" TextWrapping="Wrap" Margin="0,0,0,12" />
+  <WrapPanel IsEnabled="{Binding CanImport}">
+   <TextBlock Text="起始次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyLowDegree, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
+   <TextBlock Text="最高次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyHighDegree, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
+  </WrapPanel>
+  <TextBlock Text="次数为 2—24 的偶数，至少扫描三个次数；次数×参考数≤128。次数不是模态数量。" TextWrapping="Wrap" Margin="0,0,0,10" />
+  <Expander Header="稳定判据 · 重新扫描后应用" Margin="0,0,0,12"><WrapPanel IsEnabled="{Binding CanImport}" Margin="8">
+   <TextBlock Text="频率变化 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyFrequencyTolerance, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
+   <TextBlock Text="阻尼变化 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyDampingTolerance, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
+   <TextBlock Text="参与 MAC 下限" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyMac, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
+   <TextBlock Text="连续通过次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding PolyTransitions, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,0,8" />
+  </WrapPanel></Expander>
+  <WrapPanel><Button Content="扫描多参考极点" Command="{Binding ScanPolyCommand}" Margin="0,0,10,8" /><Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,10,8" /><Button Content="清除多参考结果" Command="{Binding ClearPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
+  <TextBlock x:Name="ResultState" Text="{Binding PolySettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
+  <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding PolySummary}" TextWrapping="Wrap" /></Border>
+  <WrapPanel><Button Content="勾选稳定链代表" Command="{Binding SuggestPolyCommand}" Margin="0,0,10,8" /><Button Content="重构所选" Command="{Binding ReconstructPolyCommand}" Margin="0,0,10,8" /><Button Content="导出多参考结果…" Command="{Binding ExportPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
+  <TextBlock Text="{Binding PolySelectionSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <TextBlock Text="点击极点或选择表格行查看依据；勾选框决定重构。重复簇不自动推荐，可人工共同选择并检查重构。" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,8" />
+  <oxy:PlotView x:Name="StabilityPlot" Model="{Binding PolyStabilityPlot}" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Height="280" Margin="0,0,0,12" />
+  <DataGrid x:Name="Candidates" ItemsSource="{Binding PolyCandidates}" SelectedItem="{Binding PolyCandidate}" SelectionMode="Single" RowHeight="40" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="240" IsEnabled="{Binding CanImport}" EnableRowVirtualization="True" HeadersVisibility="Column" Margin="0,0,0,10"><DataGrid.Columns>
+   <DataGridTemplateColumn Header="选择" Width="50"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Included, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" MinWidth="20" MinHeight="20" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   <DataGridTextColumn Header="次数" Binding="{Binding Pole.Degree}" IsReadOnly="True" Width="55" />
+   <DataGridTextColumn Header="频率 Hz" Binding="{Binding Pole.FrequencyHz, StringFormat=G7}" IsReadOnly="True" Width="100" />
+   <DataGridTextColumn Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G5}" IsReadOnly="True" Width="90" />
+   <DataGridTextColumn Header="状态" Binding="{Binding State}" IsReadOnly="True" Width="155" />
+   <DataGridTextColumn Header="参与 MAC" Binding="{Binding Pole.ParticipationMac, StringFormat=G5}" IsReadOnly="True" Width="100" />
+   <DataGridTextColumn Header="联合连续" Binding="{Binding Pole.StableTransitions}" IsReadOnly="True" Width="80" />
+  </DataGrid.Columns></DataGrid>
+  <Border Background="#EDF3FD" Padding="12" Margin="0,0,0,12"><TextBlock x:Name="CandidateDetail" Text="{Binding PolyCandidateDetail}" TextWrapping="Wrap" /></Border>
+  <Expander Header="各次数计算依据与输入质量" Margin="0,0,0,12"><TextBlock Text="{Binding PolyEvidence}" TextWrapping="Wrap" Margin="8" /></Expander>
+  <TextBlock Text="逐组合重构质量 · 原 SI 频响" FontWeight="SemiBold" Margin="0,0,0,8" />
+  <DataGrid x:Name="CellErrors" ItemsSource="{Binding PolyCells}" SelectedItem="{Binding PolyCell}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" MaxHeight="200" HeadersVisibility="Column" Margin="0,0,0,12"><DataGrid.Columns>
+   <DataGridTextColumn Header="频响项" Binding="{Binding Name}" Width="*" /><DataGridTextColumn Header="响应" Binding="{Binding Response}" Width="100" /><DataGridTextColumn Header="参考" Binding="{Binding Reference}" Width="100" /><DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent, StringFormat=G5}" Width="110" />
+  </DataGrid.Columns></DataGrid>
+  <TextBlock Text="选择组合查看曲线。相对误差空白表示尚未重构或该输入全零；误差小也不能证明参考条件正确。" TextWrapping="Wrap" Margin="0,0,0,10" />
+  <oxy:PlotView x:Name="FitPlot" Model="{Binding PolyFitPlot}" Height="260" Margin="0,0,0,10" /><oxy:PlotView Model="{Binding PolyResidualPlot}" Height="180" Margin="0,0,0,10" />
+  <WrapPanel><TextBlock Text="相对复分量 · 频率 Hz" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox ItemsSource="{Binding PolyModes}" SelectedItem="{Binding PolyMode}" DisplayMemberPath="FrequencyHz" Width="190" Margin="0,0,0,8" /></WrapPanel>
+  <TextBlock Text="输出分量按每阶最大分量归一到 1+0i；非质量归一化，不接入实振型动画。重复簇的单个分量不是唯一物理振型。" TextWrapping="Wrap" Margin="0,0,0,10" />
+  <DataGrid ItemsSource="{Binding PolyShapeRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180"><DataGrid.Columns>
+   <DataGridTextColumn Header="响应 / 方向" Binding="{Binding Point}" Width="130" /><DataGridTextColumn Header="实部" Binding="{Binding Real, StringFormat=G5}" Width="100" /><DataGridTextColumn Header="虚部" Binding="{Binding Imaginary, StringFormat=G5}" Width="100" /><DataGridTextColumn Header="幅值" Binding="{Binding Magnitude, StringFormat=G5}" Width="100" /><DataGridTextColumn Header="相位 °" Binding="{Binding PhaseDegrees, StringFormat=G5}" Width="100" />
+  </DataGrid.Columns></DataGrid>
+ </StackPanel>
+</UserControl>

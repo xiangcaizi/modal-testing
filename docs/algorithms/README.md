@@ -16,4 +16,4 @@
 
 0.15.0 增加[多测点共同模态与相对实振型](shared-modal-fitting.md)，定义固定参考、同轴输入、共享参数求解、方向修正和稳定符号约定。
 
-0.45.0 增加[多参考 pLSCF 核心与联合 LSFD](polyreference-identification.md)，配套独立解析基准；尚未接入产品扫描界面及工程保存。现有[单参考 LSCF 与 CMIF](lscf-identification.md)继续保留。
+0.45.0 增加[多参考 pLSCF 核心与联合 LSFD](polyreference-identification.md)，配套独立解析基准；0.46.0 接入产品扫描、选择、重构、工程保存和 CSV。现有[单参考 LSCF 与 CMIF](lscf-identification.md)继续保留。

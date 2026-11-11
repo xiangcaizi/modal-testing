@@ -10,7 +10,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
     MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null,
     ModalTesting.Core.Signals.SignalSetup? SignalSetup = null, ProjectSignalsDocument? Signals = null,
-    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null, CmifDocument? Cmif = null);
+    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null, CmifDocument? Cmif = null, PolyreferenceDocument? Polyreference = null);
 internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.Signals.ProjectSignalRecord[] Records);
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
@@ -69,3 +69,10 @@ internal sealed record SharedConsistencyDocument(string Algorithm, SharedConsist
 internal sealed record SharedOrderEstimateDocument(int Order, string? Failure, AdvancedSharedChannelDocument[] Channels);
 
 internal sealed record CmifDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed, string InputFingerprint, double[][] SingularValues);
+internal sealed record ComplexDocument(double Real, double Imaginary);
+internal sealed record PolyreferenceDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed,
+    string InputFingerprint, PolyreferenceScanOptions Options, double ReferenceSingularRatio, PolyreferenceOrderDocument[] Orders, PolyreferenceFitDocument? Reconstruction);
+internal sealed record PolyreferenceOrderDocument(int Degree, int CompanionDimension, int EffectiveRank, double? EquationRelativeError, string? Failure, PolyreferencePoleDocument[] Poles);
+internal sealed record PolyreferencePoleDocument(int Degree, int Index, double FrequencyHz, double DampingRatio, ComplexDocument[] Participation, double EigenpairResidual, bool RepeatedCluster,
+    int? PreviousIndex, double? FrequencyChange, double? DampingChange, double? ParticipationMac, int StableTransitions);
+internal sealed record PolyreferenceFitDocument(string[] SelectedKeys, ComplexDocument[][] Components, double[] UpperResiduals, double[] LowerResiduals);

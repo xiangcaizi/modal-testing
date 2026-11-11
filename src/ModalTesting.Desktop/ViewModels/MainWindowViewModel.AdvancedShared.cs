@@ -28,11 +28,12 @@ public sealed partial class MainWindowViewModel
         set
         {
             if (IsBusy || !Set(ref useSharedAdvanced,value)) return;
+            usePolyreference = false; NotifyCommonMethod();
             if (value) { SharedSource = MultiSources[0]; UseSharedInputRange(); }
             Changed(nameof(UseSharedLocal)); Changed(nameof(SharedSources)); RefreshSharedCommands();
         }
     }
-    public bool UseSharedLocal => !UseSharedAdvanced;
+    public bool UseSharedLocal => !UseSharedAdvanced && !UsePolyreference;
     public string SharedLowOrder { get => sharedLowOrder; set { if (!IsBusy) Set(ref sharedLowOrder,value); } }
     public string SharedHighOrder { get => sharedHighOrder; set { if (!IsBusy) Set(ref sharedHighOrder,value); } }
     public AdvancedSharedModalResult? AdvancedSharedModal { get; private set; }

@@ -29,7 +29,7 @@ SISO 位移/力复数 FRF，实系数 z 域公共分母模型。方法背景参�
 - 带外 4/900 Hz 对 50—400 Hz 选段的影响：保留 100/180 Hz，重构误差 <2%。
 - 整体幅值放大一百万倍，频率差 <0.01 Hz；常量/零输入、取消、重复代表和工程证据篡改检查。
 
-这些阈值限定上述基准，不能外推为任意测量精度。多响应的验证见下节；0.45 独立增加的[多参考 pLSCF 核心](polyreference-identification.md)尚未接入产品扫描界面。
+这些阈值限定上述基准，不能外推为任意测量精度。多响应的验证见下节；0.45 独立增加的[多参考 pLSCF 核心](polyreference-identification.md)已在 0.46 接入产品工作台。
 
 矩阵分解使用固定版本 [Math.NET Numerics 5.0.0](https://www.nuget.org/packages/MathNet.Numerics/5.0.0)，MIT 许可证随包分发。
 

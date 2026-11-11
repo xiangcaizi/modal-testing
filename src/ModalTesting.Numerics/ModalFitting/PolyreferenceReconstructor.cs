@@ -10,17 +10,7 @@ public static class PolyreferenceReconstructor
     public static PolyreferenceReconstruction Reconstruct(PolyreferenceModalResult scan, IEnumerable<string> keys, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(scan); token.ThrowIfCancellationRequested();
-        var map = scan.Poles.ToDictionary(p => p.Key); var selectedKeys = keys.ToArray();
-        if (selectedKeys.Length is < 1 or > 32 || selectedKeys.Distinct().Count() != selectedKeys.Length || selectedKeys.Any(k => !map.ContainsKey(k)))
-            throw new ArgumentException("请选择 1—32 个不同的有效极点。");
-        var selected = selectedKeys.Select(k => map[k]).OrderBy(p => p.FrequencyHz).ThenBy(p => p.Key).ToArray();
-        var selectedSet = selectedKeys.ToHashSet();
-        foreach (var p in selected)
-        {
-            var cursor = p;
-            while (cursor.PreviousIndex is { } i && map.TryGetValue($"{cursor.Degree - 2}:{i}", out cursor!))
-                if (selectedSet.Contains(cursor.Key)) throw new ArgumentException("同一稳定链只能选一个次数的代表。");
-        }
+        var selected = PolyreferenceReconstruction.ValidateSelection(scan, keys).OrderBy(p => p.FrequencyHz).ThenBy(p => p.Key).ToArray();
         var input = scan.Input; var references = input.Layout.Columns.Count; var n = input.Frequencies.Count;
         var count = selected.Length; var columns = 2 * count + 2 * references;
         if (2L * n * references * columns > 8_000_000)

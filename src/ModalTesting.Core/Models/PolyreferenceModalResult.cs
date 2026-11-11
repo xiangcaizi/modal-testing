@@ -37,8 +37,8 @@ public sealed record PolyreferencePole(int Degree, int Index, double FrequencyHz
 public sealed record PolyreferenceOrderResult(int Degree, int CompanionDimension, int EffectiveRank,
     double? EquationRelativeError, string? Failure, IReadOnlyList<PolyreferencePole> Poles);
 
-/// <summary>Core-only scan snapshot. No automatic mode-count or physical-validity claim is made by this result.</summary>
-public sealed class PolyreferenceModalResult
+/// <summary>Immutable scan snapshot. No automatic mode-count or physical-validity claim is made by this result.</summary>
+public sealed partial class PolyreferenceModalResult
 {
     public const string Algorithm = "plscf-right-matrix-real-z-v1";
     public PolyreferenceModalResult(FrfMatrixInput input, PolyreferenceScanOptions options,
@@ -66,6 +66,7 @@ public sealed class PolyreferenceModalResult
                     !double.IsFinite(p.EigenpairResidual) || p.EigenpairResidual < 0)
                     throw new ArgumentException("pLSCF 极点或参与信息无效。");
         }
+        ValidateHistory(input, options, values);
         Input = input; Options = options; ReferenceSingularRatio = referenceSingularRatio;
         Orders = Array.AsReadOnly(values.Select(v => v with
         { Poles = Array.AsReadOnly(v.Poles.Select(p => p with { Participation = Array.AsReadOnly(p.Participation.ToArray()) }).ToArray()) }).ToArray());
@@ -84,7 +85,7 @@ public sealed class PolyreferenceReconstruction
     public PolyreferenceReconstruction(PolyreferenceModalResult scan, IEnumerable<PolyreferencePole> selected,
         IEnumerable<IEnumerable<Complex>> components, IEnumerable<double> upper, IEnumerable<double> lower)
     {
-        Scan = scan; Selected = Array.AsReadOnly(selected.ToArray());
+        Scan = scan; Selected = ValidateSelection(scan, selected.Select(p => p.Key));
         Components = Array.AsReadOnly(components.Select(v => (IReadOnlyList<Complex>)Array.AsReadOnly(v.ToArray())).ToArray());
         UpperResiduals = Array.AsReadOnly(upper.ToArray()); LowerResiduals = Array.AsReadOnly(lower.ToArray());
         var cells = scan.Input.Values.Count;
@@ -102,6 +103,21 @@ public sealed class PolyreferenceReconstruction
             var residual = Samples[c].Select((z, k) => Complex.Abs(z / scale - scan.Input.Values[c][k] / scale)).ToArray();
             return Math.Sqrt(residual.Sum(v => v * v) / scan.Input.Values[c].Sum(z => Math.Pow(z.Magnitude / scale, 2)));
         }).ToArray());
+        if (RelativeErrors.Any(e => e is { } value && !double.IsFinite(value))) throw new ArgumentException("pLSCF 重构误差溢出。");
+    }
+    public static IReadOnlyList<PolyreferencePole> ValidateSelection(PolyreferenceModalResult scan, IEnumerable<string> keys)
+    {
+        var values = keys.ToArray(); var known = scan.Poles.ToDictionary(p => p.Key);
+        if (values.Length is < 1 or > 32 || values.Distinct().Count() != values.Length || values.Any(k => !known.ContainsKey(k)))
+            throw new ArgumentException("请选择 1—32 个不同的有效极点。");
+        var selected = values.Select(k => known[k]).ToArray(); var selectedSet = values.ToHashSet();
+        foreach (var p in selected)
+        {
+            var cursor = p;
+            while (cursor.PreviousIndex is { } i && known.TryGetValue($"{cursor.Degree - 2}:{i}", out cursor!))
+                if (selectedSet.Contains(cursor.Key)) throw new ArgumentException("同一稳定链只能选一个次数的代表。");
+        }
+        return Array.AsReadOnly(selected);
     }
     public PolyreferenceModalResult Scan { get; }
     public IReadOnlyList<PolyreferencePole> Selected { get; }
@@ -111,6 +127,12 @@ public sealed class PolyreferenceReconstruction
     public IReadOnlyList<IReadOnlyList<Complex>> Samples { get; }
     /// <summary>Null for a zero input cell: relative error would be undefined.</summary>
     public IReadOnlyList<double?> RelativeErrors { get; }
+    public Complex RelativeComponent(int mode, int response)
+    {
+        var anchor = Enumerable.Range(0, Components.Count).MaxBy(i => Components[i][mode].Magnitude);
+        var value = Components[anchor][mode];
+        return value.Magnitude == 0 ? Complex.Zero : Components[response][mode] / value;
+    }
     public Complex ResponseAt(int cell, double frequency)
     {
         var references = Scan.Input.Layout.Columns.Count; var s = new Complex(0, 2 * Math.PI * frequency);
@@ -122,4 +144,16 @@ public sealed class PolyreferenceReconstruction
         }
         return value;
     }
+}
+
+public sealed class PolyreferenceAnalysis
+{
+    public PolyreferenceAnalysis(PolyreferenceModalResult scan, PolyreferenceReconstruction? reconstruction = null)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        if (reconstruction is not null && !ReferenceEquals(scan, reconstruction.Scan)) throw new ArgumentException("多参考重构必须对应同一份扫描。");
+        Scan = scan; Reconstruction = reconstruction;
+    }
+    public PolyreferenceModalResult Scan { get; }
+    public PolyreferenceReconstruction? Reconstruction { get; }
 }

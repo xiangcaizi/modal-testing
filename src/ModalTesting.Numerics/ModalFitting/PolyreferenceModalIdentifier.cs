@@ -107,16 +107,7 @@ public static class PolyreferenceModalIdentifier
     }
 
     public static double ParticipationMac(IReadOnlyList<Complex> a, IReadOnlyList<Complex> b)
-    {
-        if (a.Count != b.Count || a.Count == 0) throw new ArgumentException("参与向量维度不一致。");
-        if (a.Concat(b).Any(z => !double.IsFinite(z.Magnitude))) throw new ArgumentException("参与向量含非有限值。");
-        var sa = a.Max(z => z.Magnitude); var sb = b.Max(z => z.Magnitude);
-        if (sa == 0 || sb == 0) return 0;
-        var dot = Complex.Zero; double aa = 0, bb = 0;
-        for (var i = 0; i < a.Count; i++)
-        { var x = a[i] / sa; var y = b[i] / sb; dot += Complex.Conjugate(x) * y; aa += x.Magnitude * x.Magnitude; bb += y.Magnitude * y.Magnitude; }
-        return Math.Clamp(dot.Magnitude * dot.Magnitude / (aa * bb), 0, 1);
-    }
+        => PolyreferenceModalResult.ParticipationMac(a, b);
 
     private static IReadOnlyList<PolyreferencePole> Match(PolyreferencePole[] values, IReadOnlyList<PolyreferencePole> previous, PolyreferenceScanOptions options)
     {

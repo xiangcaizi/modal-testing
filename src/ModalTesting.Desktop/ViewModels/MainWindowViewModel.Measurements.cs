@@ -92,10 +92,12 @@ public sealed partial class MainWindowViewModel
         var linkedEdges = structure.Edges.Count(e => e.Start == current.Id || e.End == current.Id);
         var usedBySharedFit = SharedModal?.Input.Channels.Any(c => c.Definition.Id == current.Id) == true || AdvancedSharedModal?.Input.Channels.Any(c=>c.Definition.Id==current.Id)==true;
         var usedByCmif = Cmif?.Input.Measurements.Any(m=>m.Definition.Id==current.Id)==true;
+        var usedByPoly = Polyreference?.Scan.Input.Measurements.Any(m => m.Definition.Id == current.Id) == true;
         var message = $"删除频响项“{current.Name}”？\n\n此项的测点信息、FRF、敲击记录和拟合结果将从工程中移除。" +
             (linkedEdges > 0 ? $"\n同时移除关联的 {linkedEdges} 条结构连线。" : "") +
             (usedBySharedFit ? "\n包含此项的共同模态结果将清除，需要重新拟合。" : "") +
             (usedByCmif ? "\n包含此项的 CMIF 结果将清除，需要重新计算。" : "") +
+            (usedByPoly ? "\n包含此项的多参考 pLSCF 扫描与重构将清除。" : "") +
             (measurements.Count == 1 ? "\n这是最后一个频响项，删除后将建立一个空白项。" : "") +
             "\n\n原始信号文件和工程信号记录保留。此操作不能撤销；请保存工程以保留删除结果。";
         if (!confirm(message)) return false;
@@ -110,7 +112,7 @@ public sealed partial class MainWindowViewModel
         else LoadMeasurement(measurements[Math.Min(index, measurements.Count - 1)]);
         MarkProjectChanged(); SelectedTab = 0; ErrorMessage = "";
         StatusText = $"已删除“{current.Name}”，当前为“{CurrentMeasurement!.Name}”。" +
-            (usedBySharedFit ? "相关共同模态结果已清除，请重新拟合。" : "") + (usedByCmif ? "相关 CMIF 已清除。" : "") + "保存工程以保留此更改。";
+            (usedBySharedFit ? "相关共同模态结果已清除，请重新拟合。" : "") + (usedByCmif ? "相关 CMIF 已清除。" : "") + (usedByPoly ? "相关多参考 pLSCF 已清除。" : "") + "保存工程以保留此更改。";
         return true;
     }
     private void AddEmptyMeasurement()
