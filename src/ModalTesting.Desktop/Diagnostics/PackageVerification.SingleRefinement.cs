@@ -25,6 +25,10 @@ internal static partial class PackageVerification
             Check(model.AdvancedModal?.Selected.Count==3,model.ErrorMessage);
             Check(model.AdvancedModal!.CandidateReview is not null && model.FilteredSingleCandidateRows.Count<model.AdvancedRows.Count,"Single candidate review or chain folding missing.");
             model.AnalysisVersionName="单响应原重构";Check(model.SaveSingleAnalysisVersion(),model.ErrorMessage);
+            model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Single);
+            Check(!model.SaveSingleAnalysisVersionCommand.CanExecute(null) && !model.SaveSingleAnalysisVersion(),"Hidden advanced result can be saved as current.");
+            model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);
+            Check(model.SingleDiagnostics is not null && model.SingleDiagnostics.Chains.Count>0,"Single scan diagnostics missing.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");
@@ -36,6 +40,7 @@ internal static partial class PackageVerification
             model.AnalysisVersionName="单响应精修与规则对照";Check(model.SaveSingleAnalysisVersion(),model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.AnalysisVersions.Count==2 && model.HasVersionCurves && model.CanCompareSingleCandidates,"Single analysis version comparison did not reopen.");
+            Check(model.VersionDisplayRows.Count<=model.VersionCandidateRows.Count,"Chain display lost grouping.");
             Check(await model.ExportSingleVersionComparisonAsync(Path.Combine(directory,"single-version-curves.csv"),false),model.ErrorMessage);
             Check(await model.ExportSingleVersionComparisonAsync(Path.Combine(directory,"single-version-candidates.csv"),true),model.ErrorMessage);
             model.VersionA=model.AnalysisVersions[1];Check(model.LoadAnalysisVersion(),model.ErrorMessage);

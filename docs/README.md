@@ -1,5 +1,7 @@
 # 实施文档
 
+0.55.0：[扫描诊断与边界续扫](user-guide/single-scan-diagnostics.md)、[算法与两组 45 例对照](algorithms/single-scan-continuation.md)、[独立 A/B 对照窗口](user-guide/single-analysis-versions.md)及[验收](requirements/single-scan-diagnostics.md)。工程仍为 v30，与 0.54 数据兼容。
+
 0.54.0：[单响应命名分析版本与 A/B 对照](user-guide/single-analysis-versions.md)，工程写入 v30；历史输入、已应用规则及精修可独立恢复与导出。
 
 0.53.0：[单响应候选操作](user-guide/single-candidate-review.md)、[算法与 45 例盲选对照](algorithms/single-candidate-review.md)，工程写入 v29。

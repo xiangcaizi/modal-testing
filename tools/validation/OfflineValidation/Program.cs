@@ -28,6 +28,8 @@ internal static partial class Program
             {
                 if (args.Contains("--single-versions-ui"))
                 { await ValidateSingleVersionsUi(); app.Shutdown(0); return; }
+                if (args.Contains("--single-candidates-holdout"))
+                { await ValidateSingleCandidates(true); app.Shutdown(0); return; }
                 if (args.Contains("--single-candidates"))
                 { await ValidateSingleCandidates(); app.Shutdown(0); return; }
                 if (args.Contains("--single-candidates-ui"))

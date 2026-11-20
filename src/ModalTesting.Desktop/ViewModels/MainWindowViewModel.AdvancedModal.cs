@@ -77,6 +77,7 @@ public sealed partial class MainWindowViewModel
     {
         InitializeSingleRefinement();
         InitializeSingleCandidateReview();
+        InitializeSingleScanDiagnostics();
         SuggestAdvancedCommand = new(() =>
         {
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
@@ -138,6 +139,7 @@ public sealed partial class MainWindowViewModel
             singleReview: scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
         advancedCandidate=AdvancedRows.FirstOrDefault(r=>r.Included) ?? AdvancedRows.FirstOrDefault();
         RestoreSingleCandidateReview();
+        SingleDiagnostics = scan is null ? null : new(scan); NotifySingleDiagnostics();
         Changed(nameof(AdvancedCandidate)); Changed(nameof(AdvancedCandidateDetail));
         AdvancedStabilityPlot = scan is null ? null : CreateAdvancedStabilityPlot(scan);
         UpdatePoleHighlight(false);
@@ -170,6 +172,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);
-        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
+        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); Changed(nameof(SingleVersionSaveTarget)); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
     }
 }

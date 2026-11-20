@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
     public bool SingleCandidateNoiseConfirmed
     {
         get => singleCandidateNoiseConfirmed;
-        set { if (!IsBusy && Set(ref singleCandidateNoiseConfirmed, value)) NotifySingleCandidateList(); }
+        set { if (!IsBusy && Set(ref singleCandidateNoiseConfirmed, value)) { NotifySingleCandidateList(); NotifySingleDiagnostics(); } }
     }
     public bool SingleCandidateAllOrders
     {

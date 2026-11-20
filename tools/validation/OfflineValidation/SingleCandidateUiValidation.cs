@@ -47,7 +47,12 @@ internal static partial class Program
             ((Button)view.FindName("SingleCandidateEvidenceNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("evidence-wide",1200,820);
             ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("local-small",760,600,(FrameworkElement)view.FindName("SingleCandidatePlotView"));
             vm.SingleCandidateNoiseConfirmed=true;Require(vm.SingleCandidatePolicyPending,"Policy draft missing");await Render("pending-policy",900,680,(FrameworkElement)view.FindName("AdvancedPanel"));
-            await vm.ReviewSingleCandidatesAsync();Require(!vm.HasError,vm.ErrorMessage);await vm.ReconstructAdvancedAsync();Require(vm.HasAdvancedReconstruction,vm.ErrorMessage);
+            await vm.ReviewSingleCandidatesAsync();Require(!vm.HasError,vm.ErrorMessage);
+            var diagnostics=(Expander)view.FindName("SingleDiagnosticsSection");diagnostics.IsExpanded=true;
+            var diagnosticGrid=(DataGrid)view.FindName("SingleDiagnosticsGrid");diagnosticGrid.SelectedItem=vm.SingleDiagnosticRows.First(r=>r.Frontier);
+            Require(vm.ContinueSingleScanCommand.CanExecute(null),"Eligible boundary continuation disabled");
+            await Render("diagnostics-wide",1200,820,diagnostics);await Render("diagnostics-small",760,600,diagnostics);diagnostics.IsExpanded=false;
+            await vm.ReconstructAdvancedAsync();Require(vm.HasAdvancedReconstruction,vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);var snapshot=JsonSerializer.Serialize(vm.AdvancedModal!.CandidateReview!.Evidence);
             Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(snapshot==JsonSerializer.Serialize(vm.AdvancedModal!.CandidateReview!.Evidence) && vm.SingleCandidateNoiseConfirmed,"Review did not reopen");
             Require(hardware.Calls==0 && errors.Messages.Count==0,string.Join("\n",errors.Messages));

@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending) }) Changed(name);
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();
         NotifySingleCandidateList();
+        NotifySingleDiagnostics();
     }
     private void RefreshSingleReview()
     {

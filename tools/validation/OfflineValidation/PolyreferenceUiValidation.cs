@@ -54,10 +54,10 @@ internal static partial class Program
             var preserved = vm.PolyStabilityPlot; vm.FocusPolyPoleCommand.Execute(null); vm.PolyCandidate = vm.PolyCandidates.First();
             Require(ReferenceEquals(preserved, vm.PolyStabilityPlot), "Selection reset the stability viewport");
             Require(vm.SaveAnalysisVersion(), vm.ErrorMessage); Require(vm.LoadAnalysisVersion(), vm.ErrorMessage); Require(vm.SaveAnalysisVersion(), vm.ErrorMessage);
-            var versions = Descendants(root).OfType<AnalysisVersionsPanel>().Single(); ((Expander)versions.FindName("VersionsSection")).IsExpanded = true;
             vm.VersionModeA = vm.VersionAModes[0]; vm.VersionModeB = vm.VersionBModes[0];
-            await Render("versions-wide", 1200, 820, (FrameworkElement)versions.FindName("VersionASelector"));
-            await Render("versions-small", 760, 600, (FrameworkElement)versions.FindName("ErrorsGrid"));
+            var versions = new AnalysisVersionsWindow(vm, false); PrepareOffscreen(versions); versions.Show();
+            try { await RenderVersionWindow(versions, Path.Combine(output, "versions-wide.png"), 1200, 820); await RenderVersionWindow(versions, Path.Combine(output, "versions-small.png"), 760, 600); }
+            finally { versions.Close(); }
             Require(await vm.ExportAnalysisVersionAsync(Path.Combine(output, "comparison.csv"), ModalTesting.Storage.Exports.ExportContent.Comparison, comparison: true), vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(path), vm.ErrorMessage); Require(await vm.OpenProjectAsync(path), vm.ErrorMessage);
             Require(vm.PolyModes.Count == 2 && !vm.PolySettingsChanged && !vm.IsDirty && vm.SelectedTab == 7, "Saved fit not restored");

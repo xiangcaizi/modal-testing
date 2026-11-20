@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.54.0；写入工程格式版本：30，兼容读取版本 1—29。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.55.0；写入工程格式版本：30，兼容读取版本 1—29。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+
+0.55 未增加序列化字段。诊断由已保存扫描派生；边界续扫保存扩展后的 `maximumOrder`、阶次与逐阶估计，沿用原有候选规则、重构及精修字段。历史 A/B 的折叠、筛选和独立放大图不作为分析结果保存。0.54 的 v30 可直接打开和保存，无需另存升级；0.55 的 v30 数据仍可由 0.54 读取。
 
 0.54 新增单响应历史版本：`analysisVersions[].singleMeasurementId` 与 `polyreference`、`shared` 三者恰有一个非空。单响应版本恰有一个 measurement，ID 必须与该字段相同，必须包含 `advancedModal`；其候选复核、原重构、精修、FRF 与 H1 来源按现有校验恢复，不重新扫描或优化。低于 v30 时拒绝该非空字段；单响应 ID 缺省时仍禁止快照 measurement 携带高级单响应结果。历史快照不允许夹带局部拟合、原始采集记录或嵌套版本。普通测量项的 `advancedModal` 格式不变。
 

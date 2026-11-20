@@ -1,0 +1,47 @@
+<Window x:Class="ModalTesting.Desktop.Views.AnalysisVersionsWindow" x:Name="VersionWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
+ Title="分析版本与 A/B 对照" Width="1020" Height="740" MinWidth="760" MinHeight="600" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Background="#F3F5F8" Foreground="#19324D" UseLayoutRounding="True">
+ <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="VisibleWhen" />
+ </ResourceDictionary></Window.Resources>
+ <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Grid.Row="0" IsEnabled="{Binding CanImport}">
+   <TextBlock Text="{Binding WorkingSummary, ElementName=VersionWindow}" TextWrapping="Wrap" Margin="0,0,0,8" />
+   <Expander x:Name="VersionManagement" Header="保留工作结果 / 管理历史版本" Margin="0,0,0,10"><StackPanel Margin="0,8,0,0">
+    <WrapPanel><TextBlock Text="名称" VerticalAlignment="Center" Margin="0,0,8,8"/><TextBox Text="{Binding AnalysisVersionName, UpdateSourceTrigger=PropertyChanged}" Width="200" MaxLength="80" Margin="0,0,8,8" AutomationProperties.Name="分析版本名称" />
+     <Button Content="保留当前工作结果" Click="SaveWorking" IsEnabled="{Binding CanSaveWorking, ElementName=VersionWindow}" Margin="0,0,8,8"/><Button Content="重命名 A" Command="{Binding RenameAnalysisVersionCommand}" Margin="0,0,8,8"/><Button Content="删除 A…" Click="DeleteVersion" Margin="0,0,8,8"/><Button Content="载入 A 为工作副本" Click="LoadCopy" IsEnabled="{Binding HasAnalysisVersions}" Margin="0,0,8,8"/>
+    </WrapPanel>
+    <TextBlock Text="仅保存已计算设置与已提交结果。载入副本会恢复对应方法；源数据不一致时禁止载入。保留/删除后关闭窗口，再按 Ctrl+S 写入工程。" TextWrapping="Wrap" Margin="0,0,0,8"/>
+   </StackPanel></Expander>
+  </StackPanel>
+  <Border Grid.Row="1" Background="White" BorderBrush="#D6E0EE" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <StackPanel><TextBlock Text="历史 A · 蓝色实线" FontWeight="SemiBold" Margin="0,0,0,5"/><ComboBox x:Name="VersionASelector" ItemsSource="{Binding AnalysisVersions}" SelectedItem="{Binding VersionA}" DisplayMemberPath="Name" IsEnabled="{Binding CanImport}"/><TextBlock Text="{Binding VersionAOrigin}" TextWrapping="Wrap" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+    <StackPanel Grid.Column="2"><TextBlock Text="历史 B · 橙色虚线" FontWeight="SemiBold" Margin="0,0,0,5"/><ComboBox ItemsSource="{Binding AnalysisVersions}" SelectedItem="{Binding VersionB}" DisplayMemberPath="Name" IsEnabled="{Binding CanImport}"/><TextBlock Text="{Binding VersionBOrigin}" TextWrapping="Wrap" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+   </Grid>
+  </Border>
+  <TabControl x:Name="VersionTabs" Grid.Row="2" Style="{StaticResource WorkspaceTabs}" IsEnabled="{Binding CanImport}">
+   <TabItem Header="参数与详情"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12">
+    <TextBlock Text="{Binding VersionComparisonStatus}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+    <TextBlock Text="人工指定已重构候选对 · 不按最近频率自动配对" FontWeight="SemiBold" Margin="0,0,0,8"/>
+    <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><ComboBox ItemsSource="{Binding VersionAModes}" SelectedItem="{Binding VersionModeA}" DisplayMemberPath="Label" AutomationProperties.Name="版本 A 候选"/><ComboBox Grid.Column="2" ItemsSource="{Binding VersionBModes}" SelectedItem="{Binding VersionModeB}" DisplayMemberPath="Label" AutomationProperties.Name="版本 B 候选"/></Grid>
+    <TextBlock Text="{Binding VersionPairSummary}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+    <DataGrid x:Name="ErrorsGrid" ItemsSource="{Binding VersionErrorRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="160" HeadersVisibility="Column"><DataGrid.Columns><DataGridTextColumn Header="频响项" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="A 误差 %" Binding="{Binding APercent, StringFormat=G5}" Width="*"/><DataGridTextColumn Header="B 误差 %" Binding="{Binding BPercent, StringFormat=G5}" Width="*"/><DataGridTextColumn Header="B−A 百分点" Binding="{Binding DeltaPoints, StringFormat=G5}" Width="*"/></DataGrid.Columns></DataGrid>
+    <TextBlock Text="空白为未重构或不可比。频段不同的整段误差不计算差值。" TextWrapping="Wrap" Margin="0,8,0,10"/>
+    <Expander Header="A / B 完整设置与输入标识" Margin="0,0,0,10"><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding VersionASummary}" TextWrapping="Wrap" Margin="0,0,0,10"/><TextBlock Text="{Binding VersionBSummary}" TextWrapping="Wrap"/></StackPanel></Expander>
+    <WrapPanel><ComboBox x:Name="ExportKind" ItemsSource="{Binding VersionExportContents}" DisplayMemberPath="Label" SelectedIndex="0" Width="190" Margin="0,0,8,8"/><Button Content="导出 A…" Click="ExportVersion" Margin="0,0,8,8"/><Button Content="导出 A/B 参数…" Click="ExportComparison" Margin="0,0,8,8"/></WrapPanel>
+   </StackPanel></ScrollViewer></TabItem>
+   <TabItem x:Name="VersionCurvesTab" Header="曲线 · 单响应" IsEnabled="{Binding HasSingleVersionPair}"><Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <TextBlock Text="{Binding VersionCurveStatus}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <WrapPanel Grid.Row="1"><ComboBox ItemsSource="{Binding VersionPlotKinds}" SelectedItem="{Binding VersionPlotKind}" Width="110" Margin="0,0,8,8"/><ComboBox ItemsSource="{Binding VersionCurveKinds}" SelectedItem="{Binding VersionCurve}" Width="80" Margin="0,0,8,8"/><Button Content="重置缩放" Click="ResetVersionZoom" Margin="0,0,8,8"/><Button Content="放大图表…" Click="EnlargePlot" IsEnabled="{Binding CanCompareSingleCurves}" Margin="0,0,8,8"/><Button Content="导出曲线…" Click="ExportCurves" IsEnabled="{Binding CanCompareSingleCurves}" Margin="0,0,8,8"/></WrapPanel>
+    <oxy:PlotView Grid.Row="2" x:Name="VersionPlotView" Model="{Binding VersionPlot}" Visibility="{Binding HasVersionCurves, Converter={StaticResource VisibleWhen}}" AutomationProperties.Name="历史 A B 曲线对照"/>
+   </Grid></TabItem>
+   <TabItem x:Name="VersionCandidatesTab" Header="判断依据 · 单响应" IsEnabled="{Binding HasSingleVersionPair}"><Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="5"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+    <TextBlock Text="{Binding VersionCandidateStatus}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <WrapPanel Grid.Row="1"><CheckBox Content="仅看变化" IsChecked="{Binding VersionChangesOnly}" Margin="0,0,16,8"/><CheckBox Content="展开全部阶次" IsChecked="{Binding VersionDisplayAllOrders}" Margin="0,0,16,8"/><Button Content="导出全部候选…" Click="ExportCandidates" IsEnabled="{Binding CanCompareSingleCandidates}" Margin="0,0,8,8"/></WrapPanel>
+    <DataGrid Grid.Row="2" x:Name="VersionCandidatesGrid" ItemsSource="{Binding VersionDisplayRows}" SelectedItem="{Binding VersionDisplaySelection}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column"><DataGrid.Columns><DataGridTextColumn Header="代表 Hz" Binding="{Binding FrequencyHz, StringFormat=G6}" Width="*"/><DataGridTextColumn Header="阶次" Binding="{Binding Orders}" Width="0.7*"/><DataGridTextColumn Header="A 状态" Binding="{Binding StatusA}" Width="2*"/><DataGridTextColumn Header="B 状态" Binding="{Binding StatusB}" Width="2*"/></DataGrid.Columns></DataGrid>
+    <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" Height="5" Background="#D6E0EE"/>
+    <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><TextBlock Text="{Binding VersionDisplayDetail}" TextWrapping="Wrap" Margin="0,8,0,0"/></ScrollViewer>
+   </Grid></TabItem>
+  </TabControl>
+  <DockPanel Grid.Row="3" Margin="0,10,0,0"><Button DockPanel.Dock="Right" Content="关闭" IsCancel="True" Click="CloseWindow" Margin="12,0,0,0"/><StackPanel><TextBlock Text="{Binding ErrorMessage}" Foreground="#A32727" TextWrapping="Wrap"/><TextBlock Text="历史查看与导出不会替换当前工作结果；关闭后 Ctrl+S 保存版本变更。" TextWrapping="Wrap" FontSize="12"/></StackPanel></DockPanel>
+ </Grid>
+</Window>

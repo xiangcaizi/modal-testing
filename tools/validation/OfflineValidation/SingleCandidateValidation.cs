@@ -8,13 +8,13 @@ using ModalTesting.TestSupport;
 
 internal static partial class Program
 {
-    private static async Task ValidateSingleCandidates()
+    private static async Task ValidateSingleCandidates(bool holdout = false)
     {
-        var output=Path.GetFullPath("artifacts/validation/single-candidates/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/single-candidates/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")+(holdout?"-holdout":""));Directory.CreateDirectory(output);
         var cases=new List<object>();
-        foreach(var seed in new[]{7,51,913})
+        foreach(var seed in holdout ? new[]{101,2027,4099} : new[]{7,51,913})
         {
-            foreach(var noise in new[]{.001,.003,.01,.03})
+            foreach(var noise in holdout ? new[]{.002,.006,.02,.05} : new[]{.001,.003,.01,.03})
             {
                 var cov=NoisySharedFixture.Create(noise,seed)[1];var separate=NoisySharedFixture.Create(noise,seed+1000000)[1];
                 Evaluate("covariance-four-modes",seed,noise,cov.Data.SignalTransfer!,separate.Data.SignalTransfer!,true);
@@ -43,8 +43,8 @@ internal static partial class Program
             Evaluate("finite-eight-impacts",seed,.00001,await Impacts(seed),await Impacts(seed+1000000),true);
         }
         await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {
-            Algorithm=SingleCandidateReview.Algorithm,Method="Single response; one frozen LSCF scan and per-order LSFD estimates, legacy/strict/conditional-noise recommendation. Truth used only after selection. Independent record never refits model.",
-            Scope="45 controlled covariance and public continuous/impact H1 cases; no hardware or general interference rejection claim. Strict threshold .05; local thresholds unchanged from shared review.",Cases=cases},new JsonSerializerOptions{WriteIndented=true}));
+            Algorithm=SingleCandidateReview.Algorithm,Method="Single response; frozen order-20 LSCF scan and per-order LSFD estimates for legacy/strict/conditional-noise recommendation; fourth policy conditionally appends order 22 through the production continuation API, preserves the prefix, then applies Suggest and reconstructs. Truth used only after selection. Independent record never refits model.",
+            Scope="45 controlled covariance and public continuous/impact H1 cases; no hardware or general interference rejection claim. Strict threshold .05; local thresholds unchanged from shared review.",Holdout=holdout,Cases=cases},new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine("Single candidate validation: "+output);
         void Evaluate(string kind,int seed,double noise,SignalTransferInput input,SignalTransferInput validation,bool hasModes)
         {
@@ -52,10 +52,11 @@ internal static partial class Program
             var legacy=AdvancedModalIdentifier.Scan(input.Response,new(20,400,4,20));
             var strict=AdvancedModalIdentifier.AssessSingleCandidates(legacy,input,new());
             var conditional=AdvancedModalIdentifier.AssessSingleCandidates(strict,input,new(NoiseAssumptionsConfirmed:true));
+            var continued=new SingleScanDiagnostics(conditional).CanContinue ? AdvancedModalIdentifier.ContinueSingleScan(conditional,input) : conditional;
             var policies=new List<object>();
-            foreach(var (name,scan) in new[]{("legacy",legacy),("strict",strict),("conditional-noise",conditional)})
+            foreach(var (name,scan) in new[]{("legacy",legacy),("strict",strict),("conditional-noise",conditional),("conditional-noise-continue",continued)})
             {
-                Require(scan.Poles.SequenceEqual(legacy.Poles),"Policy changed poles");var keys=AdvancedModalIdentifier.Suggest(scan);
+                Require(scan.Poles.Take(legacy.Poles.Count).SequenceEqual(legacy.Poles),"Policy changed existing poles");var keys=AdvancedModalIdentifier.Suggest(scan);
                 var selected=scan.Poles.Where(p=>keys.Contains(p.Key)).ToArray();var metrics=hasModes?Metrics(selected.Select(p=>(p.FrequencyHz,p.DampingRatio)).ToArray()):new BlindMetrics(0,keys.Count,null,null);
                 double? trainError=null,testError=null;string? failure=null;
                 if(keys.Count>0)try
@@ -65,11 +66,27 @@ internal static partial class Program
                     testError=Math.Sqrt(validation.Response.Samples.Sum(s=>Math.Pow((s.Value-fit.ResponseAt(s.FrequencyHz)).Magnitude/scale,2))/energy);
                 }
                 catch(ArgumentException e){failure=e.Message;}
-                policies.Add(new {Policy=name,SelectedKeys=keys,SelectedHz=selected.Select(p=>p.FrequencyHz),Metrics=metrics,TrainingError=trainError,IndependentError=testError,Failure=failure,
-                    Evidence=scan.CandidateReview?.Evidence.Where(e=>keys.Contains(e.PoleKey))});
+                policies.Add(new {Policy=name,MaximumOrder=scan.Options.MaximumOrder,SelectedKeys=keys,SelectedHz=selected.Select(p=>p.FrequencyHz),Metrics=metrics,TrainingError=trainError,IndependentError=testError,Failure=failure,
+                    Evidence=scan.CandidateReview?.Evidence.Where(e=>keys.Contains(e.PoleKey)),
+                    Stages=DiagnoseSingleSelection(scan,keys,hasModes)});
                 Console.WriteLine($"{kind} {seed} {noise} {name}: {keys.Count} selected, {metrics.Missed} missed, {metrics.Extra} extra");
             }
             cases.Add(new {Kind=kind,Seed=seed,NoiseCoefficient=noise,TrainingFingerprint=input.Spectrum.Fingerprint,ValidationFingerprint=validation.Spectrum.Fingerprint,Policies=policies});
         }
+    }
+    // Truth is used only in this offline report after the production scan and recommendation.
+    private static object[] DiagnoseSingleSelection(AdvancedModalResult scan,IReadOnlyList<string> selected,bool hasModes)
+    {
+        if(!hasModes)return [];
+        return NoisySharedFixture.Frequencies.Select(hz=>
+        {
+                var near=scan.Poles.Where(p=>Math.Abs(p.FrequencyHz/hz-1)<=.01).ToArray();
+            var stable=near.Where(p=>p.Consecutive>=scan.Options.StableTransitions).ToArray();
+            var recommended=near.Where(p=>scan.CandidateReview?.Evidence.Any(e=>e.PoleKey==p.Key && e.Status==SharedCandidateStatus.Recommended) ?? p.Consecutive>=scan.Options.StableTransitions).ToArray();
+            var chosen=near.Where(p=>selected.Contains(p.Key)).ToArray();
+            return (object)new {TruthHz=hz,Generated=near.Length,Stable=stable.Length,Recommended=recommended.Length,Selected=chosen.Length,
+                Stage=chosen.Length>0?"selected":near.Length==0?"generation":stable.Length==0?"stability":recommended.Length==0?"quality":"representative-selection",
+                Candidates=near.Select(p=>new {p.Key,p.FrequencyHz,p.DampingRatio,p.Consecutive,Review=scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key)})};
+        }).ToArray();
     }
 }

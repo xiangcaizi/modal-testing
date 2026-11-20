@@ -37,6 +37,8 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-scan-diagnostics.md') -Destination (Join-Path $docPath 'user-guide/single-scan-diagnostics.md')
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/single-scan-continuation.md') -Destination (Join-Path $docPath 'algorithms/single-scan-continuation.md')
     $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
     $cachePath = $assets.project.restore.packagesPath
     $dependencies = [Collections.Generic.List[object]]::new()

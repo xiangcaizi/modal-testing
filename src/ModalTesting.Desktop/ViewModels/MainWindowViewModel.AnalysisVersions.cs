@@ -53,7 +53,7 @@ public sealed partial class MainWindowViewModel
     private void InitializeAnalysisVersions()
     {
         SaveAnalysisVersionCommand = new(() => SaveAnalysisVersion(), () => !IsBusy && (UsePolyreference ? Polyreference is not null : UseSharedAdvanced && AdvancedSharedModal is not null));
-        SaveSingleAnalysisVersionCommand = new(() => SaveSingleAnalysisVersion(), () => !IsBusy && AdvancedModal is not null);
+        SaveSingleAnalysisVersionCommand = new(() => SaveSingleAnalysisVersion(), () => !IsBusy && HasAdvancedScan);
         RenameAnalysisVersionCommand = new(() => RenameAnalysisVersion(), () => !IsBusy && versionA is not null);
         LoadAnalysisVersionCommand = new(() => LoadAnalysisVersion(), () => !IsBusy && versionA is not null);
     }
@@ -66,9 +66,15 @@ public sealed partial class MainWindowViewModel
     });
     public bool SaveSingleAnalysisVersion() => VersionOperation(() =>
     {
+        if (!HasAdvancedScan) throw new ArgumentException("请切换到当前频响项的高级识别后再保留版本；当前显示的方法不支持此保存入口。");
         var project = CaptureProject();
         AddAnalysisVersion(new(Guid.NewGuid(), AnalysisVersionName.Trim(), DateTimeOffset.UtcNow, project.Measurements, singleMeasurementId: project.SelectedMeasurement.Definition.Id));
     });
+    public string SingleVersionSaveTarget => !HasAdvancedScan ? "当前显示的方法没有可保留的单响应高级结果；历史版本仍可查看。" :
+        $"当前工作结果：{CurrentMeasurement!.Name} · 单响应 LSCF · 已计算 {AdvancedModal!.Options.MinimumHz:G7}—{AdvancedModal.Options.MaximumHz:G7} Hz / 阶次 {AdvancedModal.Options.MinimumOrder}—{AdvancedModal.Options.MaximumOrder}" +
+        (AdvancedModal.Refinement is null ? " · 原扫描/重构" : " · 含精修") + "。保留时使用已计算参数。";
+    public string SharedVersionSaveTarget => UsePolyreference && Polyreference is { } p ? $"当前工作结果：矩阵 pLSCF · {p.Scan.Input.MinimumHz:G7}—{p.Scan.Input.MaximumHz:G7} Hz。" :
+        !UsePolyreference && UseSharedAdvanced && AdvancedSharedModal is { } s ? $"当前工作结果：共享 LSCF · {s.Input.Options.MinimumHz:G7}—{s.Input.Options.MaximumHz:G7} Hz。" : "当前显示的方法没有可保留的高级共同结果；历史版本仍可查看。";
     private void AddAnalysisVersion(ModalAnalysisVersion version)
     {
         AnalysisVersions = ModalAnalysisVersion.Validate(AnalysisVersions.Append(version)); versionB = versionA; versionA = version;

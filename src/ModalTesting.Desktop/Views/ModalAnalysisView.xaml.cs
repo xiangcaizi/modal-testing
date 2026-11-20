@@ -66,7 +66,7 @@ public partial class ModalAnalysisView : UserControl
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
     private void ShowSingleVersions(object sender, RoutedEventArgs e)
     {
-        SingleVersionsPanel.Expand(); SingleVersionsPanel.UpdateLayout(); ScrollToSection(SingleVersionsPanel);
+        SingleVersionsPanel.OpenVersions();
     }
     private void ShowSingleCandidateEvidence(object sender, RoutedEventArgs e)
     {

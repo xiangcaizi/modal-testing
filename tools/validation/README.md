@@ -1,5 +1,9 @@
 # 数值验证工具
 
+0.55.0 扩展 `--single-candidates`：在三种既有规则之外，增加生产入口的条件续扫并记录生成/稳定/质量/最终选择阶段；旧极点及估计保持。`--single-candidates-holdout` 使用另外三组种子与噪声水平，生成第二组 45 例报告。真值只用于选择后的离线评价，独立记录不参与拟合。详见[续扫验证](../../docs/algorithms/single-scan-continuation.md)。
+
+`--single-versions-ui` 现在覆盖独立窗口、固定 A/B 选择器、链汇总/全部阶次、完整图表与独立放大快照、当前方法保存限制和续扫后重开；`--single-candidates-ui` 增加诊断展开与宽窄尺寸检查，`--polyreference-ui` 同时回归共同模态的新版历史窗口。所有界面测试使用隔离工作区，不操作用户窗口或硬件。
+
 0.54.0 增加 `--single-versions-ui`：真实离屏 WPF 检查单响应命名版本、规则与精修 A/B 对照、三种窗口尺寸、曲线在两个页面间切换、保存重开/载入副本及两类 CSV。输出 `artifacts/validation/single-versions-ui/<UTC时间>/`，包含报告与截图；不访问硬件或用户工作区。集成测试覆盖历史快照损坏、来源不符、不同频段和逐阶估计不一致等保护。
 
 0.53.0 增加 `--single-candidates`：45 例单响应频域/时域/有限敲击输入，在冻结扫描和逐阶估计上对照旧、严格和噪声规则，记录漏检、误检、频率/阻尼偏差及独立记录误差；`--single-candidates-ui` 检查链折叠、筛选、选中隐藏候选、局部图、草稿和重开。详见[算法与对照](../../docs/algorithms/single-candidate-review.md)。

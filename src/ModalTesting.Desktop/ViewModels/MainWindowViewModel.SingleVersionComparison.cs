@@ -72,6 +72,7 @@ public sealed partial class MainWindowViewModel
     {
         versionCandidateSelection = VersionCandidateRows.FirstOrDefault(r => r.Key == versionCandidateSelection?.Key) ?? VersionCandidateRows.FirstOrDefault();
         Changed(nameof(VersionCandidateRows)); Changed(nameof(VersionCandidateSelection)); Changed(nameof(VersionCandidateDetail));
+        RefreshVersionDisplayRows();
     }
     private void RebuildVersionPlots()
     {
@@ -105,6 +106,17 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(VersionReconstructionPlot)); Changed(nameof(VersionResidualPlot)); Changed(nameof(VersionPlot));
     }
     public void ResetVersionZoom() { VersionPlot?.ResetAllAxes(); VersionPlot?.InvalidatePlot(false); }
+    public PlotModel CreateVersionPlotSnapshot()
+    {
+        var source = VersionPlot ?? throw new ArgumentException("当前没有可用的版本对照曲线。");
+        var copy = new PlotModel { Title = source.Title, TitleFontSize = 14, DefaultFont = source.DefaultFont, Background = OxyColors.White };
+        foreach (var axis in source.Axes) copy.Axes.Add(new LinearAxis { Position = axis.Position, Title = axis.Title, StringFormat = axis.StringFormat,
+            Minimum = double.IsFinite(axis.ActualMinimum) ? axis.ActualMinimum : axis.Minimum, Maximum = double.IsFinite(axis.ActualMaximum) ? axis.ActualMaximum : axis.Maximum });
+        copy.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal });
+        foreach (var series in source.Series.OfType<LineSeries>())
+        { var line = new LineSeries { Title = series.Title, Color = series.Color, LineStyle = series.LineStyle, StrokeThickness = series.StrokeThickness }; line.Points.AddRange(series.Points); copy.Series.Add(line); }
+        return copy;
+    }
     public async Task<bool> ExportSingleVersionComparisonAsync(string path, bool candidates, bool overwrite = false)
     {
         if (IsBusy || CurrentVersionComparison is not { } c) return false;

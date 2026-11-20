@@ -120,6 +120,16 @@
                 <TextBlock Text="{Binding AdvancedSelectionQuality}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
                 <TextBlock Text="○ 频率与阻尼均稳定　△ 仅频率稳定　× 新极点" Style="{StaticResource Description}" Margin="0,0,0,8"/>
                 <TextBlock Text="{Binding SingleCandidatePolicySummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <Expander x:Name="SingleDiagnosticsSection" Header="扫描诊断与边界续扫" Margin="0,0,0,10"><StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="{Binding SingleDiagnosticSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <DataGrid x:Name="SingleDiagnosticsGrid" ItemsSource="{Binding SingleDiagnosticRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" HeadersVisibility="Column" MaxHeight="190"><DataGrid.Columns>
+                        <DataGridTextColumn Header="代表 Hz" Binding="{Binding FrequencyHz, StringFormat=G6}" Width="*" /><DataGridTextColumn Header="阶次数" Binding="{Binding CandidateCount}" Width="0.7*" /><DataGridTextColumn Header="当前阶段" Binding="{Binding Stage}" Width="2*" />
+                    </DataGrid.Columns><DataGrid.RowDetailsTemplate><DataTemplate><StackPanel Margin="8" MaxWidth="560">
+                        <TextBlock TextWrapping="Wrap"><Run Text="连续跨阶稳定："/><Run Text="{Binding StableComparisons, Mode=OneWay}"/><Run Text=" 次；代表候选连续质量通过："/><Run Text="{Binding RecommendationComparisons, Mode=OneWay}"/><Run Text=" 次。"/></TextBlock>
+                        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel></DataTemplate></DataGrid.RowDetailsTemplate></DataGrid>
+                    <TextBlock Text="{Binding SingleContinuationHint}" TextWrapping="Wrap" Margin="0,8,0,8" /><Button Content="边界候选续扫 2 阶" Command="{Binding ContinueSingleScanCommand}" HorizontalAlignment="Left" />
+                </StackPanel></Expander>
                 <Expander Header="候选推荐规则与噪声条件" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
                     <CheckBox IsChecked="{Binding SingleCandidateNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="启用局部噪声推荐：已核对参考噪声可忽略、输出噪声与输入不相关；连续数据近似平稳或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
                     <TextBlock Text="默认严格规则要求相邻两阶整段误差 ≤5%。噪声规则要求两阶局部噪声支持，整体误差提示保留；它可能减少推荐，并不保证更准确。缺少 H1 依据时不能通过噪声推荐。改变条件后需重新评估，与精修条件确认分别保存。" Style="{StaticResource Description}" Margin="0,8,0,8" />
