@@ -13,15 +13,16 @@ public sealed class ModalAnalysisVersion
     public const int MaximumCount = 20;
     public const string InputIdentityAlgorithm = "modal-version-input-v2-name-independent";
     public ModalAnalysisVersion(Guid id, string name, DateTimeOffset createdUtc, IEnumerable<Measurement> measurements,
-        PolyreferenceAnalysis? polyreference = null, AdvancedSharedModalResult? shared = null)
+        PolyreferenceAnalysis? polyreference = null, AdvancedSharedModalResult? shared = null, Guid? singleMeasurementId = null)
     {
         if (id == Guid.Empty || string.IsNullOrWhiteSpace(name) || name.Length > 80 || name != name.Trim() || name.Any(char.IsControl) ||
-            createdUtc.Offset != TimeSpan.Zero || createdUtc == default || (polyreference is null) == (shared is null))
-            throw new ArgumentException("分析版本需要唯一身份、1—80 字名称、UTC 时间以及一种已计算的高级共同分析。");
-        var ids = polyreference?.Scan.Input.Measurements.Select(m => m.Definition.Id).ToArray() ?? shared!.Input.Channels.Select(c => c.Definition.Id).ToArray();
+            createdUtc.Offset != TimeSpan.Zero || createdUtc == default || (polyreference is not null ? 1 : 0) + (shared is not null ? 1 : 0) + (singleMeasurementId is not null ? 1 : 0) != 1)
+            throw new ArgumentException("分析版本需要唯一身份、1—80 字名称、UTC 时间以及一种已计算的高级分析。");
+        var ids = singleMeasurementId is { } singleId ? [singleId] : polyreference?.Scan.Input.Measurements.Select(m => m.Definition.Id).ToArray() ?? shared!.Input.Channels.Select(c => c.Definition.Id).ToArray();
         var source = measurements.ToDictionary(m => m.Definition.Id);
         var items = ids.Select(id => source.TryGetValue(id, out var m) ? new Measurement(m.Definition,
-            new MeasurementData(m.Data.Frf, view: m.Data.View, signalTransfer: m.Data.SignalTransfer)) : throw new ArgumentException("版本输入不完整。")).ToArray();
+            new MeasurementData(m.Data.Frf, view: m.Data.View, signalTransfer: m.Data.SignalTransfer, advancedModal: singleMeasurementId is not null
+                ? m.Data.AdvancedModal ?? throw new ArgumentException("单响应版本需要已计算的高级扫描。") : null)) : throw new ArgumentException("版本输入不完整。")).ToArray();
         Snapshot = new(items, items[0].Definition.Id, advancedSharedModal: shared, polyreference: polyreference);
         Id = id; Name = name; CreatedUtc = createdUtc; InputIdentity = Identify(items);
     }
@@ -30,18 +31,22 @@ public sealed class ModalAnalysisVersion
     public DateTimeOffset CreatedUtc { get; }
     public ModalProject Snapshot { get; }
     public string InputIdentity { get; }
-    public string Method => Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
+    public AdvancedModalResult? Single => Snapshot.SelectedMeasurement.Data.AdvancedModal;
+    public bool IsSingle => Single is not null;
+    public string Method => Single is { } single ? "单响应 LSCF" + (single.Refinement is { } refined ? " + " + (refined.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "普通精修") : "") : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
         ? "共享 LSCF + " + (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "等通道精修") : "共享极点 LSCF";
-    public double MinimumHz => Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
-    public double MaximumHz => Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;
-    public IReadOnlyList<VersionMode> Modes => Snapshot.Polyreference is { } p
+    public double MinimumHz => Single?.Options.MinimumHz ?? Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
+    public double MaximumHz => Single?.Options.MaximumHz ?? Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;
+    public IReadOnlyList<VersionMode> Modes => Single is { } single ? single.Refinement is { } refined
+        ? refined.Data.Poles.Select(p=>new VersionMode(p.OriginalKey,p.FrequencyHz,p.DampingRatio)).ToArray()
+        : single.SelectedPoles.Select(p=>new VersionMode(p.Key,p.FrequencyHz,p.DampingRatio)).ToArray() : Snapshot.Polyreference is { } p
         ? p.Reconstruction?.Selected.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray() ?? []
         : Snapshot.AdvancedSharedModal!.Refinement is { } r ? r.Data.Poles.Select(m => new VersionMode(m.OriginalKey, m.FrequencyHz, m.DampingRatio)).ToArray()
         : Snapshot.AdvancedSharedModal.Scan.SelectedPoles.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();
-    public IReadOnlyDictionary<Guid, double?> Errors => Snapshot.Polyreference is { } p
+    public IReadOnlyDictionary<Guid, double?> Errors => Single is { } single ? new Dictionary<Guid,double?> { [Snapshot.SelectedMeasurement.Definition.Id] = single.Refinement?.RelativeErrors[0] ?? single.RelativeError } : Snapshot.Polyreference is { } p
         ? p.Scan.Input.Measurements.Select((m, i) => (m.Definition.Id, Error: p.Reconstruction?.RelativeErrors[i])).ToDictionary(v => v.Id, v => v.Error)
         : Snapshot.AdvancedSharedModal!.Input.Channels.Select((c, i) => (c.Definition.Id, Error: (double?)Snapshot.AdvancedSharedModal.Refinement?.RelativeErrors[i] ?? Snapshot.AdvancedSharedModal.Channels[i].RelativeError)).ToDictionary(v => v.Id, v => v.Error);
-    public ModalAnalysisVersion Rename(string name) => new(Id, name, CreatedUtc, Snapshot.Measurements, Snapshot.Polyreference, Snapshot.AdvancedSharedModal);
+    public ModalAnalysisVersion Rename(string name) => new(Id, name, CreatedUtc, Snapshot.Measurements, Snapshot.Polyreference, Snapshot.AdvancedSharedModal, IsSingle ? Snapshot.SelectedMeasurement.Definition.Id : null);
     public bool MatchesInputs(IEnumerable<Measurement> current)
     {
         var ids = Snapshot.Measurements.Select(m => m.Definition.Id).ToHashSet(); var items = current.Where(m => ids.Contains(m.Definition.Id)).ToArray();
@@ -72,7 +77,7 @@ public sealed class ModalAnalysisVersion
     }
 }
 
-public sealed class ModalVersionComparison(ModalAnalysisVersion a, ModalAnalysisVersion b)
+public sealed partial class ModalVersionComparison(ModalAnalysisVersion a, ModalAnalysisVersion b)
 {
     public ModalAnalysisVersion A { get; } = a;
     public ModalAnalysisVersion B { get; } = b;

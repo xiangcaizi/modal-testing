@@ -1,6 +1,6 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.ModalAnalysisView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:ModalTesting.Desktop.Views"
     FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Foreground="{DynamicResource InkBrush}" UseLayoutRounding="True">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -89,6 +89,7 @@
                     <Border DockPanel.Dock="Top" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="16,10">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="重置缩放" Command="{Binding ResetAnalysisZoomCommand}" Padding="8,5" Style="{StaticResource QuietButton}" />
+                            <Button x:Name="SingleVersionsNavigation" DockPanel.Dock="Right" Content="分析版本" Click="ShowSingleVersions" Padding="8,5" Margin="4,0" />
                             <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Curves}" SelectedItem="{Binding AnalysisCurve}" DisplayMemberPath="Label" Width="82" Margin="8,0" AutomationProperties.Name="分析曲线类型" />
                             <TextBlock Text="频率响应" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </DockPanel>
@@ -107,6 +108,7 @@
                     </Border>
                     <ScrollViewer x:Name="ResultsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="16,14">
+                            <local:AnalysisVersionsPanel x:Name="SingleVersionsPanel" SingleResponse="True" />
                             <TextBlock Text="{Binding AnalysisResultSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <TextBlock Text="{Binding AnalysisOtherResult}">
                                 <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Description}">

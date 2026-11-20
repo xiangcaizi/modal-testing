@@ -36,6 +36,7 @@ try {
         $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')
     $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
     $cachePath = $assets.project.restore.packagesPath
     $dependencies = [Collections.Generic.List[object]]::new()

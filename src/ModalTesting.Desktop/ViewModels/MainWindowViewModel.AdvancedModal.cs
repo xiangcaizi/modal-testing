@@ -170,6 +170,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);
-        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
+        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
     }
 }

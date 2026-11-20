@@ -37,6 +37,9 @@ public sealed partial class MainWindowViewModel
     private static string DescribeVersion(ModalAnalysisVersion? v)
     {
         if (v is null) return "未选择版本";
+        if (v.Single is { } single)
+            return $"{v.Name} · {v.Method} · {v.CreatedUtc.ToLocalTime():yyyy-MM-dd HH:mm}\n{v.MinimumHz:G8}—{v.MaximumHz:G8} Hz · 阶次 {single.Options.MinimumOrder}—{single.Options.MaximumOrder} · {v.Modes.Count} 个已重构候选\n" +
+                $"频率容差 {single.Options.FrequencyTolerance:P2} / 阻尼容差 {single.Options.DampingTolerance:P1} / 连续 {single.Options.StableTransitions}；候选规则：{SingleVersionPolicy(v)}\n输入 {v.Snapshot.SelectedMeasurement.Definition.Name} · 标识 {v.InputIdentity[..12]}；完整依据可导出扫描 CSV。";
         var p = v.Snapshot.Polyreference; var s = v.Snapshot.AdvancedSharedModal;
         var settings = p is not null ? $"次数 {p.Scan.Options.MinimumDegree}—{p.Scan.Options.MaximumDegree}；频率 {p.Scan.Options.FrequencyTolerance:P2} / 阻尼 {p.Scan.Options.DampingTolerance:P1} / 参与 MAC {p.Scan.Options.ParticipationMacMinimum:G4} / 连续 {p.Scan.Options.StableTransitions}"
             : $"次数 {s!.Scan.Options.MinimumOrder}—{s.Scan.Options.MaximumOrder}；频率 {s.Scan.Options.FrequencyTolerance:P2} / 阻尼 {s.Scan.Options.DampingTolerance:P1} / 连续 {s.Scan.Options.StableTransitions}";
@@ -44,11 +47,13 @@ public sealed partial class MainWindowViewModel
         return $"{v.Name} · {v.Method} · {v.CreatedUtc.ToLocalTime():yyyy-MM-dd HH:mm}\n{v.MinimumHz:G8}—{v.MaximumHz:G8} Hz · {v.Snapshot.Measurements.Count} 条输入 · {v.Modes.Count} 个已重构候选\n{settings}\n输入标识 {v.InputIdentity[..12]}；完整依据可导出扫描 CSV。";
     }
     public RelayCommand SaveAnalysisVersionCommand { get; private set; } = null!;
+    public RelayCommand SaveSingleAnalysisVersionCommand { get; private set; } = null!;
     public RelayCommand RenameAnalysisVersionCommand { get; private set; } = null!;
     public RelayCommand LoadAnalysisVersionCommand { get; private set; } = null!;
     private void InitializeAnalysisVersions()
     {
         SaveAnalysisVersionCommand = new(() => SaveAnalysisVersion(), () => !IsBusy && (UsePolyreference ? Polyreference is not null : UseSharedAdvanced && AdvancedSharedModal is not null));
+        SaveSingleAnalysisVersionCommand = new(() => SaveSingleAnalysisVersion(), () => !IsBusy && AdvancedModal is not null);
         RenameAnalysisVersionCommand = new(() => RenameAnalysisVersion(), () => !IsBusy && versionA is not null);
         LoadAnalysisVersionCommand = new(() => LoadAnalysisVersion(), () => !IsBusy && versionA is not null);
     }
@@ -57,9 +62,18 @@ public sealed partial class MainWindowViewModel
         var project = CaptureProject();
         var v = new ModalAnalysisVersion(Guid.NewGuid(), AnalysisVersionName.Trim(), DateTimeOffset.UtcNow, project.Measurements,
             UsePolyreference ? Polyreference : null, !UsePolyreference && UseSharedAdvanced ? AdvancedSharedModal : null);
-        AnalysisVersions = ModalAnalysisVersion.Validate(AnalysisVersions.Append(v)); versionB = versionA; versionA = v;
-        versionModeA = versionModeB = null; MarkProjectChanged(); StatusText = "已保留命名分析版本；Ctrl+S 写入工程。当前参数文字和未提交勾选不作为计算结果保存。";
+        AddAnalysisVersion(v);
     });
+    public bool SaveSingleAnalysisVersion() => VersionOperation(() =>
+    {
+        var project = CaptureProject();
+        AddAnalysisVersion(new(Guid.NewGuid(), AnalysisVersionName.Trim(), DateTimeOffset.UtcNow, project.Measurements, singleMeasurementId: project.SelectedMeasurement.Definition.Id));
+    });
+    private void AddAnalysisVersion(ModalAnalysisVersion version)
+    {
+        AnalysisVersions = ModalAnalysisVersion.Validate(AnalysisVersions.Append(version)); versionB = versionA; versionA = version;
+        versionModeA = versionModeB = null; MarkProjectChanged(); StatusText = "已保留命名分析版本；Ctrl+S 写入工程。待扫描参数、未提交勾选和待评估规则不作为计算结果保存。";
+    }
     public bool RenameAnalysisVersion() => VersionOperation(() =>
     {
         if (versionA is null) throw new ArgumentException("请选择版本 A。");
@@ -76,11 +90,17 @@ public sealed partial class MainWindowViewModel
     {
         if (versionA is null) throw new ArgumentException("请选择版本 A。");
         var copy = ProjectStore.MaterializeVersion(versionA, CaptureProject().Measurements);
-        if (copy.Polyreference is not null) RestorePolyreference(copy.Polyreference);
+        if (versionA.IsSingle)
+        {
+            if (CurrentMeasurement!.Id != copy.SelectedMeasurement.Definition.Id) SwitchMeasurement(copy.SelectedMeasurement.Definition.Id);
+            RestoreAdvanced(copy.SelectedMeasurement.Data.AdvancedModal);
+            ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
+        }
+        else if (copy.Polyreference is not null) RestorePolyreference(copy.Polyreference);
         else { usePolyreference = false; RestoreSharedAdvanced(copy.AdvancedSharedModal); NotifyCommonMethod(); }
         var prefix = versionA.Name.Length > 65 ? versionA.Name[..65] : versionA.Name;
         var i = 1; do { analysisVersionName = $"{prefix} 副本 {i++}"; } while (AnalysisVersions.Any(v => v.Name == analysisVersionName));
-        MarkProjectChanged(); SelectedTab = 7; StatusText = "已载入工作副本，可修改参数后重算；原命名版本保持不变。保留新结果时使用新名称。";
+        MarkProjectChanged(); SelectedTab = versionA.IsSingle ? 2 : 7; StatusText = "已载入工作副本，可修改参数后重算；原命名版本保持不变。保留新结果时使用新名称。";
     });
     private bool VersionOperation(Action action)
     {
@@ -94,7 +114,8 @@ public sealed partial class MainWindowViewModel
     private void RefreshAnalysisVersions()
     {
         foreach (var n in new[] { nameof(AnalysisVersions), nameof(HasAnalysisVersions), nameof(VersionA), nameof(VersionB), nameof(VersionAModes), nameof(VersionBModes), nameof(VersionModeA), nameof(VersionModeB), nameof(VersionASummary), nameof(VersionBSummary), nameof(VersionComparisonStatus), nameof(VersionPairSummary), nameof(VersionErrorRows), nameof(AnalysisVersionName) }) Changed(n);
-        SaveAnalysisVersionCommand?.Refresh(); RenameAnalysisVersionCommand?.Refresh(); LoadAnalysisVersionCommand?.Refresh();
+        SaveAnalysisVersionCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); RenameAnalysisVersionCommand?.Refresh(); LoadAnalysisVersionCommand?.Refresh();
+        Changed(nameof(VersionExportContents)); RefreshSingleVersionComparison();
     }
     public async Task<bool> ExportAnalysisVersionAsync(string path, ExportContent content, bool comparison = false, bool overwrite = false)
     {
@@ -102,7 +123,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             var export = comparison ? ResultExport.PrepareVersionComparison(new(versionA, versionB ?? throw new ArgumentException("请选择版本 B。")), versionModeA?.Key, versionModeB?.Key)
-                : ResultExport.Prepare(versionA.Snapshot, new(versionA.Snapshot.Polyreference is not null ? ExportSource.PolyreferenceModes : ExportSource.AdvancedSharedModes, content, ExportFormat.Csv));
+                : ResultExport.Prepare(versionA.Snapshot, new(versionA.IsSingle ? ExportSource.AdvancedModes : versionA.Snapshot.Polyreference is not null ? ExportSource.PolyreferenceModes : ExportSource.AdvancedSharedModes, content, ExportFormat.Csv));
             IsBusy = true; await new ResultExportWriter().WriteFileAsync(path, export, overwrite); ErrorMessage = ""; StatusText = "已导出历史版本 CSV；当前工作结果保持不变。"; return true;
         }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { ErrorMessage = "版本导出失败：" + e.Message; return false; }

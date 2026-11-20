@@ -1,5 +1,7 @@
 # 实施文档
 
+0.54.0：[单响应命名分析版本与 A/B 对照](user-guide/single-analysis-versions.md)，工程写入 v30；历史输入、已应用规则及精修可独立恢复与导出。
+
 0.53.0：[单响应候选操作](user-guide/single-candidate-review.md)、[算法与 45 例盲选对照](algorithms/single-candidate-review.md)，工程写入 v29。
 
 requirements：需求与验收；architecture：数据与依赖；algorithms：公式与处理约定；formats：文件协议；hardware：设备与接线；user-guide：操作说明。

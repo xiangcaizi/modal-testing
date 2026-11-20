@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.53.0；写入工程格式版本：29，兼容读取版本 1—28。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.54.0；写入工程格式版本：30，兼容读取版本 1—29。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+
+0.54 新增单响应历史版本：`analysisVersions[].singleMeasurementId` 与 `polyreference`、`shared` 三者恰有一个非空。单响应版本恰有一个 measurement，ID 必须与该字段相同，必须包含 `advancedModal`；其候选复核、原重构、精修、FRF 与 H1 来源按现有校验恢复，不重新扫描或优化。低于 v30 时拒绝该非空字段；单响应 ID 缺省时仍禁止快照 measurement 携带高级单响应结果。历史快照不允许夹带局部拟合、原始采集记录或嵌套版本。普通测量项的 `advancedModal` 格式不变。
 
 0.52 在每个 `advancedModal` 中新增可选 `refinement`，保存单响应精修参数及噪声来源指纹；复核与曲线确定性重建，不运行优化。v1—27 读取后另存升级，低版本携带单响应精修拒绝。详见[单响应算法与保存](../algorithms/single-response-refinement.md)。
 
@@ -17,7 +19,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `29`；支持读取 `1`—`29`，未知版本拒绝 |
+| version | 写入整数 `30`；支持读取 `1`—`30`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |

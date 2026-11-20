@@ -24,6 +24,7 @@ internal static partial class PackageVerification
             await model.RunAnalysisAsync();model.SuggestAdvancedCommand.Execute(null);await model.ReconstructAdvancedAsync();
             Check(model.AdvancedModal?.Selected.Count==3,model.ErrorMessage);
             Check(model.AdvancedModal!.CandidateReview is not null && model.FilteredSingleCandidateRows.Count<model.AdvancedRows.Count,"Single candidate review or chain folding missing.");
+            model.AnalysisVersionName="单响应原重构";Check(model.SaveSingleAnalysisVersion(),model.ErrorMessage);
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");
@@ -32,6 +33,13 @@ internal static partial class PackageVerification
             model.SingleCandidateNoiseConfirmed=true;await model.ReviewSingleCandidatesAsync();
             Check(model.AdvancedRows.All(r=>r.SingleReview?.Status!=SharedCandidateStatus.Recommended),"Missing H1 recommended by noise policy.");
             Check(snapshot==System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal!.Refinement!.Data),"Candidate review changed refinement.");
+            model.AnalysisVersionName="单响应精修与规则对照";Check(model.SaveSingleAnalysisVersion(),model.ErrorMessage);
+            Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);
+            Check(model.AnalysisVersions.Count==2 && model.HasVersionCurves && model.CanCompareSingleCandidates,"Single analysis version comparison did not reopen.");
+            Check(await model.ExportSingleVersionComparisonAsync(Path.Combine(directory,"single-version-curves.csv"),false),model.ErrorMessage);
+            Check(await model.ExportSingleVersionComparisonAsync(Path.Combine(directory,"single-version-candidates.csv"),true),model.ErrorMessage);
+            model.VersionA=model.AnalysisVersions[1];Check(model.LoadAnalysisVersion(),model.ErrorMessage);
+            Check(model.SelectedTab==2 && model.HasSingleRefinement && !model.SingleScanPending,"Single version copy did not restore applied settings.");
             Check(model.SingleReviewRows.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF invented statistical noise evidence.");
             model.ExportSingleRefinementCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement.csv")),model.ErrorMessage);
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);

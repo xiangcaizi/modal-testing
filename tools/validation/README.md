@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.54.0 增加 `--single-versions-ui`：真实离屏 WPF 检查单响应命名版本、规则与精修 A/B 对照、三种窗口尺寸、曲线在两个页面间切换、保存重开/载入副本及两类 CSV。输出 `artifacts/validation/single-versions-ui/<UTC时间>/`，包含报告与截图；不访问硬件或用户工作区。集成测试覆盖历史快照损坏、来源不符、不同频段和逐阶估计不一致等保护。
+
 0.53.0 增加 `--single-candidates`：45 例单响应频域/时域/有限敲击输入，在冻结扫描和逐阶估计上对照旧、严格和噪声规则，记录漏检、误检、频率/阻尼偏差及独立记录误差；`--single-candidates-ui` 检查链折叠、筛选、选中隐藏候选、局部图、草稿和重开。详见[算法与对照](../../docs/algorithms/single-candidate-review.md)。
 
 0.52.0 增加 `--single-refinement`：21 组单响应连续/有限敲击 H1、盲选、精修与独立记录复核，记录全部遗漏、误选和停止原因；`--single-refinement-ui` 检查精修流程、收起设置、小窗口图表及工程重开。详见[算法与验证](../../docs/algorithms/single-response-refinement.md)。

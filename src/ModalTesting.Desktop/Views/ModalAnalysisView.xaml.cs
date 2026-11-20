@@ -64,6 +64,10 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowSingleVersions(object sender, RoutedEventArgs e)
+    {
+        SingleVersionsPanel.Expand(); SingleVersionsPanel.UpdateLayout(); ScrollToSection(SingleVersionsPanel);
+    }
     private void ShowSingleCandidateEvidence(object sender, RoutedEventArgs e)
     {
         SingleCandidateEvidencePanel.IsExpanded = true; SingleCandidateEvidencePanel.UpdateLayout();

@@ -77,4 +77,4 @@ internal sealed record PolyreferencePoleDocument(int Degree, int Index, double F
     int? PreviousIndex, double? FrequencyChange, double? DampingChange, double? ParticipationMac, int StableTransitions);
 internal sealed record PolyreferenceFitDocument(string[] SelectedKeys, ComplexDocument[][] Components, double[] UpperResiduals, double[] LowerResiduals);
 
-internal sealed record AnalysisVersionDocument(Guid Id, string Name, DateTimeOffset CreatedUtc, MeasurementDocument[] Measurements, PolyreferenceDocument? Polyreference, AdvancedSharedModalDocument? Shared);
+internal sealed record AnalysisVersionDocument(Guid Id, string Name, DateTimeOffset CreatedUtc, MeasurementDocument[] Measurements, PolyreferenceDocument? Polyreference, AdvancedSharedModalDocument? Shared, Guid? SingleMeasurementId = null);
