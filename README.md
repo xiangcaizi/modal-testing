@@ -2,11 +2,11 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.47.0
+## 当前版本：0.48.0
 
-新增“共同模态 → 命名分析版本与对比”：保留共享 LSCF / 矩阵 pLSCF 的输入和结果，复制工作副本试参，人工指定候选对，比较频率、阻尼与逐组合误差。支持重命名、删除及历史 CSV；当前频响改变不删除命名版本。见[分析版本操作](docs/user-guide/analysis-versions.md)。
+矩阵 pLSCF 新增重复模态组跟踪、参与秩和平均子空间重叠依据，支持整组勾选与联合重构。组证据不足、匹配歧义或占满参考空间时明确提示，不自动确认物理模态数。见[重复模态组操作](docs/user-guide/repeated-modal-groups.md)与[算法边界](docs/algorithms/repeated-modal-groups.md)。
 
-多参考稳定图选择/勾选保持缩放，增加定位候选和恢复全范围；重构可切换幅值、相位、实部/虚部，单击曲线使用共同频率游标。次数/频段问题提前提示。工程升级为 v25，旧 v1—24 另存升级；命名版本最多 20 份，当前工作结果仍按原规则保存。
+共享 LSCF 补齐幅值/相位/实部/虚部、共用频率游标、候选定位及参数提前校验。命名版本允许仅改频响项显示名称后载入工作副本，仍严格核对实际频响、测点、方向与来源。工程格式保持 v25；原命名版本、A/B 对比和历史 CSV 继续可用。见[分析版本操作](docs/user-guide/analysis-versions.md)。
 
 本版在“信号后处理 → 质量检查”增加背景诊断与跨记录对比：设置静置基线，比较原始电压、换算值和 PSD，核对传感器与采集条件后显示变化率。基线参数随工程保存，重开后从归档记录复算；不自动滤波。见[背景诊断使用说明](docs/user-guide/signal-background.md)。
 
@@ -29,7 +29,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.47.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.47.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.48.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.48.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

@@ -144,5 +144,42 @@ public sealed class AnalysisVersionWorkflowTests : IDisposable
         var path = Path.Combine(directory, "bad.mtproj"); await File.WriteAllTextAsync(path, json.ToJsonString());
         Assert.False(await vm.OpenProjectAsync(path)); Assert.Same(original, vm.VersionA); Assert.False(vm.IsDirty);
     }
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task DisplayRenameLoadsHistoricalCopyWithoutWeakeningPhysicalInputChecks(bool shared)
+    {
+        var vm = await Create(shared); var version = vm.VersionA!;
+        var name = vm.CurrentMeasurement!.Name; vm.MeasurementSetup.Name = "仅改变显示名称";
+        Assert.True(vm.ApplyMeasurement(), vm.ErrorMessage); Assert.True(version.MatchesInputs(vm.CaptureProject().Measurements));
+        Assert.True(vm.LoadAnalysisVersion(), vm.ErrorMessage); Assert.Equal("仅改变显示名称", vm.CurrentMeasurement.Name);
+        Assert.Equal(name, version.Snapshot.Measurements[0].Definition.Name);
+        vm.AnalysisVersionName = "改名后"; Assert.True(vm.SaveAnalysisVersion(), vm.ErrorMessage);
+        Assert.Equal(version.InputIdentity, vm.VersionA!.InputIdentity);
+        Assert.True(await vm.SaveProjectAsync(FilePath)); Assert.True(await vm.OpenProjectAsync(FilePath), vm.ErrorMessage);
+        Assert.Equal(2, vm.AnalysisVersions.Count); Assert.True(vm.LoadAnalysisVersion(), vm.ErrorMessage);
+        vm.MeasurementSetup.ResponseDirection = MeasurementDirection.NegativeZ;
+        Assert.True(vm.ApplyMeasurement()); Assert.False(vm.LoadAnalysisVersion());
+        Assert.Contains("输入已改变", vm.ErrorMessage);
+    }
+    [Fact]
+    public async Task SharedCurvesCursorFocusAndEarlyValidationMatchMatrixInteraction()
+    {
+        var vm = await Create(shared: true); var plot = vm.SharedAdvancedStabilityPlot!; var axis = plot.Axes.First(a => a.Position == AxisPosition.Bottom);
+        axis.Zoom(70, 100); vm.SharedCandidate = vm.SharedAdvancedRows.Last(); vm.SharedAdvancedRows[0].Included = !vm.SharedAdvancedRows[0].Included;
+        ((OxyPlot.IPlotModel)plot).Update(true); Assert.Same(plot, vm.SharedAdvancedStabilityPlot); Assert.Equal(70, axis.ActualMinimum);
+        vm.FocusSharedPoleCommand.Execute(null); ((OxyPlot.IPlotModel)plot).Update(true); Assert.NotEqual(70, axis.ActualMinimum);
+        vm.ResetSharedZoomCommand.Execute(null);
+        var value = vm.AdvancedSharedModal!.Channels[0].Band[0].Value;
+        foreach (var (choice, expected) in new[] { ("相位", value.Phase * 180 / Math.PI), ("实部", value.Real), ("虚部", value.Imaginary), ("幅值", value.Magnitude) })
+        { vm.SharedCurve = choice; Assert.Equal(expected, ((LineSeries)vm.SharedAdvancedFitPlot!.Series[0]).Points[0].Y, 12); }
+        vm.SetSharedCursor(100); Assert.Contains("重构", vm.SharedCursorSummary);
+        Assert.Contains(vm.SharedAdvancedFitPlot!.Annotations, a => Equals(a.Tag, "shared-cursor"));
+        Assert.Contains(vm.SharedAdvancedResidualPlot!.Annotations, a => Equals(a.Tag, "shared-cursor"));
+        vm.SharedCandidate = vm.SharedAdvancedRows.First();
+        Assert.DoesNotContain(vm.SharedAdvancedFitPlot.Annotations, a => Equals(a.Tag, "candidate-frequency"));
+        Assert.Single(vm.SharedAdvancedFitPlot.Annotations, a => Equals(a.Tag, "shared-cursor"));
+        var high = vm.SharedHighOrder; vm.SharedHighOrder = "3"; Assert.NotEmpty(vm.SharedInputError); Assert.False(vm.ScanSharedAdvancedCommand.CanExecute(null));
+        vm.SharedHighOrder = high; Assert.Empty(vm.SharedInputError); Assert.True(vm.ScanSharedAdvancedCommand.CanExecute(null));
+        vm.SharedMinimumMac = "wrong"; Assert.NotEmpty(vm.SharedInputError); Assert.False(vm.ScanSharedAdvancedCommand.CanExecute(null));
+    }
     public void Dispose() => Directory.Delete(directory, true);
 }

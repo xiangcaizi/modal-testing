@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel
     {
         Changed(nameof(CmifNeedsRecalculation)); Changed(nameof(CmifSettingsStatus));
         RefreshPolyreferenceCommands();
+        RefreshSharedAdvancedCommands();
     }
     public string CmifSummary => Cmif is not { } r ? "尚未计算 CMIF。矩阵预览按当前勾选显示；计算使用上方频段。" :
         $"已计算：{r.Input.Layout.Rows.Count} 响应 × {r.Input.Layout.Columns.Count} 参考；{r.Input.Frequencies[0]:G8}—{r.Input.Frequencies[^1]:G8} Hz，{r.Input.Frequencies.Count} 条频率行。\n" +

@@ -20,7 +20,25 @@
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding PolySummary}" TextWrapping="Wrap" /></Border>
   <WrapPanel><Button Content="勾选稳定链代表" Command="{Binding SuggestPolyCommand}" Margin="0,0,10,8" /><Button Content="重构所选" Command="{Binding ReconstructPolyCommand}" Margin="0,0,10,8" /><Button Content="导出多参考结果…" Command="{Binding ExportPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
   <TextBlock Text="{Binding PolySelectionSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-  <TextBlock Text="点击极点或选择表格行查看依据；勾选框决定重构。重复簇不自动推荐，可人工共同选择并检查重构。" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <TextBlock Text="点击极点或选择表格行查看依据；勾选框决定重构。重复组使用整组证据，不将单个向量标为稳定。" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <Expander x:Name="GroupSection" Header="重复模态组 · 稳定性与整组选择" Margin="0,0,0,12">
+   <StackPanel Margin="8">
+    <TextBlock Text="{Binding PolyGroupSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <DataGrid x:Name="GroupTable" ItemsSource="{Binding PolyGroups}" SelectedItem="{Binding PolyGroup}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="220" IsEnabled="{Binding CanImport}">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="次数" Binding="{Binding Degree}" Width="55" />
+      <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="100" />
+      <DataGridTextColumn Header="分量数" Binding="{Binding Members.Count}" Width="65" />
+      <DataGridTextColumn Header="参与秩" Binding="{Binding ParticipationRank}" Width="65" />
+      <DataGridTextColumn Header="组联合连续" Binding="{Binding StableTransitions}" Width="90" />
+      <DataGridTextColumn Header="判断" Binding="{Binding Reason}" Width="*" MinWidth="160" />
+     </DataGrid.Columns>
+    </DataGrid>
+    <TextBlock x:Name="GroupDetail" Text="{Binding PolyGroupDetail}" TextWrapping="Wrap" Margin="0,10" />
+    <Button Content="勾选此次数整组" Command="{Binding SelectPolyGroupCommand}" HorizontalAlignment="Left" />
+    <TextBlock Text="平均子空间重叠表示一组向量张成的空间是否一致。占满参考空间时，该数值无法区分不同组，显示为不可用；整组重构误差仍需单独复核。" TextWrapping="Wrap" Margin="0,8,0,0" />
+   </StackPanel>
+  </Expander>
   <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,8" />
   <WrapPanel><Button Content="定位当前候选" Command="{Binding FocusPolyPoleCommand}" Margin="0,0,8,8" /><Button Content="恢复全范围" Command="{Binding ResetPolyZoomCommand}" Margin="0,0,8,8" /></WrapPanel>
   <oxy:PlotView x:Name="StabilityPlot" Model="{Binding PolyStabilityPlot}" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Height="280" Margin="0,0,0,12" />
@@ -41,7 +59,7 @@
   </DataGrid.Columns></DataGrid>
   <TextBlock Text="选择组合查看曲线。相对误差空白表示尚未重构或该输入全零；误差小也不能证明参考条件正确。" TextWrapping="Wrap" Margin="0,0,0,10" />
   <WrapPanel><TextBlock Text="重构曲线" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding PolyCurve}" Width="150" Margin="0,0,8,8" /><TextBlock Text="相位范围 −180° 至 180°；零幅值处留空。" TextWrapping="Wrap" Margin="0,0,0,8" /></WrapPanel>
-  <oxy:PlotView x:Name="FitPlot" Model="{Binding PolyFitPlot}" PreviewMouseLeftButtonUp="CurveClick" Height="260" Margin="0,0,0,10" /><oxy:PlotView Model="{Binding PolyResidualPlot}" PreviewMouseLeftButtonUp="CurveClick" Height="180" Margin="0,0,0,10" />
+  <oxy:PlotView x:Name="FitPlot" Model="{Binding PolyFitPlot}" PreviewMouseLeftButtonDown="CurveDown" PreviewMouseLeftButtonUp="CurveClick" Height="260" Margin="0,0,0,10" /><oxy:PlotView Model="{Binding PolyResidualPlot}" PreviewMouseLeftButtonDown="CurveDown" PreviewMouseLeftButtonUp="CurveClick" Height="180" Margin="0,0,0,10" />
   <TextBlock Text="{Binding PolyCursorSummary}" TextWrapping="Wrap" Margin="0,0,0,10" />
   <WrapPanel><TextBlock Text="相对复分量 · 频率 Hz" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox ItemsSource="{Binding PolyModes}" SelectedItem="{Binding PolyMode}" DisplayMemberPath="FrequencyHz" Width="190" Margin="0,0,0,8" /></WrapPanel>
   <TextBlock Text="输出分量按每阶最大分量归一到 1+0i；非质量归一化，不接入实振型动画。重复簇的单个分量不是唯一物理振型。" TextWrapping="Wrap" Margin="0,0,0,10" />

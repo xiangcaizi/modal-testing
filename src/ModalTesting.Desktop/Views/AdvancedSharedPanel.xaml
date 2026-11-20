@@ -12,6 +12,7 @@
   <Expander Header="频率与阻尼判据（重新扫描后应用）" Margin="0,0,0,10"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="频率容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedFrequencyTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="阻尼容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedDampingTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="连续通过次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedStableTransitions, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,0,8" /></WrapPanel></Expander>
   <Expander Header="响应一致性判据" Margin="0,0,0,10"><StackPanel Margin="8"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="复 MAC 下限" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimumMac, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><TextBlock Text="逐阶通道误差上限 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximumOrderError, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><Button Content="检查响应一致性" Command="{Binding AssessSharedConsistencyCommand}" Margin="0,0,0,8" /></WrapPanel><TextBlock Text="新扫描会自动检查。修改阈值后可重新检查已保存扫描，原极点和已提交重构不变；输入框是待应用设置。" TextWrapping="Wrap" /></StackPanel></Expander>
   <TextBlock Text="阶次为 2—32 的偶数，至少扫描 3 个阶次。模型阶次不是模态数量；最高阶次越大，所需频点越多。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
+  <TextBlock Text="{Binding SharedInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" />
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" /></Border>
   <WrapPanel>
    <Button Content="勾选联合稳定候选" Command="{Binding SuggestSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
@@ -24,6 +25,7 @@
   <TextBlock Text="{Binding SharedAdvancedSelection}" TextWrapping="Wrap" Margin="0,0,0,8" />
   <TextBlock Text="× 新极点　△ 仅频率稳定　● 频率与阻尼稳定　◇ 联合通过　□ 已勾选" TextWrapping="Wrap" Foreground="#566278" />
   <TextBlock Text="点击极点或选择表格行定位同一稳定链；勾选框决定重构。" TextWrapping="Wrap" /><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,8" />
+  <WrapPanel><Button Content="定位当前候选" Command="{Binding FocusSharedPoleCommand}" Margin="0,0,8,8" /><Button Content="恢复全范围" Command="{Binding ResetSharedZoomCommand}" Margin="0,0,8,8" /></WrapPanel>
   <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding SharedAdvancedStabilityPlot}" Height="280" Margin="0,8,0,12" />
   <DataGrid x:Name="Candidates" RowHeight="40" ItemsSource="{Binding SharedAdvancedRows}" SelectedItem="{Binding SharedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="220" HeadersVisibility="Column" IsEnabled="{Binding CanImport}" Margin="0,0,0,12">
    <DataGrid.Columns>
@@ -44,7 +46,9 @@
    <DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" /><DataGridTextColumn Header="归一化尺度 m/N" Binding="{Binding Scale, StringFormat=G5}" Width="*" /><DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent, StringFormat=G5}" Width="*" />
   </DataGrid.Columns></DataGrid>
   <WrapPanel><TextBlock Text="逐点重构" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox ItemsSource="{Binding SharedAdvancedPoints}" SelectedItem="{Binding SharedAdvancedPoint}" DisplayMemberPath="Name" Width="240" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" /></WrapPanel>
-  <oxy:PlotView Model="{Binding SharedAdvancedFitPlot}" Height="260" Margin="0,0,0,12" /><oxy:PlotView Model="{Binding SharedAdvancedResidualPlot}" Height="190" Margin="0,0,0,12" />
+  <WrapPanel><TextBlock Text="曲线" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedCurveChoices}" SelectedItem="{Binding SharedCurve}" Width="140" IsEnabled="{Binding CanImport}" Margin="0,0,12,8" /><TextBlock Text="相位为 ±180° 包裹相位；零幅值处不可用。" TextWrapping="Wrap" Margin="0,0,0,8" /></WrapPanel>
+  <TextBlock Text="{Binding SharedCursorSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <oxy:PlotView x:Name="FitPlot" Model="{Binding SharedAdvancedFitPlot}" PreviewMouseLeftButtonDown="CurveDown" PreviewMouseLeftButtonUp="CurveClick" Height="260" Margin="0,0,0,12" /><oxy:PlotView Model="{Binding SharedAdvancedResidualPlot}" PreviewMouseLeftButtonDown="CurveDown" PreviewMouseLeftButtonUp="CurveClick" Height="190" Margin="0,0,0,12" />
   <WrapPanel><TextBlock Text="相对复分量 · 频率 Hz" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox ItemsSource="{Binding SharedAdvancedModes}" SelectedItem="{Binding SharedAdvancedMode}" DisplayMemberPath="FrequencyHz" Width="200" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" /></WrapPanel>
   <TextBlock Text="由各响应复留数形成相对复分量，校正正负方向；最大幅值归一到 1，以最大分量点旋转整体相位到 0°。不是质量归一化振型，暂不用于现有实振型动画。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,8" />
   <DataGrid ItemsSource="{Binding SharedComplexRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="220"><DataGrid.Columns>

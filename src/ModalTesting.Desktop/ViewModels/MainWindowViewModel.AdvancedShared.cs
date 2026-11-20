@@ -17,9 +17,9 @@ public sealed partial class MainWindowViewModel
     private bool useSharedAdvanced;
     private string sharedLowOrder = "4", sharedHighOrder = "24";
     private string sharedFrequencyTolerance = "1", sharedDampingTolerance = "10", sharedStableTransitions = "2";
-    public string SharedFrequencyTolerance { get => sharedFrequencyTolerance; set { if (!IsBusy) Set(ref sharedFrequencyTolerance,value); } }
-    public string SharedDampingTolerance { get => sharedDampingTolerance; set { if (!IsBusy) Set(ref sharedDampingTolerance,value); } }
-    public string SharedStableTransitions { get => sharedStableTransitions; set { if (!IsBusy) Set(ref sharedStableTransitions,value); } }
+    public string SharedFrequencyTolerance { get => sharedFrequencyTolerance; set { if (!IsBusy && Set(ref sharedFrequencyTolerance,value)) RefreshSharedAdvancedCommands(); } }
+    public string SharedDampingTolerance { get => sharedDampingTolerance; set { if (!IsBusy && Set(ref sharedDampingTolerance,value)) RefreshSharedAdvancedCommands(); } }
+    public string SharedStableTransitions { get => sharedStableTransitions; set { if (!IsBusy && Set(ref sharedStableTransitions,value)) RefreshSharedAdvancedCommands(); } }
     private MeasurementChoice? sharedAdvancedPoint;
     private ModalPole? sharedAdvancedMode;
     public bool UseSharedAdvanced
@@ -34,8 +34,8 @@ public sealed partial class MainWindowViewModel
         }
     }
     public bool UseSharedLocal => !UseSharedAdvanced && !UsePolyreference;
-    public string SharedLowOrder { get => sharedLowOrder; set { if (!IsBusy) Set(ref sharedLowOrder,value); } }
-    public string SharedHighOrder { get => sharedHighOrder; set { if (!IsBusy) Set(ref sharedHighOrder,value); } }
+    public string SharedLowOrder { get => sharedLowOrder; set { if (!IsBusy && Set(ref sharedLowOrder,value)) RefreshSharedAdvancedCommands(); } }
+    public string SharedHighOrder { get => sharedHighOrder; set { if (!IsBusy && Set(ref sharedHighOrder,value)) RefreshSharedAdvancedCommands(); } }
     public AdvancedSharedModalResult? AdvancedSharedModal { get; private set; }
     public IReadOnlyList<AdvancedPoleRow> SharedAdvancedRows { get; private set; } = [];
     public IReadOnlyList<MeasurementChoice> SharedAdvancedPoints { get; private set; } = [];
@@ -67,7 +67,8 @@ public sealed partial class MainWindowViewModel
     public RelayCommand SharedInputRangeCommand { get; private set; } = null!;
     private void InitializeSharedAdvanced()
     {
-        ScanSharedAdvancedCommand = new(()=>_ = ScanSharedAdvancedAsync(),()=>CanFitShared && SharedSource.Kind==MultiModeSource.ImportedFrf);
+        InitializeSharedPlots();
+        ScanSharedAdvancedCommand = new(()=>_ = ScanSharedAdvancedAsync(),()=>CanFitShared && SharedInputError.Length == 0 && SharedSource.Kind==MultiModeSource.ImportedFrf);
         SuggestSharedAdvancedCommand = new(()=>
         { var keys=AdvancedModalIdentifier.SuggestShared(AdvancedSharedModal!); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key); },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
         AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
@@ -93,8 +94,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             if(SharedSource.Kind!=MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，再从当前频响项共同扫描。");
-            var options=new ModalScanOptions(double.Parse(SharedMinimum,CultureInfo.InvariantCulture),double.Parse(SharedMaximum,CultureInfo.InvariantCulture),
-                int.Parse(SharedLowOrder,CultureInfo.InvariantCulture),int.Parse(SharedHighOrder,CultureInfo.InvariantCulture),double.Parse(SharedFrequencyTolerance,CultureInfo.InvariantCulture)/100,double.Parse(SharedDampingTolerance,CultureInfo.InvariantCulture)/100,int.Parse(SharedStableTransitions,CultureInfo.InvariantCulture));
+            var options=ParseSharedScanOptions();
             var consistencyOptions=ParseSharedConsistencyOptions();
             var snapshot=CaptureProject(); var ids=SharedSelections.Where(s=>s.IsSelected).Select(s=>s.Id).ToHashSet();
             var input=new AdvancedSharedModalInput(snapshot.Measurements.Where(m=>ids.Contains(m.Definition.Id)),options,SharedReferenceConfirmed);
@@ -124,7 +124,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RestoreSharedAdvanced(AdvancedSharedModalResult? result)
     {
-        AdvancedSharedModal=result;
+        AdvancedSharedModal=result; sharedCursorFrequency=null;
         if(result is not null)
         {
             useSharedAdvanced=true;sharedReferenceConfirmed=true;sharedSource=MultiSources[0];
@@ -147,6 +147,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSharedAdvancedCommands()
     {
+        ValidateSharedDraftInput();
         if(SharedAdvancedStabilityPlot is { } plot)
         {
             foreach(var old in plot.Series.Where(s=>s.Title=="已勾选").ToArray()) plot.Series.Remove(old);
@@ -172,8 +173,8 @@ public sealed partial class MainWindowViewModel
             PlotModel Plot(bool residual)
             {
                 var plot=new PlotModel{Title=point.Name+(residual ? " · 复数残差幅值" : " · 输入与共享极点重构"),TitleFontSize=14,DefaultFont="Microsoft YaHei UI",Background=OxyColors.White};
-                plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});plot.Axes.Add(new LinearAxis{Position=AxisPosition.Left,Title="幅值 (m/N)",StringFormat="G4"});
-                void Add(string title,IEnumerable<FrfSample> values,OxyColor color){var series=new LineSeries{Title=title,Color=color};foreach(var v in values)series.Points.Add(new(v.FrequencyHz,v.Magnitude));plot.Series.Add(series);}
+                plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});plot.Axes.Add(new LinearAxis{Position=AxisPosition.Left,Title=residual ? "幅值 (m/N)" : SharedCurve == "相位" ? "相位 (°)" : SharedCurve + " (m/N)",StringFormat="G4"});
+                void Add(string title,IEnumerable<FrfSample> values,OxyColor color){var series=new LineSeries{Title=title,Color=color,LineStyle=title=="重构" ? LineStyle.Dash : LineStyle.Solid};foreach(var v in values)series.Points.Add(new(v.FrequencyHz,residual ? v.Magnitude : ModalCurveValue(v.Value,SharedCurve)));plot.Series.Add(series);}
                 Add(residual ? "残差" : "输入",residual ? channel.ResidualSamples : channel.Band,OxyColor.Parse("#2458A6"));
                 if(!residual){plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});Add("重构",channel.Samples,OxyColor.Parse("#B76816"));}return plot;
             }
@@ -182,6 +183,7 @@ public sealed partial class MainWindowViewModel
                 SharedComplexRows=shape.Components.Select((v,i)=>new SharedComplexRow(PointText(r.Input.Channels[i].Definition.Response),v.Real,v.Imaginary,v.Magnitude,v.Phase*180/Math.PI)).ToArray();
         }
         UpdatePoleHighlight(true);
+        UpdateSharedCursor();
         foreach(var name in new[]{nameof(SharedAdvancedFitPlot),nameof(SharedAdvancedResidualPlot),nameof(SharedComplexRows)}) Changed(name);
     }
 }

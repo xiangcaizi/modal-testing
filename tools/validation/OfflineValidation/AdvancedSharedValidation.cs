@@ -45,6 +45,10 @@ internal static partial class Program
             ((FrameworkElement)view.FindName("CandidateDetail")).BringIntoView(); await Render("candidate-evidence-small",760,600);
             var pairChecks=(Expander)view.FindName("PairChecks");pairChecks.IsExpanded=true;pairChecks.BringIntoView();await Render("mode-pairs-small",760,600);
             ((FrameworkElement)view.FindName("ChannelErrors")).BringIntoView(); await Render("reconstruction-small",760,600);
+            vm.SharedCurve="相位";vm.SetSharedCursor(100);((FrameworkElement)view.FindName("FitPlot")).BringIntoView();await Render("phase-small",760,600);
+            vm.FocusSharedPoleCommand.Execute(null);await Render("phase-wide",1200,820);
+            Require(vm.SharedAdvancedFitPlot!.Annotations.Any(a=>Equals(a.Tag,"shared-cursor")),"Shared cursor missing");
+            vm.SharedHighOrder="3";Require(!vm.ScanSharedAdvancedCommand.CanExecute(null) && vm.SharedInputError.Length>0,"Invalid order not detected early");vm.SharedHighOrder="24";
             Require(await vm.SaveProjectAsync(project),vm.ErrorMessage); Require(await vm.OpenProjectAsync(project),vm.ErrorMessage); Require(vm.AdvancedSharedModal?.Scan.Selected.Count==6,"Shared result did not reopen");
             Require(vm.AdvancedSharedModal!.Consistency is not null && vm.SharedModePairs.Count==15,"Consistency evidence or pair diagnostics missing");
             Require(vm.SharedAdvancedRows.Any(r=>r.Consistency?.Consecutive>=2),"No jointly stable evidence");

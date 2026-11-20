@@ -97,3 +97,9 @@ H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写�
 历史版本可按原算法的四类 CSV 导出，始终使用快照输入与结果。A/B 对照另输出版本名称/ID、输入摘要、方法、各自频段、条件说明、人工候选键/频率/阻尼，以及逐测量 ID 的误差百分数。频率差为 Hz，阻尼差及误差差为百分点，方向均为 B−A。
 
 仅当输入标识一致且两侧均选定已重构候选时输出频率和阻尼差；误差差还须两侧频段相同且误差均可用。未选候选、未重构、全零输入或不可比项目相应留空。没有最近频率自动匹配，也不据此认定物理模态同一性。沿用 CSV 文本转义/公式防护、64 MiB 上限和原子写入。
+
+## 0.48 重复组证据
+
+pLSCF 完整扫描 CSV 追加 `group_algorithm`、`group_distance_tolerance`、`group_rank_tolerance`、`group_key`、`group_members`、`group_rank`、`group_previous`、`group_frequency_change`、`group_damping_change`、`group_mean_subspace_overlap`、`group_parameter_transitions`、`group_stable_transitions`、`group_recommended`、`group_reason`。每个参与分量行重复所属组依据，无组或证据不可用时对应列为空；满参考空间相似度不输出伪造的 1。
+
+A/B 对照 CSV 追加 `input_identity_algorithm`。0.48 使用名称无关的科学输入标识 v2，旧 v1 标识串不能跨算法直接比较。版本 ID 与原快照保留。

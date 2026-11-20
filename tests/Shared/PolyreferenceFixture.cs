@@ -53,9 +53,10 @@ public static class PolyreferenceFixture
     }
     public static Complex[] ComplexParticipation(int mode) => mode == 0 ? [new(1, .2), new(.25, -.4)] : [new(.3, .5), new(1, -.15)];
 
-    public static FrfMatrixInput ThreeReferences()
+    public static FrfMatrixInput ThreeReferences(double middleSpacing = 3, double noise = 0, double weak = 1, int seed = 91517)
     {
-        double[] frequencies = [65, 110, 113, 240]; double[] dampings = [.008, .02, .025, .015];
+        var random = new Random(seed);
+        double[] frequencies = [65, 110, 110 + middleSpacing, 240]; double[] dampings = [.008, .02, middleSpacing < .01 ? .02 : .025, .015];
         double[][] shapes = [[1, .3, -.2, .7], [.2, 1, .4, -.3], [-.5, .2, 1, .4], [.6, -.4, .3, 1]];
         double[][] participation = [[1, .2, .4], [.4, 1, -.3], [-.2, .5, 1], [.8, -.4, .6]];
         var items = Enumerable.Range(0, 12).Select(cell =>
@@ -66,8 +67,9 @@ public static class PolyreferenceFixture
                 for (var mode = 0; mode < 4; mode++)
                 {
                     var w = 2 * Math.PI * frequencies[mode];
-                    value += .01 * shapes[cell / 3][mode] * participation[mode][cell % 3] / (s * s + 2 * dampings[mode] * w * s + w * w);
+                    value += .01 * (mode == 2 ? weak : 1) * shapes[cell / 3][mode] * participation[mode][cell % 3] / (s * s + 2 * dampings[mode] * w * s + w * w);
                 }
+                value += noise * 1e-7 * new Complex(random.NextDouble() - .5, random.NextDouble() - .5);
                 return new FrfSample(f, value);
             });
             return new Measurement(new(Guid.Parse($"50000000-0000-0000-0000-{cell + 1:D12}"), "Three refs " + cell,

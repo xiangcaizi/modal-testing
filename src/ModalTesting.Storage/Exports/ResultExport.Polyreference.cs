@@ -24,11 +24,19 @@ public sealed partial class ResultExport
         if (request.Content == ExportContent.Stability)
         {
             headers = [.. common, "degree", "companion_dimension", "effective_rank", "equation_relative_error", "failure", "pole_key", "frequency_hz", "damping_ratio", "previous_index", "frequency_change", "damping_change", "participation_mac", "stable_transitions", "repeated_cluster", "eigenpair_residual", "reconstructed", "reference_dof", "participation_real", "participation_imaginary"];
+            headers = [.. headers, "group_algorithm", "group_distance_tolerance", "group_rank_tolerance", "group_key", "group_members", "group_rank", "group_previous", "group_frequency_change", "group_damping_change", "group_mean_subspace_overlap", "group_parameter_transitions", "group_stable_transitions", "group_recommended", "group_reason"];
+            object?[] GroupValues(string? key)
+            {
+                var g = scan.Groups.FirstOrDefault(g => key is not null && g.Members.Contains(key));
+                return [PolyreferenceGroupAssessment.Algorithm, PolyreferenceGroupAssessment.ClusterTolerance, PolyreferenceGroupAssessment.RankTolerance,
+                    g?.Key, g is null ? null : string.Join(";", g.Members), g?.ParticipationRank, g?.PreviousKey, g?.FrequencyChange, g?.DampingChange,
+                    g?.SubspaceOverlap, g?.ParameterTransitions, g?.StableTransitions, g?.Recommended, g?.Reason];
+            }
             rows = () => scan.Orders.SelectMany(o => o.Poles.Count == 0
-                ? new[] { Row(o.Degree, o.CompanionDimension, o.EffectiveRank, o.EquationRelativeError, o.Failure, null, null, null, null, null, null, null, null, null, null, null, null, null, null) }
+                ? new[] { Row(o.Degree, o.CompanionDimension, o.EffectiveRank, o.EquationRelativeError, o.Failure, null, null, null, null, null, null, null, null, null, null, null, null, null, null).Concat(GroupValues(null)).ToArray() }
                 : o.Poles.SelectMany(p => p.Participation.Select((z, j) => Row(o.Degree, o.CompanionDimension, o.EffectiveRank, o.EquationRelativeError, o.Failure,
                     p.Key, p.FrequencyHz, p.DampingRatio, p.PreviousIndex, p.FrequencyChange, p.DampingChange, p.ParticipationMac, p.StableTransitions, p.RepeatedCluster,
-                    p.EigenpairResidual, fit?.Selected.Any(s => s.Key == p.Key) == true, input.Layout.Columns[j].Label, z.Real, z.Imaginary))));
+                    p.EigenpairResidual, fit?.Selected.Any(s => s.Key == p.Key) == true, input.Layout.Columns[j].Label, z.Real, z.Imaginary).Concat(GroupValues(p.Key)).ToArray())));
         }
         else if (request.Content == ExportContent.Comparison)
         {

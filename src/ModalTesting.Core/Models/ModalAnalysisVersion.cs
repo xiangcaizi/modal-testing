@@ -11,6 +11,7 @@ public sealed record VersionMode(string Key, double FrequencyHz, double DampingR
 public sealed class ModalAnalysisVersion
 {
     public const int MaximumCount = 20;
+    public const string InputIdentityAlgorithm = "modal-version-input-v2-name-independent";
     public ModalAnalysisVersion(Guid id, string name, DateTimeOffset createdUtc, IEnumerable<Measurement> measurements,
         PolyreferenceAnalysis? polyreference = null, AdvancedSharedModalResult? shared = null)
     {
@@ -47,12 +48,15 @@ public sealed class ModalAnalysisVersion
     private static string Identify(IEnumerable<Measurement> items)
     {
         using var stream = new MemoryStream(); using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
+        {
+            writer.Write(InputIdentityAlgorithm);
             foreach (var m in items.OrderBy(m => m.Definition.Id))
             {
-                var f = m.Data.Frf!; writer.Write(JsonSerializer.Serialize(m.Definition)); writer.Write(f.Source); writer.Write(f.SourceUnit.Symbol); writer.Write((int)f.UnitOrigin);
+                var f = m.Data.Frf!; writer.Write(JsonSerializer.Serialize(new { m.Definition.Id, m.Definition.Response, m.Definition.Excitation })); writer.Write(f.Source); writer.Write(f.SourceUnit.Symbol); writer.Write((int)f.UnitOrigin);
                 writer.Write(m.Data.SignalTransfer?.Spectrum.Fingerprint ?? ""); writer.Write(f.Samples.Count);
                 foreach (var p in f.Samples) { writer.Write(p.FrequencyHz); writer.Write(p.Value.Real); writer.Write(p.Value.Imaginary); }
             }
+        }
         return Convert.ToHexString(SHA256.HashData(stream.ToArray()));
     }
     public static IReadOnlyList<ModalAnalysisVersion> Validate(IEnumerable<ModalAnalysisVersion>? versions)

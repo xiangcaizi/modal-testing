@@ -3,6 +3,17 @@ namespace ModalTesting.Desktop.Views;
 public partial class AdvancedSharedPanel : UserControl
 {
     public AdvancedSharedPanel() => InitializeComponent();
+    private System.Windows.Point? curveDown;
+    private object? curveSender;
+    private void CurveDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    { curveSender=sender; curveDown=e.GetPosition((System.Windows.IInputElement)sender); }
+    private void CurveClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is OxyPlot.Wpf.PlotView plot && ReferenceEquals(curveSender,sender) && curveDown is { } start && (e.GetPosition(plot)-start).Length<=4 &&
+            DataContext is ModalTesting.Desktop.ViewModels.MainWindowViewModel { IsBusy:false } vm && plot.Model?.Axes.FirstOrDefault(a=>a.Position==OxyPlot.Axes.AxisPosition.Bottom) is { } axis)
+            vm.SetSharedCursor(axis.InverseTransform(e.GetPosition(plot).X));
+        curveDown=null; curveSender=null;
+    }
     private System.Windows.Point? poleDown;
     private void PoleDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => poleDown=e.GetPosition(StabilityPlot);
     private void PoleUp(object sender, System.Windows.Input.MouseButtonEventArgs e)

@@ -64,10 +64,24 @@ internal static partial class Program
             Require(vm.AnalysisVersions.Count == 2, "Named versions not restored");
             vm.SharedMaximum = "250"; Require(vm.PolySettingsChanged, "Draft mismatch hidden");
             await Render("changed-settings-small", 760, 600, (FrameworkElement)view.FindName("ResultState"));
+            var repeated = PolyreferenceFixture.ThreeReferences(middleSpacing: 0); var groupPath = Path.Combine(output, "groups.mtproj");
+            await new ProjectStore().SaveFileAsync(groupPath, new ModalProject(repeated.Measurements, repeated.Measurements[0].Definition.Id));
+            Require(await vm.OpenProjectAsync(groupPath), vm.ErrorMessage); vm.SelectedTab = 7; vm.CommonMethod = vm.CommonMethods[2];
+            vm.SharedMinimum = "20"; vm.SharedMaximum = "300"; vm.PolyHighDegree = "12"; vm.MatrixConditionsConfirmed = true;
+            await vm.ScanPolyreferenceAsync(); Require(vm.PolyGroups.Any(g => g.Recommended), vm.ErrorMessage + " No stable repeated group");
+            vm.SuggestPolyCommand.Execute(null); Require(vm.PolyCandidates.Count(r => r.Included) == 4, "Repeated group was not selected whole");
+            await vm.ReconstructPolyreferenceAsync(); Require(vm.PolyModes.Count == 4, vm.ErrorMessage);
+            vm.PolyGroup = vm.PolyGroups.Last(g => g.Members.All(k => vm.PolyModes.Any(p => p.Key == k)));
+            ((Expander)view.FindName("GroupSection")).IsExpanded = true;
+            await Render("groups-wide", 1200, 820, (FrameworkElement)view.FindName("GroupSection"));
+            await Render("groups-small", 760, 600, (FrameworkElement)view.FindName("GroupTable"));
+            await Render("group-evidence-small", 760, 600, (FrameworkElement)view.FindName("GroupDetail"));
+            var groupCount = vm.PolyGroups.Count; Require(await vm.SaveProjectAsync(groupPath), vm.ErrorMessage); Require(await vm.OpenProjectAsync(groupPath), vm.ErrorMessage);
+            Require(vm.PolyGroups.Count == groupCount && vm.PolyModes.Count == 4, "Group evidence did not reopen");
             Require(hardware.Calls == 0, "Hardware used"); Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new
             {
-                HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Reopened = true, PlotHitMatched = true, VersionsRestored = vm.AnalysisVersions.Count, ViewportPreserved = true,
+                HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Reopened = true, PlotHitMatched = true, VersionsRestored = 2, ViewportPreserved = true, GroupsRestored = groupCount,
                 Frequencies = vm.PolyModes.Select(m => m.FrequencyHz), RelativeErrors = vm.Polyreference!.Reconstruction!.RelativeErrors,
                 Screenshots = images
             }, new JsonSerializerOptions { WriteIndented = true }));

@@ -52,5 +52,6 @@ public sealed partial class MainWindowViewModel
                 Color = OxyColor.Parse("#7549AC"), LineStyle = LineStyle.Dash });
             curve.InvalidatePlot(false);
         }
+        if (shared) UpdateSharedCursor();
     }
 }

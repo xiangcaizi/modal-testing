@@ -70,10 +70,12 @@ public sealed partial class PolyreferenceModalResult
         Input = input; Options = options; ReferenceSingularRatio = referenceSingularRatio;
         Orders = Array.AsReadOnly(values.Select(v => v with
         { Poles = Array.AsReadOnly(v.Poles.Select(p => p with { Participation = Array.AsReadOnly(p.Participation.ToArray()) }).ToArray()) }).ToArray());
+        Groups = PolyreferenceGroupAssessment.Evaluate(Orders, input.Layout.Columns.Count, options);
     }
     public FrfMatrixInput Input { get; }
     public PolyreferenceScanOptions Options { get; }
     public IReadOnlyList<PolyreferenceOrderResult> Orders { get; }
+    public IReadOnlyList<PolyreferenceGroup> Groups { get; }
     /// <summary>Rank diagnostic of stacked FRF reference columns; not a sensor SNR or a per-mode observability measure.</summary>
     public double ReferenceSingularRatio { get; }
     public IEnumerable<PolyreferencePole> Poles => Orders.SelectMany(o => o.Poles);
@@ -111,6 +113,13 @@ public sealed class PolyreferenceReconstruction
         if (values.Length is < 1 or > 32 || values.Distinct().Count() != values.Length || values.Any(k => !known.ContainsKey(k)))
             throw new ArgumentException("请选择 1—32 个不同的有效极点。");
         var selected = values.Select(k => known[k]).ToArray(); var selectedSet = values.ToHashSet();
+        var groupMap = scan.Groups.ToDictionary(g => g.Key);
+        foreach (var group in scan.Groups.Where(g => g.Members.Any(selectedSet.Contains)))
+        {
+            var cursor = group;
+            while (cursor.PreviousKey is { } key && groupMap.TryGetValue(key, out cursor!))
+                if (cursor.Members.Any(selectedSet.Contains)) throw new ArgumentException("同一重复组匹配链只能选择一个次数的分量。");
+        }
         foreach (var p in selected)
         {
             var cursor = p;

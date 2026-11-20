@@ -192,4 +192,42 @@ public sealed class PolyreferenceIdentifierTests
         Assert.Throws<ArgumentException>(() => PolyreferenceModalIdentifier.Scan(PolyreferenceFixture.Create(count: 50), Options));
     }
     private sealed class Cancel(CancellationTokenSource source) : IProgress<int> { public void Report(int value) => source.Cancel(); }
+
+    [Fact]
+    public void RepeatedGroupWithThreeReferencesHasIndependentStableSubspace()
+    {
+        var scan = PolyreferenceModalIdentifier.Scan(PolyreferenceFixture.ThreeReferences(middleSpacing: 0), new(2, 12));
+        var groups = scan.Groups.Where(g => Math.Abs(g.FrequencyHz - 110) < .01).ToArray();
+        Assert.Contains(groups, g => g.Recommended && g.ParticipationRank == 2 && g.SubspaceOverlap > .999);
+        var selected = scan.Orders.Single(o => o.Degree == 8).Poles.OrderBy(p => Math.Abs(p.FrequencyHz - 110)).Take(2).ToList();
+        foreach (var hz in new[] { 65d, 240d }) selected.Add(scan.Orders.Single(o => o.Degree == 8).Poles.MinBy(p => Math.Abs(p.FrequencyHz - hz))!);
+        var fit = PolyreferenceReconstructor.Reconstruct(scan, selected.Select(p => p.Key));
+        Assert.All(fit.RelativeErrors, e => Assert.InRange(e!.Value, 0, .005));
+        var g = groups.Last(g => g.PreviousKey is not null); var previous = scan.Groups.Single(p => p.Key == g.PreviousKey);
+        Assert.Throws<ArgumentException>(() => PolyreferenceReconstructor.Reconstruct(scan, [g.Members[0], previous.Members[1]]));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1, 7)]
+    [InlineData(.0001, 0, 1, 7)]
+    [InlineData(.1, .0001, 1, 7)]
+    [InlineData(3, .001, .1, 7)]
+    [InlineData(3, .001, .1, 51)]
+    [InlineData(3, .001, .1, 913)]
+    public void RepeatedNearAndNoisyWeakModesHaveDistinctPolesAndBoundedReconstruction(double spacing, double noise, double weak, int seed)
+    {
+        var scan = PolyreferenceModalIdentifier.Scan(PolyreferenceFixture.ThreeReferences(spacing, noise, weak, seed), new(2, 12));
+        var order = scan.Orders.Single(o => o.Degree == 8); Assert.Null(order.Failure);
+        var selected = new List<PolyreferencePole>();
+        foreach (var hz in new[] { 65d, 110d, 110 + spacing, 240d })
+        {
+            var p = order.Poles.Where(p => !selected.Any(s => s.Key == p.Key)).MinBy(p => Math.Abs(p.FrequencyHz - hz))!;
+            Assert.InRange(Math.Abs(p.FrequencyHz / hz - 1), 0, .002); selected.Add(p);
+        }
+        double[] damping = [.008, .02, spacing < .01 ? .02 : .025, .015];
+        for (var i = 0; i < selected.Count; i++) Assert.InRange(Math.Abs(selected[i].DampingRatio / damping[i] - 1), 0, .10);
+        var fit = PolyreferenceReconstructor.Reconstruct(scan, selected.Select(p => p.Key));
+        Assert.All(fit.RelativeErrors, e => Assert.InRange(e!.Value, 0, .02));
+        if (spacing >= .1) Assert.DoesNotContain(scan.Groups, g => g.MinimumHz < 110.01 && g.MaximumHz > 110 + spacing - .01);
+    }
 }

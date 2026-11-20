@@ -12,6 +12,35 @@ public sealed class PolyreferenceWorkflowTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("poly-workflow-").FullName;
     private string ProjectPath => Path.Combine(directory, "matrix.mtproj");
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task RepeatedGroupsSelectWholeOrderPreserveSavedEvidenceAndExport(bool threeReferences)
+    {
+        var input = threeReferences ? PolyreferenceFixture.ThreeReferences(middleSpacing: 0) : PolyreferenceFixture.Create(secondHz: 100);
+        await new ProjectStore().SaveFileAsync(ProjectPath, new(input.Measurements, input.Measurements[0].Definition.Id));
+        var vm = new MainWindowViewModel(); Assert.True(await vm.OpenProjectAsync(ProjectPath));
+        vm.CommonMethod = vm.CommonMethods[2]; vm.SharedMinimum = "20"; vm.SharedMaximum = "300"; vm.PolyHighDegree = "12"; vm.MatrixConditionsConfirmed = true;
+        await vm.ScanPolyreferenceAsync(); Assert.False(vm.HasError, vm.ErrorMessage); Assert.NotEmpty(vm.PolyGroups);
+        var g = vm.PolyGroups.First(g => g.Degree == 8); vm.PolyGroup = g;
+        vm.SelectPolyGroupCommand.Execute(null); Assert.Equal(g.Members.Order(), vm.PolyCandidates.Where(p => p.Included).Select(p => p.Pole.Key).Order());
+        vm.PolyGroup = vm.PolyGroups.First(p => p.Degree == 6); vm.SelectPolyGroupCommand.Execute(null);
+        Assert.DoesNotContain(vm.PolyCandidates, r => r.Included && r.Pole.Degree == 8);
+        vm.PolyGroup = g; vm.SelectPolyGroupCommand.Execute(null);
+        if (threeReferences)
+        {
+            vm.SuggestPolyCommand.Execute(null); Assert.Equal(4, vm.PolyCandidates.Count(p => p.Included));
+            Assert.Contains(vm.PolyGroups, p => p.Recommended);
+        }
+        else Assert.Contains("无区分力", vm.PolyGroupDetail);
+        await vm.ReconstructPolyreferenceAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
+        var evidence = vm.PolyGroups.Select(g => (g.Key, g.PreviousKey, g.SubspaceOverlap, g.ParticipationRank, g.StableTransitions)).ToArray();
+        Assert.True(vm.SaveAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(ProjectPath)); Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
+        Assert.Equal(evidence, vm.PolyGroups.Select(g => (g.Key, g.PreviousKey, g.SubspaceOverlap, g.ParticipationRank, g.StableTransitions)).ToArray());
+        Assert.False(vm.IsDirty); Assert.True(vm.LoadAnalysisVersion(), vm.ErrorMessage);
+        var csv = Path.Combine(directory, "groups.csv"); Assert.True(await vm.ExportAnalysisVersionAsync(csv, ExportContent.Stability));
+        var rows = ExportCsv.Read(await File.ReadAllTextAsync(csv));
+        Assert.Contains(rows, r => r["group_key"].Length > 0 && r["group_rank"] == "2");
+        Assert.All(rows, r => Assert.Equal(PolyreferenceGroupAssessment.Algorithm, r["group_algorithm"]));
+    }
     private async Task<MainWindowViewModel> Scan(bool reconstruct = false, double secondHz = 180, bool complexModes = false)
     {
         var input = PolyreferenceFixture.Create(count: 401, secondHz: secondHz, complexModes: complexModes);

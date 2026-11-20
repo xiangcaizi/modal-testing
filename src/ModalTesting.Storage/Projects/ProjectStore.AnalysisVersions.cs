@@ -27,7 +27,13 @@ public sealed partial class ProjectStore
         var items = current.ToArray();
         if (!version.MatchesInputs(items)) throw new ArgumentException("当前输入已改变或缺失；历史版本仍可查看和导出，不能直接替换当前分析。");
         var ids = version.Snapshot.Measurements.Select(m => m.Definition.Id).ToHashSet(); items = items.Where(m => ids.Contains(m.Definition.Id)).ToArray();
-        return new(items, items[0].Definition.Id, advancedSharedModal: FromDocument(ToDocument(version.Snapshot.AdvancedSharedModal), items),
-            polyreference: FromDocument(ToDocument(version.Snapshot.Polyreference), items));
+        // Scientific inputs were compared above, excluding display names. Rebind the name-sensitive
+        // working-result fingerprint only here; normal project loading keeps its strict validation.
+        var shared = ToDocument(version.Snapshot.AdvancedSharedModal);
+        if (shared is not null) shared = shared with { InputFingerprint = new AdvancedSharedModalInput(
+            shared.MeasurementIds.Select(id => items.Single(m => m.Definition.Id == id)), shared.Options, true).Fingerprint };
+        var poly = ToDocument(version.Snapshot.Polyreference);
+        if (poly is not null) poly = poly with { InputFingerprint = new FrfMatrixInput(items, poly.MinimumHz, poly.MaximumHz, true).Fingerprint };
+        return new(items, items[0].Definition.Id, advancedSharedModal: FromDocument(shared, items), polyreference: FromDocument(poly, items));
     }
 }

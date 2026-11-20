@@ -44,6 +44,18 @@ internal static partial class PackageVerification
             Check(await model.ExportAnalysisVersionAsync(Path.Combine(directory,"version-comparison.csv"),ModalTesting.Storage.Exports.ExportContent.Comparison,comparison:true),model.ErrorMessage);
             model.ExportPolyCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"polyreference.csv")),model.ErrorMessage);
             model.ExportCmifCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"cmif.csv")),model.ErrorMessage);
+            model.MeasurementSetup.Name="Renamed matrix item";Check(model.ApplyMeasurement(),model.ErrorMessage);
+            Check(model.LoadAnalysisVersion(),model.ErrorMessage);Check(model.CurrentMeasurement?.Name=="Renamed matrix item","Historical copy overwrote display name");
+            var repeatedItems=items.Select((m,cell)=>new Measurement(m.Definition,new(new FrequencyResponse(
+                Enumerable.Range(0,201).Select(k=>new FrfSample(80+k*.2,new FittedMode(100,.01,cell is 0 or 3 ? 1e-7 : 0).ResponseAt(80+k*.2))),
+                FrfUnit.MetresPerNewton,UnitOrigin.Derived,"Explicit repeated group package check"),view:new(80,120,CurveKind.Magnitude)))).ToArray();
+            var repeatedPath=Path.Combine(directory,"repeated.mtproj");await new ProjectStore().SaveFileAsync(repeatedPath,new ModalProject(repeatedItems,repeatedItems[0].Definition.Id));
+            Check(await model.OpenProjectAsync(repeatedPath),model.ErrorMessage);model.CommonMethod=model.CommonMethods[2];model.SharedMinimum="80";model.SharedMaximum="120";model.PolyHighDegree="8";model.MatrixConditionsConfirmed=true;
+            await model.ScanPolyreferenceAsync();Check(model.PolyGroups.Count>0 && model.PolyGroups.All(g=>!g.Recommended && g.SubspaceOverlap is null),"Full reference span was recommended");
+            model.PolyGroup=model.PolyGroups.Last();model.SelectPolyGroupCommand.Execute(null);await model.ReconstructPolyreferenceAsync();
+            Check(model.PolyModes.Count==2,model.ErrorMessage);Check(await model.SaveProjectAsync(repeatedPath),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(repeatedPath),model.ErrorMessage);
+            Check(model.PolyGroups.Count>0 && model.PolyModes.Count==2,"Repeated groups did not reopen");
+            model.ExportPolyCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"repeated-groups.csv")),model.ErrorMessage);
         }
         finally{model.DisposeSignals();}
     }

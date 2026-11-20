@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--polyreference-groups"))
+                { await ValidatePolyreferenceGroups(); app.Shutdown(0); return; }
                 if (args.Contains("--polyreference-ui"))
                 { await ValidatePolyreferenceUi(); app.Shutdown(0); return; }
                 if (args.Contains("--polyreference"))
