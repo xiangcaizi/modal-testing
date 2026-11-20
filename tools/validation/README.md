@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--weighted-scan-study` 运行单响应 LSCF 固定逆噪声权重的 238 例研究：120 例既有回归、64 例新开发、48 例新验证和 6 例有限敲击；两种方法共享输入、阶次、推荐与重构。输出至 `artifacts/validation/weighted-scan-study/<时间>/`，再用 `python tools/validation/summarize_weighted_scan.py <report.json>` 生成汇总和退步清单。研究实现仅供测试/工具，未进入产品；本轮接入判定未通过。见[冻结协议](../../docs/algorithms/weighted-lscf-study-protocol.md)和[结果及复现方法](../../docs/algorithms/weighted-lscf-study.md)。
+
 0.57 新增 `--modal-input-ui`，验证输入诊断、修正入口、三个窗口尺寸及版本输入对照，输出 `artifacts/validation/modal-input-ui/<时间>/`。测试记录与窗口隔离，无硬件调用。计算边界见[本轮验收](../../docs/requirements/modal-input-diagnosis.md)。
 
 0.56.0 增加 `--single-representatives`：120 例不同结构的频域协方差/独立周期时域 H1，对比默认与链内一致性代表。72 例开发组、48 例保留组同时改变结构、种子与噪声；一对一真值匹配后分别记录共同/增加/丢失模态，仅对共同部分比较参数。使用 `python tools/validation/summarize_single_representatives.py <report.json>` 输出汇总、退步及失败阶段。原 `--single-candidates` 与 holdout 同时补充共同模态口径。
