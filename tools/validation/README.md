@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--iterated-scan-study` 运行分母迭代扫描的 302 例三方法对照：既有 238 例全部转为回归，另设 64 例新验证；包含低/高频弱模态、原频响目标、逐次秩与分母保护记录。输出至 `artifacts/validation/iterated-scan-study/<时间>/`，用 `python tools/validation/summarize_iterated_scan.py <report.json>` 汇总两组方法对照、各结构/域、独立重构、退步和数值异常。仅用于离线研究，本轮接入条件未通过；见[预先固定的方案](../../docs/algorithms/iterated-lscf-study-protocol.md)及[结果与复现](../../docs/algorithms/iterated-lscf-study.md)。
+
 `--weighted-scan-study` 运行单响应 LSCF 固定逆噪声权重的 238 例研究：120 例既有回归、64 例新开发、48 例新验证和 6 例有限敲击；两种方法共享输入、阶次、推荐与重构。输出至 `artifacts/validation/weighted-scan-study/<时间>/`，再用 `python tools/validation/summarize_weighted_scan.py <report.json>` 生成汇总和退步清单。研究实现仅供测试/工具，未进入产品；本轮接入判定未通过。见[冻结协议](../../docs/algorithms/weighted-lscf-study-protocol.md)和[结果及复现方法](../../docs/algorithms/weighted-lscf-study.md)。
 
 0.57 新增 `--modal-input-ui`，验证输入诊断、修正入口、三个窗口尺寸及版本输入对照，输出 `artifacts/validation/modal-input-ui/<时间>/`。测试记录与窗口隔离，无硬件调用。计算边界见[本轮验收](../../docs/requirements/modal-input-diagnosis.md)。
