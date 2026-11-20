@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel
         ScanSharedAdvancedCommand = new(()=>_ = ScanSharedAdvancedAsync(),()=>CanFitShared && SharedInputError.Length == 0 && SharedSource.Kind==MultiModeSource.ImportedFrf);
         SuggestSharedAdvancedCommand = new(()=>
         { var keys=AdvancedModalIdentifier.SuggestShared(AdvancedSharedModal!); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key);
-          StatusText=keys.Count==0 ? "没有同时满足当前频率、阻尼和响应一致性条件的候选。请查看逐阶依据与 H1 质量；不自动放宽条件或补选。" : $"已建议 {keys.Count} 个候选，请复核后提交重构。";
+          StatusText=keys.Count==0 ? "没有满足当前推荐条件的候选。可筛选“待复核”，查看逐响应依据及局部曲线。" : $"已建议 {keys.Count} 个候选，请复核后提交重构。";
         },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
         AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
         ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
@@ -135,7 +135,7 @@ public sealed partial class MainWindowViewModel
             sharedMinimum=result.Input.Options.MinimumHz.ToString("G17",CultureInfo.InvariantCulture);sharedMaximum=result.Input.Options.MaximumHz.ToString("G17",CultureInfo.InvariantCulture);
             sharedLowOrder=result.Input.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture);sharedHighOrder=result.Input.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
         }
-        SharedAdvancedRows=result?.Scan.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,result.Scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshSharedAdvancedCommands,result.Consistency?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
+        SharedAdvancedRows=result?.Scan.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,result.Scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshSharedAdvancedCommands,result.Consistency?.Evidence.Single(e=>e.PoleKey==p.Key),result.Consistency?.Review?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
         RestoreSharedConsistencyFields(result);
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();

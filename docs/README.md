@@ -4,7 +4,9 @@ requirements：需求与验收；architecture：数据与依赖；algorithms：�
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。
 
-0.49.0：新增 [H1 质量与共享极点精修操作](user-guide/shared-modal-refinement.md)、[算法与自动选择基准](algorithms/shared-modal-refinement.md)，工程升级为 v26。
+0.50.0：新增[候选复核操作](user-guide/shared-candidate-review.md)、[算法与 24 例盲测](algorithms/shared-candidate-review.md)，工程升级为 v27。
+
+0.49.0：[H1 质量与共享极点精修操作](user-guide/shared-modal-refinement.md)、[算法与自动选择基准](algorithms/shared-modal-refinement.md)。
 
 0.37.0 分离[信号测量与频响模态流程](requirements/separated-workflows.md)，普通测量无需激励点，频响先保存再按需拟合。操作见[频响与相干](user-guide/continuous-h1.md)。
 

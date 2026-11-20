@@ -2,10 +2,12 @@ using System.Numerics;
 
 namespace ModalTesting.Core.Models;
 
-public sealed record SharedConsistencyOptions(double MinimumMac = .95, double MaximumRelativeError = .10)
+public sealed record SharedConsistencyOptions(double MinimumMac = .95, double MaximumRelativeError = .10,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SharedCandidateReviewOptions? Review = null)
 {
     public void Validate()
     {
+        Review?.Validate();
         if (!double.IsFinite(MinimumMac) || MinimumMac is < .8 or > 1 || !double.IsFinite(MaximumRelativeError) || MaximumRelativeError is < .001 or > .5)
             throw new ArgumentException("复 MAC 下限须为 0.8—1，逐阶重构相对误差上限须为 0.1%—50%。");
     }
@@ -78,12 +80,14 @@ public sealed class SharedModalConsistency
             snapshots.Add(new(row.Order,null,copies.AsReadOnly()));
         }
         Input=input;Scan=scan;Options=options;Estimates=snapshots.AsReadOnly();Evidence=Array.AsReadOnly(scan.Poles.Select(p=>evidence[p.Key]).ToArray());
+        Review = options.Review is null ? null : new SharedCandidateReview(this, options.Review);
     }
     public AdvancedSharedModalInput Input { get; }
     public AdvancedModalResult Scan { get; }
     public SharedConsistencyOptions Options { get; }
     public IReadOnlyList<SharedOrderEstimate> Estimates { get; }
     public IReadOnlyList<SharedPoleEvidence> Evidence { get; }
+    public SharedCandidateReview? Review { get; }
     public static double? ComplexMac(IReadOnlyList<Complex> first,IReadOnlyList<Complex> second)
     {
         if(first.Count!=second.Count || first.Count<2) throw new ArgumentException("复 MAC 需要相同维数且至少两个响应。");

@@ -10,12 +10,18 @@
    <Button Content="扫描共同极点" Command="{Binding ScanSharedAdvancedCommand}" Padding="14,8" Margin="0,0,8,8" />
   </WrapPanel>
   <Expander Header="频率与阻尼判据（重新扫描后应用）" Margin="0,0,0,10"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="频率容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedFrequencyTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="阻尼容差 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedDampingTolerance, UpdateSourceTrigger=PropertyChanged}" Width="75" Margin="0,0,16,8" /><TextBlock Text="连续通过次数" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedStableTransitions, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,0,8" /></WrapPanel></Expander>
-  <Expander Header="响应一致性判据" Margin="0,0,0,10"><StackPanel Margin="8"><WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="复 MAC 下限" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimumMac, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><TextBlock Text="逐阶通道误差上限 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximumOrderError, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><Button Content="检查响应一致性" Command="{Binding AssessSharedConsistencyCommand}" Margin="0,0,0,8" /></WrapPanel><TextBlock Text="新扫描会自动检查。修改阈值后可重新检查已保存扫描，原极点和已提交重构不变；输入框是待应用设置。" TextWrapping="Wrap" /></StackPanel></Expander>
+  <Expander x:Name="CandidateCriteria" Header="候选推荐判据与噪声适用条件" Margin="0,0,0,10"><StackPanel Margin="8">
+   <WrapPanel IsEnabled="{Binding CanImport}"><TextBlock Text="复 MAC 下限" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimumMac, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /><TextBlock Text="整段通道误差上限 %" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximumOrderError, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,16,8" /></WrapPanel>
+   <CheckBox IsChecked="{Binding SharedCandidateNoiseConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,8"><TextBlock Text="启用局部噪声推荐：已核对参考噪声可忽略、输出噪声与输入不相关；连续记录近似平稳，或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
+   <TextBlock Text="启用后，局部噪声证据参与推荐，整段误差仍显示为质量提示。缺少 H1 谱及平均依据时无法使用；这不证明已排除相干干扰。默认严格规则仍要求整段误差通过。" TextWrapping="Wrap" Margin="0,0,0,8" />
+   <Button Content="重新评估候选" Command="{Binding AssessSharedConsistencyCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" />
+   <TextBlock Text="以上为待应用设置，新扫描或重新评估后生效；原极点、手工勾选和已提交重构保留。旧工程打开时保持原有规则。" TextWrapping="Wrap" />
+  </StackPanel></Expander>
   <TextBlock Text="阶次为 2—32 的偶数，至少扫描 3 个阶次。模型阶次不是模态数量；最高阶次越大，所需频点越多。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
   <TextBlock Text="{Binding SharedInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" />
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" /></Border>
   <WrapPanel>
-   <Button Content="勾选联合稳定候选" Command="{Binding SuggestSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
+   <Button Content="勾选推荐候选" Command="{Binding SuggestSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="重构所选" Command="{Binding ReconstructSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="导出共享极点…" Command="{Binding ExportSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="清除共享极点" Command="{Binding ClearSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
@@ -23,11 +29,12 @@
   <TextBlock Text="{Binding SharedConsistencySummary}" TextWrapping="Wrap" Margin="0,0,0,12" />
   <TextBlock Text="{Binding SharedSelectionConsistencyWarning}" TextWrapping="Wrap" Foreground="#805514" Margin="0,0,0,8" />
   <TextBlock Text="{Binding SharedAdvancedSelection}" TextWrapping="Wrap" Margin="0,0,0,8" />
-  <TextBlock Text="× 新极点　△ 仅频率稳定　● 频率与阻尼稳定　◇ 联合通过　□ 已勾选" TextWrapping="Wrap" Foreground="#566278" />
+  <TextBlock Text="{Binding SharedCandidateLegend}" TextWrapping="Wrap" Foreground="#566278" />
   <TextBlock Text="点击极点或选择表格行定位同一稳定链；勾选框决定重构。" TextWrapping="Wrap" /><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,8" />
   <WrapPanel><Button Content="定位当前候选" Command="{Binding FocusSharedPoleCommand}" Margin="0,0,8,8" /><Button Content="恢复全范围" Command="{Binding ResetSharedZoomCommand}" Margin="0,0,8,8" /></WrapPanel>
   <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding SharedAdvancedStabilityPlot}" Height="280" Margin="0,8,0,12" />
-  <DataGrid x:Name="Candidates" RowHeight="40" ItemsSource="{Binding SharedAdvancedRows}" SelectedItem="{Binding SharedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="220" HeadersVisibility="Column" IsEnabled="{Binding CanImport}" Margin="0,0,0,12">
+  <WrapPanel x:Name="CandidateFilterBar" Margin="0,0,0,8"><TextBlock Text="候选筛选" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedCandidateFilters}" SelectedItem="{Binding SharedCandidateFilter}" Width="130" Margin="0,0,12,8" IsEnabled="{Binding CanImport}" /><TextBlock Text="{Binding SharedCandidateFilterSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
+  <DataGrid x:Name="Candidates" RowHeight="40" ItemsSource="{Binding FilteredSharedAdvancedRows}" SelectedItem="{Binding SharedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="220" HeadersVisibility="Column" IsEnabled="{Binding CanImport}" Margin="0,0,0,12">
    <DataGrid.Columns>
     <DataGridTemplateColumn Header="选择" Width="50"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Included, UpdateSourceTrigger=PropertyChanged}" MinWidth="20" MinHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
     <DataGridTextColumn Header="阶次" Binding="{Binding Pole.Order}" IsReadOnly="True" Width="55" />
@@ -35,10 +42,21 @@
     <DataGridTextColumn Header="阻尼 %" Binding="{Binding Pole.DampingPercent, StringFormat=G5}" IsReadOnly="True" Width="85" />
     <DataGridTextColumn Header="状态" Binding="{Binding CombinedState}" IsReadOnly="True" Width="100" />
     <DataGridTextColumn Header="复 MAC" Binding="{Binding MacText}" IsReadOnly="True" Width="Auto" MinWidth="100" />
-    <DataGridTextColumn Header="联合连续" Binding="{Binding JointCount}" IsReadOnly="True" Width="80" />
+    <DataGridTextColumn Header="跨阶稳定" Binding="{Binding StructuralCount}" IsReadOnly="True" Width="80" />
+    <DataGridTextColumn Header="推荐连续" Binding="{Binding JointCount}" IsReadOnly="True" Width="80" />
    </DataGrid.Columns>
   </DataGrid>
   <Border Background="#EDF3FD" Padding="12" Margin="0,0,0,12"><TextBlock x:Name="CandidateDetail" Text="{Binding SharedCandidateDetail}" TextWrapping="Wrap" /></Border>
+  <Expander x:Name="CandidateResponseEvidence" Header="当前候选：逐响应依据与局部曲线" Margin="0,0,0,12">
+   <StackPanel Margin="8">
+    <TextBlock Text="选择一条响应查看其局部曲线。模态/噪声和残差/噪声均为局部 RMS 比；不可用不会按零处理。" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <DataGrid x:Name="CandidateChannelTable" ItemsSource="{Binding SharedCandidateChannels}" SelectedItem="{Binding SharedCandidateChannel}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="210" RowHeight="40" IsEnabled="{Binding CanImport}">
+     <DataGrid.Columns><DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" MinWidth="100" /><DataGridTextColumn Header="整段误差 %" Binding="{Binding OrderErrorPercent, StringFormat=G5}" Width="105" /><DataGridTextColumn Header="局部误差 %" Binding="{Binding LocalErrorPercent, StringFormat=G5}" Width="105" /><DataGridTextColumn Header="模态/噪声" Binding="{Binding ModalNoise}" Width="100" /><DataGridTextColumn Header="残差/噪声" Binding="{Binding ResidualNoise}" Width="100" /></DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Text="{Binding SharedCandidateChannelDetail}" TextWrapping="Wrap" Margin="0,8,0,8" />
+    <oxy:PlotView x:Name="CandidateLocalPlot" Model="{Binding SharedCandidateLocalPlot}" Height="290" />
+   </StackPanel>
+  </Expander>
   <Expander Header="各阶次计算依据与质量提示" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedEvidence}" TextWrapping="Wrap" Margin="8" /></Expander>
   <Expander x:Name="PairChecks" Header="已选模态：重叠与可分辨性检查" Margin="0,0,0,12"><StackPanel Margin="8"><TextBlock Text="比较已提交重构中的不同极点。高 MAC 不等于同一模态，低 MAC 也不能保证近频可分辨；相似响应分布或频点不足时需复核。" TextWrapping="Wrap" Margin="0,0,0,8" /><DataGrid ItemsSource="{Binding SharedModePairs}" SelectedItem="{Binding SharedPair}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="230"><DataGrid.Columns><DataGridTextColumn Header="频率 A Hz" Binding="{Binding FirstHz, StringFormat=G6}" Width="95" /><DataGridTextColumn Header="频率 B Hz" Binding="{Binding SecondHz, StringFormat=G6}" Width="95" /><DataGridTextColumn Header="间距 Hz" Binding="{Binding GapHz, StringFormat=G5}" Width="90" /><DataGridTextColumn Header="间距/半宽和" Binding="{Binding WidthRatio, StringFormat=G4}" Width="105" /><DataGridTextColumn Header="复 MAC" Binding="{Binding Mac, StringFormat=G5}" Width="Auto" MinWidth="110" /></DataGrid.Columns></DataGrid><TextBlock Text="{Binding SharedPairDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></StackPanel></Expander>
   <Expander x:Name="RefinementPanel" Header="参数精修与前后比较" Margin="0,0,0,12">

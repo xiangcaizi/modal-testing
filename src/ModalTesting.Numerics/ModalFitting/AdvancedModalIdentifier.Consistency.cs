@@ -34,6 +34,11 @@ public static partial class AdvancedModalIdentifier
 
     public static IReadOnlyList<string> SuggestShared(AdvancedSharedModalResult scan)
     {
+        if (scan.Consistency?.Review is { } review)
+        {
+            var candidates = review.Evidence.Where(e => e.Status == SharedCandidateStatus.Recommended).Select(e => e.PoleKey).ToHashSet();
+            return Suggest(scan.Scan, p => candidates.Contains(p.Key));
+        }
         var evidence=scan.Consistency?.Evidence.ToDictionary(e=>e.PoleKey) ?? throw new ArgumentException("请先计算响应一致性；旧扫描不自动推定已通过。");
         return Suggest(scan.Scan,p=>evidence[p.Key].Consecutive>=scan.Input.Options.StableTransitions);
     }

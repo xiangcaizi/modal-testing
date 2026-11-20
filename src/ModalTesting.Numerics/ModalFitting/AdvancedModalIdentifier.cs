@@ -29,7 +29,7 @@ public static partial class AdvancedModalIdentifier
         var bands = input.Channels.OrderBy(c => c.Definition.Id).Select(c => c.Samples).ToArray();
         var orders = ScanOrders(bands, input.Options, token, progress);
         var scan = new AdvancedSharedModalResult(input, input.Channels.Select(c => new AdvancedModalResult(c.Response, input.Options, orders)));
-        return AssessSharedConsistency(scan, consistencyOptions ?? new(), token, progress);
+        return AssessSharedConsistency(scan, consistencyOptions ?? new(Review: new()), token, progress);
     }
 
     public static AdvancedSharedModalResult ReconstructShared(AdvancedSharedModalResult scan, IEnumerable<string> keys, CancellationToken token = default)

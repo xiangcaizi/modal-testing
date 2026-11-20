@@ -22,7 +22,12 @@ public sealed partial class MainWindowViewModel
 
     public void SelectPole(string key, bool shared)
     {
-        if (shared) SharedCandidate = SharedAdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
+        if (shared)
+        {
+            var row = SharedAdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
+            if (row is not null && !FilteredSharedAdvancedRows.Contains(row)) SharedCandidateFilter = "全部";
+            SharedCandidate = row;
+        }
         else AdvancedCandidate = AdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
     }
     private void UpdatePoleHighlight(bool shared)

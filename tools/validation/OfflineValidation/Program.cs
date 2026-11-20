@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--shared-candidate-review"))
+                { await ValidateSharedCandidateReview(); app.Shutdown(0); return; }
+                if (args.Contains("--shared-candidate-review-ui"))
+                { await ValidateSharedCandidateReviewUi(); app.Shutdown(0); return; }
                 if (args.Contains("--shared-refinement"))
                 { await ValidateSharedRefinement(); app.Shutdown(0); return; }
                 if (args.Contains("--shared-refinement-ui"))

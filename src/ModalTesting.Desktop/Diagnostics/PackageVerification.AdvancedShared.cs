@@ -35,6 +35,11 @@ internal static partial class PackageVerification
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.AdvancedSharedModal?.Scan.Selected.Count==3 && model.AdvancedSharedModal.Consistency?.Evidence.Any(e=>e.Consecutive>=2)==true && !model.IsDirty,"Shared advanced result did not reopen.");
             Check(model.AdvancedSharedModal!.Refinement is not null, "Shared refinement did not reopen.");
+            Check(model.AdvancedSharedModal.Consistency?.Review is not null,"Candidate review did not reopen.");
+            model.SharedCandidateNoiseConfirmed=true;await model.AssessSharedConsistencyAsync();
+            Check(model.AdvancedSharedModal!.Consistency!.Review!.Evidence.All(e=>e.Status!=SharedCandidateStatus.Recommended),"Imported FRF must not invent H1 noise evidence.");
+            Check(model.AdvancedSharedModal.Scan.Selected.Count==3 && model.AdvancedSharedModal.Refinement is not null,"Review changed committed reconstruction/refinement.");
+            model.SharedCandidateNoiseConfirmed=false;await model.AssessSharedConsistencyAsync();
             model.ExportSharedAdvancedCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-advanced.csv")),model.ErrorMessage);
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.ModePairs);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-mode-pairs.csv")),model.ErrorMessage);

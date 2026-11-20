@@ -2,11 +2,13 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.49.0
+## 当前版本：0.50.0
 
-新增 H1 质量依据与共享极点参数精修：区分实际段数和估计有效平均数；支持等通道或 H1 输出噪声对角加权的频率、阻尼及留数精修，保留原扫描、重构和前后比较，支持曲线叠加、CSV、命名版本及保存重开。见[操作说明](docs/user-guide/shared-modal-refinement.md)与[算法及验证边界](docs/algorithms/shared-modal-refinement.md)。
+新增共享极点候选复核：分开显示跨阶稳定、整段质量及局部 H1 噪声依据，提供“满足推荐 / 待复核 / 不推荐”筛选、逐响应原因和局部曲线。默认严格推荐；显式确认适用条件后可启用局部噪声规则。支持 CSV、命名版本、保存重开，旧扫描保持原规则。见[操作说明](docs/user-guide/shared-candidate-review.md)与[24 例盲测及边界](docs/algorithms/shared-candidate-review.md)。
 
-工程写入 v26，v1—25 工程需另存升级。精修首版用于单参考多响应共享 LSCF，1—8 个已重构极点、最多 4 万复数频点；不是完整 MLE，不提供置信区间。12 个自动选择基准中，六个低噪声案例选中全部模态，六个高噪声案例未通过联合选择；未掩盖遗漏或以真值补选。
+工程写入 v27，v1—26 工程需另存升级。三个中等噪声案例从各推荐零个改善为两个、两个、一个（每例四个真模态），最高噪声仍有遗漏；低噪声下局部噪声规则可能更保守。可分辨的共振形相干干扰仍能误通过，推荐不代表真实模态确认。
+
+0.49 的 H1 质量依据及共享极点参数精修继续可用：区分实际段数和估计有效平均数，支持等通道或 H1 输出噪声对角加权精修，并保留原扫描、重构和前后比较。适用 1—8 个已重构极点、最多 4 万复数频点；不是完整 MLE，不提供置信区间。见[精修操作](docs/user-guide/shared-modal-refinement.md)。
 
 0.48 的矩阵 pLSCF 增加重复模态组跟踪、参与秩和平均子空间重叠依据，支持整组勾选与联合重构。组证据不足、匹配歧义或占满参考空间时明确提示，不自动确认物理模态数。见[重复模态组操作](docs/user-guide/repeated-modal-groups.md)与[算法边界](docs/algorithms/repeated-modal-groups.md)。
 
@@ -33,7 +35,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.49.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.49.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.50.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.50.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

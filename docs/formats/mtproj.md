@@ -1,6 +1,6 @@
 # 自有工程格式 .mtproj
 
-应用版本：0.49.0；写入工程格式版本：26，兼容读取版本 1—25。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.50.0；写入工程格式版本：27，兼容读取版本 1—26。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 ## 容器和版本
 
@@ -11,7 +11,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `26`；支持读取 `1`—`26`，未知版本拒绝 |
+| version | 写入整数 `27`；支持读取 `1`—`27`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |
@@ -25,7 +25,13 @@
 | spectralFit | 版本 5 的敲击 H1 转换及局部拟合；可 null 或缺省，表示无敲击拟合 |
 | multiMode | 版本 6 的一组 2—4 阶联合拟合及来源；可 null 或缺省 |
 
-版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 26；桌面读取版本 1—25 后，保存会进入另存为，禁止覆盖其原路径。0.48.0 及更早程序不支持版本 26。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+版本 1 不含采集内容，读取为无采集会话；若携带非空 acquisition 则拒绝。版本 1/2 不接受非空 spectral，版本 1/2/3 不接受非空 rawVoltage，版本 1—4 不接受非空 spectralFit，版本 1—5 不接受非空 multiMode，版本 1—6 不接受非空 multiMode.assessment。保存一律写入版本 27；桌面读取版本 1—26 后，保存会进入另存为，禁止覆盖其原路径。0.49.0 及更早程序不支持版本 27。未知转换或拟合算法标识也拒绝加载，以免用不同模型解释旧参数。
+
+## 版本 27 候选复核
+
+`advancedSharedModal.consistency.options.review` 可缺省/null，表示按旧规则解释。非空时必含 `algorithm`（`shared-candidate-local-noise-review-v1`）及布尔 `noiseAssumptionsConfirmed`。后者为 false 使用新严格规则，为 true 使用已确认条件的局部噪声规则。未知算法、缺失字段及 v26 以下携带该非空字段均拒绝，命名版本的共享快照同样检查。
+
+逐候选/逐响应证据和曲线从保存极点、逐阶留数与 H1 来源派生，不重复保存、不重新扫描或拟合。旧结果打开时不会自动切换规则；显式重评才写入新选项。命名版本保留其实际应用的选项，草稿设置与筛选状态不替代已计算结果。详见[候选复核算法](../algorithms/shared-candidate-review.md)。
 
 ## 版本 26 参数精修
 
