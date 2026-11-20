@@ -35,8 +35,8 @@ public sealed class SharedCandidateReview
         var input = consistency.Input; var scan = consistency.Scan;
         var frequency = scan.Band.Select(s => s.FrequencyHz).ToArray();
         var spacing = frequency.Zip(frequency.Skip(1), (a, b) => b - a).Max();
-        var noise = input.Channels.Select((c, i) => NoiseStandardDeviation(i)).ToArray();
-        NoiseProfiles = Array.AsReadOnly(noise);
+        var noise = CreateNoiseProfiles(input);
+        NoiseProfiles = noise;
         var legacy = consistency.Evidence.ToDictionary(e => e.PoleKey);
         var reviewed = new Dictionary<string, SharedCandidateEvidence>();
         foreach (var order in scan.Orders)
@@ -131,7 +131,12 @@ public sealed class SharedCandidateReview
             }
         }
         Evidence = Array.AsReadOnly(scan.Poles.Select(p => reviewed[p.Key]).ToArray());
-
+    }
+    // Shared by candidate and post-refinement review; keep the v1 per-response floor definition identical.
+    public static IReadOnlyList<SharedCandidateNoiseProfile> CreateNoiseProfiles(AdvancedSharedModalInput input)
+    {
+        var frequency = input.Channels[0].Samples.Select(s => s.FrequencyHz).ToArray();
+        return Array.AsReadOnly(input.Channels.Select((_, i) => NoiseStandardDeviation(i)).ToArray());
         SharedCandidateNoiseProfile NoiseStandardDeviation(int channel)
         {
             var transfer = input.Transfers[channel];

@@ -21,6 +21,12 @@ public sealed partial class MainWindowViewModel
 {
     private bool sharedCandidateNoiseConfirmed;
     private string sharedCandidateFilter = "全部";
+    private bool sharedCandidateAllOrders;
+    public bool SharedCandidateAllOrders
+    {
+        get=>sharedCandidateAllOrders;
+        set { if(!IsBusy && Set(ref sharedCandidateAllOrders,value)) NotifySharedCandidateList(); }
+    }
     private SharedCandidateChannelRow? sharedCandidateChannel;
     public bool SharedCandidateNoiseConfirmed { get => sharedCandidateNoiseConfirmed; set { if (!IsBusy) Set(ref sharedCandidateNoiseConfirmed, value); } }
     public IReadOnlyList<string> SharedCandidateFilters { get; } = ["全部", "满足推荐", "待复核", "不推荐"];
@@ -35,10 +41,49 @@ public sealed partial class MainWindowViewModel
             sharedCandidate = FilteredSharedAdvancedRows.FirstOrDefault();
             Changed(nameof(SharedCandidate)); Changed(nameof(SharedCandidateDetail));
             RefreshSharedCandidateChannels(); UpdatePoleHighlight(true); FocusSharedPoleCommand?.Refresh();
+            NotifySharedCandidateList();
         }
     }
-    public IReadOnlyList<AdvancedPoleRow> FilteredSharedAdvancedRows => sharedCandidateFilter == "全部" ? SharedAdvancedRows : SharedAdvancedRows.Where(r => r.CombinedState == sharedCandidateFilter).ToArray();
-    public string SharedCandidateFilterSummary => $"显示 {FilteredSharedAdvancedRows.Count}/{SharedAdvancedRows.Count} 个候选；筛选不改变勾选。";
+    public IReadOnlyList<AdvancedPoleRow> FilteredSharedAdvancedRows
+    {
+        get
+        {
+            var filtered=SharedAdvancedRows.Where(r=>sharedCandidateFilter=="全部" || r.CombinedState==sharedCandidateFilter).ToArray();
+            if(sharedCandidateAllOrders)return filtered;
+            return filtered.GroupBy(r=>r.ChainKey).SelectMany(g=>g.Any(r=>r.Included) ? g.Where(r=>r.Included || ReferenceEquals(r,sharedCandidate)) :
+                new[]{g.Contains(sharedCandidate) ? sharedCandidate! : g.OrderByDescending(r=>r.Review?.Status==SharedCandidateStatus.Recommended)
+                    .ThenByDescending(r=>r.Review?.RecommendationConsecutive ?? r.Consistency?.Consecutive ?? 0).ThenByDescending(r=>r.Pole.Consecutive).ThenByDescending(r=>r.Pole.Order).First()})
+                .OrderBy(r=>r.Pole.FrequencyHz).ThenBy(r=>r.Pole.Order).ToArray();
+        }
+    }
+    public string SharedCandidateFilterSummary => $"显示 {FilteredSharedAdvancedRows.Count} 行 · 共 {SharedAdvancedRows.Select(r=>r.ChainKey).Distinct().Count()} 条匹配链 / {SharedAdvancedRows.Count} 个阶次候选；勾选保留。";
+    public string SharedCandidateOverview => sharedCandidate is not { } r ? "选择候选查看原因与下一步。" :
+        $"{r.Pole.FrequencyHz:G7} Hz · {r.CombinedState} · 本链 {r.ChainSize} 个阶次候选\n" +
+        (AdvancedSharedModal?.Refinement?.Data.Poles.Any(p=>p.OriginalKey==r.Pole.Key)==true ? "该候选已有精修结果，可查看下方“精修后质量复核”。" :
+         AdvancedSharedModal?.Scan.Selected.Any(p=>p.PoleKey==r.Pole.Key)==true ? "已提交重构，可查看残差并选择精修方式。" :
+         r.Review?.Status==SharedCandidateStatus.Recommended ? "满足当前推荐条件；勾选并重构后，继续复核误差与噪声。" :
+         "先查看逐响应依据与局部曲线，再决定是否手工勾选。") +
+        (r.Review is { } e ? "\n主要依据："+e.Reason.Split('；')[0]+"。" : "\n旧扫描可主动重新评估以补齐局部依据。");
+    public string SharedConsistencyOverview => AdvancedSharedModal?.Consistency is not { } c ? "尚无候选评估。" :
+        c.Review is null ? "当前使用旧规则，原判断保持。可重新评估以查看新的局部依据。" :
+        $"已应用：{(c.Review.Options.NoiseAssumptionsConfirmed ? "局部噪声推荐" : "严格推荐")}；{SharedAdvancedRows.Where(r=>r.Review?.Status==SharedCandidateStatus.Recommended).Select(r=>r.ChainKey).Distinct().Count()} 条链含满足推荐的候选。详情和阈值可展开查看。";
+    private void InitializeSharedCandidateChains()
+    {
+        var byKey=SharedAdvancedRows.ToDictionary(r=>r.Pole.Key);
+        foreach(var row in SharedAdvancedRows)
+        {
+            var root=row;
+            while(root.Pole.PreviousIndex is { } previous && byKey.TryGetValue($"{root.Pole.Order-2}:{previous}",out var prior))root=prior;
+            row.ChainKey=root.Pole.Key;
+        }
+        foreach(var chain in SharedAdvancedRows.GroupBy(r=>r.ChainKey))foreach(var row in chain)row.ChainSize=chain.Count();
+    }
+    private void NotifySharedCandidateList()
+    {
+        Changed(nameof(FilteredSharedAdvancedRows));Changed(nameof(SharedCandidateFilterSummary));Changed(nameof(SharedCandidateAllOrders));
+        Changed(nameof(SharedCandidateOverview));Changed(nameof(SharedConsistencyOverview));
+        Changed(nameof(CanReviewCurrentSharedCandidate));
+    }
     public string SharedCandidateLegend => "× 新极点　△ 仅频率稳定　● 频率与阻尼稳定　◇ " + (AdvancedSharedModal?.Consistency?.Review is null ? "旧规则通过" : "满足推荐") + "　□ 已勾选";
     public IReadOnlyList<SharedCandidateChannelRow> SharedCandidateChannels { get; private set; } = [];
     public SharedCandidateChannelRow? SharedCandidateChannel

@@ -15,6 +15,8 @@ public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action change
     public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this,new(nameof(Included))); changed(); } }
     public SharedPoleEvidence? Consistency { get; } = consistency;
     public SharedCandidateEvidence? Review { get; } = review;
+    public string ChainKey { get; internal set; } = pole.Key;
+    public int ChainSize { get; internal set; } = 1;
     public string MacText => Consistency?.Mac?.ToString("G5",CultureInfo.InvariantCulture) ?? "—";
     public string CombinedState => Review?.Status switch { SharedCandidateStatus.Recommended => "满足推荐", SharedCandidateStatus.NeedsReview => "待复核", SharedCandidateStatus.NotRecommended => "不推荐", _ => Consistency is null ? "未检查响应" : Consistency.Passed ? "旧规则通过" : State };
     public string JointCount => Review?.RecommendationConsecutive.ToString() ?? Consistency?.Consecutive.ToString() ?? "—";

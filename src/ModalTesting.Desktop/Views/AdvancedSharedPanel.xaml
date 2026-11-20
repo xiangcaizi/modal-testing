@@ -26,14 +26,16 @@
    <Button Content="导出共享极点…" Command="{Binding ExportSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="清除共享极点" Command="{Binding ClearSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
   </WrapPanel>
-  <TextBlock Text="{Binding SharedConsistencySummary}" TextWrapping="Wrap" Margin="0,0,0,12" />
+  <TextBlock Text="{Binding SharedConsistencyOverview}" TextWrapping="Wrap" Margin="0,0,0,8" />
+  <Expander Header="已应用的完整推荐判据" Margin="0,0,0,12"><TextBlock Text="{Binding SharedConsistencySummary}" TextWrapping="Wrap" Margin="8" /></Expander>
   <TextBlock Text="{Binding SharedSelectionConsistencyWarning}" TextWrapping="Wrap" Foreground="#805514" Margin="0,0,0,8" />
   <TextBlock Text="{Binding SharedAdvancedSelection}" TextWrapping="Wrap" Margin="0,0,0,8" />
   <TextBlock Text="{Binding SharedCandidateLegend}" TextWrapping="Wrap" Foreground="#566278" />
   <TextBlock Text="点击极点或选择表格行定位同一稳定链；勾选框决定重构。" TextWrapping="Wrap" /><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,8" />
   <WrapPanel><Button Content="定位当前候选" Command="{Binding FocusSharedPoleCommand}" Margin="0,0,8,8" /><Button Content="恢复全范围" Command="{Binding ResetSharedZoomCommand}" Margin="0,0,8,8" /></WrapPanel>
   <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding SharedAdvancedStabilityPlot}" Height="280" Margin="0,8,0,12" />
-  <WrapPanel x:Name="CandidateFilterBar" Margin="0,0,0,8"><TextBlock Text="候选筛选" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedCandidateFilters}" SelectedItem="{Binding SharedCandidateFilter}" Width="130" Margin="0,0,12,8" IsEnabled="{Binding CanImport}" /><TextBlock Text="{Binding SharedCandidateFilterSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
+  <WrapPanel x:Name="CandidateFilterBar" Margin="0,0,0,8"><TextBlock Text="候选筛选" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedCandidateFilters}" SelectedItem="{Binding SharedCandidateFilter}" Width="130" Margin="0,0,12,8" IsEnabled="{Binding CanImport}" /><CheckBox Content="展开全部阶次" IsChecked="{Binding SharedCandidateAllOrders}" IsEnabled="{Binding CanImport}" VerticalAlignment="Center" Margin="0,0,12,8" /><TextBlock Text="{Binding SharedCandidateFilterSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
+  <TextBlock Text="默认每链显示代表项，已勾选项与当前焦点保留在相应筛选中。链来自扫描匹配关系，不按频率接近合并；一条链不等于已确认一个真实模态。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,8" />
   <DataGrid x:Name="Candidates" RowHeight="40" ItemsSource="{Binding FilteredSharedAdvancedRows}" SelectedItem="{Binding SharedCandidate}" SelectionMode="Single" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="220" HeadersVisibility="Column" IsEnabled="{Binding CanImport}" Margin="0,0,0,12">
    <DataGrid.Columns>
     <DataGridTemplateColumn Header="选择" Width="50"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding Included, UpdateSourceTrigger=PropertyChanged}" MinWidth="20" MinHeight="20" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
@@ -46,7 +48,11 @@
     <DataGridTextColumn Header="推荐连续" Binding="{Binding JointCount}" IsReadOnly="True" Width="80" />
    </DataGrid.Columns>
   </DataGrid>
-  <Border Background="#EDF3FD" Padding="12" Margin="0,0,0,12"><TextBlock x:Name="CandidateDetail" Text="{Binding SharedCandidateDetail}" TextWrapping="Wrap" /></Border>
+  <Border Background="#EDF3FD" Padding="12" Margin="0,0,0,12"><StackPanel>
+   <TextBlock Text="{Binding SharedCandidateOverview}" TextWrapping="Wrap" Margin="0,0,0,8" />
+   <WrapPanel><Button Content="查看逐响应依据" Click="ShowCandidateEvidence" Margin="0,0,8,8" /><Button Content="查看精修后复核" Click="ShowRefinementReview" IsEnabled="{Binding CanReviewCurrentSharedCandidate}" Margin="0,0,0,8" /></WrapPanel>
+   <Expander Header="完整扫描依据"><TextBlock x:Name="CandidateDetail" Text="{Binding SharedCandidateDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
+  </StackPanel></Border>
   <Expander x:Name="CandidateResponseEvidence" Header="当前候选：逐响应依据与局部曲线" Margin="0,0,0,12">
    <StackPanel Margin="8">
     <TextBlock Text="选择一条响应查看其局部曲线。模态/噪声和残差/噪声均为局部 RMS 比；不可用不会按零处理。" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -79,6 +85,19 @@
     <DataGrid ItemsSource="{Binding SharedRefinementErrors}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180"><DataGrid.Columns>
      <DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" MinWidth="100" /><DataGridTextColumn Header="原误差 %" Binding="{Binding BeforePercent, StringFormat=G5}" Width="110" /><DataGridTextColumn Header="精修误差 %" Binding="{Binding AfterPercent, StringFormat=G5}" Width="110" />
     </DataGrid.Columns></DataGrid>
+   </StackPanel>
+  </Expander>
+  <Expander x:Name="RefinementQuality" Header="精修后质量复核 · 同批数据" Margin="0,0,0,12">
+   <StackPanel Margin="8">
+    <TextBlock Text="{Binding RefinementReviewSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <TextBlock Text="已精修候选" Margin="0,0,0,4" /><ComboBox ItemsSource="{Binding RefinementReviewPoles}" SelectedItem="{Binding RefinementReviewPole}" DisplayMemberPath="Name" HorizontalAlignment="Stretch" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" />
+    <TextBlock Text="{Binding RefinementReviewDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <DataGrid x:Name="RefinementReviewTable" ItemsSource="{Binding RefinementReviewChannels}" SelectedItem="{Binding RefinementReviewChannel}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="190" RowHeight="40" IsEnabled="{Binding CanImport}">
+     <DataGrid.Columns><DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" MinWidth="80" /><DataGridTextColumn Header="原局部误差 %" Binding="{Binding BeforePercent, StringFormat=G5}" Width="110" /><DataGridTextColumn Header="精修后 %" Binding="{Binding AfterPercent, StringFormat=G5}" Width="100" /><DataGridTextColumn Header="原残差/噪声" Binding="{Binding BeforeNoise}" Width="110" /><DataGridTextColumn Header="精修后/噪声" Binding="{Binding AfterNoise}" Width="110" /></DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Text="{Binding RefinementReviewChannelDetail}" TextWrapping="Wrap" Margin="0,8" />
+    <oxy:PlotView x:Name="RefinementReviewPlotView" Model="{Binding RefinementReviewPlot}" Height="290" />
+    <Button Content="导出精修参数与复核依据…" Command="{Binding ExportSharedRefinementCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
    </StackPanel>
   </Expander>
   <TextBlock Text="逐响应误差（等通道权重，原始频响不变）" FontWeight="SemiBold" Margin="0,0,0,8" />

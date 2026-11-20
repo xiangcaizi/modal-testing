@@ -25,7 +25,8 @@ public sealed partial class MainWindowViewModel
         if (shared)
         {
             var row = SharedAdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
-            if (row is not null && !FilteredSharedAdvancedRows.Contains(row)) SharedCandidateFilter = "全部";
+            if (row is not null && !FilteredSharedAdvancedRows.Contains(row))
+            { SharedCandidateFilter = "全部"; SharedCandidateAllOrders = true; }
             SharedCandidate = row;
         }
         else AdvancedCandidate = AdvancedRows.FirstOrDefault(r => r.Pole.Key == key);

@@ -15,7 +15,7 @@ public sealed partial class MainWindowViewModel
     public string SharedPairDetail => SharedPair is not { } p ? "至少重构两个极点后可比较。" : $"{p.FirstHz:G7} / {p.SecondHz:G7} Hz：{p.Reason}。";
     public string SharedMinimumMac {get=>sharedMinimumMac;set{if(!IsBusy && Set(ref sharedMinimumMac,value)) RefreshSharedAdvancedCommands();}}
     public string SharedMaximumOrderError {get=>sharedMaximumOrderError;set{if(!IsBusy && Set(ref sharedMaximumOrderError,value)) RefreshSharedAdvancedCommands();}}
-    public AdvancedPoleRow? SharedCandidate {get=>sharedCandidate;set{if(!IsBusy && value is not null && SharedAdvancedRows.Contains(value) && Set(ref sharedCandidate,value)) { Changed(nameof(SharedCandidateDetail)); RefreshSharedCandidateChannels(); if (SharedAdvancedModes.FirstOrDefault(p=>p.Key==value.Pole.Key) is { } mode) SharedAdvancedMode=mode; UpdatePoleHighlight(true); FocusSharedPoleCommand?.Refresh(); }}}
+    public AdvancedPoleRow? SharedCandidate {get=>sharedCandidate;set{if(!IsBusy && value is not null && SharedAdvancedRows.Contains(value) && Set(ref sharedCandidate,value)) { Changed(nameof(SharedCandidateDetail)); NotifySharedCandidateList(); RefreshSharedCandidateChannels(); if (SharedAdvancedModes.FirstOrDefault(p=>p.Key==value.Pole.Key) is { } mode) SharedAdvancedMode=mode; UpdatePoleHighlight(true); FocusSharedPoleCommand?.Refresh(); }}}
     public string SharedCandidateDetail => sharedCandidate is not { } r ? "选中一行查看完整判断依据；复选框决定重构选择。" :
         $"{r.Pole.FrequencyHz:G7} Hz · 阶次 {r.Pole.Order} · {r.Evidence}\n" + (r.Review is { } review ? DescribeCandidateReview(r, review) : r.Consistency is not { } e ? "此旧扫描尚未检查响应一致性；点击“重新评估候选”计算。" :
         $"通道均衡复 MAC：{r.MacText}；联合连续通过 {e.Consecutive} 次；有效响应 {e.SupportedResponses}；本阶最大通道误差 {(e.MaximumRelativeError is { } error ? error.ToString("P3") : "不可用")}。\n{e.Reason}") + (AdvancedSharedModal!.Scan.Selected.Any(p=>p.PoleKey==r.Pole.Key) ? "\n该极点属于已提交重构。" : "\n该极点尚未提交重构；当前重构曲线仍是上次结果。");
@@ -60,8 +60,10 @@ public sealed partial class MainWindowViewModel
     private void RestoreSharedConsistencyFields(AdvancedSharedModalResult? result)
     {
         sharedCandidateFilter="全部";
+        sharedCandidateAllOrders=false;
+        InitializeSharedCandidateChains();
         sharedCandidateNoiseConfirmed=result?.Consistency?.Review?.Options.NoiseAssumptionsConfirmed ?? false;
-        sharedCandidate=SharedAdvancedRows.FirstOrDefault(r=>r.Included) ?? SharedAdvancedRows.FirstOrDefault();
+        sharedCandidate=SharedAdvancedRows.FirstOrDefault(r=>r.Included) ?? SharedAdvancedRows.OrderByDescending(r=>r.Review?.Status==SharedCandidateStatus.Recommended).ThenByDescending(r=>r.Pole.Consecutive).ThenByDescending(r=>r.Pole.Order).FirstOrDefault();
         if(result?.Consistency is { } c){sharedMinimumMac=c.Options.MinimumMac.ToString("G8",CultureInfo.InvariantCulture);sharedMaximumOrderError=(100*c.Options.MaximumRelativeError).ToString("G8",CultureInfo.InvariantCulture);}
         else {sharedMinimumMac="0.95";sharedMaximumOrderError="10";}
     }
@@ -77,6 +79,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(series);
         }
         RefreshSharedCandidateChannels();
+        NotifySharedCandidateList();
         foreach(var name in new[]{nameof(SharedCandidateFilter),nameof(FilteredSharedAdvancedRows),nameof(SharedCandidateFilterSummary),nameof(SharedCandidateNoiseConfirmed),nameof(SharedCandidateLegend)})Changed(name);
         foreach(var name in new[]{nameof(SharedMinimumMac),nameof(SharedMaximumOrderError),nameof(SharedCandidate),nameof(SharedCandidateDetail),nameof(SharedConsistencySummary),nameof(SharedModePairs),nameof(SharedPair),nameof(SharedPairDetail),nameof(SharedSelectionConsistencyWarning)})Changed(name);
     }

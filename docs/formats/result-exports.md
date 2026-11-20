@@ -104,6 +104,10 @@ pLSCF 完整扫描 CSV 追加 `group_algorithm`、`group_distance_tolerance`、`
 
 A/B 对照 CSV 追加 `input_identity_algorithm`。0.48 使用名称无关的科学输入标识 v2，旧 v1 标识串不能跨算法直接比较。版本 ID 与原快照保留。
 
+## 0.51 精修后复核 CSV
+
+0.51 的 `RefinementParameters` CSV 追加独立前缀 `review_*`：复核算法、固定 `same-data-not-independent-validation` 范围声明、状态、频率变化百分比/阻尼变化百分点、共同窗口/频点/覆盖/前后带宽、逐响应前后局部误差和残差/模态噪声比、局部增加提示、不可用原因、标准差下限/应用点数/有效平均数与固定门槛。原 `algorithm` 仍表示精修算法，`review_algorithm` 表示派生复核。当前和命名版本都从其已保存结果导出，空噪声指标留空，不冒充零。
+
 ## 0.50 候选复核 CSV
 
 0.50 在共享 LSCF 的扫描和所选参数 CSV 追加候选复核列：`candidate_review_algorithm`、`candidate_noise_assumptions_confirmed`、`candidate_status`、`candidate_recommended`、跨阶/推荐连续数、整段质量、带宽/窗口覆盖、局部频段/频点数、逐响应原始误差、模态/噪声 RMS、残差/噪声 RMS、不可用原因、噪声标准差下限/应用点数/有效平均数及固定数值门槛。命名版本使用其保存策略导出，不采用当前草稿。旧结果没有候选复核时这些列为空；已有 `joint_*` 列保持旧算法含义，新规则的最终推荐看 `candidate_recommended`。详见[候选复核算法](../algorithms/shared-candidate-review.md)。

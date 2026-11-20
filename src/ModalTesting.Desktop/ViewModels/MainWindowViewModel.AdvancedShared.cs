@@ -160,6 +160,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected);plot.InvalidatePlot(false);
         }
         Changed(nameof(SharedAdvancedSelection));
+        NotifySharedCandidateList();
         RefreshSharedRefinementCommands();
         AssessSharedConsistencyCommand?.Refresh();ScanSharedAdvancedCommand?.Refresh();SuggestSharedAdvancedCommand?.Refresh();ReconstructSharedAdvancedCommand?.Refresh();ClearSharedAdvancedCommand?.Refresh();ExportSharedAdvancedCommand?.Refresh();SharedInputRangeCommand?.Refresh();
     }

@@ -67,6 +67,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RestoreSharedRefinement()
     {
+        RestoreRefinementReview();
         sharedNoiseAssumptionsConfirmed = AdvancedSharedModal?.Refinement?.Data.AssumptionsConfirmed ?? false;
         sharedNoiseUnavailable = "请先提交共同极点重构。"; SharedNoiseEvidence = sharedNoiseUnavailable;
         if (AdvancedSharedModal is { } r)

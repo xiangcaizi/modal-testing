@@ -3,6 +3,14 @@ namespace ModalTesting.Desktop.Views;
 public partial class AdvancedSharedPanel : UserControl
 {
     public AdvancedSharedPanel() => InitializeComponent();
+    private void ShowCandidateEvidence(object sender,System.Windows.RoutedEventArgs e)
+    { CandidateResponseEvidence.IsExpanded=true;CandidateResponseEvidence.UpdateLayout();CandidateResponseEvidence.BringIntoView(); }
+    private void ShowRefinementReview(object sender,System.Windows.RoutedEventArgs e)
+    {
+        if(DataContext is not ModalTesting.Desktop.ViewModels.MainWindowViewModel vm || vm.RefinementReviewPoles.FirstOrDefault(p=>p.Evidence.PoleKey==vm.SharedCandidate?.Pole.Key) is not { } row)return;
+        vm.RefinementReviewPole=row;
+        RefinementQuality.IsExpanded=true;RefinementQuality.UpdateLayout();RefinementQuality.BringIntoView();
+    }
     private System.Windows.Point? curveDown;
     private object? curveSender;
     private void CurveDown(object sender, System.Windows.Input.MouseButtonEventArgs e)

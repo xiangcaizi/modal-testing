@@ -117,9 +117,11 @@ public sealed class SharedModalRefinement
         BeforeWeightedError = Error(false); AfterWeightedError = Error(true);
         if (!double.IsFinite(AfterWeightedError) || AfterWeightedError > BeforeWeightedError * (1 + 1e-8) + 1e-12)
             throw new ArgumentException("精修目标未改善，原结果保留。");
+        Review = new(input, baseline, this);
     }
     private static double Square(Complex v) => v.Real * v.Real + v.Imaginary * v.Imaginary;
     public SharedRefinementData Data { get; }
+    public SharedRefinementReview Review { get; }
     public SharedRefinementWeights Weights { get; }
     public IReadOnlyList<IReadOnlyList<FrfSample>> Samples { get; }
     public IReadOnlyList<double> RelativeErrors { get; }

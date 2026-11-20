@@ -35,6 +35,8 @@ internal static partial class PackageVerification
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.AdvancedSharedModal?.Scan.Selected.Count==3 && model.AdvancedSharedModal.Consistency?.Evidence.Any(e=>e.Consecutive>=2)==true && !model.IsDirty,"Shared advanced result did not reopen.");
             Check(model.AdvancedSharedModal!.Refinement is not null, "Shared refinement did not reopen.");
+            Check(model.RefinementReviewPoles.Count==3 && model.RefinementReviewPoles.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF refinement review must show missing noise evidence.");
+            Check(!model.SharedCandidateAllOrders && model.FilteredSharedAdvancedRows.Count<model.SharedAdvancedRows.Count,"Shared candidate chains did not collapse.");
             Check(model.AdvancedSharedModal.Consistency?.Review is not null,"Candidate review did not reopen.");
             model.SharedCandidateNoiseConfirmed=true;await model.AssessSharedConsistencyAsync();
             Check(model.AdvancedSharedModal!.Consistency!.Review!.Evidence.All(e=>e.Status!=SharedCandidateStatus.Recommended),"Imported FRF must not invent H1 noise evidence.");
@@ -45,6 +47,9 @@ internal static partial class PackageVerification
             Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-mode-pairs.csv")),model.ErrorMessage);
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-refinement.csv")),model.ErrorMessage);
+            model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementParameters);
+            var reviewPath=Path.Combine(directory,"shared-refinement-review.csv");Check(await model.ExportResultsAsync(reviewPath),model.ErrorMessage);
+            Check((await File.ReadAllTextAsync(reviewPath)).Contains(SharedRefinementReview.Algorithm),"Refinement review CSV missing.");
         }
         finally{model.DisposeSignals();}
     }

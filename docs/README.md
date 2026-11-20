@@ -4,7 +4,9 @@ requirements：需求与验收；architecture：数据与依赖；algorithms：�
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。
 
-0.50.0：新增[候选复核操作](user-guide/shared-candidate-review.md)、[算法与 24 例盲测](algorithms/shared-candidate-review.md)，工程升级为 v27。
+0.51.0：新增[精修复核与候选链操作](user-guide/refinement-review.md)、[独立时域验证及算法边界](algorithms/refinement-review.md)，工程保持 v27。
+
+0.50.0：[候选复核操作](user-guide/shared-candidate-review.md)、[算法与 24 例盲测](algorithms/shared-candidate-review.md)，工程升级为 v27。
 
 0.49.0：[H1 质量与共享极点精修操作](user-guide/shared-modal-refinement.md)、[算法与自动选择基准](algorithms/shared-modal-refinement.md)。
 
