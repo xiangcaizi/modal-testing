@@ -30,10 +30,10 @@ public sealed partial class MainWindowViewModel
 {
     private CancellationTokenSource? advancedCancellation;
     private string advancedLowOrder = "4", advancedHighOrder = "24", advancedFrequencyTolerance = "1", advancedDampingTolerance = "10";
-    public string AdvancedLowOrder { get => advancedLowOrder; set { if (!IsBusy) Set(ref advancedLowOrder,value); } }
-    public string AdvancedHighOrder { get => advancedHighOrder; set { if (!IsBusy) Set(ref advancedHighOrder,value); } }
-    public string AdvancedFrequencyTolerance { get => advancedFrequencyTolerance; set { if (!IsBusy) Set(ref advancedFrequencyTolerance,value); } }
-    public string AdvancedDampingTolerance { get => advancedDampingTolerance; set { if (!IsBusy) Set(ref advancedDampingTolerance,value); } }
+    public string AdvancedLowOrder { get => advancedLowOrder; set { if (!IsBusy && Set(ref advancedLowOrder,value)) RefreshSingleRefinementCommands(); } }
+    public string AdvancedHighOrder { get => advancedHighOrder; set { if (!IsBusy && Set(ref advancedHighOrder,value)) RefreshSingleRefinementCommands(); } }
+    public string AdvancedFrequencyTolerance { get => advancedFrequencyTolerance; set { if (!IsBusy && Set(ref advancedFrequencyTolerance,value)) RefreshSingleRefinementCommands(); } }
+    public string AdvancedDampingTolerance { get => advancedDampingTolerance; set { if (!IsBusy && Set(ref advancedDampingTolerance,value)) RefreshSingleRefinementCommands(); } }
     public AdvancedModalResult? AdvancedModal { get; private set; }
     public bool IsAdvancedAnalysis => AnalysisMethod.Kind == AnalysisFitKind.Advanced;
     public bool HasAnyReconstruction => HasLocalAnalysisResult || HasAdvancedReconstruction;
@@ -73,6 +73,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ReconstructAdvancedCommand { get; private set; } = null!;
     private void InitializeAdvanced()
     {
+        InitializeSingleRefinement();
         SuggestAdvancedCommand = new(() =>
         {
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
@@ -119,6 +120,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreAdvanced(AdvancedModalResult? scan)
     {
         AdvancedModal = scan;
+        RestoreSingleRefinement();
         if (scan is not null)
         {
             advancedLowOrder = scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); advancedHighOrder = scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
@@ -160,6 +162,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);
-        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh();
+        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); RefreshSingleRefinementCommands();
     }
 }

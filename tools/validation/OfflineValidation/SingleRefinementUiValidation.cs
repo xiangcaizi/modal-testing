@@ -1,0 +1,65 @@
+using System.Diagnostics;
+using System.IO;
+using System.Numerics;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Units;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+
+internal static partial class Program
+{
+    private static async Task ValidateSingleRefinementUi()
+    {
+        var output=Path.GetFullPath("artifacts/validation/single-refinement-ui/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(output);
+        var errors=new BindingErrors(); var oldLevel=PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(errors); PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
+        var hardware=new UnifiedNoHardware(); var vm=new MainWindowViewModel(hardware);
+        var window=new MainWindow(vm) { ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-32000,Top=-32000,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize };
+        var root=(FrameworkElement)window.Content; var images=new List<string>();
+        try
+        {
+            window.Show();
+            var m=NoisySharedFixture.Create(.001)[1];
+            var project=Path.Combine(output,"single.mtproj");await new ProjectStore().SaveFileAsync(project,new ModalProject([m],m.Definition.Id));
+            Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);vm.AnalysisMethod=vm.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);vm.AdvancedHighOrder="20";
+            await vm.RunAnalysisAsync();vm.SuggestAdvancedCommand.Execute(null);await vm.ReconstructAdvancedAsync();
+            Require(vm.HasAdvancedReconstruction,vm.ErrorMessage);vm.SingleNoiseConfirmed=true;await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
+            Require(vm.HasSingleRefinement,vm.ErrorMessage);
+            await Render("advanced-wide",1200,820); await Render("advanced-compact",900,680); await Render("advanced-small",760,600);
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
+            var panel=(Expander)view.FindName("SingleRefinementPanel");panel.IsExpanded=true;panel.UpdateLayout();
+            ((Button)view.FindName("SingleRefinementNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("refinement-small",760,600);
+            ((FrameworkElement)view.FindName("SingleRefinementParameters")).BringIntoView();await Render("parameters-wide",1200,820);
+            ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("review-small",760,600,(FrameworkElement)view.FindName("SingleReviewPlotView"));
+            vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);((FrameworkElement)view.FindName("ResultPlot")).BringIntoView();await Render("phase-small",760,600);
+            Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(vm.HasSingleRefinement,"Single refinement did not reopen");
+            vm.AnalysisMinimum="-";Require(vm.SingleScanPending && !vm.RefineSingleEqualCommand.CanExecute(null),"Stale settings not guarded");await Render("pending-settings",900,680);
+            Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedModal!.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedModal.RelativeError,Reopened=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            Console.WriteLine("Single refinement UI validation passed: "+output);
+        }
+        finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }
+        async Task Render(string name,int width,int height,FrameworkElement? target=null)
+        {
+            window.Width=width; window.Height=height; root.Measure(new Size(width,height)); root.Arrange(new Rect(0,0,width,height)); root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            if(target is not null)
+            {
+                var scroll=Descendants(root).OfType<ModalAnalysisView>().Select(v=>(ScrollViewer)v.FindName("ResultsScroll")).Single();
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset+target.TransformToAncestor(scroll).Transform(new Point()).Y);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+            }
+            var image=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32); image.Render(root); var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+            var path=Path.Combine(output,name+".png"); using var stream=File.Create(path); encoder.Save(stream); images.Add(path);
+        }
+    }
+}

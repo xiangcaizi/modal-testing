@@ -104,6 +104,10 @@ pLSCF 完整扫描 CSV 追加 `group_algorithm`、`group_distance_tolerance`、`
 
 A/B 对照 CSV 追加 `input_identity_algorithm`。0.48 使用名称无关的科学输入标识 v2，旧 v1 标识串不能跨算法直接比较。版本 ID 与原快照保留。
 
+## 0.52 单响应精修 CSV
+
+`AdvancedModes` 增加 `RefinementParameters` 和 `RefinementComparison`，CSV 使用保存的扫描频段与 SI 单位。算法为 `siso-variable-projection-log-poles-h1-diagonal-v1`，携带输入/H1 来源指纹、实际测量 ID、权重与停止原因、前后误差和参数或逐频点曲线。`review_*` 字段与共享精修同义，但复核算法为单响应标识、支持响应数为 1、整段误差门槛为 0.05；不声称多响应一致性。原扫描和原重构导出不因精修而改写。
+
 ## 0.51 精修后复核 CSV
 
 0.51 的 `RefinementParameters` CSV 追加独立前缀 `review_*`：复核算法、固定 `same-data-not-independent-validation` 范围声明、状态、频率变化百分比/阻尼变化百分点、共同窗口/频点/覆盖/前后带宽、逐响应前后局部误差和残差/模态噪声比、局部增加提示、不可用原因、标准差下限/应用点数/有效平均数与固定门槛。原 `algorithm` 仍表示精修算法，`review_algorithm` 表示派生复核。当前和命名版本都从其已保存结果导出，空噪声指标留空，不冒充零。

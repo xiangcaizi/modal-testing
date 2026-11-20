@@ -39,6 +39,8 @@ public sealed class MeasurementData
             throw new ArgumentException("连续 H1 来源与测量项 FRF 不一致。");
         SignalTransfer = signalTransfer;
         if (advancedModal is not null && !ReferenceEquals(advancedModal.Input, frf)) throw new ArgumentException("高级识别与当前频响输入不一致。");
+        if (advancedModal?.Refinement is { } refined && refined.Data.NoiseSourceFingerprint != signalTransfer?.Spectrum.Fingerprint)
+            throw new ArgumentException("单响应精修与当前 H1 来源不一致。");
         AdvancedModal = advancedModal;
         Spectra = spectra; SpectralFit = spectralFit; MultiMode = multiMode;
     }

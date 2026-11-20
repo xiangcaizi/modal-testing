@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--single-refinement"))
+                { await ValidateSingleRefinement(); app.Shutdown(0); return; }
+                if (args.Contains("--single-refinement-ui"))
+                { await ValidateSingleRefinementUi(); app.Shutdown(0); return; }
                 if (args.Contains("--refinement-independent"))
                 { await ValidateRefinementIndependent(); app.Shutdown(0); return; }
                 if (args.Contains("--shared-candidate-review"))

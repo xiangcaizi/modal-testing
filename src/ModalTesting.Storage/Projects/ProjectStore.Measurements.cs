@@ -47,6 +47,7 @@ public sealed partial class ProjectStore
         {
             if (document.Version < 15 && m.SignalTransfer is not null) throw new FormatException("旧工程版本不能包含连续 H1 来源。");
             if (document.Version < 16 && m.SignalTransfer?.Source?.Impacts is not null) throw new FormatException("旧工程版本不能包含敲击分段复核。");
+            if (document.Version < 28 && m.AdvancedModal?.Refinement is not null) throw new FormatException("旧工程版本不能包含单响应精修结果。");
             if (document.Version < 20 && m.AdvancedModal is not null) throw new FormatException("旧工程版本不能包含高级识别结果。");
             _ = new MeasurementDefinition(m.Id, m.Name, m.Response, m.Excitation);
             ValidateDocument(MeasurementDataDocument(document, m));
@@ -72,25 +73,26 @@ public sealed partial class ProjectStore
     private static MeasurementData RestoreTransferData(ProjectDocument parent, MeasurementDocument measurement)
     {
         var data = FromDocument(MeasurementDataDocument(parent, measurement)).SelectedMeasurement.Data;
-        if (measurement.AdvancedModal is { } advanced)
-            data = new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
-                advancedModal: RestoreAdvanced(advanced, data.Frf));
-        if (measurement.SignalTransfer is not { } d) return data;
-        if (d.Source is null || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
-            throw new FormatException("连续 H1 算法或谱数据无效。");
-        var spectrum = new ModalTesting.Core.Signals.SignalTransferSpectrum(d.Source,
-            d.Densities.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
-        if (spectrum.AlgorithmId != d.Algorithm || spectrum.Fingerprint != d.Fingerprint) throw new FormatException("H1 算法、来源或谱数据指纹不一致。");
-        return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode,
-            new(spectrum, d.MinimumHz, d.MaximumHz), data.AdvancedModal);
+        ModalTesting.Core.Signals.SignalTransferInput? transfer = null;
+        if (measurement.SignalTransfer is { } d)
+        {
+            if (d.Source is null || d.Conversion != ModalTesting.Core.Signals.SignalTransferInput.Conversion || d.Densities is null || d.Densities.Any(b => b is null))
+                throw new FormatException("连续 H1 算法或谱数据无效。");
+            var spectrum = new ModalTesting.Core.Signals.SignalTransferSpectrum(d.Source,
+                d.Densities.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
+            if (spectrum.AlgorithmId != d.Algorithm || spectrum.Fingerprint != d.Fingerprint) throw new FormatException("H1 算法、来源或谱数据指纹不一致。");
+            transfer = new(spectrum, d.MinimumHz, d.MaximumHz);
+        }
+        var advanced = measurement.AdvancedModal is { } saved ? RestoreAdvanced(saved, data.Frf, transfer) : null;
+        return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode, transfer, advanced);
     }
     private static AdvancedModalDocument? ToDocument(AdvancedModalResult? result) => result is null ? null : new(
-        AdvancedModalResult.Algorithm, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual);
-    private static AdvancedModalResult RestoreAdvanced(AdvancedModalDocument d, FrequencyResponse? input)
+        AdvancedModalResult.Algorithm, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual, result.Refinement?.Data);
+    private static AdvancedModalResult RestoreAdvanced(AdvancedModalDocument d, FrequencyResponse? input, ModalTesting.Core.Signals.SignalTransferInput? transfer)
     {
         if (d.Algorithm != AdvancedModalResult.Algorithm || input is null || d.Options is null || d.Orders is null || d.Residues is null)
             throw new FormatException("高级识别算法或输入不完整。");
-        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual);
+        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual, d.Refinement, transfer);
         if (result.SourceFingerprint != d.SourceFingerprint) throw new FormatException("高级识别来源校验不一致。");
         return result;
     }

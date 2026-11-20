@@ -16,11 +16,11 @@
                 <TextBlock Text="模态分析" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding MeasurementSummary}" Style="{StaticResource Description}" />
             </StackPanel>
-            <WrapPanel Grid.Column="1" VerticalAlignment="Top"><Button Content="查看 H1 来源…" Click="TransferSource_Click" IsEnabled="{Binding CanViewSignalTransfer}" Margin="0,0,8,0"/><Button x:Name="ExportFitButton" Content="导出当前结果…" Command="{Binding ExportAnalysisCommand}" /></WrapPanel>
+            <WrapPanel Grid.Column="1" VerticalAlignment="Top"><Button x:Name="ToggleAnalysisSettings" Content="收起设置" Click="ToggleSettings" Margin="0,0,8,0"/><Button Content="查看 H1 来源…" Click="TransferSource_Click" IsEnabled="{Binding CanViewSignalTransfer}" Margin="0,0,8,0"/><Button x:Name="ExportFitButton" Content="导出当前结果…" Command="{Binding ExportAnalysisCommand}" /></WrapPanel>
         </Grid>
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="244" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Card}" Padding="0">
+            <Grid.ColumnDefinitions><ColumnDefinition x:Name="SettingsColumn" Width="244" /><ColumnDefinition x:Name="SettingsGap" Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border x:Name="SettingsCard" Style="{StaticResource Card}" Padding="0">
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
                         <StackPanel IsEnabled="{Binding CanImport}">
@@ -93,6 +93,16 @@
                             <TextBlock Text="频率响应" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
+                    <Border x:Name="SingleWorkflowBar" DockPanel.Dock="Top" Background="#EDF3FD" Padding="12,8" Visibility="{Binding IsAdvancedAnalysis, Converter={StaticResource VisibleWhen}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SingleWorkflowStatus}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Content="候选与重构" Click="ShowSingleCandidates" Padding="8,4" Margin="0,0,6,4" />
+                                <Button x:Name="SingleRefinementNavigation" Content="精修与复核" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
+                                <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Padding="8,4" Margin="0,0,6,4" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                     <ScrollViewer x:Name="ResultsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="16,14">
                             <TextBlock Text="{Binding AnalysisResultSummary}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
@@ -119,6 +129,34 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <TextBlock Text="{Binding AdvancedCandidateDetail}" TextWrapping="Wrap" Margin="0,8"/><TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,8"/>
+                <Expander x:Name="SingleRefinementPanel" Header="单响应参数精修与质量复核" Margin="0,10,0,12">
+                    <StackPanel Margin="0,10,0,0">
+                        <TextBlock Text="{Binding SingleRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <Button Content="普通精修" Command="{Binding RefineSingleEqualCommand}" Margin="0,0,8,8" />
+                            <Button Content="H1 加权精修" Command="{Binding RefineSingleNoiseCommand}" Margin="0,0,8,8" />
+                            <Button Content="导出精修…" Command="{Binding ExportSingleRefinementCommand}" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <Expander Header="H1 噪声依据与适用条件" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="{Binding SingleNoiseEvidence}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <CheckBox IsChecked="{Binding SingleNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="已核对：参考噪声可忽略、输出噪声与输入不相关；连续记录近似平稳，或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
+                        </StackPanel></Expander>
+                        <TextBlock Text="按钮不可用时，先应用待扫描设置、提交勾选，并确认已重构 1—8 个极点。H1 加权还需展开并核对噪声依据。" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                        <DataGrid x:Name="SingleRefinementParameters" ItemsSource="{Binding SingleRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="200" HeadersVisibility="Column" Margin="0,0,0,8">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="原 Hz" Binding="{Binding BeforeHz, StringFormat=G7}" Width="*" MinWidth="85" />
+                                <DataGridTextColumn Header="精修 Hz" Binding="{Binding AfterHz, StringFormat=G7}" Width="*" MinWidth="85" />
+                                <DataGridTextColumn Header="原阻尼 %" Binding="{Binding BeforeDampingPercent, StringFormat=G5}" Width="*" MinWidth="80" />
+                                <DataGridTextColumn Header="精修 %" Binding="{Binding AfterDampingPercent, StringFormat=G5}" Width="*" MinWidth="80" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="同批数据质量复核 · 选择已精修候选" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <ComboBox ItemsSource="{Binding SingleReviewRows}" SelectedItem="{Binding SingleReviewSelection}" DisplayMemberPath="Name" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" AutomationProperties.Name="单响应精修复核候选" />
+                        <TextBlock Text="{Binding SingleReviewSummary}" TextWrapping="Wrap" Margin="0,0,0,8" /><Expander Header="完整复核依据与门槛" Margin="0,0,0,8"><TextBlock Text="{Binding SingleReviewDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
+                        <oxy:PlotView x:Name="SingleReviewPlotView" Model="{Binding SingleReviewPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="280" Visibility="{Binding HasSingleRefinement, Converter={StaticResource VisibleWhen}}" />
+                        <Button Content="移除精修，保留原重构" Command="{Binding ClearSingleRefinementCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Expander>
                 <Expander Header="各阶次诊断与质量限制" Margin="0,10,0,12"><TextBlock Text="{Binding AdvancedDiagnostics}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
             </StackPanel>
             <StackPanel x:Name="ResultPanel" Visibility="{Binding HasLocalAnalysisResult, Converter={StaticResource VisibleWhen}}">

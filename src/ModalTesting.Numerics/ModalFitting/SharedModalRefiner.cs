@@ -11,10 +11,22 @@ public static class SharedModalRefiner
     public static AdvancedSharedModalResult Refine(AdvancedSharedModalResult baseline, SharedRefinementWeighting weighting,
         bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
     {
+        var data = RefineData(new ModalRefinementInput(baseline.Input), baseline.Scan, weighting, assumptionsConfirmed, token, progress);
+        return new(baseline.Input, baseline.Channels, baseline.Consistency, data);
+    }
+    public static AdvancedModalResult RefineSingle(AdvancedModalResult baseline, ModalTesting.Core.Signals.SignalTransferInput? transfer,
+        SharedRefinementWeighting weighting, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
+    {
+        var data = RefineData(new ModalRefinementInput(baseline, transfer), baseline, weighting, assumptionsConfirmed, token, progress);
+        return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer);
+    }
+    private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
+        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress)
+    {
         token.ThrowIfCancellationRequested();
-        var input = baseline.Input; var initial = baseline.Scan.SelectedPoles;
+        var initial = baseline.SelectedPoles;
         if (initial.Count is < 1 or > 8 || (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000)
-            throw new ArgumentException("先提交 1—8 个共同极点的重构；精修首版最多处理 4 万个复数频点。");
+            throw new ArgumentException("先提交 1—8 个极点的重构；精修首版最多处理 4 万个复数频点。");
         if (weighting == SharedRefinementWeighting.H1OutputNoise && !assumptionsConfirmed)
             throw new ArgumentException("请先核对并确认 H1 输出噪声估计的适用条件。");
         var weights = new SharedRefinementWeights(input, weighting);
@@ -77,8 +89,7 @@ public static class SharedModalRefiner
         }
         if (Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
         token.ThrowIfCancellationRequested();
-        var data = new SharedRefinementData(SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels);
-        return new(input, baseline.Channels, baseline.Consistency, data);
+        return new SharedRefinementData(input.IsSingleResponse ? SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null);
 
         Evaluation Evaluate(Vector<double> parameters)
         {
@@ -115,7 +126,7 @@ public static class SharedModalRefiner
                 var solution = qr.Solve(y); var errors = matrix * solution - y;
                 for (var k = 0; k < errors.Count; k++) residual[2 * n * c + k] = errors[k];
                 for (var j = 0; j < columns; j++) solution[j] *= scale / columnScales[j];
-                channels.Add(new(input.Channels[c].Definition.Id, poles.Select((p, j) => new ModalResidue(p.OriginalKey, solution[2 * j], solution[2 * j + 1])).ToArray(), solution[^2], solution[^1]));
+                channels.Add(new(input.Channels[c].Id, poles.Select((p, j) => new ModalResidue(p.OriginalKey, solution[2 * j], solution[2 * j + 1])).ToArray(), solution[^2], solution[^1]));
             }
             if (residual.Any(v => !double.IsFinite(v))) throw new ArgumentException("精修数值溢出。");
             return new(poles, channels.ToArray(), residual);

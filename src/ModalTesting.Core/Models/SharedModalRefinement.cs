@@ -11,12 +11,13 @@ public sealed record RefinedModalPole(string OriginalKey, double FrequencyHz, do
 }
 public sealed record RefinedModalChannel(Guid MeasurementId, IReadOnlyList<ModalResidue> Residues, double UpperResidual, double LowerResidual);
 public sealed record SharedRefinementData(string Algorithm, SharedRefinementWeighting Weighting, bool AssumptionsConfirmed,
-    int Iterations, SharedRefinementStop Stop, IReadOnlyList<RefinedModalPole> Poles, IReadOnlyList<RefinedModalChannel> Channels);
+    int Iterations, SharedRefinementStop Stop, IReadOnlyList<RefinedModalPole> Poles, IReadOnlyList<RefinedModalChannel> Channels, string? NoiseSourceFingerprint = null);
 
 /// <summary>Deterministic weights from the saved input. No residual-derived noise or invented precision.</summary>
 public sealed class SharedRefinementWeights
 {
-    public SharedRefinementWeights(AdvancedSharedModalInput input, SharedRefinementWeighting weighting)
+    public SharedRefinementWeights(AdvancedSharedModalInput input, SharedRefinementWeighting weighting) : this(new ModalRefinementInput(input), weighting) { }
+    public SharedRefinementWeights(ModalRefinementInput input, SharedRefinementWeighting weighting)
     {
         if (!Enum.IsDefined(weighting)) throw new ArgumentException("精修权重方式无效。");
         var scale = input.Channels.Max(c => c.Samples.Max(s => s.Magnitude));
@@ -27,23 +28,23 @@ public sealed class SharedRefinementWeights
             if (weighting == SharedRefinementWeighting.EqualChannel)
             {
                 deviations.Add(Enumerable.Repeat(channel.Samples.Max(s => s.Magnitude), channel.Samples.Count).ToArray());
-                evidence.Add(channel.Definition.Name + "：按本通道最大幅值归一化；没有使用统计噪声权重。");
+                evidence.Add(channel.Name + "：按本通道最大幅值归一化；没有使用统计噪声权重。");
                 continue;
             }
-            var transfer = input.Transfers[c] ?? throw new ArgumentException(channel.Definition.Name + "：缺少 H1 自谱、互谱和平均信息，不能估计噪声权重。");
+            var transfer = input.Transfers[c] ?? throw new ArgumentException(channel.Name + "：缺少 H1 自谱、互谱和平均信息，不能估计噪声权重。");
             var quality = transfer.Spectrum.Quality;
-            if (quality.UnavailableReason.Length > 0) throw new ArgumentException(channel.Definition.Name + "：" + quality.UnavailableReason);
+            if (quality.UnavailableReason.Length > 0) throw new ArgumentException(channel.Name + "：" + quality.UnavailableReason);
             var byHz = transfer.Spectrum.Bins.Select((b, i) => (b.FrequencyHz, Variance: quality.Variances[i])).ToDictionary(b => b.FrequencyHz, b => b.Variance);
             var std = channel.Samples.Select(s =>
             {
                 if (!byHz.TryGetValue(s.FrequencyHz, out var variance) || variance is not { } v)
-                    throw new ArgumentException(channel.Definition.Name + "：所选频段存在无法估计方差的频点（包括直流、Nyquist 或力谱缺口）。");
+                    throw new ArgumentException(channel.Name + "：所选频段存在无法估计方差的频点（包括直流、Nyquist 或力谱缺口）。");
                 var result = Math.Sqrt(v) / Math.Pow(2 * Math.PI * s.FrequencyHz, 2);
                 if (!double.IsFinite(result)) throw new ArgumentException("噪声估计超出数值范围。");
                 return result;
             }).ToArray();
-            if (std.Max() <= scale * 1e-14) throw new ArgumentException(channel.Definition.Name + "：方差接近全零，无法据此建立可靠的噪声权重。");
-            deviations.Add(std); evidence.Add(channel.Definition.Name + "：" + quality.Summary);
+            if (std.Max() <= scale * 1e-14) throw new ArgumentException(channel.Name + "：方差接近全零，无法据此建立可靠的噪声权重。");
+            deviations.Add(std); evidence.Add(channel.Name + "：" + quality.Summary);
         }
         var maximum = deviations.Max(d => d.Max());
         // Bound the largest/smallest row multiplier to 1000 for noise weighting (weight ratio 1e6).
@@ -64,10 +65,12 @@ public sealed class SharedRefinementWeights
 public sealed class SharedModalRefinement
 {
     public const string Algorithm = "simo-variable-projection-log-poles-h1-diagonal-v1";
+    public const string SingleAlgorithm = "siso-variable-projection-log-poles-h1-diagonal-v1";
     public const int MaximumIterations = 40;
-    public SharedModalRefinement(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data)
+    public SharedModalRefinement(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data) : this(new ModalRefinementInput(input), baseline, data) { }
+    public SharedModalRefinement(ModalRefinementInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data)
     {
-        if (data is null || data.Algorithm != Algorithm || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
+        if (data is null || data.Algorithm != (input.IsSingleResponse ? SingleAlgorithm : Algorithm) || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
             data.Iterations is < 0 or > MaximumIterations || data.Poles is null || data.Channels is null ||
             data.Poles.Count is < 1 or > 8 || data.Channels.Count != input.Channels.Count ||
             (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000 ||
@@ -75,6 +78,8 @@ public sealed class SharedModalRefinement
             baseline.Count != input.Channels.Count || baseline[0].Selected.Count != data.Poles.Count ||
             !data.Poles.Select(p => p?.OriginalKey).SequenceEqual(baseline[0].Selected.Select(p => p.PoleKey)))
             throw new ArgumentException("精修方法、选择、迭代或噪声假设声明无效。");
+        if (input.IsSingleResponse && data.NoiseSourceFingerprint != input.Transfers[0]?.Spectrum.Fingerprint)
+            throw new ArgumentException("单响应精修的噪声来源校验不一致。");
         var originals = baseline[0].SelectedPoles;
         for (var j = 0; j < data.Poles.Count; j++)
         {
@@ -87,7 +92,7 @@ public sealed class SharedModalRefinement
         for (var c = 0; c < data.Channels.Count; c++)
         {
             var channel = data.Channels[c];
-            if (channel is null || channel.MeasurementId != input.Channels[c].Definition.Id || channel.Residues is null ||
+            if (channel is null || channel.MeasurementId != input.Channels[c].Id || channel.Residues is null ||
                 !channel.Residues.Select(r => r?.PoleKey).SequenceEqual(data.Poles.Select(p => p.OriginalKey)) ||
                 channel.Residues.Any(r => r is null || !double.IsFinite(r.Real) || !double.IsFinite(r.Imaginary)) ||
                 !double.IsFinite(channel.UpperResidual) || !double.IsFinite(channel.LowerResidual)) throw new ArgumentException("精修响应参数无效。");

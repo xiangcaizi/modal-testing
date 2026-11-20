@@ -35,8 +35,8 @@ public sealed partial class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
-        if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison && request.Source != ExportSource.AdvancedSharedModes)
-            throw new ArgumentException("参数精修对比仅适用于共享极点精修结果。");
+        if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison && request.Source is not (ExportSource.AdvancedSharedModes or ExportSource.AdvancedModes))
+            throw new ArgumentException("参数精修对比仅适用于单响应或共享极点精修结果。");
         if (request.Source == ExportSource.Cmif) return PrepareCmif(project, request);
         if (request.Source == ExportSource.PolyreferenceModes) return PreparePolyreference(project, request);
         if (request.Source == ExportSource.SharedModes) return PrepareShared(project, request);

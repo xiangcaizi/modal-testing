@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.52.0 增加 `--single-refinement`：21 组单响应连续/有限敲击 H1、盲选、精修与独立记录复核，记录全部遗漏、误选和停止原因；`--single-refinement-ui` 检查精修流程、收起设置、小窗口图表及工程重开。详见[算法与验证](../../docs/algorithms/single-response-refinement.md)。
+
 0.45.0 增加 `--polyreference`：独立解析数据验证多参考 pLSCF 频率、阻尼、参与信息和联合 LSFD，六组普通/近邻/重复/噪声/弱模态案例输出完整 JSON；结果位于 `artifacts/validation/polyreference/<UTC时间>/`。不调用硬件，不提供产品仿真入口。`--cmif` 同时检查修改计算频段/勾选项后的待重算提示及小窗口布局。算法边界见[说明](../../docs/algorithms/polyreference-identification.md)。
 
 0.32.0 增加 `--sensor-catalog`：实际 WPF 验证通道总表、错误定位、档案选择、显式移动、移除后复用、三轴分量、宽窄窗口及工程另存重开，输出 `artifacts/validation/sensor-catalog/<UTC时间>/`。见[本轮验收](../../docs/requirements/sensor-catalog.md)。

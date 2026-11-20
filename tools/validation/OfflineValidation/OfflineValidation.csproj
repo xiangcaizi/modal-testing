@@ -17,4 +17,4 @@
   <ItemGroup><Compile Include="../../../tests/Shared/AdvancedSharedFixture.cs" Link="TestSupport/AdvancedSharedFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/CmifFixture.cs" Link="TestSupport/CmifFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/PolyreferenceFixture.cs" Link="TestSupport/PolyreferenceFixture.cs" /></ItemGroup>
-<ItemGroup><Compile Include="../../../tests/Shared/NoisySharedFixture.cs" Link="TestSupport/NoisySharedFixture.cs" /><Compile Include="../../../tests/Shared/IndependentTimeTransferFixture.cs" Link="TestSupport/IndependentTimeTransferFixture.cs" /></ItemGroup></Project>
+<ItemGroup><Compile Include="../../../tests/Shared/NoisySharedFixture.cs" Link="TestSupport/NoisySharedFixture.cs" /><Compile Include="../../../tests/Shared/IndependentTimeTransferFixture.cs" Link="TestSupport/IndependentTimeTransferFixture.cs" /></ItemGroup><ItemGroup><Compile Include="../../../tests/Shared/FiniteModalImpactFixture.cs" Link="TestSupport/FiniteModalImpactFixture.cs" /></ItemGroup></Project>

@@ -19,8 +19,12 @@ public sealed class SharedRefinementReview
 {
     public const string Algorithm = "shared-refinement-fixed-union-window-review-v1";
     public const double MaximumRelativeError = .10;
-    public SharedRefinementReview(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedModalRefinement refinement)
+    public SharedRefinementReview(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedModalRefinement refinement) : this(new ModalRefinementInput(input), baseline, refinement) { }
+    public SharedRefinementReview(ModalRefinementInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedModalRefinement refinement)
     {
+        AlgorithmId = input.IsSingleResponse ? "single-refinement-fixed-union-window-review-v1" : Algorithm;
+        RequiredResponses = input.IsSingleResponse ? 1 : 2;
+        OverallErrorLimit = input.IsSingleResponse ? .05 : MaximumRelativeError;
         NoiseProfiles = SharedCandidateReview.CreateNoiseProfiles(input);
         var frequencies = input.Channels[0].Samples.Select(s => s.FrequencyHz).ToArray();
         var spacing = frequencies.Zip(frequencies.Skip(1), (a,b) => b-a).Max();
@@ -64,14 +68,14 @@ public sealed class SharedRefinementReview
                 }
                 var reasons=new List<string>();
                 if(increased) reasons.Add("局部残差有所增加");
-                if(refinement.RelativeErrors[c]>MaximumRelativeError) reasons.Add("精修后整段误差超过 10%");
+                if(refinement.RelativeErrors[c]>OverallErrorLimit) reasons.Add($"精修后整段误差超过 {100*OverallErrorLimit:G}%");
                 if(unavailable.Length>0) reasons.Add(unavailable);
                 else
                 {
                     if(newResidual>SharedCandidateReview.MaximumResidualToNoise) reasons.Add("精修后局部残差仍高于噪声容限");
                     if(newMode<SharedCandidateReview.MinimumModalToNoise) reasons.Add("精修后模态分量相对噪声不足");
                 }
-                return new RefinementChannelReview(input.Channels[c].Definition.Id,input.Channels[c].Definition.Name,oldError,newError,
+                return new RefinementChannelReview(input.Channels[c].Id,input.Channels[c].Name,oldError,newError,
                     oldResidual,newResidual,oldMode,newMode,increased,unavailable,reasons.Count==0 ? "本响应局部未触发质量提示" : string.Join("；",reasons));
             }).ToArray();
             var issues=new List<string>();
@@ -79,9 +83,9 @@ public sealed class SharedRefinementReview
             if(indices.Length<SharedCandidateReview.MinimumFrequencyRows || !beforeResolved || !afterResolved) issues.Add("局部频点或共振带宽分辨率不足");
             if(refinement.Data.Stop!=SharedRefinementStop.Converged) issues.Add("精修未满足正常收敛条件，请查看停止原因");
             if(channels.Any(c=>c.ResidualIncreased)) issues.Add("部分响应局部残差增加");
-            if(refinement.RelativeErrors.Any(e=>e>MaximumRelativeError)) issues.Add("部分响应精修后整段误差超过 10%");
+            if(refinement.RelativeErrors.Any(e=>e>OverallErrorLimit)) issues.Add($"部分响应精修后整段误差超过 {100*OverallErrorLimit:G}%");
             if(channels.Any(c=>c.AfterResidualToNoise>SharedCandidateReview.MaximumResidualToNoise)) issues.Add("部分响应局部残差仍高于噪声容限");
-            if(channels.Count(c=>c.AfterModalToNoise>=SharedCandidateReview.MinimumModalToNoise)<2 && channels.Count(c=>c.NoiseUnavailable.Length==0)>=2) issues.Add("模态分量获得噪声支持的响应少于 2");
+            if(channels.Count(c=>c.AfterModalToNoise>=SharedCandidateReview.MinimumModalToNoise)<RequiredResponses && channels.Count(c=>c.NoiseUnavailable.Length==0)>=RequiredResponses) issues.Add($"模态分量获得噪声支持的响应少于 {RequiredResponses}");
             var status=issues.Count>0 ? RefinementReviewStatus.NeedsReview : channels.Any(c=>c.NoiseUnavailable.Length>0) ? RefinementReviewStatus.NoiseUnavailable :
                 !refinement.Data.AssumptionsConfirmed ? RefinementReviewStatus.AssumptionsUnconfirmed : RefinementReviewStatus.ConditionalFit;
             if(channels.Any(c=>c.NoiseUnavailable.Length>0)) issues.Add("噪声依据不完整，仅可比较原始残差");
@@ -94,6 +98,9 @@ public sealed class SharedRefinementReview
         Poles=rows.AsReadOnly();
     }
     private static double Square(Complex v)=>v.Real*v.Real+v.Imaginary*v.Imaginary;
+    public double OverallErrorLimit {get;}
+    public string AlgorithmId {get;}
+    public int RequiredResponses {get;}
     public IReadOnlyList<SharedCandidateNoiseProfile> NoiseProfiles {get;}
     public IReadOnlyList<RefinementPoleReview> Poles {get;}
 }

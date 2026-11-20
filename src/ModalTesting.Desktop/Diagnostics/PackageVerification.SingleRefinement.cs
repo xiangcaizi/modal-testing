@@ -1,0 +1,36 @@
+using System.Numerics;
+using System.IO;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Units;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Storage.Projects;
+
+namespace ModalTesting.Desktop.Diagnostics;
+internal static partial class PackageVerification
+{
+    private static async Task VerifySingleRefinement(string directory, PackageNoHardware hardware)
+    {
+        var response=new FrequencyResponse(Enumerable.Range(0,1001).Select(i=>
+        {
+            var f=10+i*.49;var h=new Complex(1e-9,0);
+            foreach(var hz in new[]{100d,200,310})h+=new FittedMode(hz,.012,1e-7).ResponseAt(f);
+            return new FrfSample(f,h);
+        }),FrfUnit.MetresPerNewton,UnitOrigin.Derived,"Package single response diagnostic");
+        var path=Path.Combine(directory,"single-refinement.mtproj");await new ProjectStore().SaveFileAsync(path,new ModalProject(response,null,null,new(10,500,CurveKind.Magnitude),null));
+        var model=new MainWindowViewModel(hardware);
+        try
+        {
+            Check(await model.OpenProjectAsync(path),model.ErrorMessage);model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);model.AdvancedHighOrder="16";
+            await model.RunAnalysisAsync();model.SuggestAdvancedCommand.Execute(null);await model.ReconstructAdvancedAsync();
+            Check(model.AdvancedModal?.Selected.Count==3,model.ErrorMessage);
+            await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
+            Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
+            Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");
+            Check(model.SingleReviewRows.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF invented statistical noise evidence.");
+            model.ExportSingleRefinementCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement.csv")),model.ErrorMessage);
+            model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);
+            Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement-curves.csv")),model.ErrorMessage);
+        }
+        finally { model.DisposeSignals(); }
+    }
+}

@@ -29,6 +29,6 @@ public sealed partial class ResultExport
     private static object?[] RefinementReviewValues(SharedModalRefinement r,int pole,int channel)
     {
         var p=r.Review.Poles[pole];var c=p.Channels[channel];var n=r.Review.NoiseProfiles[channel];
-        return [SharedRefinementReview.Algorithm,"same-data-not-independent-validation",p.Status.ToString(),p.FrequencyChangePercent,p.DampingChangePoints,p.MinimumHz,p.MaximumHz,p.Rows,p.Covered,p.BeforeResolved,p.AfterResolved,c.BeforeLocalError,c.AfterLocalError,c.BeforeResidualToNoise,c.AfterResidualToNoise,c.BeforeModalToNoise,c.AfterModalToNoise,c.ResidualIncreased,c.NoiseUnavailable,p.Reason,c.Reason,n.Floor,n.ClampedPoints,n.EffectiveAverages,SharedRefinementReview.MaximumRelativeError,SharedCandidateReview.MaximumResidualToNoise,SharedCandidateReview.MinimumModalToNoise];
+        return [r.Review.AlgorithmId,"same-data-not-independent-validation",p.Status.ToString(),p.FrequencyChangePercent,p.DampingChangePoints,p.MinimumHz,p.MaximumHz,p.Rows,p.Covered,p.BeforeResolved,p.AfterResolved,c.BeforeLocalError,c.AfterLocalError,c.BeforeResidualToNoise,c.AfterResidualToNoise,c.BeforeModalToNoise,c.AfterModalToNoise,c.ResidualIncreased,c.NoiseUnavailable,p.Reason,c.Reason,n.Floor,n.ClampedPoints,n.EffectiveAverages,r.Review.OverallErrorLimit,SharedCandidateReview.MaximumResidualToNoise,SharedCandidateReview.MinimumModalToNoise];
     }
 }

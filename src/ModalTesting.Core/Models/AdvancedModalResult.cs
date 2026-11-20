@@ -36,7 +36,7 @@ public sealed class AdvancedModalResult
 {
     public const string Algorithm = "lscf-real-z-lsfd-v1";
     public AdvancedModalResult(FrequencyResponse input, ModalScanOptions options, IEnumerable<ModalOrderResult> orders,
-        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0)
+        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null)
     {
         Input = input; Options = options; Band = SelectBand(input, options);
         var scans = orders?.ToArray() ?? throw new ArgumentNullException(nameof(orders));
@@ -87,6 +87,7 @@ public sealed class AdvancedModalResult
             foreach (var p in input.Samples) { writer.Write(p.FrequencyHz); writer.Write(p.Value.Real); writer.Write(p.Value.Imaginary); }
         }
         SourceFingerprint = Convert.ToHexString(SHA256.HashData(stream.ToArray()));
+        Refinement = refinement is null ? null : new SharedModalRefinement(new ModalRefinementInput(this, transfer), [this], refinement);
     }
     private static double Squared(Complex z) => z.Real * z.Real + z.Imaginary * z.Imaginary;
     public static FrfSample[] SelectBand(FrequencyResponse input, ModalScanOptions options)
@@ -109,6 +110,7 @@ public sealed class AdvancedModalResult
         { var r = new Complex(Selected[i].Real, Selected[i].Imaginary); var pole = SelectedPoles[i].Pole; value += r / (s - pole) + Complex.Conjugate(r) / (s - Complex.Conjugate(pole)); }
         return value;
     }
+    public SharedModalRefinement? Refinement { get; }
     public FrequencyResponse Input { get; }
     public ModalScanOptions Options { get; }
     public IReadOnlyList<FrfSample> Band { get; }

@@ -7,6 +7,7 @@ public sealed partial class ResultExport
     private static ResultExport PrepareAdvanced(ModalProject project, ResultExportRequest request)
     {
         var result = project.SelectedMeasurement.Data.AdvancedModal ?? throw new ArgumentException("没有高级识别结果。");
+        if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison) return PrepareSingleRefinement(result, project.SelectedMeasurement.Definition, request);
         return PrepareAdvancedRows(result, project.SelectedMeasurement.Definition, request, AdvancedModalResult.Algorithm, "当前为单输入单响应 LSCF。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? []));
     }
     private static ResultExport PrepareAdvancedRows(AdvancedModalResult result, MeasurementDefinition definition, ResultExportRequest request, string algorithm, string warnings)

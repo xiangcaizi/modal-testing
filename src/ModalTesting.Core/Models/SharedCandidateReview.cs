@@ -133,7 +133,8 @@ public sealed class SharedCandidateReview
         Evidence = Array.AsReadOnly(scan.Poles.Select(p => reviewed[p.Key]).ToArray());
     }
     // Shared by candidate and post-refinement review; keep the v1 per-response floor definition identical.
-    public static IReadOnlyList<SharedCandidateNoiseProfile> CreateNoiseProfiles(AdvancedSharedModalInput input)
+    public static IReadOnlyList<SharedCandidateNoiseProfile> CreateNoiseProfiles(AdvancedSharedModalInput input) => CreateNoiseProfiles(new ModalRefinementInput(input));
+    public static IReadOnlyList<SharedCandidateNoiseProfile> CreateNoiseProfiles(ModalRefinementInput input)
     {
         var frequency = input.Channels[0].Samples.Select(s => s.FrequencyHz).ToArray();
         return Array.AsReadOnly(input.Channels.Select((_, i) => NoiseStandardDeviation(i)).ToArray());

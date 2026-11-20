@@ -48,6 +48,27 @@ public partial class ModalAnalysisView : UserControl
         { vm.SelectPole(key,false); AdvancedPoles.ScrollIntoView(vm.AdvancedCandidate); e.Handled=true; }
         poleDown=null;
     }
+    private void ToggleSettings(object sender, RoutedEventArgs e)
+    {
+        var hide=SettingsCard.Visibility==Visibility.Visible;
+        SettingsCard.Visibility=hide ? Visibility.Collapsed : Visibility.Visible;
+        SettingsColumn.Width=new GridLength(hide ? 0 : 244);SettingsGap.Width=new GridLength(hide ? 0 : 16);
+        ToggleAnalysisSettings.Content=hide ? "展开设置" : "收起设置";
+    }
+    private void ScrollToSection(FrameworkElement section)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>
+        {
+            ResultsScroll.UpdateLayout();var y=section.TransformToAncestor(ResultsScroll).Transform(new Point()).Y;
+            ResultsScroll.ScrollToVerticalOffset(ResultsScroll.VerticalOffset+y);
+        }));
+    }
+    private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPanel);
+    private void ShowSingleRefinement(object sender, RoutedEventArgs e)
+    {
+        SingleRefinementPanel.IsExpanded = true; SingleRefinementPanel.UpdateLayout();
+        ScrollToSection(SingleRefinementPanel);
+    }
     private void Fit_Click(object sender, RoutedEventArgs e) => ResultsScroll.ScrollToTop();
 
     private void Preview_Click(object sender, RoutedEventArgs e)

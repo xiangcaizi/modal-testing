@@ -2,15 +2,21 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.51.0
+## 当前版本：0.52.0
 
-新增精修后的局部质量复核：比较前后残差、噪声比、频率和阻尼变化，保留局部变差、覆盖不足及停止原因等提示。候选默认按匹配链整理，可展开全部阶次；折叠和筛选保持手工勾选。工程仍为 v27，主结果、命名版本和精修 CSV 同步支持派生复核。见[操作说明](docs/user-guide/refinement-review.md)与[独立时域验证](docs/algorithms/refinement-review.md)。
+单条频响的高级识别新增普通精修、H1 噪声加权精修、前后曲线及独立的同批数据质量复核。固定步骤栏提示待扫描/待重构状态，支持取消、收起设置与直接定位；已有精修时默认导出精修参数，原扫描和重构仍可单独导出。见[单响应操作](docs/user-guide/single-response-refinement.md)与[算法及 21 组独立验证](docs/algorithms/single-response-refinement.md)。
+
+本版写入工程 **v28**，兼容读取 v1—27，旧工程保存时另存；0.51 及更早程序不能打开 v28。扫描候选仍可能遗漏或多选，精修不自动确定模态数。单响应命名版本、多参考精修和统计置信区间仍未实现。
+
+以下为既有功能和对应版本记录：
+
+0.51 新增精修后的局部质量复核：比较前后残差、噪声比、频率和阻尼变化，保留局部变差、覆盖不足及停止原因等提示。候选默认按匹配链整理，可展开全部阶次；折叠和筛选保持手工勾选。工程仍为 v27，主结果、命名版本和精修 CSV 同步支持派生复核。见[操作说明](docs/user-guide/refinement-review.md)与[独立时域验证](docs/algorithms/refinement-review.md)。
 
 18 组时域训练/验证案例使用独立记录，先计算 H1，再冻结选择并精修，最后在另一组数据上评价。三个低噪声完整模型的两条响应均改善；部分模型仍会出现一条响应变差，持续相干干扰仍可能误通过。界面明确标注“同批数据复核”，没有将其冒充独立实验结论。
 
 0.50 的共享极点候选复核继续可用：分开显示跨阶稳定、整段质量及局部 H1 噪声依据，提供“满足推荐 / 待复核 / 不推荐”筛选、逐响应原因和局部曲线。默认严格推荐；显式确认适用条件后可启用局部噪声规则。见[候选操作](docs/user-guide/shared-candidate-review.md)与[24 例盲测及边界](docs/algorithms/shared-candidate-review.md)。
 
-工程写入 v27，v1—26 工程需另存升级。0.50 的频域基准中，三个中等噪声案例从各推荐零个改善为两个、两个、一个（每例四个真模态），最高噪声仍有遗漏；低噪声下局部噪声规则可能更保守。可分辨的共振形相干干扰仍能误通过，推荐不代表真实模态确认。
+0.50 写入 v27。0.50 的频域基准中，三个中等噪声案例从各推荐零个改善为两个、两个、一个（每例四个真模态），最高噪声仍有遗漏；低噪声下局部噪声规则可能更保守。可分辨的共振形相干干扰仍能误通过，推荐不代表真实模态确认。
 
 0.49 的 H1 质量依据及共享极点参数精修继续可用：区分实际段数和估计有效平均数，支持等通道或 H1 输出噪声对角加权精修，并保留原扫描、重构和前后比较。适用 1—8 个已重构极点、最多 4 万复数频点；不是完整 MLE，不提供置信区间。见[精修操作](docs/user-guide/shared-modal-refinement.md)。
 
@@ -39,7 +45,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.51.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.51.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.52.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.52.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

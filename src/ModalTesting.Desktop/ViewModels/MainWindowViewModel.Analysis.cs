@@ -212,7 +212,7 @@ public sealed partial class MainWindowViewModel
     {
         var source = IsAdvancedAnalysis ? ExportSource.AdvancedModes : IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
         SelectedExportSource = ExportSources.Single(s => s.Kind == source);
-        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : ExportContent.Parameters));
+        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : HasSingleRefinement ? ExportContent.RefinementParameters : ExportContent.Parameters));
         SelectedTab = 6;
     }
 
@@ -291,6 +291,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshAnalysisCommands()
     {
         if (!analysisInitialized) return;
+        RefreshSingleRefinementCommands();
         foreach (var name in new[] { nameof(CanRunAnalysis), nameof(CanAssessAnalysis), nameof(HasAnalysisInput), nameof(AnalysisHelp) }) Changed(name);
         foreach (var command in new[] { RunAnalysisCommand, AutoAnalysisCommand, PreviewAnalysisCommand, FullAnalysisRangeCommand, ResetAnalysisZoomCommand, ClearAnalysisCommand,
             AssessAnalysisCommand, ExportAnalysisCommand, OpenSpectralAnalysisCommand }) command.Refresh();
@@ -313,6 +314,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(IsJointAnalysis), nameof(HasAnalysisResult), nameof(AnalysisResultSummary), nameof(AnalysisResultProvenance), nameof(AnalysisQuality),
             nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisRows), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
+        AddSingleRefinementCurves();
         UpdatePoleHighlight(false);
         RefreshAdvancedCommands(); RefreshAnalysisCommands();
     }
