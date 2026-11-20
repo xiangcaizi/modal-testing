@@ -2,11 +2,17 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.52.0
+## 当前版本：0.53.0
+
+单响应高级识别增加候选质量复核、按稳定链整理、分类筛选和局部依据图。默认严格推荐；核对适用条件后可启用局部噪声规则，全部候选和人工选择仍保留。旧扫描主动评估后才改变规则。见[候选操作](docs/user-guide/single-candidate-review.md)与[45 例规则对照](docs/algorithms/single-candidate-review.md)。
+
+当前写入工程 **v29**，兼容读取 v1—28，旧工程保存时另存；0.52 及更早程序不能打开 v29。新规则减少了部分误检，但中高噪声下仍可能全部不推荐，噪声规则也可能增加遗漏，不能当作准确度升级开关。
+
+0.52 的精修与兼容说明：
 
 单条频响的高级识别新增普通精修、H1 噪声加权精修、前后曲线及独立的同批数据质量复核。固定步骤栏提示待扫描/待重构状态，支持取消、收起设置与直接定位；已有精修时默认导出精修参数，原扫描和重构仍可单独导出。见[单响应操作](docs/user-guide/single-response-refinement.md)与[算法及 21 组独立验证](docs/algorithms/single-response-refinement.md)。
 
-本版写入工程 **v28**，兼容读取 v1—27，旧工程保存时另存；0.51 及更早程序不能打开 v28。扫描候选仍可能遗漏或多选，精修不自动确定模态数。单响应命名版本、多参考精修和统计置信区间仍未实现。
+0.52 写入工程 **v28**，兼容读取 v1—27，旧工程保存时另存；0.51 及更早程序不能打开 v28。扫描候选仍可能遗漏或多选，精修不自动确定模态数。单响应命名版本、多参考精修和统计置信区间仍未实现。
 
 以下为既有功能和对应版本记录：
 
@@ -45,7 +51,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.52.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.52.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.53.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.53.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

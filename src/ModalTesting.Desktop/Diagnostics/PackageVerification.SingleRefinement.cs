@@ -23,9 +23,15 @@ internal static partial class PackageVerification
             Check(await model.OpenProjectAsync(path),model.ErrorMessage);model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);model.AdvancedHighOrder="16";
             await model.RunAnalysisAsync();model.SuggestAdvancedCommand.Execute(null);await model.ReconstructAdvancedAsync();
             Check(model.AdvancedModal?.Selected.Count==3,model.ErrorMessage);
+            Check(model.AdvancedModal!.CandidateReview is not null && model.FilteredSingleCandidateRows.Count<model.AdvancedRows.Count,"Single candidate review or chain folding missing.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");
+            Check(model.AdvancedModal!.CandidateReview is not null && model.AdvancedModal.CandidateReview.Noise.Values is null,"Single candidate review did not reopen or invented noise.");
+            var snapshot=System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal.Refinement!.Data);
+            model.SingleCandidateNoiseConfirmed=true;await model.ReviewSingleCandidatesAsync();
+            Check(model.AdvancedRows.All(r=>r.SingleReview?.Status!=SharedCandidateStatus.Recommended),"Missing H1 recommended by noise policy.");
+            Check(snapshot==System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal!.Refinement!.Data),"Candidate review changed refinement.");
             Check(model.SingleReviewRows.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF invented statistical noise evidence.");
             model.ExportSingleRefinementCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement.csv")),model.ErrorMessage);
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);

@@ -1,5 +1,7 @@
 # 实施文档
 
+0.53.0：[单响应候选操作](user-guide/single-candidate-review.md)、[算法与 45 例盲选对照](algorithms/single-candidate-review.md)，工程写入 v29。
+
 requirements：需求与验收；architecture：数据与依赖；algorithms：公式与处理约定；formats：文件协议；hardware：设备与接线；user-guide：操作说明。
 
 初始规划在 analysis，随开发确认的规格维护在这里。环境说明见 [development.md](development.md)。

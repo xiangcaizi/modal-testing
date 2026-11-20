@@ -38,7 +38,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         Assert.True(await vm.SaveProjectAsync(ProjectPath),vm.ErrorMessage);var stored=JsonSerializer.Serialize(result.Refinement.Review.Poles);
         var id=vm.SelectedMeasurement!.Id;Assert.True(vm.AddMeasurement());Assert.Null(vm.AdvancedModal);vm.SelectedMeasurement=vm.Measurements.Single(m=>m.Id==id);Assert.True(vm.HasSingleRefinement);
         Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);Assert.False(vm.IsDirty);Assert.Equal(stored,JsonSerializer.Serialize(vm.AdvancedModal!.Refinement!.Review.Poles));
-        Assert.Equal(28,JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!["version"]!.GetValue<int>());
+        Assert.Equal(ProjectStore.FormatVersion,JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!["version"]!.GetValue<int>());
         vm.ClearSingleRefinementCommand.Execute(null);Assert.Null(vm.AdvancedModal.Refinement);Assert.Equal(original.Samples,vm.AdvancedModal.Samples);Assert.Empty(vm.SingleReviewRows);
     }
     [Fact]
@@ -67,7 +67,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
     public async Task Version27WithoutSingleRefinementOpensAndRequiresSaveAs()
     {
         var vm=await Prepare();Assert.True(await vm.SaveProjectAsync(ProjectPath),vm.ErrorMessage);
-        var node=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;node["version"]=27;
+        var node=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;node["version"]=27;node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("candidateReview");
         await File.WriteAllTextAsync(ProjectPath,node.ToJsonString());var original=await File.ReadAllBytesAsync(ProjectPath);
         Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);Assert.True(vm.ProjectRequiresSaveAs);
         Assert.True(vm.HasAdvancedReconstruction);Assert.Null(vm.AdvancedModal!.Refinement);

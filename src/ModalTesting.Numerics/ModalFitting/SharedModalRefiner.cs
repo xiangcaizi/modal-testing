@@ -18,7 +18,7 @@ public static class SharedModalRefiner
         SharedRefinementWeighting weighting, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
     {
         var data = RefineData(new ModalRefinementInput(baseline, transfer), baseline, weighting, assumptionsConfirmed, token, progress);
-        return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer);
+        return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data);
     }
     private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
         bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress)

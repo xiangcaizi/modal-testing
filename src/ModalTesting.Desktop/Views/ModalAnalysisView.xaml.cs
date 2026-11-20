@@ -63,7 +63,12 @@ public partial class ModalAnalysisView : UserControl
             ResultsScroll.ScrollToVerticalOffset(ResultsScroll.VerticalOffset+y);
         }));
     }
-    private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPanel);
+    private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowSingleCandidateEvidence(object sender, RoutedEventArgs e)
+    {
+        SingleCandidateEvidencePanel.IsExpanded = true; SingleCandidateEvidencePanel.UpdateLayout();
+        ScrollToSection(SingleCandidateEvidencePanel);
+    }
     private void ShowSingleRefinement(object sender, RoutedEventArgs e)
     {
         SingleRefinementPanel.IsExpanded = true; SingleRefinementPanel.UpdateLayout();

@@ -127,7 +127,9 @@ public static partial class AdvancedModalIdentifier
     }
 
     public static IReadOnlyList<string> Suggest(AdvancedModalResult scan)
-        => Suggest(scan, p => p.Consecutive >= scan.Options.StableTransitions);
+        => scan.CandidateReview is { } review
+            ? Suggest(scan, p => review.Evidence.Any(e => e.PoleKey == p.Key && e.Status == SharedCandidateStatus.Recommended))
+            : Suggest(scan, p => p.Consecutive >= scan.Options.StableTransitions);
 
     private static IReadOnlyList<string> Suggest(AdvancedModalResult scan, Func<ModalPole,bool> eligible)
     {
@@ -177,7 +179,8 @@ public static partial class AdvancedModalIdentifier
         var (solution, rank) = Solve(a, y, 1e-10); token.ThrowIfCancellationRequested();
         if (rank < columns) throw new ArgumentException("所选极点不能独立辨识，请移除重复候选或扩大频段。");
         for (var j = 0; j < columns; j++) solution[j] = solution[j] / norms[j] * scale;
-        return new(scan.Input, scan.Options, scan.Orders, selected.Select((p,i) => new ModalResidue(p.Key, solution[2*i], solution[2*i+1])), solution[^2], solution[^1]);
+        return new(scan.Input, scan.Options, scan.Orders, selected.Select((p,i) => new ModalResidue(p.Key, solution[2*i], solution[2*i+1])), solution[^2], solution[^1],
+            transfer: scan.CandidateReview?.Transfer, candidateReview: scan.CandidateReview?.Data);
     }
     private static (Vector<double> Solution, int Rank) Solve(Matrix<double> a, Vector<double> y, double cutoff)
     {

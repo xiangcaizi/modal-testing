@@ -36,6 +36,12 @@ public sealed partial class ResultExport
             headers = [..common,"frequency_hz","measured_real_m_per_n","measured_imaginary_m_per_n","reconstructed_real_m_per_n","reconstructed_imaginary_m_per_n","residual_real_m_per_n","residual_imaginary_m_per_n"];
             rows = () => result.Samples.Select((s,i)=>Row(s.FrequencyHz,result.Band[i].Value.Real,result.Band[i].Value.Imaginary,s.Value.Real,s.Value.Imaginary,result.ResidualSamples[i].Value.Real,result.ResidualSamples[i].Value.Imaginary));
         }
+        if (algorithm == AdvancedModalResult.Algorithm && request.Content is ExportContent.Stability or ExportContent.Parameters)
+        {
+            var keyIndex = Array.IndexOf(headers, "pole_key"); var originalRows = rows;
+            headers = [..headers, ..SingleCandidateHeaders];
+            rows = () => originalRows().Select(row => (object?[])[..row, ..SingleCandidateValues(result, row[keyIndex] as string)]);
+        }
         return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"LSCF · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content}");
     }
 }

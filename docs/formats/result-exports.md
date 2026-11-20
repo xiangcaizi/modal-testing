@@ -1,5 +1,7 @@
 # FRF / CSV 结果导出（0.39.0）
 
+0.53 单响应高级识别的完整扫描和原参数 CSV 增加 `candidate_*` 质量字段，包含实际已应用策略、来源、逐阶/局部误差、噪声比、分辨率/覆盖、推荐连续次数、留数/残余项及固定门槛。草稿不改变导出；旧扫描未评估值留空。单响应不输出响应间 MAC，精修后 `review_*` 与候选复核分开。详见[单响应候选算法](../algorithms/single-candidate-review.md)。
+
 实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是当前不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 23，导出使用选中频响项；共同模态使用所有参与项。
 
 ## 来源和内容

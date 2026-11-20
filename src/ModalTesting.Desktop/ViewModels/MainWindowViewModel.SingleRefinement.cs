@@ -21,7 +21,8 @@ public sealed partial class MainWindowViewModel
         !Same(AdvancedLowOrder, r.Options.MinimumOrder) || !Same(AdvancedHighOrder, r.Options.MaximumOrder) || !Same(AdvancedFrequencyTolerance, r.Options.FrequencyTolerance * 100) || !Same(AdvancedDampingTolerance, r.Options.DampingTolerance * 100));
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
     public string SingleWorkflowStatus => AdvancedModal is null ? "1 选择频段并扫描 → 2 勾选并重构 → 3 精修与复核" :
-        SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ? "勾选待重构；已有曲线和精修仍属于上次提交。" :
+        SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
+        (AdvancedModal.Selected.Count==0 ? "2 已勾选候选，点击“重构所选”计算曲线。" : "勾选待重构；已有曲线和精修仍属于上次提交。") :
         AdvancedModal.Selected.Count == 0 ? "2 选择稳定候选并重构；稳定不代表真实模态已确认。" :
         HasSingleRefinement ? "3 已精修 · 请查看参数、局部残差及质量提示，再保存工程。" : "3 已重构 · 可精修参数，也可直接保存或导出。";
     public string SingleRefinementSummary => AdvancedModal?.Refinement is not { } r ?
@@ -54,7 +55,8 @@ public sealed partial class MainWindowViewModel
         CancelSingleAnalysisCommand = new(CancelAdvanced, () => IsBusy && advancedCancellation is not null);
         ClearSingleRefinementCommand = new(() =>
         {
-            var r = AdvancedModal!; RestoreAdvanced(new(r.Input, r.Options, r.Orders, r.Selected, r.UpperResidual, r.LowerResidual));
+            var r = AdvancedModal!; RestoreAdvanced(new(r.Input, r.Options, r.Orders, r.Selected, r.UpperResidual, r.LowerResidual,
+                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data));
             RefreshAnalysisState(); MarkProjectChanged();
         }, () => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending);
         ExportSingleRefinementCommand = new(() =>
@@ -97,6 +99,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending) }) Changed(name);
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();
+        NotifySingleCandidateList();
     }
     private void RefreshSingleReview()
     {

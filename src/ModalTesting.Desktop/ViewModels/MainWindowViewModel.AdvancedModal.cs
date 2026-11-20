@@ -8,13 +8,15 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null, SharedCandidateEvidence? review = null) : INotifyPropertyChanged
+public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null, SharedCandidateEvidence? review = null, SingleCandidateEvidence? singleReview = null) : INotifyPropertyChanged
 {
     private bool included = selected;
     public ModalPole Pole { get; } = pole;
     public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this,new(nameof(Included))); changed(); } }
     public SharedPoleEvidence? Consistency { get; } = consistency;
     public SharedCandidateEvidence? Review { get; } = review;
+    public SingleCandidateEvidence? SingleReview { get; } = singleReview;
+    public string SingleState => SingleReview?.Status switch { SharedCandidateStatus.Recommended => "满足推荐", SharedCandidateStatus.NeedsReview => "待复核", SharedCandidateStatus.NotRecommended => "不推荐", _ => "旧规则" };
     public string ChainKey { get; internal set; } = pole.Key;
     public int ChainSize { get; internal set; } = 1;
     public string MacText => Consistency?.Mac?.ToString("G5",CultureInfo.InvariantCulture) ?? "—";
@@ -74,6 +76,7 @@ public sealed partial class MainWindowViewModel
     private void InitializeAdvanced()
     {
         InitializeSingleRefinement();
+        InitializeSingleCandidateReview();
         SuggestAdvancedCommand = new(() =>
         {
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
@@ -92,6 +95,9 @@ public sealed partial class MainWindowViewModel
                 double.Parse(AdvancedFrequencyTolerance,CultureInfo.InvariantCulture)/100, double.Parse(AdvancedDampingTolerance,CultureInfo.InvariantCulture)/100);
             options.Validate(); IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描模型阶次…";
             var result = await AdvancedModalIdentifier.ScanAsync(Data, options, cancellation.Token, new Progress<int>(order => { if (ReferenceEquals(advancedCancellation,cancellation)) StatusText=$"正在扫描：已完成模型阶次 {order}/{options.MaximumOrder}…"; }));
+            var transfer = CurrentSignalTransfer; var reviewOptions = new SingleCandidateReviewOptions(NoiseAssumptionsConfirmed: SingleCandidateNoiseConfirmed);
+            StatusText = "正在计算逐阶候选质量依据…";
+            result = await Task.Run(() => AdvancedModalIdentifier.AssessSingleCandidates(result, transfer, reviewOptions, cancellation.Token), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); MarkProjectChanged();
             ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
             StatusText = "阶次扫描完成；选择候选后重构。连续稳定不自动判定真实模态。";
@@ -128,8 +134,10 @@ public sealed partial class MainWindowViewModel
             advancedDampingTolerance = (100*scan.Options.DampingTolerance).ToString("G8",CultureInfo.InvariantCulture);
         }
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
-        AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands)).ToArray() ?? [];
+        AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands,
+            singleReview: scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
         advancedCandidate=AdvancedRows.FirstOrDefault(r=>r.Included) ?? AdvancedRows.FirstOrDefault();
+        RestoreSingleCandidateReview();
         Changed(nameof(AdvancedCandidate)); Changed(nameof(AdvancedCandidateDetail));
         AdvancedStabilityPlot = scan is null ? null : CreateAdvancedStabilityPlot(scan);
         UpdatePoleHighlight(false);
@@ -162,6 +170,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);
-        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); RefreshSingleRefinementCommands();
+        SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
     }
 }

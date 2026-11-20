@@ -42,6 +42,8 @@ public sealed class MeasurementData
         if (advancedModal?.Refinement is { } refined && refined.Data.NoiseSourceFingerprint != signalTransfer?.Spectrum.Fingerprint)
             throw new ArgumentException("单响应精修与当前 H1 来源不一致。");
         AdvancedModal = advancedModal;
+        if (advancedModal?.CandidateReview is { } review && review.Data.NoiseSourceFingerprint != signalTransfer?.Spectrum.Fingerprint)
+            throw new ArgumentException("单响应候选复核与当前 H1 来源不一致。");
         Spectra = spectra; SpectralFit = spectralFit; MultiMode = multiMode;
     }
 

@@ -1,0 +1,72 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using ModalTesting.Core.Models;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+
+internal static partial class Program
+{
+    private static async Task ValidateSingleCandidatesUi()
+    {
+        var output=Path.GetFullPath("artifacts/validation/single-candidates-ui/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));Directory.CreateDirectory(output);
+        var errors=new BindingErrors();var oldLevel=PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;PresentationTraceSources.DataBindingSource.Listeners.Add(errors);
+        var hardware=new UnifiedNoHardware();var vm=new MainWindowViewModel(hardware);var window=new MainWindow(vm){ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-32000,Top=-32000,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize};
+        var root=(FrameworkElement)window.Content;var images=new List<string>();
+        try
+        {
+            window.Show();var m=NoisySharedFixture.Create(.001)[1];var project=Path.Combine(output,"single.mtproj");await new ProjectStore().SaveFileAsync(project,new([m],m.Definition.Id));
+            Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);vm.AnalysisMethod=vm.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);vm.AdvancedHighOrder="20";
+            await vm.RunAnalysisAsync();Require(vm.AdvancedModal?.CandidateReview is not null,vm.ErrorMessage);
+            vm.SuggestAdvancedCommand.Execute(null);Require(vm.AdvancedRows.Count(r=>r.Included)==4,"Strict selection regression");
+            await Render("overview",1200,820);
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single();var list=(FrameworkElement)view.FindName("SingleCandidateList");
+            await Render("candidates-wide",1200,820,list);await Render("candidates-compact",900,680,list);await Render("candidates-small",760,600,list);
+            var grid=(DataGrid)view.FindName("AdvancedPoles");var gridScroll=Descendants(grid).OfType<ScrollViewer>().First();Require(gridScroll.ScrollableWidth<1,"Candidate numeric columns require horizontal scrolling");
+            await Render("candidate-table-small",760,600,grid);
+            var manual=vm.FilteredSingleCandidateRows.First(r=>!r.Included);
+            grid.SelectedItem=manual;grid.CurrentCell=new DataGridCellInfo(manual,grid.Columns[0]);grid.ScrollIntoView(manual);grid.UpdateLayout();
+            Require(grid.BeginEdit(),"Could not edit candidate checkbox");grid.UpdateLayout();
+            var checkbox=(CheckBox)grid.Columns[0].GetCellContent(manual);checkbox.SetCurrentValue(CheckBox.IsCheckedProperty,true);
+            checkbox.GetBindingExpression(CheckBox.IsCheckedProperty)!.UpdateSource();grid.CommitEdit(DataGridEditingUnit.Row,true);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);Require(manual.Included && vm.FilteredSingleCandidateRows.Contains(manual),"Checkbox edit lost selected candidate");manual.Included=false;
+            var checkedKeys=vm.AdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();vm.SingleCandidateFilter="不推荐";
+            Require(checkedKeys.All(k=>vm.FilteredSingleCandidateRows.Any(r=>r.Pole.Key==k)),"Filter hid manual selection");await Render("filtered-small",760,600,list);
+            var hidden=vm.AdvancedRows.First(r=>!vm.FilteredSingleCandidateRows.Contains(r));vm.SelectPole(hidden.Pole.Key,false);
+            Require(vm.SingleCandidateAllOrders && vm.SingleCandidateFilter=="全部","Plot selection did not reveal candidate");await Render("all-orders",900,680,list);
+            vm.SingleCandidateAllOrders=false;vm.AdvancedCandidate=vm.AdvancedRows.First(r=>r.Included);
+            ((Button)view.FindName("SingleCandidateEvidenceNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("evidence-wide",1200,820);
+            ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("local-small",760,600,(FrameworkElement)view.FindName("SingleCandidatePlotView"));
+            vm.SingleCandidateNoiseConfirmed=true;Require(vm.SingleCandidatePolicyPending,"Policy draft missing");await Render("pending-policy",900,680,(FrameworkElement)view.FindName("AdvancedPanel"));
+            await vm.ReviewSingleCandidatesAsync();Require(!vm.HasError,vm.ErrorMessage);await vm.ReconstructAdvancedAsync();Require(vm.HasAdvancedReconstruction,vm.ErrorMessage);
+            Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);var snapshot=JsonSerializer.Serialize(vm.AdvancedModal!.CandidateReview!.Evidence);
+            Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(snapshot==JsonSerializer.Serialize(vm.AdvancedModal!.CandidateReview!.Evidence) && vm.SingleCandidateNoiseConfirmed,"Review did not reopen");
+            Require(hardware.Calls==0 && errors.Messages.Count==0,string.Join("\n",errors.Messages));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Reopened=true,
+                Candidates=vm.AdvancedRows.Count,Chains=vm.AdvancedRows.Select(r=>r.ChainKey).Distinct().Count(),VisibleRows=vm.FilteredSingleCandidateRows.Count,NumericColumnsScrollableWidth=gridScroll.ScrollableWidth,Screenshots=images},new JsonSerializerOptions{WriteIndented=true}));
+            Console.WriteLine("Single candidates UI validation: "+output);
+        }
+        finally{window.DataContext=null;vm.DisposeSignals();window.Close();PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel;}
+        async Task Render(string name,int width,int height,FrameworkElement? target=null)
+        {
+            window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+            if(target is not null)
+            {
+                var view=Descendants(root).OfType<ModalAnalysisView>().Single();var scroll=(ScrollViewer)view.FindName("ResultsScroll");
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset+target.TransformToAncestor(scroll).Transform(new Point()).Y);await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+            }
+            var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            var path=Path.Combine(output,name+".png");using var stream=File.Create(path);encoder.Save(stream);images.Add(path);
+        }
+    }
+}

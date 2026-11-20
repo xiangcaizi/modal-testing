@@ -13,7 +13,7 @@ public sealed partial class MainWindowViewModel
         set
         {
             if (IsBusy || value is null || !AdvancedRows.Contains(value) || !Set(ref advancedCandidate,value)) return;
-            Changed(nameof(AdvancedCandidateDetail)); UpdatePoleHighlight(false);
+            Changed(nameof(AdvancedCandidateDetail)); RefreshSingleCandidateDetail(); UpdatePoleHighlight(false);
         }
     }
     public string AdvancedCandidateDetail => advancedCandidate is not { } r ? "点击极点或选中表格行查看依据；勾选框决定重构选择。" :
@@ -29,7 +29,12 @@ public sealed partial class MainWindowViewModel
             { SharedCandidateFilter = "全部"; SharedCandidateAllOrders = true; }
             SharedCandidate = row;
         }
-        else AdvancedCandidate = AdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
+        else
+        {
+            var row = AdvancedRows.FirstOrDefault(r => r.Pole.Key == key);
+            if (row is not null && !FilteredSingleCandidateRows.Contains(row)) { SingleCandidateFilter = "全部"; SingleCandidateAllOrders = true; }
+            AdvancedCandidate = row;
+        }
     }
     private void UpdatePoleHighlight(bool shared)
     {

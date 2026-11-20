@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.53.0 增加 `--single-candidates`：45 例单响应频域/时域/有限敲击输入，在冻结扫描和逐阶估计上对照旧、严格和噪声规则，记录漏检、误检、频率/阻尼偏差及独立记录误差；`--single-candidates-ui` 检查链折叠、筛选、选中隐藏候选、局部图、草稿和重开。详见[算法与对照](../../docs/algorithms/single-candidate-review.md)。
+
 0.52.0 增加 `--single-refinement`：21 组单响应连续/有限敲击 H1、盲选、精修与独立记录复核，记录全部遗漏、误选和停止原因；`--single-refinement-ui` 检查精修流程、收起设置、小窗口图表及工程重开。详见[算法与验证](../../docs/algorithms/single-response-refinement.md)。
 
 0.45.0 增加 `--polyreference`：独立解析数据验证多参考 pLSCF 频率、阻尼、参与信息和联合 LSFD，六组普通/近邻/重复/噪声/弱模态案例输出完整 JSON；结果位于 `artifacts/validation/polyreference/<UTC时间>/`。不调用硬件，不提供产品仿真入口。`--cmif` 同时检查修改计算频段/勾选项后的待重算提示及小窗口布局。算法边界见[说明](../../docs/algorithms/polyreference-identification.md)。
