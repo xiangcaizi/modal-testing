@@ -29,7 +29,7 @@ public static partial class AdvancedModalIdentifier
         }
         token.ThrowIfCancellationRequested();
         var consistency=new SharedModalConsistency(scan.Input,scan.Scan,options,estimates);
-        token.ThrowIfCancellationRequested();return new(scan.Input,scan.Channels,consistency);
+        token.ThrowIfCancellationRequested();return new(scan.Input,scan.Channels,consistency,scan.Refinement?.Data);
     }
 
     public static IReadOnlyList<string> SuggestShared(AdvancedSharedModalResult scan)

@@ -41,6 +41,28 @@
   <Border Background="#EDF3FD" Padding="12" Margin="0,0,0,12"><TextBlock x:Name="CandidateDetail" Text="{Binding SharedCandidateDetail}" TextWrapping="Wrap" /></Border>
   <Expander Header="各阶次计算依据与质量提示" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedEvidence}" TextWrapping="Wrap" Margin="8" /></Expander>
   <Expander x:Name="PairChecks" Header="已选模态：重叠与可分辨性检查" Margin="0,0,0,12"><StackPanel Margin="8"><TextBlock Text="比较已提交重构中的不同极点。高 MAC 不等于同一模态，低 MAC 也不能保证近频可分辨；相似响应分布或频点不足时需复核。" TextWrapping="Wrap" Margin="0,0,0,8" /><DataGrid ItemsSource="{Binding SharedModePairs}" SelectedItem="{Binding SharedPair}" SelectionMode="Single" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="230"><DataGrid.Columns><DataGridTextColumn Header="频率 A Hz" Binding="{Binding FirstHz, StringFormat=G6}" Width="95" /><DataGridTextColumn Header="频率 B Hz" Binding="{Binding SecondHz, StringFormat=G6}" Width="95" /><DataGridTextColumn Header="间距 Hz" Binding="{Binding GapHz, StringFormat=G5}" Width="90" /><DataGridTextColumn Header="间距/半宽和" Binding="{Binding WidthRatio, StringFormat=G4}" Width="105" /><DataGridTextColumn Header="复 MAC" Binding="{Binding Mac, StringFormat=G5}" Width="Auto" MinWidth="110" /></DataGrid.Columns></DataGrid><TextBlock Text="{Binding SharedPairDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></StackPanel></Expander>
+  <Expander x:Name="RefinementPanel" Header="参数精修与前后比较" Margin="0,0,0,12">
+   <StackPanel Margin="8">
+    <TextBlock Text="从已提交重构出发，局部调整共同频率、阻尼及各响应留数。首版支持 1—8 个极点、4 万复数频点；原始频响与扫描保留。" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <Expander Header="H1 噪声权重依据与可用性" Margin="0,0,0,8"><TextBlock Text="{Binding SharedNoiseEvidence}" TextWrapping="Wrap" Margin="8" /></Expander>
+    <CheckBox IsChecked="{Binding SharedNoiseAssumptionsConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,8"><TextBlock Text="已核对：参考噪声可忽略、输出噪声与输入不相关；连续记录近似平稳，或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
+    <WrapPanel>
+     <Button Content="等通道精修" Command="{Binding RefineSharedEqualCommand}" Margin="0,0,8,8" />
+     <Button Content="按 H1 噪声精修" Command="{Binding RefineSharedNoiseCommand}" Margin="0,0,8,8" />
+     <Button Content="取消计算" Command="{Binding CancelSharedRefinementCommand}" Margin="0,0,8,8" />
+     <Button Content="移除精修结果" Command="{Binding ClearSharedRefinementCommand}" Margin="0,0,8,8" />
+     <Button Content="导出精修对比…" Command="{Binding ExportSharedRefinementCommand}" Margin="0,0,8,8" />
+    </WrapPanel>
+    <TextBlock Text="{Binding SharedRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+    <DataGrid ItemsSource="{Binding SharedRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="220" Margin="0,0,0,8"><DataGrid.Columns>
+     <DataGridTextColumn Header="原频率 Hz" Binding="{Binding BeforeHz, StringFormat=G7}" Width="110" /><DataGridTextColumn Header="精修 Hz" Binding="{Binding AfterHz, StringFormat=G7}" Width="110" />
+     <DataGridTextColumn Header="原阻尼 %" Binding="{Binding BeforeDampingPercent, StringFormat=G5}" Width="100" /><DataGridTextColumn Header="精修阻尼 %" Binding="{Binding AfterDampingPercent, StringFormat=G5}" Width="110" />
+    </DataGrid.Columns></DataGrid>
+    <DataGrid ItemsSource="{Binding SharedRefinementErrors}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180"><DataGrid.Columns>
+     <DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" MinWidth="100" /><DataGridTextColumn Header="原误差 %" Binding="{Binding BeforePercent, StringFormat=G5}" Width="110" /><DataGridTextColumn Header="精修误差 %" Binding="{Binding AfterPercent, StringFormat=G5}" Width="110" />
+    </DataGrid.Columns></DataGrid>
+   </StackPanel>
+  </Expander>
   <TextBlock Text="逐响应误差（等通道权重，原始频响不变）" FontWeight="SemiBold" Margin="0,0,0,8" />
   <DataGrid x:Name="ChannelErrors" ItemsSource="{Binding SharedAdvancedChannels}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180" Margin="0,0,0,12"><DataGrid.Columns>
    <DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" /><DataGridTextColumn Header="归一化尺度 m/N" Binding="{Binding Scale, StringFormat=G5}" Width="*" /><DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent, StringFormat=G5}" Width="*" />

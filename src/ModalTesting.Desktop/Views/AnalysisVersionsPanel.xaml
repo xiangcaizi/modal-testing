@@ -17,7 +17,7 @@
     <DataGridTextColumn Header="频响项" Binding="{Binding Name}" Width="*" /><DataGridTextColumn Header="A 误差 %" Binding="{Binding APercent, StringFormat=G5}" Width="110" /><DataGridTextColumn Header="B 误差 %" Binding="{Binding BPercent, StringFormat=G5}" Width="110" /><DataGridTextColumn Header="B−A 百分点" Binding="{Binding DeltaPoints, StringFormat=G5}" Width="130" />
    </DataGrid.Columns></DataGrid>
    <TextBlock Text="空白表示未重构、零输入误差不可用或条件不可比。频段不同的误差不能直接评判优劣。" TextWrapping="Wrap" Margin="0,8,0,10" />
-   <WrapPanel><ComboBox x:Name="ExportKind" SelectedIndex="0" Width="170" Margin="0,0,8,8"><ComboBoxItem Content="A：完整扫描" Tag="Stability" /><ComboBoxItem Content="A：所选参数" Tag="Parameters" /><ComboBoxItem Content="A：重构对比" Tag="Comparison" /><ComboBoxItem Content="A：相对复分量" Tag="Shapes" /></ComboBox><Button Content="导出 A…" Click="ExportVersion" Margin="0,0,8,8" /><Button Content="导出 A/B 对照…" Click="ExportComparison" Margin="0,0,8,8" /></WrapPanel>
+   <WrapPanel><ComboBox x:Name="ExportKind" SelectedIndex="0" Width="170" Margin="0,0,8,8"><ComboBoxItem Content="A：完整扫描" Tag="Stability" /><ComboBoxItem Content="A：原扫描参数" Tag="Parameters" /><ComboBoxItem Content="A：原重构对比" Tag="Comparison" /><ComboBoxItem Content="A：原相对复分量" Tag="Shapes" /><ComboBoxItem Content="A：精修参数" Tag="RefinementParameters" /><ComboBoxItem Content="A：精修曲线" Tag="RefinementComparison" /></ComboBox><Button Content="导出 A…" Click="ExportVersion" Margin="0,0,8,8" /><Button Content="导出 A/B 对照…" Click="ExportComparison" Margin="0,0,8,8" /></WrapPanel>
   </StackPanel>
  </Expander>
 </UserControl>

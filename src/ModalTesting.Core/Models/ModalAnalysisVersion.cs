@@ -30,15 +30,17 @@ public sealed class ModalAnalysisVersion
     public DateTimeOffset CreatedUtc { get; }
     public ModalProject Snapshot { get; }
     public string InputIdentity { get; }
-    public string Method => Snapshot.Polyreference is not null ? "矩阵 pLSCF" : "共享极点 LSCF";
+    public string Method => Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
+        ? "共享 LSCF + " + (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "等通道精修") : "共享极点 LSCF";
     public double MinimumHz => Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
     public double MaximumHz => Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;
     public IReadOnlyList<VersionMode> Modes => Snapshot.Polyreference is { } p
         ? p.Reconstruction?.Selected.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray() ?? []
-        : Snapshot.AdvancedSharedModal!.Scan.SelectedPoles.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();
+        : Snapshot.AdvancedSharedModal!.Refinement is { } r ? r.Data.Poles.Select(m => new VersionMode(m.OriginalKey, m.FrequencyHz, m.DampingRatio)).ToArray()
+        : Snapshot.AdvancedSharedModal.Scan.SelectedPoles.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();
     public IReadOnlyDictionary<Guid, double?> Errors => Snapshot.Polyreference is { } p
         ? p.Scan.Input.Measurements.Select((m, i) => (m.Definition.Id, Error: p.Reconstruction?.RelativeErrors[i])).ToDictionary(v => v.Id, v => v.Error)
-        : Snapshot.AdvancedSharedModal!.Input.Channels.Select((c, i) => (c.Definition.Id, Error: Snapshot.AdvancedSharedModal.Channels[i].RelativeError)).ToDictionary(v => v.Id, v => v.Error);
+        : Snapshot.AdvancedSharedModal!.Input.Channels.Select((c, i) => (c.Definition.Id, Error: (double?)Snapshot.AdvancedSharedModal.Refinement?.RelativeErrors[i] ?? Snapshot.AdvancedSharedModal.Channels[i].RelativeError)).ToDictionary(v => v.Id, v => v.Error);
     public ModalAnalysisVersion Rename(string name) => new(Id, name, CreatedUtc, Snapshot.Measurements, Snapshot.Polyreference, Snapshot.AdvancedSharedModal);
     public bool MatchesInputs(IEnumerable<Measurement> current)
     {

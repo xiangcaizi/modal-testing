@@ -73,7 +73,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public string InputSummary => $"{(Header.Origin == SignalOrigin.Simulation ? "模拟记录" : "实测记录")} · [{Options.StartSample / Header.ActualRateHz:G6}, {(Options.StartSample + Options.SampleCount) / Header.ActualRateHz:G6}) s · {Options.SegmentLength} 点/段 · " + (IsImpact ? "敲击分段 · 矩形窗 · 预触发去均值\n" : $"{(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")} · 重叠 {Options.OverlapPercent}% · {(Options.RemoveMean ? "逐段去均值" : "保留均值")}\n") +
         "使用准备分析时的选段及各通道换算；参考统一为 N，响应统一为 m/s²。";
     public string ResultSummary => SelectedResult is not { } r ? "选择参考与响应后计算 H1。" :
-        $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点" + (r.Source.Impacts is null ? $" · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" : "\n") + string.Join("\n", r.Warnings);
+        $"{r.Source.AverageCount} 段平均 · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点" + (r.Source.Impacts is null ? $" · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" : "\n") + r.Quality.Summary + "\n" + string.Join("\n", r.Warnings);
     public PlotModel? H1Plot { get; private set; }
     public PlotModel? CoherencePlot { get; private set; }
     public void Publish(IReadOnlyList<SignalTransferSpectrum> results, double? low = null, double? high = null)

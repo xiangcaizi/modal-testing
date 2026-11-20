@@ -75,11 +75,13 @@ public sealed class SignalTransferSpectrum
         writer.Write(AlgorithmId); writer.Write(JsonSerializer.Serialize(source));
         foreach (var d in values) { writer.Write(d.Force); writer.Write(d.Response); writer.Write(d.Cross.Real); writer.Write(d.Cross.Imaginary); }
         writer.Flush(); Fingerprint = Convert.ToHexString(SHA256.HashData(stream.ToArray()));
+        Quality = new(this);
     }
     public SignalTransferSource Source { get; }
     public IReadOnlyList<SpectralBin> Bins { get; }
     public IReadOnlyList<string> Warnings { get; }
     public string Fingerprint { get; }
+    public SignalTransferQuality Quality { get; }
 }
 
 /// <summary>An explicitly selected, gap-free positive-frequency band converted to receptance.</summary>

@@ -124,7 +124,7 @@ internal static partial class PackageVerification
                 RawUnchanged = true, CollectionRecomputed = true, CsvExported = true, PdfDependencyRendered = true,
                 ProjectArchived = true, ProjectCopyReopened = true, ProjectAnalysisRestored = true, SensorCatalogRestored = true,
                 ContinuousH1Restored = true, RecordedImpactsRestored = true, AdvancedScanRestored = true, AdvancedSharedRestored = true, ResponseConsistencyRestored = true, CmifRestored = true, PolyreferenceCoreValidated = true, PolyreferenceWorkflowRestored = true,
-                RepeatedGroupsRestored = true, NamedAnalysisVersionsRestored = true, DisplayRenameCompatible = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
+                RepeatedGroupsRestored = true, NamedAnalysisVersionsRestored = true, SharedRefinementRestored = true, DisplayRenameCompatible = true, BandMeanSquare = bandMeanSquare, BindingErrors = errors.Messages
             };
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, "package-check.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
         }

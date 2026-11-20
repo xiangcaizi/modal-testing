@@ -1,0 +1,125 @@
+using Complex = System.Numerics.Complex;
+using MathNet.Numerics.LinearAlgebra;
+using MathNet.Numerics.LinearAlgebra.Factorization;
+using ModalTesting.Core.Models;
+
+namespace ModalTesting.Numerics.ModalFitting;
+
+/// <summary>Local variable-projection least squares. Real conjugate residues are solved at every pole trial.</summary>
+public static class SharedModalRefiner
+{
+    public static AdvancedSharedModalResult Refine(AdvancedSharedModalResult baseline, SharedRefinementWeighting weighting,
+        bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
+    {
+        token.ThrowIfCancellationRequested();
+        var input = baseline.Input; var initial = baseline.Scan.SelectedPoles;
+        if (initial.Count is < 1 or > 8 || (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000)
+            throw new ArgumentException("先提交 1—8 个共同极点的重构；精修首版最多处理 4 万个复数频点。");
+        if (weighting == SharedRefinementWeighting.H1OutputNoise && !assumptionsConfirmed)
+            throw new ArgumentException("请先核对并确认 H1 输出噪声估计的适用条件。");
+        var weights = new SharedRefinementWeights(input, weighting);
+        var dimension = 2 * initial.Count;
+        var x = Vector<double>.Build.Dense(dimension, j => Math.Log(j % 2 == 0 ? initial[j / 2].FrequencyHz : initial[j / 2].DampingRatio));
+        var low = new double[dimension]; var high = new double[dimension];
+        for (var j = 0; j < initial.Count; j++)
+        {
+            var f = initial[j].FrequencyHz;
+            low[2 * j] = Math.Log(Math.Max(Math.Max(f * .95, input.Options.MinimumHz * (1 + 1e-9)), j == 0 ? 0 : (initial[j - 1].FrequencyHz + f) / 2));
+            high[2 * j] = Math.Log(Math.Min(Math.Min(f * 1.05, input.Options.MaximumHz * (1 - 1e-9)), j == initial.Count - 1 ? double.MaxValue : (initial[j + 1].FrequencyHz + f) / 2));
+            low[2 * j + 1] = Math.Log(.0001); high[2 * j + 1] = Math.Log(.199);
+            if (x[2 * j + 1] < low[2 * j + 1] || x[2 * j + 1] > high[2 * j + 1]) throw new ArgumentException("初始阻尼超出精修范围 0.01%—19.9%。");
+        }
+        var scale = input.Channels.Max(c => c.Samples.Max(s => s.Magnitude));
+        var best = Evaluate(x); var lambda = .001; var iterations = 0; var stop = SharedRefinementStop.IterationLimit;
+        for (var iteration = 0; iteration < SharedModalRefinement.MaximumIterations; iteration++)
+        {
+            token.ThrowIfCancellationRequested(); iterations = iteration + 1; progress?.Report(iterations);
+            var jacobian = Matrix<double>.Build.Dense(best.Residual.Count, dimension);
+            for (var j = 0; j < dimension; j++)
+            {
+                var plus = x.Clone(); var minus = x.Clone();
+                plus[j] = Math.Min(high[j], x[j] + 1e-5); minus[j] = Math.Max(low[j], x[j] - 1e-5);
+                jacobian.SetColumn(j, (Evaluate(plus).Residual - Evaluate(minus).Residual) / (plus[j] - minus[j]));
+            }
+            var gradient = jacobian.TransposeThisAndMultiply(best.Residual);
+            if (gradient.InfinityNorm() < 1e-10 * Math.Max(1, best.Residual.L2Norm())) { stop = SharedRefinementStop.Converged; break; }
+            var norms = Enumerable.Range(0, dimension).Select(j => Math.Max(jacobian.Column(j).L2Norm(), 1e-12)).ToArray();
+            var accepted = false;
+            for (var trial = 0; trial < 10; trial++)
+            {
+                token.ThrowIfCancellationRequested();
+                var augmented = Matrix<double>.Build.Dense(jacobian.RowCount + dimension, dimension);
+                for (var j = 0; j < dimension; j++)
+                {
+                    for (var i = 0; i < jacobian.RowCount; i++) augmented[i, j] = jacobian[i, j] / norms[j];
+                    augmented[jacobian.RowCount + j, j] = Math.Sqrt(lambda);
+                }
+                var rhs = Vector<double>.Build.Dense(augmented.RowCount);
+                for (var i = 0; i < best.Residual.Count; i++) rhs[i] = -best.Residual[i];
+                var step = augmented.QR(QRMethod.Thin).Solve(rhs);
+                var next = x.Clone();
+                for (var j = 0; j < dimension; j++) next[j] = Math.Clamp(x[j] + Math.Clamp(step[j] / norms[j], j % 2 == 0 ? -.02 : -.5, j % 2 == 0 ? .02 : .5), low[j], high[j]);
+                Evaluation candidate;
+                try { candidate = Evaluate(next); }
+                catch (ArgumentException) { lambda *= 10; continue; }
+                var oldCost = best.Residual.DotProduct(best.Residual); var newCost = candidate.Residual.DotProduct(candidate.Residual);
+                if (newCost < oldCost)
+                {
+                    var relativeImprovement = (oldCost - newCost) / Math.Max(oldCost, 1e-30);
+                    var movement = (next - x).InfinityNorm(); x = next; best = candidate; lambda = Math.Max(1e-9, lambda / 3); accepted = true;
+                    if (relativeImprovement < 1e-8 || movement < 1e-8) stop = SharedRefinementStop.Converged;
+                    break;
+                }
+                lambda *= 10;
+            }
+            if (!accepted) { stop = SharedRefinementStop.NoProgress; break; }
+            if (stop == SharedRefinementStop.Converged) break;
+        }
+        if (Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
+        token.ThrowIfCancellationRequested();
+        var data = new SharedRefinementData(SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels);
+        return new(input, baseline.Channels, baseline.Consistency, data);
+
+        Evaluation Evaluate(Vector<double> parameters)
+        {
+            token.ThrowIfCancellationRequested();
+            var poles = initial.Select((p, j) => new RefinedModalPole(p.Key, Math.Exp(parameters[2 * j]), Math.Exp(parameters[2 * j + 1]))).ToArray();
+            var n = input.Channels[0].Samples.Count; var columns = dimension + 2;
+            var basis = Matrix<double>.Build.Dense(2 * n, columns);
+            for (var k = 0; k < n; k++)
+            {
+                var s = new Complex(0, 2 * Math.PI * input.Channels[0].Samples[k].FrequencyHz);
+                for (var j = 0; j < poles.Length; j++)
+                {
+                    var a = 1 / (s - poles[j].Pole); var b = 1 / (s - Complex.Conjugate(poles[j].Pole));
+                    var real = a + b; var imaginary = Complex.ImaginaryOne * (a - b);
+                    basis[k, 2 * j] = real.Real; basis[k + n, 2 * j] = real.Imaginary;
+                    basis[k, 2 * j + 1] = imaginary.Real; basis[k + n, 2 * j + 1] = imaginary.Imaginary;
+                }
+                basis[k, columns - 2] = 1; basis[k, columns - 1] = -1 / (s.Imaginary * s.Imaginary);
+            }
+            var residual = Vector<double>.Build.Dense(2 * n * input.Channels.Count); var channels = new List<RefinedModalChannel>();
+            for (var c = 0; c < input.Channels.Count; c++)
+            {
+                token.ThrowIfCancellationRequested(); var matrix = basis.Clone(); var y = Vector<double>.Build.Dense(2 * n);
+                for (var k = 0; k < n; k++)
+                {
+                    var w = weights.Multipliers[c][k]; var h = input.Channels[c].Samples[k].Value / scale;
+                    for (var j = 0; j < columns; j++) { matrix[k, j] *= w; matrix[k + n, j] *= w; }
+                    y[k] = h.Real * w; y[k + n] = h.Imaginary * w;
+                }
+                var columnScales = Enumerable.Range(0, columns).Select(j => matrix.Column(j).L2Norm()).ToArray();
+                for (var j = 0; j < columns; j++) matrix.SetColumn(j, matrix.Column(j) / columnScales[j]);
+                var qr = matrix.QR(QRMethod.Thin);
+                if (Enumerable.Range(0, columns).Any(j => !double.IsFinite(qr.R[j, j]) || Math.Abs(qr.R[j, j]) < 1e-9)) throw new ArgumentException("精修中出现不可分辨极点或退化残差项。");
+                var solution = qr.Solve(y); var errors = matrix * solution - y;
+                for (var k = 0; k < errors.Count; k++) residual[2 * n * c + k] = errors[k];
+                for (var j = 0; j < columns; j++) solution[j] *= scale / columnScales[j];
+                channels.Add(new(input.Channels[c].Definition.Id, poles.Select((p, j) => new ModalResidue(p.OriginalKey, solution[2 * j], solution[2 * j + 1])).ToArray(), solution[^2], solution[^1]));
+            }
+            if (residual.Any(v => !double.IsFinite(v))) throw new ArgumentException("精修数值溢出。");
+            return new(poles, channels.ToArray(), residual);
+        }
+    }
+    private sealed record Evaluation(RefinedModalPole[] Poles, RefinedModalChannel[] Channels, Vector<double> Residual);
+}

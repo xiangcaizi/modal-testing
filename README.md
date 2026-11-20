@@ -2,11 +2,15 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.48.0
+## 当前版本：0.49.0
 
-矩阵 pLSCF 新增重复模态组跟踪、参与秩和平均子空间重叠依据，支持整组勾选与联合重构。组证据不足、匹配歧义或占满参考空间时明确提示，不自动确认物理模态数。见[重复模态组操作](docs/user-guide/repeated-modal-groups.md)与[算法边界](docs/algorithms/repeated-modal-groups.md)。
+新增 H1 质量依据与共享极点参数精修：区分实际段数和估计有效平均数；支持等通道或 H1 输出噪声对角加权的频率、阻尼及留数精修，保留原扫描、重构和前后比较，支持曲线叠加、CSV、命名版本及保存重开。见[操作说明](docs/user-guide/shared-modal-refinement.md)与[算法及验证边界](docs/algorithms/shared-modal-refinement.md)。
 
-共享 LSCF 补齐幅值/相位/实部/虚部、共用频率游标、候选定位及参数提前校验。命名版本允许仅改频响项显示名称后载入工作副本，仍严格核对实际频响、测点、方向与来源。工程格式保持 v25；原命名版本、A/B 对比和历史 CSV 继续可用。见[分析版本操作](docs/user-guide/analysis-versions.md)。
+工程写入 v26，v1—25 工程需另存升级。精修首版用于单参考多响应共享 LSCF，1—8 个已重构极点、最多 4 万复数频点；不是完整 MLE，不提供置信区间。12 个自动选择基准中，六个低噪声案例选中全部模态，六个高噪声案例未通过联合选择；未掩盖遗漏或以真值补选。
+
+0.48 的矩阵 pLSCF 增加重复模态组跟踪、参与秩和平均子空间重叠依据，支持整组勾选与联合重构。组证据不足、匹配歧义或占满参考空间时明确提示，不自动确认物理模态数。见[重复模态组操作](docs/user-guide/repeated-modal-groups.md)与[算法边界](docs/algorithms/repeated-modal-groups.md)。
+
+0.48 同时补齐共享 LSCF 幅值/相位/实部/虚部、共用频率游标、候选定位及参数提前校验。命名版本允许仅改频响项显示名称后载入工作副本，仍严格核对实际频响、测点、方向与来源。该阶段工程格式为 v25；升级后原命名版本、A/B 对比和历史 CSV 继续可用。见[分析版本操作](docs/user-guide/analysis-versions.md)。
 
 本版在“信号后处理 → 质量检查”增加背景诊断与跨记录对比：设置静置基线，比较原始电压、换算值和 PSD，核对传感器与采集条件后显示变化率。基线参数随工程保存，重开后从归档记录复算；不自动滤波。见[背景诊断使用说明](docs/user-guide/signal-background.md)。
 
@@ -29,7 +33,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.48.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.48.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.49.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.49.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

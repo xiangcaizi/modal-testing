@@ -15,7 +15,8 @@ public sealed partial class MainWindowViewModel
     private static readonly ExportSourceOption[] AllExportSources = [new(ExportSource.ImportedFrf, "当前频响曲线"), new(ExportSource.SignalH1, "原始 H1（加速度/力）与相干"), new(ExportSource.ImpactH1, "旧敲击 H1（加速度/力）"),
         new(ExportSource.ImportedFit, "当前频响项单模态拟合"), new(ExportSource.ImpactFit, "旧敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态"), new(ExportSource.AdvancedModes, "高级识别 LSCF"), new(ExportSource.AdvancedSharedModes, "多响应共享极点 LSCF"), new(ExportSource.Cmif, "CMIF · 频响矩阵"), new(ExportSource.PolyreferenceModes, "矩阵 pLSCF · 多参考")];
     private static readonly ExportContentOption[] AllExportContents = [new(ExportContent.Curve, "复数曲线"), new(ExportContent.Comparison, "输入、拟合与残差比较"),
-        new(ExportContent.Parameters, "模态参数"), new(ExportContent.Stability, "稳定性检查摘要"), new(ExportContent.Shapes, "各测点相对振型"), new(ExportContent.ModePairs, "已选模态可分辨性")];
+        new(ExportContent.Parameters, "模态参数"), new(ExportContent.Stability, "稳定性检查摘要"), new(ExportContent.Shapes, "各测点相对振型"), new(ExportContent.ModePairs, "已选模态可分辨性"),
+        new(ExportContent.RefinementParameters, "精修前后参数"), new(ExportContent.RefinementComparison, "精修曲线与权重")];
     private static readonly ExportFormatOption[] AllExportFormats = [new(ExportFormat.Csv, "CSV 表格"), new(ExportFormat.Frf, "FRF 曲线文件")];
     private ExportSourceOption? exportSource;
     private ExportContentOption exportContent = AllExportContents[0];
@@ -49,6 +50,7 @@ public sealed partial class MainWindowViewModel
     public string ExportSummary => exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
         $"{(exportSource.Kind == ExportSource.PolyreferenceModes ? PolySummary : exportSource.Kind == ExportSource.Cmif ? CmifSummary : exportSource.Kind == ExportSource.AdvancedSharedModes ? SharedAdvancedSummary : exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
         (exportSource.Kind is ExportSource.ImportedFrf or ExportSource.SignalH1 ? CurrentFrfOrigin + "\n" : "") +
+        (exportSource.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Refinement is not null ? "已有独立精修结果：请选择“精修前后参数”或“精修曲线与权重”；其余内容仍对应原扫描及重构。\n" : "") +
         (CanEditExportRange ? "默认完整输入；可填写导出频段，图表缩放不会裁剪导出数据。" : "使用当前结果已提交的完整计算频段，未提交的分析文字不影响导出。") + "\n" +
         (exportFormat.Kind == ExportFormat.Frf ? "FRF 仅含复数曲线及单位。来源、质量提示、参数和检查详情请使用 CSV 或工程文件。" : "CSV 保留来源和质量提示；无效 H1、不可用相干及零幅值相位留空，不补零。");
     private object? ExportIdentity(ExportSource kind) => kind switch
@@ -59,6 +61,9 @@ public sealed partial class MainWindowViewModel
         if (exportSource is null || !ExportSources.Contains(exportSource)) exportSource = ExportSources.FirstOrDefault();
         var raw = exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
         ExportContents = exportSource?.Kind == ExportSource.PolyreferenceModes ? AllExportContents.Where(c => c.Kind == ExportContent.Stability || Polyreference!.Reconstruction is not null && c.Kind is ExportContent.Parameters or ExportContent.Comparison or ExportContent.Shapes).ToArray() : exportSource?.Kind == ExportSource.Cmif ? [new(ExportContent.Curve,"CMIF 奇异值及平方")] : exportSource?.Kind == ExportSource.AdvancedSharedModes ? AllExportContents.Where(c=>c.Kind==ExportContent.Stability || AdvancedSharedModal!.Scan.Selected.Count>0 && c.Kind is ExportContent.Parameters or ExportContent.Comparison or ExportContent.Shapes || AdvancedSharedModal!.Scan.Selected.Count>1 && c.Kind==ExportContent.ModePairs).ToArray() : exportSource?.Kind == ExportSource.AdvancedModes ? AllExportContents.Where(c => c.Kind == ExportContent.Stability || AdvancedModal!.Selected.Count > 0 && c.Kind is ExportContent.Parameters or ExportContent.Comparison).ToArray() : exportSource?.Kind == ExportSource.SharedModes ? AllExportContents.Where(c => c.Kind is ExportContent.Parameters or ExportContent.Shapes or ExportContent.Comparison).ToArray() : raw || exportSource is null ? [AllExportContents[0]] : AllExportContents.Where(c => c.Kind is not (ExportContent.Shapes or ExportContent.ModePairs) && (c.Kind != ExportContent.Stability || exportSource.Kind == ExportSource.JointFit && MultiMode?.Assessment is not null)).ToArray();
+        ExportContents = ExportContents.Where(c => c.Kind is not (ExportContent.RefinementParameters or ExportContent.RefinementComparison)).ToArray();
+        if (exportSource?.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Refinement is not null)
+            ExportContents = [..ExportContents, ..AllExportContents.Where(c => c.Kind is ExportContent.RefinementParameters or ExportContent.RefinementComparison)];
         if (!ExportContents.Contains(exportContent)) exportContent = ExportContents[0];
         ExportFormats = exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
         if (!ExportFormats.Contains(exportFormat)) exportFormat = ExportFormats[0];

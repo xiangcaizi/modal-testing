@@ -68,9 +68,12 @@ public sealed partial class MainWindowViewModel
     private void InitializeSharedAdvanced()
     {
         InitializeSharedPlots();
+        InitializeSharedRefinement();
         ScanSharedAdvancedCommand = new(()=>_ = ScanSharedAdvancedAsync(),()=>CanFitShared && SharedInputError.Length == 0 && SharedSource.Kind==MultiModeSource.ImportedFrf);
         SuggestSharedAdvancedCommand = new(()=>
-        { var keys=AdvancedModalIdentifier.SuggestShared(AdvancedSharedModal!); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key); },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
+        { var keys=AdvancedModalIdentifier.SuggestShared(AdvancedSharedModal!); foreach(var row in SharedAdvancedRows) row.Included=keys.Contains(row.Pole.Key);
+          StatusText=keys.Count==0 ? "没有同时满足当前频率、阻尼和响应一致性条件的候选。请查看逐阶依据与 H1 质量；不自动放宽条件或补选。" : $"已建议 {keys.Count} 个候选，请复核后提交重构。";
+        },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
         AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
         ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
         ClearSharedAdvancedCommand = new(()=>{RestoreSharedAdvanced(null);MarkProjectChanged();},()=>!IsBusy && AdvancedSharedModal is not null);
@@ -125,6 +128,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreSharedAdvanced(AdvancedSharedModalResult? result)
     {
         AdvancedSharedModal=result; sharedCursorFrequency=null;
+        RestoreSharedRefinement();
         if(result is not null)
         {
             useSharedAdvanced=true;sharedReferenceConfirmed=true;sharedSource=MultiSources[0];
@@ -156,6 +160,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected);plot.InvalidatePlot(false);
         }
         Changed(nameof(SharedAdvancedSelection));
+        RefreshSharedRefinementCommands();
         AssessSharedConsistencyCommand?.Refresh();ScanSharedAdvancedCommand?.Refresh();SuggestSharedAdvancedCommand?.Refresh();ReconstructSharedAdvancedCommand?.Refresh();ClearSharedAdvancedCommand?.Refresh();ExportSharedAdvancedCommand?.Refresh();SharedInputRangeCommand?.Refresh();
     }
     private void InvalidateAdvancedSharedIfChanged()
@@ -176,7 +181,13 @@ public sealed partial class MainWindowViewModel
                 plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});plot.Axes.Add(new LinearAxis{Position=AxisPosition.Left,Title=residual ? "幅值 (m/N)" : SharedCurve == "相位" ? "相位 (°)" : SharedCurve + " (m/N)",StringFormat="G4"});
                 void Add(string title,IEnumerable<FrfSample> values,OxyColor color){var series=new LineSeries{Title=title,Color=color,LineStyle=title=="重构" ? LineStyle.Dash : LineStyle.Solid};foreach(var v in values)series.Points.Add(new(v.FrequencyHz,residual ? v.Magnitude : ModalCurveValue(v.Value,SharedCurve)));plot.Series.Add(series);}
                 Add(residual ? "残差" : "输入",residual ? channel.ResidualSamples : channel.Band,OxyColor.Parse("#2458A6"));
-                if(!residual){plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});Add("重构",channel.Samples,OxyColor.Parse("#B76816"));}return plot;
+                if(!residual){plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});Add("重构",channel.Samples,OxyColor.Parse("#B76816"));}
+                if(r.Refinement is { } refined)
+                {
+                    if(residual) plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});
+                    Add(residual ? "精修残差" : "精修", residual ? channel.Band.Select((s,k)=>new FrfSample(s.FrequencyHz,s.Value-refined.Samples[index][k].Value)) : refined.Samples[index], OxyColor.Parse("#7651A6"));
+                }
+                return plot;
             }
             SharedAdvancedFitPlot=Plot(false);if(channel.Selected.Count>0)SharedAdvancedResidualPlot=Plot(true);
             if(sharedAdvancedMode is { } mode && r.Shapes.FirstOrDefault(s=>s.PoleKey==mode.Key) is { } shape)

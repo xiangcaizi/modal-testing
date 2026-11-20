@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--shared-refinement"))
+                { await ValidateSharedRefinement(); app.Shutdown(0); return; }
+                if (args.Contains("--shared-refinement-ui"))
+                { await ValidateSharedRefinementUi(); app.Shutdown(0); return; }
                 if (args.Contains("--polyreference-groups"))
                 { await ValidatePolyreferenceGroups(); app.Shutdown(0); return; }
                 if (args.Contains("--polyreference-ui"))

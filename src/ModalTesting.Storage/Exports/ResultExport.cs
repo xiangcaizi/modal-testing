@@ -9,7 +9,7 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Storage.Exports;
 
 public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes }
-public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs }
+public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
     FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null);
@@ -35,6 +35,8 @@ public sealed partial class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
+        if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison && request.Source != ExportSource.AdvancedSharedModes)
+            throw new ArgumentException("参数精修对比仅适用于共享极点精修结果。");
         if (request.Source == ExportSource.Cmif) return PrepareCmif(project, request);
         if (request.Source == ExportSource.PolyreferenceModes) return PreparePolyreference(project, request);
         if (request.Source == ExportSource.SharedModes) return PrepareShared(project, request);
@@ -103,12 +105,16 @@ public sealed partial class ResultExport
                 frf = Array.AsReadOnly(selected.Select(b => new FrfSample(b.FrequencyHz, Convert(b.H1!.Value, unit))).ToArray());
             }
             headers = [.. common, "frequency_hz", "real", "imaginary", "magnitude", "phase_deg", "coherence", "availability"];
+            var quality = transfer is not null && request.Source is ExportSource.SignalH1 or ExportSource.ImportedFrf ? transfer.Spectrum.Quality : null;
+            var variances = quality is null ? null : transfer!.Spectrum.Bins.Select((b, i) => (b.FrequencyHz, V: quality.Variances[i])).ToDictionary(b => b.FrequencyHz, b => b.V);
+            if (quality is not null) headers = [..headers, "quality_algorithm", "estimated_effective_averages", "h1_accelerance_variance_si", "quality_assumptions", "quality_unavailable_reason"];
             rows = () => selected.Select(b =>
             {
                 Complex? value = b.H1 is { } h ? Convert(h, unit) : null;
-                return Row(b.FrequencyHz, value?.Real, value?.Imaginary, value?.Magnitude,
+                var row = Row(b.FrequencyHz, value?.Real, value?.Imaginary, value?.Magnitude,
                     value is null || value == Complex.Zero ? null : value.Value.Phase * 180 / Math.PI,
                     b.Coherence, rawH1 ? b.Availability : "有效");
+                return quality is null ? row : [..row, Core.Signals.SignalTransferQuality.Algorithm, quality.EffectiveAverages, variances!.GetValueOrDefault(b.FrequencyHz), quality.Assumptions, quality.UnavailableReason];
             });
         }
         else if (request.Content == ExportContent.Comparison)

@@ -103,3 +103,11 @@ H1 无效时保留频率行，实部/虚部/幅值/相位/相干为空，并写�
 pLSCF 完整扫描 CSV 追加 `group_algorithm`、`group_distance_tolerance`、`group_rank_tolerance`、`group_key`、`group_members`、`group_rank`、`group_previous`、`group_frequency_change`、`group_damping_change`、`group_mean_subspace_overlap`、`group_parameter_transitions`、`group_stable_transitions`、`group_recommended`、`group_reason`。每个参与分量行重复所属组依据，无组或证据不可用时对应列为空；满参考空间相似度不输出伪造的 1。
 
 A/B 对照 CSV 追加 `input_identity_algorithm`。0.48 使用名称无关的科学输入标识 v2，旧 v1 标识串不能跨算法直接比较。版本 ID 与原快照保留。
+
+## 0.49 H1 质量与精修 CSV
+
+原始 `SignalH1` 及其 `ImportedFrf` 曲线 CSV 追加 `quality_algorithm`、`estimated_effective_averages`、`h1_accelerance_variance_si`、`quality_assumptions`、`quality_unavailable_reason`。方差列始终是原加速度/力 H1 的复误差平方幅值，SI 单位 `((m/s²)/N)²`，不跟随显示单位；不是位移/力方差或置信区间。端点/缺口/平均不足等不可估计点留空。
+
+`AdvancedSharedModes` 增加 `RefinementParameters`（原/精修频率 Hz、阻尼比、精修复留数及上下残余项）与 `RefinementComparison`（输入、原重构、精修和残差实/虚部，m/N，逐频点行乘子）。共用精修算法、权重方式、假设确认、迭代/停止状态、相同权重下前后误差、原始尺度逐响应误差、标准差下限与受限点数、质量依据。行乘子平方是最小二乘权重。
+
+原扫描参数/曲线/复分量 CSV 不被精修替换；命名版本支持两种精修导出。A/B 的版本方法区分精修权重，选定候选参数与逐响应误差采用该版本的精修结果。仍须人工指定候选对；原稳定性不自动赋给精修后的极点。CSV 沿用 64 MiB 上限和原子写入，不支持回读，完整恢复使用工程 v26。

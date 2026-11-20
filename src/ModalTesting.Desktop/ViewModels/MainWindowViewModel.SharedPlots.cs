@@ -69,7 +69,8 @@ public sealed partial class MainWindowViewModel
             var index = r.Input.Channels.ToList().FindIndex(c => c.Definition.Id == point.Id);
             var channel = r.Channels[index]; var k = channel.Band.ToList().FindIndex(p => p.FrequencyHz == value);
             if (k >= 0) SharedCursorSummary = $"游标 {value:G9} Hz · 输入 {ModalComplexText(channel.Band[k].Value)}" +
-                (channel.Selected.Count > 0 ? $" · 重构 {ModalComplexText(channel.Samples[k].Value)}" : "");
+                (channel.Selected.Count > 0 ? $" · 重构 {ModalComplexText(channel.Samples[k].Value)}" : "") +
+                (r.Refinement is { } refined ? $" · 精修 {ModalComplexText(refined.Samples[index][k].Value)}" : "");
         }
         Changed(nameof(SharedCursorSummary));
     }

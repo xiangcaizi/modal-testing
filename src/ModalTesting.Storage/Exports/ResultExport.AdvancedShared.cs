@@ -9,6 +9,7 @@ public sealed partial class ResultExport
         var result=project.AdvancedSharedModal ?? throw new ArgumentException("没有共享极点结果。");
         if(request.Format!=ExportFormat.Csv || request.MinimumHz is not null || request.MaximumHz is not null || request.Unit is not null && request.Unit!=FrfUnit.MetresPerNewton)
             throw new ArgumentException("共享极点导出使用 CSV、SI 单位和已完成的扫描频段。");
+        if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison) return PrepareSharedRefinement(result, request);
         string[] common=["group_fingerprint","response_count","reference_confirmed","equal_channel_relative_error","channel_normalization","excitation_point","excitation_direction","response_point","response_direction"];
         object?[] Metadata(int i)
         {var d=result.Input.Channels[i].Definition;return [result.Input.Fingerprint,result.Channels.Count,true,result.EqualChannelError,"maximum-magnitude-per-channel",d.Excitation.Code,d.Excitation.Direction.ToString(),d.Response.Code,d.Response.Direction.ToString()];}

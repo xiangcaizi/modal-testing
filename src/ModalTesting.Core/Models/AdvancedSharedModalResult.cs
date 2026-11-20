@@ -34,6 +34,7 @@ public sealed class AdvancedSharedModalInput
         }
         if ((long)channels.Count * channels[0].Samples.Count > 200_000) throw new ArgumentException("最多处理 20 万个复数频点，请缩小频段或减少响应。");
         Channels = channels.AsReadOnly(); Options = options;
+        Transfers = Array.AsReadOnly(items.Select(m => m.Data.SignalTransfer).ToArray());
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, true))
         {
@@ -50,6 +51,7 @@ public sealed class AdvancedSharedModalInput
     public IReadOnlyList<SharedModalChannel> Channels { get; }
     public ModalScanOptions Options { get; }
     public string Fingerprint { get; }
+    public IReadOnlyList<ModalTesting.Core.Signals.SignalTransferInput?> Transfers { get; }
     public bool Matches(IEnumerable<Measurement> measurements)
     {
         var items = measurements.ToDictionary(m => m.Definition.Id);
@@ -63,7 +65,7 @@ public sealed record AdvancedComplexShape(string PoleKey, Guid AnchorMeasurement
 public sealed class AdvancedSharedModalResult
 {
     public const string Algorithm = "simo-lscf-equal-channel-lsfd-v1";
-    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null)
+    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null, SharedRefinementData? refinement = null)
     {
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(channels);
         var results = channels.ToArray();
@@ -96,7 +98,9 @@ public sealed class AdvancedSharedModalResult
             shapes.Add(new(first.Selected[j].PoleKey, input.Channels[anchor].Definition.Id, Array.AsReadOnly(values.Select(v => v / maximum * rotation).ToArray())));
         }
         Shapes = shapes.AsReadOnly();
+        Refinement = refinement is null ? null : new SharedModalRefinement(input, Channels, refinement);
     }
+    public SharedModalRefinement? Refinement { get; }
     public SharedModalConsistency? Consistency { get; }
     public AdvancedSharedModalInput Input { get; }
     public IReadOnlyList<AdvancedModalResult> Channels { get; }

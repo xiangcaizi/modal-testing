@@ -1,6 +1,8 @@
-# 使用免安装包（0.48.0）
+# 使用免安装包（0.49.0）
 
-将 `ModalTesting-0.48.0-win-x64.zip` **完整解压**，打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
+将 `ModalTesting-0.49.0-win-x64.zip` **完整解压**，打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
+
+0.49 增加 [H1 质量与共享极点精修](shared-modal-refinement.md)。工程写入 v26；打开 v1—25 后需另存升级。原扫描与精修分别保留；H1 权重缺少依据时不自动推定。
 
 0.40.0 在后处理的“质量检查”中提供[背景诊断与跨记录对比](signal-background.md)，基线随工程保存。
 
