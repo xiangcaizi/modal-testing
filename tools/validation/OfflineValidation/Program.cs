@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--weighted-scan-study"))
+                { await ValidateWeightedScanStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--modal-input-ui"))
                 { await ValidateModalInputUi(); app.Shutdown(0); return; }
                 if (args.Contains("--single-representatives"))
