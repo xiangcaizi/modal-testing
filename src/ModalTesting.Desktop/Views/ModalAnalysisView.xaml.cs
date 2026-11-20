@@ -64,6 +64,11 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowSingleChain(object sender, RoutedEventArgs e)
+    {
+        if (observedModel is { IsBusy: false, HasAdvancedScan: true } model)
+            new SingleCandidateInspectorWindow(model) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
     private void ShowSingleVersions(object sender, RoutedEventArgs e)
     {
         SingleVersionsPanel.OpenVersions();

@@ -10,7 +10,7 @@ public sealed class IndependentTimeTransferFixture : ISignalReader
 {
     public const int BlockSize=2048;
     private readonly double[][] values;
-    public IndependentTimeTransferFixture(double noise,int seed,bool onlyNoise=false,bool coherentInterference=false,bool sharedNoise=false,int averages=64)
+    public IndependentTimeTransferFixture(double noise,int seed,bool onlyNoise=false,bool coherentInterference=false,bool sharedNoise=false,int averages=64,Func<int,double,Complex>? response=null)
     {
         Header=SignalTransferFixture.Header();SampleCount=(long)BlockSize*averages;
         Footer=new(SampleCount,Header.StartedUtc.AddSeconds(SampleCount/Header.ActualRateHz),SignalCompletion.Stopped,"");
@@ -30,7 +30,7 @@ public sealed class IndependentTimeTransferFixture : ISignalReader
                 var commonNoise=RandomComplex();
                 for(var c=0;c<2;c++)
                 {
-                    var receptance=onlyNoise ? Complex.Zero : NoisySharedFixture.Truth(c,f);
+                    var receptance=onlyNoise ? Complex.Zero : response is null ? NoisySharedFixture.Truth(c,f) : response(c,f);
                     if(coherentInterference)receptance+=1e-7*(c==0 ? 1 : .6)/new Complex(1-Math.Pow(f/180,2),2*.01*f/180);
                     // Output noise independent of force. Its expected FRF std is approximately the coefficient after averaging.
                     var std=1e-6*noise*Math.Sqrt(averages)*(c==0 && f is >=130 and <=165 ? 20 : 1);

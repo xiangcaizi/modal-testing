@@ -133,14 +133,12 @@ public static partial class AdvancedModalIdentifier
 
     private static IReadOnlyList<string> Suggest(AdvancedModalResult scan, Func<ModalPole,bool> eligible)
     {
-        var poles = scan.Poles.ToDictionary(p => p.Key); var selected = new List<ModalPole>(); var ancestors = new HashSet<string>();
+        var roots = SingleScanDiagnostics.ChainRoots(scan); var selected = new List<ModalPole>(); var selectedChains = new HashSet<string>();
         foreach (var p in scan.Poles.Where(eligible)
             .OrderByDescending(p => p.Consecutive).ThenByDescending(p => p.Order).ThenBy(p => p.FrequencyHz))
         {
-            if (ancestors.Contains(p.Key)) continue;
-            selected.Add(p); var cursor = p;
-            while (true)
-            { ancestors.Add(cursor.Key); if (cursor.PreviousIndex is not { } index || !poles.TryGetValue($"{cursor.Order - 2}:{index}", out cursor!)) break; }
+            if (!selectedChains.Add(roots[p.Key])) continue;
+            selected.Add(p);
         }
         return selected.OrderBy(p => p.FrequencyHz).Take(16).Select(p => p.Key).ToArray();
     }

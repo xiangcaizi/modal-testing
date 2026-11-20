@@ -2,7 +2,13 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.55.0
+## 当前版本：0.56.0
+
+修复稳定性中断后恢复时同链两个阶次被自动勾选的问题。新增[候选跨阶对照](docs/user-guide/single-representatives.md)：并排查看阶次列表与局部曲线/参数变化，可只替换当前链的代表。提供主动启用的链内一致性选择，默认规则不变；保留原勾选流程、重构与精修的提交边界。
+
+新增 120 例不同结构基准，以一对一真值匹配分开比较共同识别、增加和丢失的模态。新代表策略改善部分参数，也有退步，未减少本批次漏选；详见[算法及完整边界](docs/algorithms/single-representatives.md)。工程仍为 **v30**，与 0.54、0.55 兼容。
+
+0.55 的诊断与版本窗口继续可用：
 
 单响应高级识别新增[扫描诊断与边界续扫](docs/user-guide/single-scan-diagnostics.md)：查看候选生成、跨阶稳定和质量推荐的阶段，末阶已有部分质量证据时可主动续扫两个阶次；原勾选、重构与精修保留。45 例基准与 45 例额外验证分别有 6 例、4 例减少漏选，但参数偏差仍可能增大，详见[算法与验证边界](docs/algorithms/single-scan-continuation.md)。
 
@@ -63,7 +69,7 @@
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.55.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.55.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.56.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.56.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

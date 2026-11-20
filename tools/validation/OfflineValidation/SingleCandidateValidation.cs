@@ -54,10 +54,14 @@ internal static partial class Program
             var conditional=AdvancedModalIdentifier.AssessSingleCandidates(strict,input,new(NoiseAssumptionsConfirmed:true));
             var continued=new SingleScanDiagnostics(conditional).CanContinue ? AdvancedModalIdentifier.ContinueSingleScan(conditional,input) : conditional;
             var policies=new List<object>();
+            SelectionEvaluation? conditionalEvaluation=null;
             foreach(var (name,scan) in new[]{("legacy",legacy),("strict",strict),("conditional-noise",conditional),("conditional-noise-continue",continued)})
             {
                 Require(scan.Poles.Take(legacy.Poles.Count).SequenceEqual(legacy.Poles),"Policy changed existing poles");var keys=AdvancedModalIdentifier.Suggest(scan);
                 var selected=scan.Poles.Where(p=>keys.Contains(p.Key)).ToArray();var metrics=hasModes?Metrics(selected.Select(p=>(p.FrequencyHz,p.DampingRatio)).ToArray()):new BlindMetrics(0,keys.Count,null,null);
+                var evaluation=ModalSelectionEvaluation.Evaluate(hasModes ? NoisySharedFixture.Frequencies.Select((f,i)=>new EvaluationPole(f,NoisySharedFixture.Damping[i])).ToArray() : [], selected.Select(p=>new EvaluationPole(p.FrequencyHz,p.DampingRatio)).ToArray());
+                if(name=="conditional-noise")conditionalEvaluation=evaluation;
+                var change=name=="conditional-noise-continue" ? ModalSelectionEvaluation.Compare(conditionalEvaluation!,evaluation) : null;
                 double? trainError=null,testError=null;string? failure=null;
                 if(keys.Count>0)try
                 {
@@ -66,7 +70,7 @@ internal static partial class Program
                     testError=Math.Sqrt(validation.Response.Samples.Sum(s=>Math.Pow((s.Value-fit.ResponseAt(s.FrequencyHz)).Magnitude/scale,2))/energy);
                 }
                 catch(ArgumentException e){failure=e.Message;}
-                policies.Add(new {Policy=name,MaximumOrder=scan.Options.MaximumOrder,SelectedKeys=keys,SelectedHz=selected.Select(p=>p.FrequencyHz),Metrics=metrics,TrainingError=trainError,IndependentError=testError,Failure=failure,
+                policies.Add(new {Policy=name,MaximumOrder=scan.Options.MaximumOrder,SelectedKeys=keys,SelectedHz=selected.Select(p=>p.FrequencyHz),Metrics=metrics,Evaluation=evaluation,ChangeFromConditional=change,TrainingError=trainError,IndependentError=testError,Failure=failure,
                     Evidence=scan.CandidateReview?.Evidence.Where(e=>keys.Contains(e.PoleKey)),
                     Stages=DiagnoseSingleSelection(scan,keys,hasModes)});
                 Console.WriteLine($"{kind} {seed} {noise} {name}: {keys.Count} selected, {metrics.Missed} missed, {metrics.Extra} extra");

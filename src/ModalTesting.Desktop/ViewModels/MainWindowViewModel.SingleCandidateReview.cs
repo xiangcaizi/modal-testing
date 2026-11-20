@@ -94,6 +94,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var name in new[] {nameof(FilteredSingleCandidateRows), nameof(SingleCandidateFilterSummary), nameof(SingleCandidatePolicySummary), nameof(SingleCandidatePolicyPending), nameof(SingleSuggestLabel), nameof(SingleCandidateOverview)}) Changed(name);
         ReviewSingleCandidatesCommand?.Refresh();
+        NotifySingleChainCommands();
     }
     private void RefreshSingleCandidateDetail()
     {
@@ -133,5 +134,6 @@ public sealed partial class MainWindowViewModel
             }
         }
         Changed(nameof(SingleCandidateDetail)); Changed(nameof(SingleCandidateLocalPlot)); NotifySingleCandidateList();
+        RefreshSingleChain();
     }
 }

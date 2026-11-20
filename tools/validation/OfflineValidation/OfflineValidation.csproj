@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../../tests/Shared/ModalSelectionEvaluation.cs" Link="TestSupport/ModalSelectionEvaluation.cs" /><Compile Include="../../../tests/Shared/DiverseModalFixture.cs" Link="TestSupport/DiverseModalFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/SignalFixture.cs" Link="TestSupport/SignalFixture.cs" /></ItemGroup>
   <PropertyGroup>
     <OutputType>Exe</OutputType>

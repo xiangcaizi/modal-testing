@@ -1,5 +1,9 @@
 # 数值验证工具
 
+0.56.0 增加 `--single-representatives`：120 例不同结构的频域协方差/独立周期时域 H1，对比默认与链内一致性代表。72 例开发组、48 例保留组同时改变结构、种子与噪声；一对一真值匹配后分别记录共同/增加/丢失模态，仅对共同部分比较参数。使用 `python tools/validation/summarize_single_representatives.py <report.json>` 输出汇总、退步及失败阶段。原 `--single-candidates` 与 holdout 同时补充共同模态口径。
+
+`--single-chain-ui` 检查跨阶对照窗口的三个尺寸、行选择与曲线/标记同步、单链勾选、保留原重构、替代策略及重构后保存重开。全部使用隔离工程与离屏 WPF，不操作用户窗口或硬件。见[算法](../../docs/algorithms/single-representatives.md)与[验收](../../docs/requirements/single-representatives.md)。
+
 0.55.0 扩展 `--single-candidates`：在三种既有规则之外，增加生产入口的条件续扫并记录生成/稳定/质量/最终选择阶段；旧极点及估计保持。`--single-candidates-holdout` 使用另外三组种子与噪声水平，生成第二组 45 例报告。真值只用于选择后的离线评价，独立记录不参与拟合。详见[续扫验证](../../docs/algorithms/single-scan-continuation.md)。
 
 `--single-versions-ui` 现在覆盖独立窗口、固定 A/B 选择器、链汇总/全部阶次、完整图表与独立放大快照、当前方法保存限制和续扫后重开；`--single-candidates-ui` 增加诊断展开与宽窄尺寸检查，`--polyreference-ui` 同时回归共同模态的新版历史窗口。所有界面测试使用隔离工作区，不操作用户窗口或硬件。

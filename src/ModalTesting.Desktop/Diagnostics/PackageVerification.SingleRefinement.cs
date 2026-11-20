@@ -29,6 +29,12 @@ internal static partial class PackageVerification
             Check(!model.SaveSingleAnalysisVersionCommand.CanExecute(null) && !model.SaveSingleAnalysisVersion(),"Hidden advanced result can be saved as current.");
             model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);
             Check(model.SingleDiagnostics is not null && model.SingleDiagnostics.Chains.Count>0,"Single scan diagnostics missing.");
+            var originalScan=model.AdvancedModal;
+            Check(model.SingleRepresentatives?.Choices.Count==3 && model.SingleChainTrendPlot is not null,"Representative assessment or linked trend missing.");
+            model.SuggestCentralRepresentativesCommand.Execute(null);
+            Check(ReferenceEquals(originalScan,model.AdvancedModal),"Representative selection changed committed result.");
+            model.SuggestAdvancedCommand.Execute(null);
+            Check(!model.SingleSelectionPending,"Default representative restoration changed selection.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");

@@ -78,6 +78,7 @@ public sealed partial class MainWindowViewModel
         InitializeSingleRefinement();
         InitializeSingleCandidateReview();
         InitializeSingleScanDiagnostics();
+        InitializeSingleChain();
         SuggestAdvancedCommand = new(() =>
         {
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
@@ -127,6 +128,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreAdvanced(AdvancedModalResult? scan)
     {
         AdvancedModal = scan;
+        SingleRepresentatives = scan is null ? null : new(scan);
         RestoreSingleRefinement();
         if (scan is not null)
         {

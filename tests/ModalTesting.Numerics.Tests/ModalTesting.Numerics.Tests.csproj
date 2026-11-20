@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../Shared/ModalSelectionEvaluation.cs" Link="TestSupport/ModalSelectionEvaluation.cs" /><Compile Include="../Shared/DiverseModalFixture.cs" Link="TestSupport/DiverseModalFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/SignalFixture.cs" Link="TestSupport/SignalFixture.cs" /></ItemGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

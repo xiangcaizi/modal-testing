@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--single-representatives"))
+                { await ValidateSingleRepresentatives(); app.Shutdown(0); return; }
+                if (args.Contains("--single-chain-ui"))
+                { await ValidateSingleChainUi(); app.Shutdown(0); return; }
                 if (args.Contains("--single-versions-ui"))
                 { await ValidateSingleVersionsUi(); app.Shutdown(0); return; }
                 if (args.Contains("--single-candidates-holdout"))
