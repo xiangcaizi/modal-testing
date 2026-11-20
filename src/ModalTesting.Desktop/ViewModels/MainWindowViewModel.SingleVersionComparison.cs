@@ -58,6 +58,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSingleVersionComparison()
     {
+        Changed(nameof(VersionInputComparison));
         // Unrelated command/busy refreshes must not discard the user's zoom or focused row.
         if (!ReferenceEquals(plottedVersionA, versionA) || !ReferenceEquals(plottedVersionB, versionB))
         {

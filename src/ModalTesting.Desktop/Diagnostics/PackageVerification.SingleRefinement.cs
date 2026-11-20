@@ -30,6 +30,8 @@ internal static partial class PackageVerification
             model.AnalysisMethod=model.AnalysisMethods.Single(m=>m.Kind==AnalysisFitKind.Advanced);
             Check(model.SingleDiagnostics is not null && model.SingleDiagnostics.Chains.Count>0,"Single scan diagnostics missing.");
             var originalScan=model.AdvancedModal;
+            Check(model.ModalInput is not null && model.CanReviewModalInput && !model.CanReturnModalInput,"Modal input diagnosis/source guard missing.");
+            Check(model.VersionInputComparison.Contains("最大频点间隔"),"Version input evidence missing.");
             Check(model.SingleRepresentatives?.Choices.Count==3 && model.SingleChainTrendPlot is not null,"Representative assessment or linked trend missing.");
             model.SuggestCentralRepresentativesCommand.Execute(null);
             Check(ReferenceEquals(originalScan,model.AdvancedModal),"Representative selection changed committed result.");

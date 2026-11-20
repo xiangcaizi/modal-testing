@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.57 新增 `--modal-input-ui`，验证输入诊断、修正入口、三个窗口尺寸及版本输入对照，输出 `artifacts/validation/modal-input-ui/<时间>/`。测试记录与窗口隔离，无硬件调用。计算边界见[本轮验收](../../docs/requirements/modal-input-diagnosis.md)。
+
 0.56.0 增加 `--single-representatives`：120 例不同结构的频域协方差/独立周期时域 H1，对比默认与链内一致性代表。72 例开发组、48 例保留组同时改变结构、种子与噪声；一对一真值匹配后分别记录共同/增加/丢失模态，仅对共同部分比较参数。使用 `python tools/validation/summarize_single_representatives.py <report.json>` 输出汇总、退步及失败阶段。原 `--single-candidates` 与 holdout 同时补充共同模态口径。
 
 `--single-chain-ui` 检查跨阶对照窗口的三个尺寸、行选择与曲线/标记同步、单链勾选、保留原重构、替代策略及重构后保存重开。全部使用隔离工程与离屏 WPF，不操作用户窗口或硬件。见[算法](../../docs/algorithms/single-representatives.md)与[验收](../../docs/requirements/single-representatives.md)。

@@ -64,6 +64,11 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowModalInput(object sender, RoutedEventArgs e)
+    {
+        if (observedModel is { CanReviewModalInput: true } model)
+            new ModalInputDiagnosisWindow(model) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
     private void ShowSingleChain(object sender, RoutedEventArgs e)
     {
         if (observedModel is { IsBusy: false, HasAdvancedScan: true } model)

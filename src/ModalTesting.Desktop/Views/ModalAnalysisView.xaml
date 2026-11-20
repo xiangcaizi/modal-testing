@@ -102,6 +102,7 @@
                                 <Button Content="重构所选" Command="{Binding ReconstructAdvancedCommand}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="SingleCandidateEvidenceNavigation" Content="候选依据" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedScan}" />
                                 <Button Content="跨阶对照…" Click="ShowSingleChain" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedScan}" />
+                                <Button Content="输入诊断…" Click="ShowModalInput" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding CanReviewModalInput}" />
                                 <Button x:Name="SingleRefinementNavigation" Content="精修与复核" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
                                 <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Padding="8,4" Margin="0,0,6,4" />
                             </WrapPanel>

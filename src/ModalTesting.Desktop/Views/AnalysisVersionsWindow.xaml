@@ -21,6 +21,7 @@
   <TabControl x:Name="VersionTabs" Grid.Row="2" Style="{StaticResource WorkspaceTabs}" IsEnabled="{Binding CanImport}">
    <TabItem Header="参数与详情"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12">
     <TextBlock Text="{Binding VersionComparisonStatus}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+    <Expander x:Name="VersionInputExpander" Header="修正前后输入 · 频段、分段与平均次数" Margin="0,0,0,10"><TextBlock Text="{Binding VersionInputComparison}" TextWrapping="Wrap" Margin="0,8,0,0"/></Expander>
     <TextBlock Text="人工指定已重构候选对 · 不按最近频率自动配对" FontWeight="SemiBold" Margin="0,0,0,8"/>
     <Grid Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><ComboBox ItemsSource="{Binding VersionAModes}" SelectedItem="{Binding VersionModeA}" DisplayMemberPath="Label" AutomationProperties.Name="版本 A 候选"/><ComboBox Grid.Column="2" ItemsSource="{Binding VersionBModes}" SelectedItem="{Binding VersionModeB}" DisplayMemberPath="Label" AutomationProperties.Name="版本 B 候选"/></Grid>
     <TextBlock Text="{Binding VersionPairSummary}" TextWrapping="Wrap" Margin="0,0,0,10"/>

@@ -275,6 +275,9 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private void Changed([CallerMemberName] string? name = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (name is nameof(AdvancedModal) or nameof(AdvancedCandidate) or nameof(CurrentSignalTransfer)) RefreshModalInputDiagnosis();
+        if (name is nameof(IsBusy) or nameof(AnalysisMinimum) or nameof(AnalysisMaximum) or nameof(AnalysisMethod) or nameof(AnalysisSource) or nameof(SingleCandidateNoiseConfirmed) or nameof(SingleScanPending) or nameof(SingleCandidatePolicyPending)) NotifyModalInput();
+        if (name is nameof(VersionA) or nameof(VersionB)) Changed(nameof(VersionInputComparison));
         if (name is nameof(CurrentSignalTransfer) or nameof(Data)) Changed(nameof(CurrentFrfOrigin));
         if (name is nameof(CurrentSignalTransfer) or nameof(CanViewSignalTransfer) or nameof(Data) or nameof(SelectedMeasurement) or nameof(HasLegacyImpactRecords) or nameof(HasSpectra)) RefreshFrequencyWorkspace();
         if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); Changed(nameof(CanOpenFrequencyWorkspace)); Changed(nameof(FrequencyPreparationMessage)); }
