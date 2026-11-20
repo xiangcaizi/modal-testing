@@ -38,6 +38,10 @@ internal static partial class PackageVerification
             Check(fit.RelativeErrors.Where(e=>e is not null).All(e=>e<.01),"pLSCF core reconstruction failed");
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.UsePolyreference && model.PolyModes.Count==2 && !model.IsDirty,"pLSCF workflow did not reopen");
+            Check(model.SaveAnalysisVersion(),model.ErrorMessage);Check(model.LoadAnalysisVersion(),model.ErrorMessage);Check(model.SaveAnalysisVersion(),model.ErrorMessage);
+            Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
+            Check(model.AnalysisVersions.Count==2,"Named analyses did not reopen");
+            Check(await model.ExportAnalysisVersionAsync(Path.Combine(directory,"version-comparison.csv"),ModalTesting.Storage.Exports.ExportContent.Comparison,comparison:true),model.ErrorMessage);
             model.ExportPolyCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"polyreference.csv")),model.ErrorMessage);
             model.ExportCmifCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"cmif.csv")),model.ErrorMessage);
         }

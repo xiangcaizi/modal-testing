@@ -1,0 +1,33 @@
+using ModalTesting.Core.Models;
+
+namespace ModalTesting.Storage.Projects;
+public sealed partial class ProjectStore
+{
+    private static AnalysisVersionDocument ToDocument(ModalAnalysisVersion version)
+    {
+        var d = ToDocument(version.Snapshot);
+        return new(version.Id, version.Name, version.CreatedUtc, d.Measurements!.Select(m => m with { Spectral = null }).ToArray(), d.Polyreference, d.AdvancedSharedModal);
+    }
+    private static IReadOnlyList<ModalAnalysisVersion> RestoreVersions(ProjectDocument parent)
+    {
+        var docs = parent.AnalysisVersions ?? [];
+        if (docs.Length > ModalAnalysisVersion.MaximumCount || docs.Any(v => v is null || v.Measurements is not { Length: > 0 } ||
+            v.Measurements.Any(m => m is null || m.Frf is null || m.Fit is not null || m.Acquisition is not null || m.Spectral is not null || m.SpectralFit is not null || m.MultiMode is not null || m.AdvancedModal is not null)))
+            throw new FormatException("命名分析版本数量或输入快照无效。");
+        return ModalAnalysisVersion.Validate(docs.Select(d =>
+        {
+            var snapshot = FromDocument(new ProjectDocument(Format, FormatVersion, parent.ApplicationVersion, parent.SavedUtc, null, null, null, null, null,
+                Measurements: d.Measurements, SelectedMeasurementId: d.Measurements[0].Id, AdvancedSharedModal: d.Shared, Polyreference: d.Polyreference));
+            return new ModalAnalysisVersion(d.Id, d.Name, d.CreatedUtc, snapshot.Measurements, snapshot.Polyreference, snapshot.AdvancedSharedModal);
+        }));
+    }
+    // Rebind validated saved parameters to the current immutable FRF objects; no numerical fitting.
+    public static ModalProject MaterializeVersion(ModalAnalysisVersion version, IEnumerable<Measurement> current)
+    {
+        var items = current.ToArray();
+        if (!version.MatchesInputs(items)) throw new ArgumentException("当前输入已改变或缺失；历史版本仍可查看和导出，不能直接替换当前分析。");
+        var ids = version.Snapshot.Measurements.Select(m => m.Definition.Id).ToHashSet(); items = items.Where(m => ids.Contains(m.Definition.Id)).ToArray();
+        return new(items, items[0].Definition.Id, advancedSharedModal: FromDocument(ToDocument(version.Snapshot.AdvancedSharedModal), items),
+            polyreference: FromDocument(ToDocument(version.Snapshot.Polyreference), items));
+    }
+}

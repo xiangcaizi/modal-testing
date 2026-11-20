@@ -7,6 +7,7 @@
    <TextBlock Text="多测点共同模态" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,10" />
    <TextBlock Text="选择频响项与频段，再选择识别方法。矩阵 pLSCF 支持多个激励参考；CMIF 提供辅助观察。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
    <WrapPanel Margin="0,0,0,12"><TextBlock Text="识别方法" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" /></WrapPanel>
+   <local:AnalysisVersionsPanel />
    <StackPanel IsEnabled="{Binding CanImport}">
     <DataGrid x:Name="PointSelection" RowHeight="40" ItemsSource="{Binding SharedSelections}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="180" HeadersVisibility="Column" Margin="0,0,0,8">
      <DataGrid.Columns>

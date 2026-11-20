@@ -23,7 +23,7 @@ public sealed class ModalProject
     public ModalProject(IEnumerable<Measurement> measurements, Guid selectedMeasurementId,
         ModalParameters? cmp = null, int? selectedModeNumber = null, VoltageRecord? voltageRecord = null, SharedModalResult? sharedModal = null, StructureGeometry? structure = null,
         ModalTesting.Core.Signals.SignalSetup? signalSetup = null, ModalTesting.Core.Signals.ProjectSignals? signals = null,
-        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null, AdvancedSharedModalResult? advancedSharedModal = null, CmifResult? cmif = null, PolyreferenceAnalysis? polyreference = null)
+        ModalTesting.Core.Signals.SignalSensorCatalog? signalSensors = null, ModalTesting.Core.Signals.ProjectWorkbenchState? workbench = null, AdvancedSharedModalResult? advancedSharedModal = null, CmifResult? cmif = null, PolyreferenceAnalysis? polyreference = null, IEnumerable<ModalAnalysisVersion>? analysisVersions = null)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         var items = measurements.Take(MaximumMeasurements + 1).ToArray();
@@ -47,6 +47,7 @@ public sealed class ModalProject
         Cmif = cmif;
         if (polyreference is not null && !polyreference.Scan.Input.Matches(items)) throw new ArgumentException("多参考识别与工程输入不一致。");
         Polyreference = polyreference;
+        AnalysisVersions = ModalAnalysisVersion.Validate(analysisVersions);
         SignalSetup = signalSetup;
         SignalSensors = signalSensors ?? ModalTesting.Core.Signals.SignalSensorCatalog.FromSetup(signalSetup);
         SignalSensors.ValidateBindings(signalSetup);
@@ -58,6 +59,7 @@ public sealed class ModalProject
     public AdvancedSharedModalResult? AdvancedSharedModal { get; }
     public CmifResult? Cmif { get; }
     public PolyreferenceAnalysis? Polyreference { get; }
+    public IReadOnlyList<ModalAnalysisVersion> AnalysisVersions { get; }
     public SharedModalResult? SharedModal { get; }
     public ModalTesting.Core.Signals.ProjectWorkbenchState? Workbench { get; }
     public ModalTesting.Core.Signals.SignalSetup? SignalSetup { get; }

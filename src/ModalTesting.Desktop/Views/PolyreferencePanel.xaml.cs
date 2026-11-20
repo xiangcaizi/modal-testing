@@ -7,6 +7,11 @@ public partial class PolyreferencePanel : UserControl
 {
     public PolyreferencePanel() => InitializeComponent();
     private Point? down;
+    private void CurveClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is OxyPlot.Wpf.PlotView plot && DataContext is MainWindowViewModel vm && plot.Model?.Axes.FirstOrDefault(a => a.Position == AxisPosition.Bottom) is { } axis)
+            vm.SetPolyCursor(axis.InverseTransform(e.GetPosition(plot).X));
+    }
     private void PoleDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => down = e.GetPosition(StabilityPlot);
     internal string? Hit(Point point)
     {

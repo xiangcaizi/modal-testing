@@ -8,18 +8,19 @@ using OxyPlot;
 using OxyPlot.Axes;
 using OxyPlot.Legends;
 using OxyPlot.Series;
+using OxyPlot.Annotations;
 
 namespace ModalTesting.Desktop.ViewModels;
 
 public sealed record CommonMethodOption(int Id, string Label);
 public sealed record PolyreferenceCellRow(int Index, string Name, string Response, string Reference, double? ErrorPercent);
-public sealed class PolyreferenceCandidateRow(PolyreferencePole pole, bool included, Func<bool> editable, Action changed) : INotifyPropertyChanged
+public sealed class PolyreferenceCandidateRow(PolyreferencePole pole, bool included, Func<bool> editable, Action changed, int required = 2) : INotifyPropertyChanged
 {
     private bool included = included;
     public PolyreferencePole Pole { get; } = pole;
     public bool Included { get => included; set { if (editable() && included != value) { included = value; PropertyChanged?.Invoke(this, new(nameof(Included))); changed(); } } }
     public double DampingPercent => Pole.DampingRatio * 100;
-    public string State => Pole.RepeatedCluster ? "重复簇 · 人工复核" : Pole.StableTransitions > 0 ? "三项通过" : Pole.PreviousIndex is null ? "新候选" : "未联合通过";
+    public string State => Pole.RepeatedCluster ? "重复簇 · 人工复核" : Pole.StableTransitions > 0 ? $"连续 {Pole.StableTransitions}/{required} · {(Pole.StableTransitions >= required ? "达推荐门槛" : "待继续验证")}" : Pole.PreviousIndex is null ? "新候选" : "未联合通过";
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
@@ -48,6 +49,7 @@ public sealed partial class MainWindowViewModel
     private void NotifyCommonMethod()
     {
         foreach (var n in new[] { nameof(CommonMethod), nameof(UsePolyreference), nameof(UseSharedAdvanced), nameof(UseSharedLocal), nameof(ShowSharedAdvanced), nameof(ShowSingleReferenceMethods), nameof(SharedSources), nameof(MatrixSectionExpanded) }) Changed(n);
+        RefreshAnalysisVersions();
     }
     public string PolyLowDegree { get => polyLowDegree; set { if (!IsBusy && Set(ref polyLowDegree, value)) RefreshPolyreferenceCommands(); } }
     public string PolyHighDegree { get => polyHighDegree; set { if (!IsBusy && Set(ref polyHighDegree, value)) RefreshPolyreferenceCommands(); } }
@@ -61,12 +63,40 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<PolyreferencePole> PolyModes => Polyreference?.Reconstruction?.Selected ?? [];
     public IReadOnlyList<SharedComplexRow> PolyShapeRows => Polyreference?.Reconstruction is { } fit && PolyMode is { } mode
         ? fit.Scan.Input.Layout.Rows.Select((d, i) => { var z = fit.RelativeComponent(fit.Selected.ToList().FindIndex(p => p.Key == mode.Key), i); return new SharedComplexRow(d.Label, z.Real, z.Imaginary, z.Magnitude, z.Phase * 180 / Math.PI); }).ToArray() : [];
-    public PolyreferenceCandidateRow? PolyCandidate { get => polyCandidate; set { if (value is not null && PolyCandidates.Contains(value) && Set(ref polyCandidate, value)) { Changed(nameof(PolyCandidateDetail)); RebuildPolyStability(); } } }
+    public PolyreferenceCandidateRow? PolyCandidate { get => polyCandidate; set { if (value is not null && PolyCandidates.Contains(value) && Set(ref polyCandidate, value)) { Changed(nameof(PolyCandidateDetail)); RebuildPolyStability(); FocusPolyPoleCommand?.Refresh(); } } }
     public PolyreferenceCellRow? PolyCell { get => polyCell; set { if (value is not null && PolyCells.Contains(value) && Set(ref polyCell, value)) RebuildPolyFit(); } }
     public PolyreferencePole? PolyMode { get => polyMode; set { if (value is not null && PolyModes.Contains(value) && Set(ref polyMode, value)) Changed(nameof(PolyShapeRows)); } }
     public PlotModel? PolyStabilityPlot { get; private set; }
     public PlotModel? PolyFitPlot { get; private set; }
     public PlotModel? PolyResidualPlot { get; private set; }
+    private double? polyCursorFrequency;
+    public string PolyCursorSummary { get; private set; } = "单击重构曲线定位频率，输入和残差共用游标。";
+    public void SetPolyCursor(double frequency)
+    {
+        if (!double.IsFinite(frequency) || Polyreference is null) return;
+        polyCursorFrequency = Polyreference.Scan.Input.Frequencies.MinBy(f => Math.Abs(f - frequency)); UpdatePolyCursor();
+    }
+    private void UpdatePolyCursor()
+    {
+        foreach (var plot in new[] { PolyFitPlot, PolyResidualPlot }.Where(p => p is not null))
+        {
+            plot!.Annotations.Clear();
+            if (polyCursorFrequency is { } f) plot.Annotations.Add(new LineAnnotation { Type = LineAnnotationType.Vertical, X = f, Color = OxyColors.MediumPurple });
+            plot.InvalidatePlot(false);
+        }
+        PolyCursorSummary = "单击重构曲线定位频率，输入和残差共用游标。";
+        if (polyCursorFrequency is { } value && Polyreference is { } result && PolyCell is { } cell)
+        {
+            var index = result.Scan.Input.Frequencies.ToList().IndexOf(value);
+            if (index >= 0)
+            {
+                string Read(Complex z) => $"{z.Magnitude:G6} m/N，{(z.Magnitude == 0 ? "相位不可用" : (z.Phase * 180 / Math.PI).ToString("G6") + "°")}";
+                PolyCursorSummary = $"{value:G9} Hz · 输入 {Read(result.Scan.Input.Values[cell.Index][index])}" +
+                    (result.Reconstruction is { } fit ? $" · 重构 {Read(fit.Samples[cell.Index][index])}" : "");
+            }
+        }
+        Changed(nameof(PolyCursorSummary));
+    }
     public bool PolySettingsChanged
     {
         get
@@ -110,9 +140,22 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ClearPolyCommand { get; private set; } = null!;
     public RelayCommand ExportPolyCommand { get; private set; } = null!;
     public RelayCommand CancelPolyCommand { get; private set; } = null!;
+    public RelayCommand ResetPolyZoomCommand { get; private set; } = null!;
+    public RelayCommand FocusPolyPoleCommand { get; private set; } = null!;
+    public IReadOnlyList<string> PolyCurveChoices { get; } = ["幅值", "相位", "实部", "虚部"];
+    private string polyCurve = "幅值";
+    public string PolyCurve { get => polyCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref polyCurve, value)) RebuildPolyFit(); } }
+    public string PolyInputError { get; private set; } = "";
     private void InitializePolyreference()
     {
-        ScanPolyCommand = new(() => _ = ScanPolyreferenceAsync(), () => !IsBusy && MatrixConditionsConfirmed && SharedSelections.Any(s => s.IsSelected) && SharedSource.Kind == MultiModeSource.ImportedFrf);
+        ResetPolyZoomCommand = new(() => { PolyStabilityPlot?.ResetAllAxes(); PolyStabilityPlot?.InvalidatePlot(false); }, () => PolyStabilityPlot is not null);
+        FocusPolyPoleCommand = new(() =>
+        {
+            if (PolyCandidate is not { } row || Polyreference is not { } r) return;
+            var f = row.Pole.FrequencyHz; var half = Math.Max(4 * f * row.Pole.DampingRatio, (r.Scan.Input.MaximumHz - r.Scan.Input.MinimumHz) * .01);
+            PolyStabilityPlot!.Axes.First(a => a.Position == AxisPosition.Bottom).Zoom(Math.Max(r.Scan.Input.MinimumHz, f-half), Math.Min(r.Scan.Input.MaximumHz, f+half)); PolyStabilityPlot.InvalidatePlot(false);
+        }, () => PolyCandidate is not null);
+        ScanPolyCommand = new(() => _ = ScanPolyreferenceAsync(), () => !IsBusy && MatrixConditionsConfirmed && PolyInputError.Length == 0 && SharedSource.Kind == MultiModeSource.ImportedFrf);
         SuggestPolyCommand = new(SuggestPolyreference, () => !IsBusy && Polyreference is not null);
         ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && Polyreference is not null && PolyCandidates.Any(r => r.Included));
         ClearPolyCommand = new(() => { RestorePolyreference(null); MarkProjectChanged(); }, () => !IsBusy && Polyreference is not null);
@@ -174,7 +217,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RestorePolyreference(PolyreferenceAnalysis? result, bool restoreSettings = true)
     {
-        Polyreference = result;
+        Polyreference = result; polyCursorFrequency = null;
         if (result is null && restoringProject)
         {
             polyLowDegree = "2"; polyHighDegree = "12"; polyFrequencyTolerance = "1";
@@ -193,18 +236,27 @@ public sealed partial class MainWindowViewModel
             matrixConditionsConfirmed = true;
         }
         PolyCandidates = result?.Scan.Poles.OrderBy(p => p.FrequencyHz).ThenBy(p => p.Degree).Select(p => new PolyreferenceCandidateRow(p,
-            result.Reconstruction?.Selected.Any(s => s.Key == p.Key) == true, () => !IsBusy, PolySelectionChanged)).ToArray() ?? [];
+            result.Reconstruction?.Selected.Any(s => s.Key == p.Key) == true, () => !IsBusy, PolySelectionChanged, result.Scan.Options.StableTransitions)).ToArray() ?? [];
         polyCandidate = PolyCandidates.FirstOrDefault(r => r.Pole.Key == polyCandidate?.Pole.Key) ?? PolyCandidates.FirstOrDefault();
         PolyCells = result?.Scan.Input.Measurements.Select((m, c) => new PolyreferenceCellRow(c, m.Definition.Name,
             result.Scan.Input.Layout.Rows[c / result.Scan.Input.Layout.Columns.Count].Label, result.Scan.Input.Layout.Columns[c % result.Scan.Input.Layout.Columns.Count].Label, 100 * result.Reconstruction?.RelativeErrors[c])).ToArray() ?? [];
         polyCell = PolyCells.FirstOrDefault(c => c.Index == polyCell?.Index) ?? PolyCells.FirstOrDefault();
         polyMode = PolyModes.FirstOrDefault(p => p.Key == polyMode?.Key) ?? PolyModes.FirstOrDefault();
         foreach (var n in new[] { nameof(Polyreference), nameof(PolyCandidates), nameof(PolyCandidate), nameof(PolyCandidateDetail), nameof(PolyCells), nameof(PolyCell), nameof(PolyModes), nameof(PolyMode), nameof(PolyShapeRows), nameof(PolySummary), nameof(PolyEvidence), nameof(PolyLowDegree), nameof(PolyHighDegree), nameof(PolyFrequencyTolerance), nameof(PolyDampingTolerance), nameof(PolyMac), nameof(PolyTransitions), nameof(SharedMinimum), nameof(SharedMaximum), nameof(SharedSource), nameof(MatrixConditionsConfirmed) }) Changed(n);
+        PolyStabilityPlot = null;
         NotifyCommonMethod(); RefreshMatrixPreview(); RebuildPolyStability(); RebuildPolyFit(); RefreshPolyreferenceCommands(); RefreshExportState();
     }
     private void PolySelectionChanged() { RefreshPolyreferenceCommands(); RebuildPolyStability(); }
     private void RefreshPolyreferenceCommands()
     {
+        try
+        {
+            var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
+            var input = new FrfMatrixInput(measurements.Where(m => ids.Contains(m.Definition.Id)), double.Parse(SharedMinimum, CultureInfo.InvariantCulture), double.Parse(SharedMaximum, CultureInfo.InvariantCulture), true);
+            ParsePolyOptions().Validate(input); PolyInputError = "";
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { PolyInputError = e.Message; }
+        Changed(nameof(PolyInputError)); ResetPolyZoomCommand?.Refresh(); FocusPolyPoleCommand?.Refresh();
         ScanPolyCommand?.Refresh(); SuggestPolyCommand?.Refresh(); ReconstructPolyCommand?.Refresh(); ClearPolyCommand?.Refresh(); ExportPolyCommand?.Refresh(); CancelPolyCommand?.Refresh();
         Changed(nameof(PolySettingsChanged)); Changed(nameof(PolySettingsStatus)); Changed(nameof(PolySelectionSummary));
     }
@@ -221,12 +273,15 @@ public sealed partial class MainWindowViewModel
     public void SelectPolyreferencePole(string key) { if (PolyCandidates.FirstOrDefault(r => r.Pole.Key == key) is { } row) PolyCandidate = row; }
     private void RebuildPolyStability()
     {
-        PolyStabilityPlot = null;
         if (Polyreference is { } result)
         {
-            var plot = new PlotModel { Title = "pLSCF 稳定图 · 次数不是模态数", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI" };
+            var plot = PolyStabilityPlot ?? new PlotModel { Title = "pLSCF 稳定图 · 次数不是模态数", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI" };
+            plot.Series.Clear(); plot.Legends.Clear();
+            if (plot.Axes.Count == 0)
+            {
             plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = result.Scan.Input.MinimumHz, Maximum = result.Scan.Input.MaximumHz });
             plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "多项式次数", Minimum = result.Scan.Options.MinimumDegree - 1, Maximum = result.Scan.Options.MaximumDegree + 1, MajorStep = 2 });
+            }
             foreach (var group in PolyCandidates.GroupBy(r => r.Pole.RepeatedCluster ? 2 : r.Pole.StableTransitions >= result.Scan.Options.StableTransitions ? 1 : 0))
             {
                 var series = new ScatterSeries { Title = group.Key == 2 ? "重复簇" : group.Key == 1 ? "稳定候选" : "待复核", MarkerType = group.Key == 2 ? MarkerType.Diamond : group.Key == 1 ? MarkerType.Circle : MarkerType.Cross, MarkerSize = 4, MarkerFill = group.Key == 1 ? OxyColors.SeaGreen : OxyColors.SteelBlue };
@@ -243,7 +298,7 @@ public sealed partial class MainWindowViewModel
                 while (result.Scan.Poles.FirstOrDefault(q => q.Degree == p.Degree + 2 && q.PreviousIndex == p.Index) is { } next) { values.Add(next); p = next; }
                 foreach (var v in values.OrderBy(v => v.Degree)) chain.Points.Add(new(v.FrequencyHz, v.Degree)); plot.Series.Add(chain);
             }
-            plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight }); PolyStabilityPlot = plot;
+            plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight }); PolyStabilityPlot = plot; plot.InvalidatePlot(true);
         }
         Changed(nameof(PolyStabilityPlot));
     }
@@ -255,15 +310,17 @@ public sealed partial class MainWindowViewModel
             var plot = new PlotModel { Title = cell.Reference + " → " + cell.Response, TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI" };
             var residual = new PlotModel { Title = "复数残差幅值", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI" };
             foreach (var model in new[] { plot, residual }) { model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" }); model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "幅值 (m/N)" }); }
+            plot.Axes[1].Title = PolyCurve == "相位" ? "相位 (°)" : PolyCurve + " (m/N)";
+            double Y(Complex value) => PolyCurve switch { "相位" => value.Magnitude == 0 ? double.NaN : value.Phase * 180 / Math.PI, "实部" => value.Real, "虚部" => value.Imaginary, _ => value.Magnitude };
             var actual = new LineSeries { Title = "输入" }; var fitted = new LineSeries { Title = "重构", LineStyle = LineStyle.Dash }; var delta = new LineSeries();
             for (var k = 0; k < result.Scan.Input.Frequencies.Count; k++)
             {
-                var f = result.Scan.Input.Frequencies[k]; var h = result.Scan.Input.Values[cell.Index][k]; actual.Points.Add(new(f, h.Magnitude));
-                if (result.Reconstruction is { } fit) { var predicted = fit.Samples[cell.Index][k]; fitted.Points.Add(new(f, predicted.Magnitude)); delta.Points.Add(new(f, (h - predicted).Magnitude)); }
+                var f = result.Scan.Input.Frequencies[k]; var h = result.Scan.Input.Values[cell.Index][k]; actual.Points.Add(new(f, Y(h)));
+                if (result.Reconstruction is { } fit) { var predicted = fit.Samples[cell.Index][k]; fitted.Points.Add(new(f, Y(predicted))); delta.Points.Add(new(f, (h - predicted).Magnitude)); }
             }
             plot.Series.Add(actual); if (result.Reconstruction is not null) plot.Series.Add(fitted); plot.Legends.Add(new Legend()); residual.Series.Add(delta);
             PolyFitPlot = plot; PolyResidualPlot = result.Reconstruction is null ? null : residual;
         }
-        Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot));
+        UpdatePolyCursor(); Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot));
     }
 }

@@ -10,7 +10,7 @@ internal sealed record ProjectDocument(string Format, int Version, string Applic
     SpectralFitDocument? SpectralFit = null, MultiModeDocument? MultiMode = null,
     MeasurementDocument[]? Measurements = null, Guid? SelectedMeasurementId = null, SharedModalDocument? SharedModal = null, StructureDocument? Structure = null,
     ModalTesting.Core.Signals.SignalSetup? SignalSetup = null, ProjectSignalsDocument? Signals = null,
-    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null, CmifDocument? Cmif = null, PolyreferenceDocument? Polyreference = null);
+    ModalTesting.Core.Signals.SignalSensorCatalog? SignalSensors = null, WorkbenchDocument? Workbench = null, AdvancedSharedModalDocument? AdvancedSharedModal = null, CmifDocument? Cmif = null, PolyreferenceDocument? Polyreference = null, AnalysisVersionDocument[]? AnalysisVersions = null);
 internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.Signals.ProjectSignalRecord[] Records);
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
@@ -76,3 +76,5 @@ internal sealed record PolyreferenceOrderDocument(int Degree, int CompanionDimen
 internal sealed record PolyreferencePoleDocument(int Degree, int Index, double FrequencyHz, double DampingRatio, ComplexDocument[] Participation, double EigenpairResidual, bool RepeatedCluster,
     int? PreviousIndex, double? FrequencyChange, double? DampingChange, double? ParticipationMac, int StableTransitions);
 internal sealed record PolyreferenceFitDocument(string[] SelectedKeys, ComplexDocument[][] Components, double[] UpperResiduals, double[] LowerResiduals);
+
+internal sealed record AnalysisVersionDocument(Guid Id, string Name, DateTimeOffset CreatedUtc, MeasurementDocument[] Measurements, PolyreferenceDocument? Polyreference, AdvancedSharedModalDocument? Shared);

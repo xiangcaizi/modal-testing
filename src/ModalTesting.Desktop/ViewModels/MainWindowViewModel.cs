@@ -49,6 +49,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         InitializeSharedAdvanced();
         InitializeCmif();
         InitializePolyreference();
+        InitializeAnalysisVersions();
         InitializeStructure();
         InitializeSignals();
         workbenchReady = true;
@@ -277,7 +278,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         if (name is nameof(CurrentSignalTransfer) or nameof(Data)) Changed(nameof(CurrentFrfOrigin));
         if (name is nameof(CurrentSignalTransfer) or nameof(CanViewSignalTransfer) or nameof(Data) or nameof(SelectedMeasurement) or nameof(HasLegacyImpactRecords) or nameof(HasSpectra)) RefreshFrequencyWorkspace();
         if (name is nameof(IsBusy) or nameof(CanAnalyzeSignal)) { Changed(nameof(CanPrepareFrequencyRecord)); Changed(nameof(CanEnterModalFromFrequency)); Changed(nameof(CanOpenFrequencyWorkspace)); Changed(nameof(FrequencyPreparationMessage)); }
-        if (name == nameof(IsBusy)) RefreshFrequencyAccess();
+        if (name == nameof(IsBusy)) { RefreshFrequencyAccess(); RefreshAnalysisVersions(); }
         if (name == nameof(HasLegacyImpactRecords)) Changed(nameof(ShowLegacyImpactNavigation));
         if (name == nameof(IsBusy)) Changed(nameof(CanManageProjectSignal));
         if (name is nameof(SignalCalibration) or nameof(SelectedSignalChannel) or nameof(SignalRecordTitle))

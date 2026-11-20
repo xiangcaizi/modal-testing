@@ -50,14 +50,24 @@ internal static partial class Program
             await Render("evidence-small", 760, 600, (FrameworkElement)view.FindName("CandidateDetail"));
             await Render("reconstruction-small", 760, 600, (FrameworkElement)view.FindName("CellErrors"));
             await Render("fit-small", 760, 600, (FrameworkElement)view.FindName("FitPlot"));
+            vm.PolyCurve = "相位"; await Render("phase-small", 760, 600, (FrameworkElement)view.FindName("FitPlot"));
+            var preserved = vm.PolyStabilityPlot; vm.FocusPolyPoleCommand.Execute(null); vm.PolyCandidate = vm.PolyCandidates.First();
+            Require(ReferenceEquals(preserved, vm.PolyStabilityPlot), "Selection reset the stability viewport");
+            Require(vm.SaveAnalysisVersion(), vm.ErrorMessage); Require(vm.LoadAnalysisVersion(), vm.ErrorMessage); Require(vm.SaveAnalysisVersion(), vm.ErrorMessage);
+            var versions = Descendants(root).OfType<AnalysisVersionsPanel>().Single(); ((Expander)versions.FindName("VersionsSection")).IsExpanded = true;
+            vm.VersionModeA = vm.VersionAModes[0]; vm.VersionModeB = vm.VersionBModes[0];
+            await Render("versions-wide", 1200, 820, (FrameworkElement)versions.FindName("VersionASelector"));
+            await Render("versions-small", 760, 600, (FrameworkElement)versions.FindName("ErrorsGrid"));
+            Require(await vm.ExportAnalysisVersionAsync(Path.Combine(output, "comparison.csv"), ModalTesting.Storage.Exports.ExportContent.Comparison, comparison: true), vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(path), vm.ErrorMessage); Require(await vm.OpenProjectAsync(path), vm.ErrorMessage);
             Require(vm.PolyModes.Count == 2 && !vm.PolySettingsChanged && !vm.IsDirty && vm.SelectedTab == 7, "Saved fit not restored");
+            Require(vm.AnalysisVersions.Count == 2, "Named versions not restored");
             vm.SharedMaximum = "250"; Require(vm.PolySettingsChanged, "Draft mismatch hidden");
             await Render("changed-settings-small", 760, 600, (FrameworkElement)view.FindName("ResultState"));
             Require(hardware.Calls == 0, "Hardware used"); Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new
             {
-                HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Reopened = true, PlotHitMatched = true,
+                HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Reopened = true, PlotHitMatched = true, VersionsRestored = vm.AnalysisVersions.Count, ViewportPreserved = true,
                 Frequencies = vm.PolyModes.Select(m => m.FrequencyHz), RelativeErrors = vm.Polyreference!.Reconstruction!.RelativeErrors,
                 Screenshots = images
             }, new JsonSerializerOptions { WriteIndented = true }));

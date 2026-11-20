@@ -50,7 +50,7 @@ public sealed partial class MainWindowViewModel
     {
         CommitCurrentMeasurement();
         var signals = SnapshotProjectSignals();
-        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench(), AdvancedSharedModal, Cmif, Polyreference);
+        return new ModalProject(measurements, CurrentMeasurement!.Id, ModalData, SelectedMode?.Number, VoltageRecord, SharedModal, Structure, SignalCaptureSetup, signals, SignalSensors, SnapshotWorkbench(), AdvancedSharedModal, Cmif, Polyreference, AnalysisVersions);
     }
 
     public async Task<bool> SaveProjectAsync(string path, CancellationToken cancellationToken = default)
@@ -192,6 +192,7 @@ public sealed partial class MainWindowViewModel
             }
             RefreshCmifDraftState();
             RestorePolyreference(project.Polyreference);
+            RestoreAnalysisVersions(project.AnalysisVersions);
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
@@ -199,7 +200,7 @@ public sealed partial class MainWindowViewModel
             ClearCurrentProjectSignal();
             RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);
-            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal || AdvancedSharedModal is not null || Cmif is not null || Polyreference is not null ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
+            SelectedTab = Structure.Edges.Count > 0 ? 8 : HasSharedModal || AdvancedSharedModal is not null || Cmif is not null || Polyreference is not null || AnalysisVersions.Count > 0 ? 7 : HasMultiMode || HasSpectralFit || HasFit || AdvancedModal is not null ? 2 : HasSpectra || HasData ? 4 : HasModalData ? 3 : impacts.Count > 0 ? 1 : VoltageRecord is not null ? 5 : 0;
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
@@ -235,7 +236,7 @@ public sealed partial class MainWindowViewModel
         InvalidateCmifIfChanged();
         InvalidatePolyreferenceIfChanged();
         RefreshStructure();
-        projectRevision++; IsDirty = true; RefreshProjectState();
+        projectRevision++; IsDirty = true; RefreshProjectState(); RefreshAnalysisVersions();
     }
     private void RefreshProjectState()
     {

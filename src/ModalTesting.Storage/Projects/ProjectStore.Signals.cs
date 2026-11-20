@@ -90,7 +90,7 @@ public sealed partial class ProjectStore
 
     public static ModalProject WithSignals(ModalProject project, ProjectSignals? signals) => new(project.Measurements,
         project.SelectedMeasurementId, project.Cmp, project.SelectedModeNumber, project.VoltageRecord, project.SharedModal,
-        project.Structure, project.SignalSetup, signals, project.SignalSensors, project.Workbench, project.AdvancedSharedModal, project.Cmif, project.Polyreference);
+        project.Structure, project.SignalSetup, signals, project.SignalSensors, project.Workbench, project.AdvancedSharedModal, project.Cmif, project.Polyreference, project.AnalysisVersions);
 
     public static async Task<string> HashSignalAsync(string path, CancellationToken token = default)
     {
