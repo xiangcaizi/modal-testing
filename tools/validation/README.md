@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--vector-fit-study <重复记录研究完整报告路径>` 运行冻结的经典 VF 三方法比较：240 组已知回归、128 组新验证、三组旧退步反例，各含独立评价记录。要求 Git 干净、旧报告哈希一致，逐例核对旧生产结果，输出 `artifacts/validation/vector-fit-study/<时间>/`。`python tools/validation/summarize_vector_fit.py <report.json>` 独立复算配对、阶段、全部已生成重构误差及每阶保留迭代的训练目标，生成汇总、退步、失败与秩记录。运行前方案、工具和脚本均需先提交；本轮误选增加，未接入产品。见[冻结方案与命令](../../docs/algorithms/vector-fit-study-protocol.md)及[完整结果](../../docs/algorithms/vector-fit-study.md)。
+
 0.60 扩展 `--single-refinement-ui` 验证明确采用/撤销、采用状态重开、需复核禁用与三档窗口布局；固定种子 638003 的有限敲击触边反例进入 Numerics 回归。验收见[精修采用](../../docs/requirements/refinement-adoption.md)。
 
 `--repeatability-study` 运行已固定的 20 条件 × 12 次独立重复记录诊断，包括连续 H1、有限敲击、纯噪声和相干干扰。每次另有独立评价记录；记录两种判据下的选择、重构、精修、数值停止和失败。要求 Git 工作区干净，输出到 `artifacts/validation/repeatability-study/<时间>/`。用 `python tools/validation/summarize_repeatability.py <report.json>` 独立核对配对、歧义、完整分母、样本标准差与源码哈希；`--self-test` 检查汇总公式。见[固定方案](../../docs/algorithms/repeatability-study-protocol.md)和[结果与边界](../../docs/algorithms/repeatability-study.md)。它不是产品仿真或置信区间功能。
