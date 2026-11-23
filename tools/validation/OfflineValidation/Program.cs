@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--repeatability-study"))
+                { await ValidateRepeatabilityStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--weighted-scan-study"))
                 { await ValidateWeightedScanStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--iterated-scan-study"))
