@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--repeatability-study` 运行已固定的 20 条件 × 12 次独立重复记录诊断，包括连续 H1、有限敲击、纯噪声和相干干扰。每次另有独立评价记录；记录两种判据下的选择、重构、精修、数值停止和失败。要求 Git 工作区干净，输出到 `artifacts/validation/repeatability-study/<时间>/`。用 `python tools/validation/summarize_repeatability.py <report.json>` 独立核对配对、歧义、完整分母、样本标准差与源码哈希；`--self-test` 检查汇总公式。见[固定方案](../../docs/algorithms/repeatability-study-protocol.md)和[结果与边界](../../docs/algorithms/repeatability-study.md)。它不是产品仿真或置信区间功能。
+
 0.59 扩展 `--single-candidates-ui` 验证当前判据、判断/勾选/提交状态分离、只读对照及小窗口操作可达性；扩展 `--modal-input-ui` 验证频段、分辨率和 H1 质量区域定位，实际点击下一步按钮并核对候选及结果保持。另复用 `--single-chain-ui` 和 `--shared-candidate-review-ui` 检查统一名称及相关布局。见[候选判断验收](../../docs/requirements/candidate-decisions.md)。
 
 `--single-policy-audit <弱模态完整报告路径>` 恢复 160 例已有极点并复核 320 组方法结果，核对严格/条件噪声选择不变，独立计算冲突候选的本阶/上一阶比值；同时渲染规则对照窗口的三个尺寸，验证绑定、只读保持、取消与旧扫描状态。输出至 `artifacts/validation/single-policy-audit/<时间>/`，见[审计](../../docs/algorithms/single-policy-audit.md)。
