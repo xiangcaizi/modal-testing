@@ -122,7 +122,7 @@ public sealed class SharedCandidateReview
                 if (!covered) reasons.Add("候选局部频段两侧覆盖不足");
                 if (!resolved) reasons.Add("共振带宽或局部频点不足，不能排除窄带干扰/分辨率不足");
                 if (options.NoiseAssumptionsConfirmed && commonSupport < 2) reasons.Add("噪声复核：相邻两阶共同通过的响应少于 2");
-                if (!options.NoiseAssumptionsConfirmed) reasons.Add("未启用条件化噪声推荐，仍要求相邻两阶整段误差通过");
+                if (!options.NoiseAssumptionsConfirmed) reasons.Add("采用整段重构误差判据，要求相邻两阶整段误差通过");
                 if (consecutive < input.Options.StableTransitions) reasons.Add($"推荐连续 {consecutive}/{input.Options.StableTransitions} 次");
                 else reasons.Add(options.NoiseAssumptionsConfirmed ? "局部噪声与稳定性证据满足推荐条件；整体质量提示保留" : "稳定性、覆盖与整体质量满足推荐条件");
                 reviewed.Add(pole.Key, new(pole.Key, status, structural, consecutive, overall, resolved, covered,

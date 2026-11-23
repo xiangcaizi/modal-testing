@@ -39,7 +39,7 @@ public sealed partial class MainWindowViewModel
     public PlotModel? VersionReconstructionPlot { get; private set; }
     public PlotModel? VersionResidualPlot { get; private set; }
     public PlotModel? VersionPlot => versionPlotKind == "重构" ? VersionReconstructionPlot : VersionResidualPlot;
-    private static string SingleVersionPolicy(ModalAnalysisVersion v) => v.Single?.CandidateReview is not { } r ? "旧扫描规则" : r.Data.Options.NoiseAssumptionsConfirmed ? "局部噪声推荐（条件已确认）" : "严格推荐";
+    private static string SingleVersionPolicy(ModalAnalysisVersion v) => v.Single?.CandidateReview is not { } r ? "旧扫描规则" : CandidatePolicyNames.Applied(r.Data.Options.NoiseAssumptionsConfirmed) + (r.Data.Options.NoiseAssumptionsConfirmed ? "（已确认条件）" : "");
     public IReadOnlyList<ExportContentOption> VersionExportContents
     {
         get

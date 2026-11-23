@@ -30,7 +30,7 @@ public sealed class SharedCandidateReviewWorkflowTests : IDisposable
         var manual = vm.SharedAdvancedRows.First(r => r.Review?.Status == SharedCandidateStatus.NeedsReview); manual.Included = true;
         Assert.True(await vm.SaveProjectAsync(FilePath), vm.ErrorMessage);
         vm.SharedCandidateNoiseConfirmed = true;
-        Assert.Same(strict, vm.AdvancedSharedModal); Assert.False(vm.IsDirty); Assert.Contains("严格推荐", vm.SharedConsistencySummary);
+        Assert.Same(strict, vm.AdvancedSharedModal); Assert.False(vm.IsDirty); Assert.Contains(CandidatePolicyNames.Overall, vm.SharedConsistencySummary);
         await vm.AssessSharedConsistencyAsync(new(true)); Assert.Same(strict, vm.AdvancedSharedModal); Assert.False(vm.IsDirty);
         await vm.AssessSharedConsistencyAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
         Assert.True(vm.SharedAdvancedRows.Single(r => r.Pole.Key == manual.Pole.Key).Included);

@@ -38,6 +38,8 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-policy-comparison.md') -Destination (Join-Path $docPath 'user-guide/single-policy-comparison.md')
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/candidate-decisions.md') -Destination (Join-Path $docPath 'user-guide/candidate-decisions.md')
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/requirements/candidate-decisions.md') -Destination (Join-Path $docPath 'requirements/candidate-decisions.md')
     foreach ($doc in @('single-policy-audit', 'weak-mode-diagnosis', 'weak-mode-diagnosis-protocol', 'iterated-lscf-study', 'iterated-lscf-study-protocol', 'weighted-lscf-study', 'weighted-lscf-study-protocol')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/$doc.md") -Destination (Join-Path $docPath "algorithms/$doc.md")
     }

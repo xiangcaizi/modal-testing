@@ -8,11 +8,11 @@
    <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}"><Setter Property="Padding" Value="4,7"/></Style></DataGrid.ColumnHeaderStyle>
    <DataGrid.Columns>
     <DataGridTextColumn Header="阶次" Binding="{Binding Order}" Width="45"/><DataGridTextColumn Header="Hz" Binding="{Binding Frequency}" Width="*"/>
-    <DataGridTextColumn Header="稳定比较" Binding="{Binding Stability}" Width="65"/><DataGridTextColumn Header="严格" Binding="{Binding Strict}" Width="75"/><DataGridTextColumn Header="条件噪声" Binding="{Binding Noise}" Width="75"/>
-    <DataGridTextColumn Header="模态/噪声 ≥5" Binding="{Binding ModeRatio}" Width="110"/><DataGridTextColumn Header="残差/噪声 ≤2.5" Binding="{Binding ResidualRatio}" Width="125"/><DataGridTextColumn Header="整段误差 ≤5%" Binding="{Binding Overall}" Width="115"/>
+    <DataGridTextColumn Header="稳定比较" Binding="{Binding Stability}" Width="65"/><DataGridTextColumn Header="整段重构误差判据" Binding="{Binding Strict}" Width="140"/><DataGridTextColumn Header="H1 局部噪声判据" Binding="{Binding Noise}" Width="140"/>
+    <DataGridTextColumn Header="整段误差 ≤5%" Binding="{Binding Overall}" Width="115"/>
    </DataGrid.Columns>
   </DataGrid>
-  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0"><TextBlock x:Name="EvidenceDetail" Text="{Binding Detail}" TextWrapping="Wrap" Margin="8"/></ScrollViewer>
-  <DockPanel Grid.Row="4" Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="关闭" IsCancel="True" Click="CloseWindow" Margin="12,0,0,0"/><TextBlock Text="选择阶次查看当前和上一阶的拒绝原因。噪声规则依赖 H1 噪声假设；这里不会替你切换规则。" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+  <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0"><StackPanel Margin="8"><TextBlock Text="{Binding SelectedDecision}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite"/><TextBlock x:Name="EvidenceDetail" Text="{Binding Detail}" TextWrapping="Wrap"/></StackPanel></ScrollViewer>
+  <DockPanel Grid.Row="4" Margin="0,12,0,0"><Button DockPanel.Dock="Right" Content="关闭" IsCancel="True" Click="CloseWindow" Margin="12,0,0,0"/><TextBlock Text="选择阶次查看本阶与上一阶的噪声比和完整依据。H1 局部噪声判据仅在相应假设成立时适用。" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
  </Grid>
 </Window>

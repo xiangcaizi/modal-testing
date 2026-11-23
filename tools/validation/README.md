@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.59 扩展 `--single-candidates-ui` 验证当前判据、判断/勾选/提交状态分离、只读对照及小窗口操作可达性；扩展 `--modal-input-ui` 验证频段、分辨率和 H1 质量区域定位，实际点击下一步按钮并核对候选及结果保持。另复用 `--single-chain-ui` 和 `--shared-candidate-review-ui` 检查统一名称及相关布局。见[候选判断验收](../../docs/requirements/candidate-decisions.md)。
+
 `--single-policy-audit <弱模态完整报告路径>` 恢复 160 例已有极点并复核 320 组方法结果，核对严格/条件噪声选择不变，独立计算冲突候选的本阶/上一阶比值；同时渲染规则对照窗口的三个尺寸，验证绑定、只读保持、取消与旧扫描状态。输出至 `artifacts/validation/single-policy-audit/<时间>/`，见[审计](../../docs/algorithms/single-policy-audit.md)。
 
 `--weak-mode-study` 对两类已知弱模态及纯噪声/相干干扰对照运行 160 例受控输入诊断：固定单段噪声，比较降噪、增加平均数、同时间/同平均数下加长分段。扫描和推荐规则不变；真值邻域图只诊断候选波动与匹配机会，不进入产品。输出 `artifacts/validation/weak-mode-study/<时间>/`，用 `python tools/validation/summarize_weak_mode.py <report.json>` 生成条件对照、轨迹、退步及异常汇总。见[运行前方案](../../docs/algorithms/weak-mode-diagnosis-protocol.md)与[结果及复现](../../docs/algorithms/weak-mode-diagnosis.md)。

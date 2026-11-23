@@ -132,9 +132,9 @@
                     </StackPanel></DataTemplate></DataGrid.RowDetailsTemplate></DataGrid>
                     <TextBlock Text="{Binding SingleContinuationHint}" TextWrapping="Wrap" Margin="0,8,0,8" /><Button Content="边界候选续扫 2 阶" Command="{Binding ContinueSingleScanCommand}" HorizontalAlignment="Left" />
                 </StackPanel></Expander>
-                <Expander Header="候选推荐规则与噪声条件" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
-                    <CheckBox IsChecked="{Binding SingleCandidateNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="启用局部噪声推荐：已核对参考噪声可忽略、输出噪声与输入不相关；连续数据近似平稳或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
-                    <TextBlock Text="默认严格规则要求相邻两阶整段误差 ≤5%。噪声规则要求两阶局部噪声支持，整体误差提示保留；它可能减少推荐，并不保证更准确。缺少 H1 依据时不能通过噪声推荐。改变条件后需重新评估，与精修条件确认分别保存。" Style="{StaticResource Description}" Margin="0,8,0,8" />
+                <Expander Header="候选判据与适用条件" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
+                    <CheckBox IsChecked="{Binding SingleCandidateNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="采用 H1 局部噪声判据：已核对参考噪声可忽略、输出噪声与输入不相关；连续数据近似平稳或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
+                    <TextBlock Text="默认采用整段重构误差判据，要求相邻两阶整段误差 ≤5%。H1 局部噪声判据要求两阶局部噪声支持，整段误差仅作提示。两者不是可靠性等级；缺少 H1 依据时无法通过噪声判据。修改后需重新评估，与精修的条件确认分别保存。" Style="{StaticResource Description}" Margin="0,8,0,8" />
                     <Button Content="重新评估候选" Command="{Binding ReviewSingleCandidatesCommand}" HorizontalAlignment="Left" />
                 </StackPanel></Expander>
                 <WrapPanel Margin="0,10,0,8" IsEnabled="{Binding CanImport}"><Button Content="{Binding SingleSuggestLabel}" Command="{Binding SuggestAdvancedCommand}" Margin="0,0,8,8"/><Button Content="重构所选" Command="{Binding ReconstructAdvancedCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/></WrapPanel>
@@ -152,10 +152,21 @@
                         <DataGridTextColumn Header="Hz" Binding="{Binding Pole.FrequencyHz, StringFormat=G7}" IsReadOnly="True" Width="*" MinWidth="82"/>
                         <DataGridTextColumn Header="阻尼 %" Binding="{Binding Pole.DampingPercent, StringFormat=G5}" IsReadOnly="True" Width="*" MinWidth="76"/>
                         <DataGridTextColumn Header="阶次" Binding="{Binding Pole.Order}" IsReadOnly="True" Width="54"/>
-                        <DataGridTextColumn Header="质量推荐" Binding="{Binding SingleState}" IsReadOnly="True" Width="*" MinWidth="88"/>
+                        <DataGridTextColumn Header="当前判断" Binding="{Binding SingleState}" IsReadOnly="True" Width="*" MinWidth="88"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <TextBlock Text="{Binding SingleCandidateOverview}" TextWrapping="Wrap" Margin="0,8"/>
+                <Border x:Name="CandidateDecisionCard" Style="{StaticResource Card}" Padding="12" Margin="0,10,0,8"><StackPanel>
+                    <TextBlock Text="当前判断与下一步" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding SingleCandidateOverview}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock Text="{Binding SingleCandidateSelectionState}" TextWrapping="Wrap" Margin="0,6,0,8"/>
+                    <TextBlock Text="{Binding SingleCandidateNextStep.Reason}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding SingleCandidateNextStep.Advice}" TextWrapping="Wrap" Margin="0,6,0,8"/>
+                    <WrapPanel>
+                        <Button x:Name="CandidateNextAction" Content="{Binding SingleCandidateNextStep.ActionLabel}" Click="FollowCandidateAdvice" IsEnabled="{Binding CanFollowSingleCandidate}" Margin="0,0,8,8"/>
+                        <Button x:Name="CandidatePolicyComparison" Content="对照两种判据…" Click="ShowPolicyComparison" IsEnabled="{Binding CanCompareSinglePolicies}" Margin="0,0,0,8"/>
+                    </WrapPanel>
+                    <TextBlock Text="满足推荐、待重构勾选和已提交重构是独立状态；另一判据仅供比较。" Style="{StaticResource Description}"/>
+                </StackPanel></Border>
                 <Expander Header="跨阶稳定与提交状态" Margin="0,0,0,8"><TextBlock Text="{Binding AdvancedCandidateDetail}" TextWrapping="Wrap" Margin="0,8"/></Expander>
                 <Expander x:Name="SingleCandidateEvidencePanel" Header="候选完整依据与局部曲线" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
                     <TextBlock Text="{Binding SingleCandidateDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />

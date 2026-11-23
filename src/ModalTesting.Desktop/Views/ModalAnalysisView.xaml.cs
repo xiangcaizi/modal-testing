@@ -64,6 +64,27 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowPolicyComparison(object sender, RoutedEventArgs e)
+    {
+        if (observedModel is { CanCompareSinglePolicies: true, AdvancedModal: { } scan, AdvancedCandidate: { } candidate })
+            new SinglePolicyAuditWindow(new(scan, candidate.Pole.Key)) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+    private async void FollowCandidateAdvice(object sender, RoutedEventArgs e)
+    {
+        if (observedModel is not { CanFollowSingleCandidate: true, SingleCandidateNextStep: { } advice } model) return;
+        if (advice.TargetKey is { } key && model.AdvancedRows.FirstOrDefault(r => r.Pole.Key == key) is { } target)
+            model.AdvancedCandidate = target;
+        switch (advice.Step)
+        {
+            case CandidateNextStep.Review: await model.ReviewSingleCandidatesAsync(); break;
+            case CandidateNextStep.Chain: ShowSingleChain(sender, e); break;
+            case CandidateNextStep.Coverage:
+            case CandidateNextStep.Resolution:
+            case CandidateNextStep.Noise:
+                new ModalInputDiagnosisWindow(model, advice.Step) { Owner = Window.GetWindow(this) }.ShowDialog(); break;
+            default: ShowSingleCandidateEvidence(sender, e); break;
+        }
+    }
     private void ShowModalInput(object sender, RoutedEventArgs e)
     {
         if (observedModel is { CanReviewModalInput: true } model)

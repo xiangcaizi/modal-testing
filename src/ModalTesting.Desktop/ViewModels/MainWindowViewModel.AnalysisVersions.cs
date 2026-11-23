@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
         var p = v.Snapshot.Polyreference; var s = v.Snapshot.AdvancedSharedModal;
         var settings = p is not null ? $"次数 {p.Scan.Options.MinimumDegree}—{p.Scan.Options.MaximumDegree}；频率 {p.Scan.Options.FrequencyTolerance:P2} / 阻尼 {p.Scan.Options.DampingTolerance:P1} / 参与 MAC {p.Scan.Options.ParticipationMacMinimum:G4} / 连续 {p.Scan.Options.StableTransitions}"
             : $"次数 {s!.Scan.Options.MinimumOrder}—{s.Scan.Options.MaximumOrder}；频率 {s.Scan.Options.FrequencyTolerance:P2} / 阻尼 {s.Scan.Options.DampingTolerance:P1} / 连续 {s.Scan.Options.StableTransitions}";
-        if (s?.Consistency is { } c) settings += $"\n候选规则：{(c.Review is null ? "旧规则" : c.Review.Options.NoiseAssumptionsConfirmed ? "局部噪声推荐（已确认条件）" : "严格推荐")}；复 MAC ≥ {c.Options.MinimumMac:G4}；整段误差上限 {c.Options.MaximumRelativeError:P1}";
+        if (s?.Consistency is { } c) settings += $"\n候选判据：{(c.Review is null ? "旧规则" : CandidatePolicyNames.Applied(c.Review.Options.NoiseAssumptionsConfirmed) + (c.Review.Options.NoiseAssumptionsConfirmed ? "（已确认条件）" : ""))}；复 MAC ≥ {c.Options.MinimumMac:G4}；整段误差上限 {c.Options.MaximumRelativeError:P1}";
         return $"{v.Name} · {v.Method} · {v.CreatedUtc.ToLocalTime():yyyy-MM-dd HH:mm}\n{v.MinimumHz:G8}—{v.MaximumHz:G8} Hz · {v.Snapshot.Measurements.Count} 条输入 · {v.Modes.Count} 个已重构候选\n{settings}\n输入标识 {v.InputIdentity[..12]}；完整依据可导出扫描 CSV。";
     }
     public RelayCommand SaveAnalysisVersionCommand { get; private set; } = null!;

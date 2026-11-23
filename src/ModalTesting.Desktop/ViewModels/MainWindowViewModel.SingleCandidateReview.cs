@@ -45,14 +45,14 @@ public sealed partial class MainWindowViewModel
     public bool SingleCandidatePolicyPending => AdvancedModal?.CandidateReview is { } r && r.Data.Options.NoiseAssumptionsConfirmed != singleCandidateNoiseConfirmed;
     public string SingleCandidatePolicySummary => AdvancedModal?.CandidateReview is not { } r
         ? "旧扫描保留跨阶稳定规则；点击重新评估，补齐候选质量依据。"
-        : $"已应用：{(r.Data.Options.NoiseAssumptionsConfirmed ? "条件化局部噪声推荐" : "严格推荐（整段误差 ≤5%）")}；" +
+        : $"当前采用：{CandidatePolicyNames.Applied(r.Data.Options.NoiseAssumptionsConfirmed)}；" +
           (SingleCandidatePolicyPending ? "条件已修改，待重新评估；表格及勾选建议仍使用上次规则。" : "候选推荐与已提交重构分别保留。") +
           (SingleScanPending ? " 扫描参数有草稿；本次评估仍对应保存的扫描，请先重新扫描。" : "");
     public string SingleSuggestLabel => AdvancedModal?.CandidateReview is null ? "勾选跨阶稳定候选" : "勾选满足推荐的候选";
     public string SingleCandidateOverview => advancedCandidate is not { } r ? "选择候选查看质量依据。" :
-        $"{r.Pole.FrequencyHz:G7} Hz · {r.SingleState} · 本链 {r.ChainSize} 个阶次候选\n" +
-        (r.SingleReview is { } e ? string.Join("；",e.Reason.Split('；').Take(2)) + "。完整原因见下方依据。" : "旧扫描尚未检查逐阶重构与局部质量；可主动重新评估。") +
-        (r.Included && r.SingleReview?.Status != SharedCandidateStatus.Recommended ? "\n该候选已手工勾选；质量提示仍保留。" : "");
+        $"{r.Pole.FrequencyHz:G7} Hz · 当前判断：{r.SingleState} · 本链 {r.ChainSize} 个阶次候选\n" +
+        (AdvancedModal?.CandidateReview is { } review ? $"采用{CandidatePolicyNames.Applied(review.Data.Options.NoiseAssumptionsConfirmed)}。" : "旧扫描尚未评估质量判据。") +
+        (SingleCandidatePolicyPending ? "设置有待评估修改；这里仍显示上次评估的判断。" : "");
     public string SingleCandidateDetail { get; private set; } = "选择候选查看完整依据。";
     public PlotModel? SingleCandidateLocalPlot { get; private set; }
     public RelayCommand ReviewSingleCandidatesCommand { get; private set; } = null!;
@@ -92,6 +92,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifySingleCandidateList()
     {
+        NotifyCandidateGuidance();
         foreach (var name in new[] {nameof(FilteredSingleCandidateRows), nameof(SingleCandidateFilterSummary), nameof(SingleCandidatePolicySummary), nameof(SingleCandidatePolicyPending), nameof(SingleSuggestLabel), nameof(SingleCandidateOverview)}) Changed(name);
         ReviewSingleCandidatesCommand?.Refresh();
         NotifySingleChainCommands();
@@ -107,7 +108,7 @@ public sealed partial class MainWindowViewModel
                 $"本阶整段误差 {N(c?.OrderRelativeError*100)}%；局部误差 {N(c?.LocalRelativeError*100)}%。模态/噪声 {N(c?.ModalToNoiseRatio)}；残差/噪声 {N(c?.ResidualToNoiseRatio)}。\n" +
                 $"局部 {evidence.MinimumHz:G6}—{evidence.MaximumHz:G6} Hz，共 {evidence.FrequencyRows} 点；带宽分辨率{(evidence.Resolved?"满足":"不足")}，两侧覆盖{(evidence.BandCovered?"完整":"不足")}。\n" +
                 $"有效平均 {N(c?.EffectiveAverages)}；噪声标准差下限 {N(c?.NoiseFloor)} m/N；扫描段 {c?.ClampedPoints ?? 0} 点应用下限。{c?.NoiseUnavailable}\n" +
-                "门槛：相邻两阶频率/阻尼同时稳定且连续满足要求；幅值支持 ≥ 本响应峰值的 0.01%；局部窗口 ±max(3fζ,4.5Δf)，至少 9 点、共振带宽 ≥2Δf、两侧完整覆盖。严格规则要求两阶整段误差 ≤5%；确认噪声规则后要求两阶模态/噪声 ≥5 且残差/噪声 ≤2.5，整体误差提示仍保留。\n" +
+                "门槛：相邻两阶频率/阻尼同时稳定且连续满足要求；幅值支持 ≥ 本响应峰值的 0.01%；局部窗口 ±max(3fζ,4.5Δf)，至少 9 点、共振带宽 ≥2Δf、两侧完整覆盖。整段重构误差判据要求两阶整段误差 ≤5%；H1 局部噪声判据要求两阶模态/噪声 ≥5 且残差/噪声 ≤2.5，整体误差提示仍保留。\n" +
                 "曲线是候选所在完整阶次的估计，不是已提交重构。单响应不提供跨响应 MAC；噪声线不是置信区间，满足推荐不证明真实模态。";
             var estimate = review.Data.Estimates.Single(e=>e.Order==p.Order);
             if (estimate.Failure is null)

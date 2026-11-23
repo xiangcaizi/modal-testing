@@ -21,11 +21,15 @@ public sealed class SinglePolicyAuditModel(AdvancedModalResult scan, string focu
 {
     private SinglePolicyAuditRow? selected;
     public string Title => scan.Poles.FirstOrDefault(p => p.Key == focus) is { } p ? $"候选 {p.FrequencyHz:G6} Hz · 阶次 {p.Order} · 规则对照" : "候选规则对照";
-    public string Applied => "此窗口仅查看保存的扫描及逐阶估计。已应用规则：" +
-        (scan.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed == true ? "条件噪声" : "严格") + "。对照不会启用另一套规则或改变勾选。";
+    public string Applied => "当前采用：" + (scan.CandidateReview is { } review
+        ? CandidatePolicyNames.Applied(review.Data.Options.NoiseAssumptionsConfirmed) : "旧扫描，尚未评估质量判据") +
+        "。另一判据仅供比较；此窗口不切换判据、不改变勾选或已提交重构。";
+    public string SelectedDecision => selected is not { Comparison: var c } ? "" :
+        "所选阶次的当前判断：" + SinglePolicyAuditRow.State(scan.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed == true ? c.Noise.Status : c.Strict.Status) +
+        " · " + (scan.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed == true ? CandidatePolicyNames.Overall : CandidatePolicyNames.Noise) + "仅供比较。";
     public string Status { get; private set; } = "正在准备两套规则的依据…";
     public IReadOnlyList<SinglePolicyAuditRow> Rows { get; private set; } = [];
-    public SinglePolicyAuditRow? Selected { get => selected; set { selected = value; Changed(nameof(Selected)); Changed(nameof(Detail)); } }
+    public SinglePolicyAuditRow? Selected { get => selected; set { selected = value; Changed(nameof(Selected)); Changed(nameof(Detail)); Changed(nameof(SelectedDecision)); } }
     public string Detail
     {
         get
@@ -35,7 +39,7 @@ public sealed class SinglePolicyAuditModel(AdvancedModalResult scan, string focu
             {
                 if (e is null) return "无相邻前阶候选，不能累计推荐连续次数。";
                 var r = e.Response;
-                return $"整段误差 {SinglePolicyAuditRow.Number(r?.OrderRelativeError * 100)}%（严格规则需 ≤5%）。\n" +
+                return $"整段误差 {SinglePolicyAuditRow.Number(r?.OrderRelativeError * 100)}%（整段重构误差判据需 ≤5%）。\n" +
                     $"模态/噪声 {SinglePolicyAuditRow.Number(r?.ModalToNoiseRatio)}（需 ≥5）；残差/噪声 {SinglePolicyAuditRow.Number(r?.ResidualToNoiseRatio)}（需 ≤2.5）。\n" +
                     $"噪声支持：{(r?.NoiseSupported == true ? "通过" : "未通过")}；幅值支持：{(r?.AmplitudeSupported == true ? "通过" : "未通过")}；分辨率：{(e.Resolved ? "满足" : "不足")}；两侧覆盖：{(e.BandCovered ? "完整" : "不足")}。\n" +
                     $"有效平均 {SinglePolicyAuditRow.Number(r?.EffectiveAverages)}；标准差下限 {SinglePolicyAuditRow.Number(r?.NoiseFloor)} m/N；扫描段 {r?.ClampedPoints ?? 0} 点应用下限。" +
@@ -43,8 +47,8 @@ public sealed class SinglePolicyAuditModel(AdvancedModalResult scan, string focu
             }
             return $"本阶 {c.Pole.Order}\n{Evidence(c.Noise)}\n\n" +
                 $"上一阶 {(c.Pole.PreviousIndex is null ? "—" : (c.Pole.Order - 2).ToString())}\n{Evidence(c.PreviousNoise)}\n\n" +
-                $"严格规则：{SinglePolicyAuditRow.State(c.Strict.Status)}，推荐连续 {c.Strict.RecommendationConsecutive}/{scan.Options.StableTransitions} 次。\n{c.Strict.Reason}\n\n" +
-                $"条件噪声规则：{SinglePolicyAuditRow.State(c.Noise.Status)}，推荐连续 {c.Noise.RecommendationConsecutive}/{scan.Options.StableTransitions} 次。\n{c.Noise.Reason}";
+                $"{CandidatePolicyNames.Overall}：{SinglePolicyAuditRow.State(c.Strict.Status)}，推荐连续 {c.Strict.RecommendationConsecutive}/{scan.Options.StableTransitions} 次。\n{c.Strict.Reason}\n\n" +
+                $"{CandidatePolicyNames.Noise}：{SinglePolicyAuditRow.State(c.Noise.Status)}，推荐连续 {c.Noise.RecommendationConsecutive}/{scan.Options.StableTransitions} 次。\n{c.Noise.Reason}";
         }
     }
     public async Task LoadAsync(CancellationToken token = default)

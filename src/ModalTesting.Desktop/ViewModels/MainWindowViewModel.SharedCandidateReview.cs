@@ -66,7 +66,7 @@ public sealed partial class MainWindowViewModel
         (r.Review is { } e ? "\n主要依据："+e.Reason.Split('；')[0]+"。" : "\n旧扫描可主动重新评估以补齐局部依据。");
     public string SharedConsistencyOverview => AdvancedSharedModal?.Consistency is not { } c ? "尚无候选评估。" :
         c.Review is null ? "当前使用旧规则，原判断保持。可重新评估以查看新的局部依据。" :
-        $"已应用：{(c.Review.Options.NoiseAssumptionsConfirmed ? "局部噪声推荐" : "严格推荐")}；{SharedAdvancedRows.Where(r=>r.Review?.Status==SharedCandidateStatus.Recommended).Select(r=>r.ChainKey).Distinct().Count()} 条链含满足推荐的候选。详情和阈值可展开查看。";
+        $"已应用：{CandidatePolicyNames.Applied(c.Review.Options.NoiseAssumptionsConfirmed)}；{SharedAdvancedRows.Where(r=>r.Review?.Status==SharedCandidateStatus.Recommended).Select(r=>r.ChainKey).Distinct().Count()} 条链含满足推荐的候选。详情和阈值可展开查看。";
     private void InitializeSharedCandidateChains()
     {
         var byKey=SharedAdvancedRows.ToDictionary(r=>r.Pole.Key);
@@ -103,7 +103,7 @@ public sealed partial class MainWindowViewModel
         var r = s.Review!;
         return $"满足推荐 {r.Evidence.Count(e => e.Status == SharedCandidateStatus.Recommended)} · 待复核 {r.Evidence.Count(e => e.Status == SharedCandidateStatus.NeedsReview)} · 不推荐 {r.Evidence.Count(e => e.Status == SharedCandidateStatus.NotRecommended)}（含不同阶次的同一稳定链）\n" +
             $"已应用：复 MAC ≥ {s.Options.MinimumMac:G4}，至少 2 个幅值支持响应，频率/阻尼/响应分布同时稳定，连续 {s.Input.Options.StableTransitions} 次。" +
-            (r.Options.NoiseAssumptionsConfirmed ? $"局部噪声推荐已启用：相邻阶次至少 2 个相同响应的模态/噪声 RMS ≥ {SharedCandidateReview.MinimumModalToNoise}、残差/噪声 RMS ≤ {SharedCandidateReview.MaximumResidualToNoise}；整段误差超限保留为质量提示。" : $"严格推荐：相邻两阶每条响应的整段误差均 ≤ {s.Options.MaximumRelativeError:P1}。噪声比仅供查看，未参与推荐。") +
+            (r.Options.NoiseAssumptionsConfirmed ? $"H1 局部噪声判据已采用：相邻阶次至少 2 个相同响应的模态/噪声 RMS ≥ {SharedCandidateReview.MinimumModalToNoise}、残差/噪声 RMS ≤ {SharedCandidateReview.MaximumResidualToNoise}；整段误差超限保留为质量提示。" : $"整段重构误差判据：相邻两阶每条响应的整段误差均 ≤ {s.Options.MaximumRelativeError:P1}。噪声比仅供查看，未参与推荐。") +
             $"\n局部窗口 ±max(3fζ, 4.5Δf)，至少 9 点；共振带宽至少 2Δf，且两侧完整覆盖。整段质量上限 {s.Options.MaximumRelativeError:P1}。幅值支持：≥通道峰值的 0.01% 且 ≥最强均衡分量的 1%。这些工程门槛不代表物理真实性或统计置信度。";
     }
     private void RefreshSharedCandidateChannels()

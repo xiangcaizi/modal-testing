@@ -55,6 +55,21 @@ public sealed partial class MainWindowViewModel
         !File.Exists(entry.Value.Record.Path) ? "原始记录文件缺失；请在工程记录中定位原文件后再返回。已保存的 H1 和模态结果仍可查看。" :
         "原始记录已关联；打开时会再次核对身份及归档摘要。准备重算采用此 H1 的通道、灵敏度和时间选段。";
     public string ModalInputActionStatus => "修正前自动保留命名版本；扩展 H1 或重新计算后作为新频响项加入。完成新扫描后保留新版本，在 A/B 对照查看输入与参数。Ctrl+S 写入工程。";
+    public string ModalInputNoiseAdvice
+    {
+        get
+        {
+            var evidence = AdvancedCandidate?.SingleReview?.Response;
+            var text = evidence is null ? "当前候选尚无可用的逐阶重构与噪声依据。" :
+                evidence.NoiseUnavailable.Length > 0 ? "噪声依据不可用：" + evidence.NoiseUnavailable :
+                $"当前候选模态/噪声 {evidence.ModalToNoiseRatio:G5}（门槛 ≥5），残差/噪声 {evidence.ResidualToNoiseRatio:G5}（门槛 ≤2.5）。有效平均 {evidence.EffectiveAverages:G5}。";
+            return text + "\n" + (AdvancedModal?.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed == true
+                ? "当前采用 H1 局部噪声判据，需相邻两阶同时取得支持。"
+                : "当前未采用 H1 局部噪声判据；这里的噪声信息仅供查看，不作为当前拒绝原因。") +
+                "\n检查原记录的静置背景、激励强度、削顶和敲击衰减；结合重复测量判断问题是否持续。需要 H1 自谱、互谱及平均来源，仅有 FRF 曲线不能推断噪声依据。" +
+                "\n增加平均次数不保证弱模态可识别；更长分段也可能减少平均次数。这里不自动滤波，也不能据此确认传感器或接线故障。";
+        }
+    }
 
     private void RefreshModalInputDiagnosis()
     {
@@ -66,7 +81,7 @@ public sealed partial class MainWindowViewModel
     private void NotifyModalInput()
     {
         foreach (var name in new[] { nameof(ModalInput), nameof(CanReviewModalInput), nameof(CanExpandModalInput), nameof(CanReturnModalInput), nameof(CanPrepareFinerH1),
-            nameof(ModalInputSummary), nameof(ModalInputCandidateEvidence), nameof(ModalInputBandAdvice), nameof(ModalInputResolutionAdvice), nameof(ModalInputSourceAdvice) }) Changed(name);
+            nameof(ModalInputSummary), nameof(ModalInputCandidateEvidence), nameof(ModalInputBandAdvice), nameof(ModalInputResolutionAdvice), nameof(ModalInputSourceAdvice), nameof(ModalInputNoiseAdvice) }) Changed(name);
     }
     private bool RetainModalInputBaseline()
     {

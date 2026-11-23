@@ -105,9 +105,9 @@ public sealed class SingleCandidateReview
                     if (residualRatio > SharedCandidateReview.MaximumResidualToNoise) reasons.Add("局部残差高于噪声容限");
                 }
                 if (data.Options.NoiseAssumptionsConfirmed && !quality) reasons.Add("相邻两阶未同时取得局部噪声支持");
-                if (!data.Options.NoiseAssumptionsConfirmed) reasons.Add("严格规则：要求相邻两阶整段误差通过，噪声比仅供查看");
+                if (!data.Options.NoiseAssumptionsConfirmed) reasons.Add("整段重构误差判据：要求相邻两阶整段误差通过，噪声比仅供查看");
                 if (consecutive < scan.Options.StableTransitions) reasons.Add($"推荐连续 {consecutive}/{scan.Options.StableTransitions} 次");
-                else reasons.Add(data.Options.NoiseAssumptionsConfirmed ? "满足条件化噪声推荐，整段质量提示保留" : "满足稳定、覆盖和整段质量推荐条件");
+                else reasons.Add(data.Options.NoiseAssumptionsConfirmed ? "满足 H1 局部噪声判据，整段质量提示保留" : "满足稳定、覆盖和整段质量推荐条件");
                 var reason = string.Join("；", reasons);
                 var response = new SharedCandidateChannelEvidence(Guid.Empty, "当前响应", supported, fit.RelativeError!.Value, localError, modeRatio, residualRatio,
                     noisePass, unavailable, noise.Floor, noise.ClampedPoints, noise.EffectiveAverages, reason);

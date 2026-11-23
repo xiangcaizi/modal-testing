@@ -3,7 +3,7 @@
  <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
  <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Margin="0,0,0,10">
-   <Button Content="对照严格 / 条件噪声依据…" Click="ComparePolicies" IsEnabled="{Binding CanImport}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
+   <Button Content="对照两种判据…" Click="ComparePolicies" IsEnabled="{Binding CanImport}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
    <TextBlock Text="{Binding SingleVersionSaveTarget}" TextWrapping="Wrap" Margin="0,0,0,8"/>
    <DockPanel><TextBlock Text="候选链" VerticalAlignment="Center" Margin="0,0,12,0"/><ComboBox x:Name="ChainSelector" ItemsSource="{Binding SingleChainOptions}" DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding SingleChainKey}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="选择候选链"/></DockPanel>
    <TextBlock Text="选择左侧阶次，右侧曲线与跨阶标记同步更新；查看不改变勾选。" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -11,7 +11,7 @@
   <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DataGrid x:Name="ChainGrid" ItemsSource="{Binding SingleChainRows}" SelectedItem="{Binding AdvancedCandidate}" IsEnabled="{Binding CanImport}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" SelectionMode="Single"><DataGrid.Columns>
-     <DataGridTextColumn Header="阶次" Binding="{Binding Pole.Order}" Width="50"/><DataGridTextColumn Header="Hz" Binding="{Binding Pole.FrequencyHz,StringFormat=G6}" Width="*"/><DataGridTextColumn Header="阻尼 %" Binding="{Binding Pole.DampingPercent,StringFormat=G5}" Width="*"/><DataGridTextColumn Header="推荐" Binding="{Binding SingleState}" Width="76"/>
+     <DataGridTextColumn Header="阶次" Binding="{Binding Pole.Order}" Width="50"/><DataGridTextColumn Header="Hz" Binding="{Binding Pole.FrequencyHz,StringFormat=G6}" Width="*"/><DataGridTextColumn Header="阻尼 %" Binding="{Binding Pole.DampingPercent,StringFormat=G5}" Width="*"/><DataGridTextColumn Header="当前判断" Binding="{Binding SingleState}" Width="76"/>
     </DataGrid.Columns></DataGrid>
     <TextBlock Grid.Row="1" Text="{Binding SingleChainChoiceSummary}" TextWrapping="Wrap" Margin="0,10,0,8"/>
     <Button Grid.Row="2" Content="本链仅勾选当前阶次" Command="{Binding SelectOnlyCurrentChainPoleCommand}"/>
