@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 31;
+    public const int FormatVersion = 32;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -164,6 +164,7 @@ public sealed partial class ProjectStore
         else if (document.Version >= 14 && document.SignalSetup?.Channels.Any(c => c.Sensor is not null) == true)
             throw new FormatException("工程缺少已绑定传感器的档案。");
         if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 32 && document.Workbench?.LiveImpact is not null) throw new FormatException("旧版本不能包含实时敲击采集设置。");
         if (document.Signals is { } signals)
         {
             if (document.Version < 13) throw new FormatException("旧工程版本不能包含信号归档。");

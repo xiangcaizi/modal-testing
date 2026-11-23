@@ -34,7 +34,7 @@ public sealed partial class MainWindowViewModel
     public bool ShowLegacyImpactNavigation => modalWorkflow && HasLegacyImpactRecords;
     public string WorkflowTitle => modalWorkflow ? "频响与模态分析" : "信号测量与后处理";
     public string WorkflowDescription => modalWorkflow ? "先计算频响与相干，再按需拟合模态；每个频响项对应一对激励与响应。" : "记录任意已配置通道，完成波形、频谱和统计分析；无需填写激励点。";
-    public string WorkflowSteps => modalWorkflow ? "通道与传感器 → 同步采集 → 信号后处理 / 敲击复核 → 频响与相干 → 模态拟合 → 振型与导出" : "通道与传感器 → 信号采集 → 信号后处理 → 保存 / 导出，完成测量。";
+    public string WorkflowSteps => modalWorkflow ? "通道与传感器 → 实时敲击（或录后复核）→ 频响与相干 → 模态拟合 → 振型与导出" : "通道与传感器 → 信号采集 → 信号后处理 → 保存 / 导出，完成测量。";
     private static bool IsModalPage(int tab) => tab is 1 or 2 or 3 or 4 or 6 or 7 or 8;
     private void SetModalWorkflow(bool value)
     {

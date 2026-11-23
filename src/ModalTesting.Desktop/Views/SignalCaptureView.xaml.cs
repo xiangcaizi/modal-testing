@@ -25,6 +25,7 @@ public partial class SignalCaptureView : UserControl
     {
         if (PageSubtitle is not null) PageSubtitle.Visibility = ActualHeight < 600 ? Visibility.Collapsed : Visibility.Visible;
         if (IepeDetailsScroll is not null) IepeDetailsScroll.MaxHeight = ActualHeight < 600 ? 70 : 130;
+        if (CaptureStatusScroll is not null) CaptureStatusScroll.MaxHeight = Math.Max(110, ActualHeight - 320);
         UpdateParameters();
     }
     private void ParametersToggle_Click(object sender, RoutedEventArgs e)
@@ -32,6 +33,8 @@ public partial class SignalCaptureView : UserControl
         parametersExpanded = SettingsPane.Visibility != Visibility.Visible;
         UpdateParameters();
     }
+    private void LivePlot_SizeChanged(object sender, SizeChangedEventArgs e)
+    { if (DataContext is MainWindowViewModel model) model.SetSignalPreviewHeight(e.NewSize.Height); }
     private void UpdateParameters()
     {
         if (SettingsPane is null || ParametersToggle is null) return;
@@ -48,8 +51,8 @@ public partial class SignalCaptureView : UserControl
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanStartSignalRecording: true } model) return;
-        var dialog = new SaveFileDialog { Title = "创建连续信号记录（不覆盖已有文件）", Filter = "信号记录 (*.mtsignal)|*.mtsignal", DefaultExt = ".mtsignal",
-            FileName = "signal-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".mtsignal", AddExtension = true, OverwritePrompt = true };
+        var dialog = new SaveFileDialog { Title = model.IsLiveImpactMode ? "创建实时敲击记录（不覆盖已有文件）" : "创建连续信号记录（不覆盖已有文件）", Filter = "信号记录 (*.mtsignal)|*.mtsignal", DefaultExt = ".mtsignal",
+            FileName = (model.IsLiveImpactMode ? "impact-" : "signal-") + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".mtsignal", AddExtension = true, OverwritePrompt = true };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         await model.StartSignalRecordingAsync(dialog.FileName);
     }

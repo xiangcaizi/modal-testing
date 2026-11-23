@@ -53,32 +53,41 @@ public sealed class SignalImpactAnalyzer
         foreach (var hit in hits)
         {
             token.ThrowIfCancellationRequested();
-            var flags = hit.Extra > 0 ? SignalImpactFlags.DoubleImpact : SignalImpactFlags.None;
-            var start = hit.Trigger - settings.PreTriggerSamples; var tail = 0d; var pre = 0d; var hash = new string('0', 64);
-            if (start < options.StartSample || start > options.StartSample + options.SampleCount - options.SegmentLength) flags |= SignalImpactFlags.Incomplete;
-            else
-            {
-                var values = await ReadAsync(reader, channels, start, options.SegmentLength, token).ConfigureAwait(false); hash = Hash(values);
-                for (var c = 0; c < channels.Length; c++)
-                {
-                    if (values[c].Any(v => Math.Abs(v) >= reader.Header.Channels[channels[c]].RangeVolts * .999)) flags |= SignalImpactFlags.Overload;
-                    var mean = values[c].Take(settings.PreTriggerSamples).Average();
-                    var peak = values[c].Max(v => Math.Abs(v - mean));
-                    var tailLength = Math.Max(8, options.SegmentLength / 10);
-                    // Include the force tail: a sustained force is not a settled impulse.
-                    var tailRatio = peak == 0 ? 0 : Math.Sqrt(values[c].TakeLast(tailLength).Average(v => Math.Pow((v - mean) / peak, 2)));
-                    var preRatio = peak == 0 ? 0 : Math.Sqrt(values[c].Take(settings.PreTriggerSamples).Average(v => Math.Pow((v - mean) / peak, 2)));
-                    tail = Math.Max(tail, tailRatio); pre = Math.Max(pre, preRatio);
-                }
-                if (tail > settings.TailRatioLimit) flags |= SignalImpactFlags.Tail;
-                if (pre > settings.PreTriggerRatioLimit) flags |= SignalImpactFlags.PreTrigger;
-            }
-            var candidate = new SignalImpactCandidate(hit.Trigger, hit.Extra, flags, tail, pre, hash, ImpactDecision.Pending, "");
-            if (flags != SignalImpactFlags.None) candidate = candidate with { Decision = ImpactDecision.Rejected, Reason = "自动排除：" + candidate.Quality };
+            var start = hit.Trigger - settings.PreTriggerSamples;
+            var values = start < options.StartSample || start > options.StartSample + options.SampleCount - options.SegmentLength
+                ? null : await ReadAsync(reader, channels, start, options.SegmentLength, token).ConfigureAwait(false);
+            var candidate = EvaluateCandidate(reader.Header, settings, channels, hit.Trigger, hit.Extra, values);
             candidates.Add(candidate); progress?.Report(new("检查敲击质量", candidates.Count, hits.Count, "次"));
         }
         token.ThrowIfCancellationRequested();
         return new(settings, responses, candidates);
+    }
+
+    // Shared by recorded and streaming capture, so acceptance has the same numerical meaning.
+    internal static SignalImpactCandidate EvaluateCandidate(SignalHeader header, SignalImpactSettings settings,
+        IReadOnlyList<int> channels, long trigger, int extra, double[][]? values)
+    {
+        var flags = extra > 0 ? SignalImpactFlags.DoubleImpact : SignalImpactFlags.None;
+        var tail = 0d; var pre = 0d; var hash = new string('0', 64);
+        if (values is null) flags |= SignalImpactFlags.Incomplete;
+        else
+        {
+            hash = Hash(values);
+            for (var c = 0; c < channels.Count; c++)
+            {
+                if (values[c].Any(v => Math.Abs(v) >= header.Channels[channels[c]].RangeVolts * .999)) flags |= SignalImpactFlags.Overload;
+                var mean = values[c].Take(settings.PreTriggerSamples).Average();
+                var peak = values[c].Max(v => Math.Abs(v - mean));
+                var tailLength = Math.Max(8, values[c].Length / 10);
+                var tailRatio = peak == 0 ? 0 : Math.Sqrt(values[c].TakeLast(tailLength).Average(v => Math.Pow((v - mean) / peak, 2)));
+                var preRatio = peak == 0 ? 0 : Math.Sqrt(values[c].Take(settings.PreTriggerSamples).Average(v => Math.Pow((v - mean) / peak, 2)));
+                tail = Math.Max(tail, tailRatio); pre = Math.Max(pre, preRatio);
+            }
+            if (tail > settings.TailRatioLimit) flags |= SignalImpactFlags.Tail;
+            if (pre > settings.PreTriggerRatioLimit) flags |= SignalImpactFlags.PreTrigger;
+        }
+        var candidate = new SignalImpactCandidate(trigger, extra, flags, tail, pre, hash, ImpactDecision.Pending, "");
+        return flags == SignalImpactFlags.None ? candidate : candidate with { Decision = ImpactDecision.Rejected, Reason = "自动排除：" + candidate.Quality };
     }
 
     public async Task<IReadOnlyList<SignalTransferSpectrum>> AnalyzeAsync(ISignalReader reader, SignalAnalysisOptions options,

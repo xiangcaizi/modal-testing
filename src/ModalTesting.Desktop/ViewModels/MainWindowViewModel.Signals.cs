@@ -37,7 +37,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<SignalCurveChoice> SignalCurves { get; } = [new(0, "FFT 幅值"), new(1, "功率谱"), new(2, "功率谱密度")];
     public IReadOnlyList<SignalChannelChoice> SignalChannels => signalReader?.Header.Channels.Select((c, i) => new SignalChannelChoice(i, c.Name + " · " + c.PhysicalChannel)).ToArray() ?? [];
     public bool IsSignalRecording => signalRecording;
-    public bool CanStartSignalRecording => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true;
+    public bool CanStartSignalRecording => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true && LiveImpactSetupError.Length == 0;
     public bool HasSignalRecording => signalReader is not null;
     public bool CanAnalyzeSignal => !IsBusy && signalReader is { SampleCount: >= 256 } && SignalParametersValid;
     public bool CanExportSignal => !IsBusy && SignalResult is not null;
@@ -82,6 +82,7 @@ public sealed partial class MainWindowViewModel
 
     private void InitializeSignals()
     {
+        InitializeLiveImpacts();
         RestoreSignalCalibrations(null);
         InitializeSignalInspection();
         InitializeSignalReadings();
@@ -100,6 +101,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSignalCommands()
     {
+        NotifyLiveImpacts();
         RefreshBackgroundAccess();
         Changed(nameof(CanViewSignalTransfer));
         foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
@@ -128,6 +130,7 @@ public sealed partial class MainWindowViewModel
         var setup = SignalCaptureSetup;
         var inputs = ResolveSignalInputs();
         VoltageCaptureSettings? settings = null;
+        LiveImpactCaptureSettings? liveSettings = null;
         double rate;
         try
         {
@@ -140,6 +143,14 @@ public sealed partial class MainWindowViewModel
                 setup.Channels[i].Input?.Coupling ?? InputCoupling.DC, rangeVolts: SelectedVoltageDevice.Capabilities.InputRangeVolts,
                 excitationAmps: setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
             SelectedVoltageDevice.Capabilities.Validate(settings);
+            if (IsLiveImpactMode)
+            {
+                liveSettings = liveImpactDraft.Parse();
+                var (reference, _) = liveSettings.Channels(setup);
+                if (liveSettings.Quality.TriggerNewtons >= settings.Inputs[reference].RangeVolts * setup.Channels[reference].Sensor!.Calibration.ScalePerVolt())
+                    throw new ArgumentException("力触发阈值必须小于参考通道的量程。");
+                if (ProjectSignalRecords.Count >= ProjectSignals.MaximumRecords) throw new ArgumentException("工程记录已达上限，请新建工程后开始测试。");
+            }
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
@@ -147,6 +158,7 @@ public sealed partial class MainWindowViewModel
         var generation = ++signalGeneration;
         ResetIepeDiagnostics();
         signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null; lastCapturePreview = null;
+        liveImpactProgress = null; activeLiveImpacts = null;
         signalLiveChannelNames = setup.Channels.Select(c => c.Name).ToArray(); NotifySignalPreviewGroups();
         SignalCapturePath = Path.GetFullPath(path); SignalCaptureState = "正在检查保存位置"; NotifySignalStorage();
         IsBusy = true; ErrorMessage = ""; SelectedTab = 9;
@@ -159,6 +171,9 @@ public sealed partial class MainWindowViewModel
             ApplyCaptureProgress(p);
         });
         var recorderReturned = false;
+        LiveImpactSignalSource? live = null;
+        SignalCaptureOutcome? savedOutcome = null;
+        var liveProgress = new Progress<LiveImpactProgress>(p => { if (generation == signalGeneration && signalRecording) ApplyLiveImpactProgress(p); });
         try
         {
             signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, inputs.Length)); NotifySignalStorage();
@@ -175,6 +190,8 @@ public sealed partial class MainWindowViewModel
                 var handedToRecorder = false;
                 try
                 {
+                    if (liveSettings is not null)
+                    { live = new LiveImpactSignalSource(source, setup, liveSettings, liveProgress); activeLiveImpacts = live; source = live; }
                     await using var sink = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup));
                     handedToRecorder = true;
                     var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe, inputs.Length);
@@ -183,6 +200,7 @@ public sealed partial class MainWindowViewModel
                 finally { if (!handedToRecorder) source.Dispose(); }
             });
             recorderReturned = true; progress.Flush(); progress.Dispose();
+            savedOutcome = outcome;
             SignalCaptureState = outcome.Completion == SignalCompletion.Interrupted ? "已中断 · 完整数据保留" : "已保存";
             SignalStatus = outcome.Completion == SignalCompletion.Interrupted ? "录制中断：" + outcome.Message : $"已停止并保存 {outcome.SampleCount:N0} 点/通道。";
             if (outcome.Completion == SignalCompletion.Interrupted) ErrorMessage = outcome.Message;
@@ -215,7 +233,9 @@ public sealed partial class MainWindowViewModel
             progress.Dispose(); signalGeneration++; signalRecording = false; signalEnding = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
             Changed(nameof(IsSignalRecording)); Changed(nameof(DeviceStatus));
             NotifyIepeDiagnostics();
+            activeLiveImpacts = null; NotifyLiveImpacts();
         }
+        if (live is not null && savedOutcome is not null) await CompleteLiveImpactAsync(live, savedOutcome);
     }
 
     public async Task<bool> OpenSignalAsync(string path, SignalRecentRecord? expected = null)
@@ -409,8 +429,8 @@ public sealed partial class MainWindowViewModel
         plot.Legends.Add(new Legend { LegendPlacement = LegendPlacement.Outside, LegendPosition = LegendPosition.TopRight,
             LegendOrientation = LegendOrientation.Horizontal, LegendBackground = OxyColors.White });
         if (SplitSignalChannels) plot.Axes.RemoveAt(1);
-        var first = signalPreviewGroup * 4;
-        var channels = Math.Min(4, progress.Preview!.Channels.Count - first);
+        var first = signalPreviewGroup * signalPreviewGroupSize;
+        var channels = Math.Min(signalPreviewGroupSize, progress.Preview!.Channels.Count - first);
         for (var slot = 0; slot < channels; slot++)
         {
             var c = first + slot;

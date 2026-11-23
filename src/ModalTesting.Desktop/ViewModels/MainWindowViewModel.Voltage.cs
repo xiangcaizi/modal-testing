@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
             RefreshVoltageCommands();
         }
     }
-    public string VoltageRate { get => voltageRate; set => Set(ref voltageRate, value); }
+    public string VoltageRate { get => voltageRate; set { if (Set(ref voltageRate, value)) Changed(nameof(LiveImpactTiming)); } }
     public string VoltageDeviceStatus { get => voltageDeviceStatus; private set => Set(ref voltageDeviceStatus, value); }
     public bool HasLegacyVoltageRecord => VoltageRecord is not null;
     public VoltageRecord? VoltageRecord { get; private set; }

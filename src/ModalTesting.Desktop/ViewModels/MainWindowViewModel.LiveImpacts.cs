@@ -1,0 +1,135 @@
+using System.Globalization;
+using ModalTesting.Core.Acquisition;
+using ModalTesting.Core.Signals;
+using ModalTesting.Numerics.Signals;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed partial class MainWindowViewModel
+{
+    private LiveImpactCaptureDraft liveImpactDraft = new();
+    private LiveImpactSignalSource? activeLiveImpacts;
+    private LiveImpactProgress? liveImpactProgress;
+    public IReadOnlyList<string> SignalCaptureModes { get; } = ["连续记录 · 手动停止", "实时敲击 · 合格次数达标后完成"];
+    public int SignalCaptureMode { get => liveImpactDraft.Enabled ? 1 : 0; set { if (value is 0 or 1) EditLiveImpact(liveImpactDraft with { Enabled = value == 1 }); } }
+    public bool IsLiveImpactMode => liveImpactDraft.Enabled;
+    public string LiveImpactTarget { get => liveImpactDraft.TargetCount; set => EditLiveImpact(liveImpactDraft with { TargetCount = value }); }
+    public string LiveImpactLength { get => liveImpactDraft.SegmentLength; set => EditLiveImpact(liveImpactDraft with { SegmentLength = value }); }
+    public string LiveImpactThreshold { get => liveImpactDraft.Threshold; set => EditLiveImpact(liveImpactDraft with { Threshold = value }); }
+    public string LiveImpactPreTrigger { get => liveImpactDraft.PreTrigger; set => EditLiveImpact(liveImpactDraft with { PreTrigger = value }); }
+    public string LiveImpactTailLimit { get => liveImpactDraft.TailLimit; set => EditLiveImpact(liveImpactDraft with { TailLimit = value }); }
+    public string LiveImpactPreLimit { get => liveImpactDraft.PreLimit; set => EditLiveImpact(liveImpactDraft with { PreLimit = value }); }
+    public string SignalCaptureSubtitle => IsLiveImpactMode ? "逐次检查敲击质量 · 合格次数达标后自动计算 H1 与相干 · 原始电压完整保存" : "持续记录原始电压 · 手动停止并保存 · 记录可在无设备时独立分析";
+    public string SignalStartLabel => IsLiveImpactMode ? "选择文件并开始测试…" : "选择文件并开始…";
+    public string LiveImpactSetupError
+    {
+        get
+        {
+            if (!IsLiveImpactMode) return "";
+            try { liveImpactDraft.Parse().Channels(SignalCaptureSetup); return ""; }
+            catch (Exception e) when (IsSignalError(e)) { return e.Message; }
+        }
+    }
+    public string LiveImpactTiming
+    {
+        get
+        {
+            if (!int.TryParse(LiveImpactLength, out var n) || n <= 0 || !int.TryParse(LiveImpactPreTrigger, out var pre) ||
+                !double.TryParse(VoltageRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate) || !double.IsFinite(rate) || rate <= 0) return "填写参数后显示时长与频率间隔。";
+            rate = IsSignalRecording && signalLiveRate > 0 ? signalLiveRate : rate;
+            return $"每段 {n / rate:G4} s · 频率间隔约 {rate / n:G4} Hz\n预触发 {pre / rate:G4} s；请等待“可敲击”提示后再敲下一次。";
+        }
+    }
+    public string LiveImpactChannelSummary => string.Join("\n", SignalCaptureSetup.Channels.Where(c => c.Role != SignalChannelRole.General)
+        .Select(c => $"{(c.Role == SignalChannelRole.Reference ? "力参考" : "响应")}：{c.Name} · {c.InputChannel ?? "待绑定"}"));
+    public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTarget} 次";
+    public string LiveImpactInstruction => liveImpactProgress is null ? "开始后先等待传感器稳定，再按提示敲击。"
+        : !IsSignalRecording ? "本组采集已结束。可在频响页复核、排除敲击并重新计算；再次开始会创建新的记录。"
+        : signalEnding || liveImpactProgress.TargetReached ? "次数已达标或正在停止，请勿继续敲击；正在保存原始数据。"
+        : liveImpactProgress.Capturing ? "已触发，正在记录响应和检查连击；请勿继续敲击。"
+        : "可敲击：在同一激励位置、同一方向敲击一次。";
+    public string LiveImpactLastResult => liveImpactProgress?.Candidates.LastOrDefault() is not { } c ? "单次检查：连击、过载、触发前背景、尾部衰减。"
+        : c.Decision == ImpactDecision.Accepted ? $"上一击通过规则检查 · 尾部 {c.WorstTailRatio:P1} · 触发前 {c.WorstPreTriggerRatio:P1}。" : c.Reason;
+    public IReadOnlyList<string> LiveImpactHistory => liveImpactProgress?.Candidates.Select((c, i) =>
+        $"{i + 1:00} · {(c.Decision == ImpactDecision.Accepted ? "合格" : "排除")} · {(c.Decision == ImpactDecision.Accepted ? c.Quality : c.Reason)}").ToArray() ?? [];
+    public RelayCommand UndoLiveImpactCommand { get; private set; } = null!;
+    private void InitializeLiveImpacts() => UndoLiveImpactCommand = new(() =>
+    {
+        if (liveImpactProgress?.Candidates.LastOrDefault(c => c.Decision == ImpactDecision.Accepted) is { } candidate)
+            activeLiveImpacts?.UndoAccepted(candidate.TriggerSample);
+    }, () => IsSignalRecording && !signalEnding && activeLiveImpacts is not null && liveImpactProgress is { TargetReached: false, Accepted: > 0 });
+    private void EditLiveImpact(LiveImpactCaptureDraft draft)
+    {
+        if (IsBusy || draft == liveImpactDraft) return;
+        liveImpactDraft = draft; liveImpactProgress = null;
+        if (draft.Enabled) SetModalWorkflow(true);
+        NotifyLiveImpacts(); MarkWorkbenchChanged();
+    }
+    private void NotifyLiveImpacts()
+    {
+        foreach (var name in new[] { nameof(SignalCaptureMode), nameof(IsLiveImpactMode), nameof(LiveImpactTarget), nameof(LiveImpactLength),
+            nameof(LiveImpactThreshold), nameof(LiveImpactPreTrigger), nameof(LiveImpactTailLimit), nameof(LiveImpactPreLimit),
+            nameof(SignalCaptureSubtitle), nameof(SignalStartLabel), nameof(LiveImpactSetupError), nameof(LiveImpactTiming),
+            nameof(LiveImpactChannelSummary), nameof(LiveImpactCount), nameof(LiveImpactInstruction), nameof(LiveImpactLastResult), nameof(LiveImpactHistory), nameof(CanStartSignalRecording) }) Changed(name);
+        UndoLiveImpactCommand?.Refresh();
+    }
+    private void ApplyLiveImpactProgress(LiveImpactProgress value)
+    {
+        liveImpactProgress = value;
+        if (IsSignalRecording && !signalEnding)
+        {
+            SignalCaptureState = value.TargetReached ? "敲击达标 · 正在保存" : value.Capturing ? "已触发 · 请勿敲击" : "等待敲击";
+            SignalStatus = LiveImpactCount + " · " + LiveImpactInstruction; StatusText = SignalStatus;
+        }
+        NotifyLiveImpacts();
+    }
+    private async Task CompleteLiveImpactAsync(LiveImpactSignalSource live, SignalCaptureOutcome outcome)
+    {
+        if (signalReader is not { } reader || reader.Header.Id != live.Header.Id) return;
+        var settings = live.Settings;
+        SignalSegmentLength = settings.SegmentLength.ToString(CultureInfo.InvariantCulture);
+        AddCurrentSignalToProject();
+        if (ShowAddCurrentSignalToProject || reader.SampleCount < settings.SegmentLength)
+        {
+            liveImpactProgress = new(reader.SampleCount, settings.TargetCount, false, false, []);
+            SignalStatus = ShowAddCurrentSignalToProject ? "原始记录已保存，但无法加入工程；请检查工程记录容量。" : "原始记录已保存，尚无完整敲击段；可以重新开始测试。";
+            StatusText = SignalStatus; NotifyLiveImpacts(); return;
+        }
+        var options = settings.Options(reader.Header, reader.SampleCount);
+        using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true;
+        var progress = BeginSignalProgress("复核已保存的敲击片段");
+        try
+        {
+            // The file is authoritative: never publish acceptance for data that failed to reach disk.
+            var review = await Task.Run(() => new SignalImpactAnalyzer().DetectAsync(reader, options, settings.Responses(reader.Header), settings.Quality, cancel.Token, progress));
+            var decisions = live.Candidates.ToDictionary(c => c.TriggerSample);
+            review = new(review.Settings, review.Responses, review.Candidates.Select(c =>
+                decisions.TryGetValue(c.TriggerSample, out var decision) && decision.SampleFingerprint == c.SampleFingerprint && decision.Flags == c.Flags
+                    ? c with { Decision = decision.Decision, Reason = decision.Reason } : c).ToArray());
+            cancel.Token.ThrowIfCancellationRequested();
+            var editor = new SignalTransferEditorModel(this, reader.Header, options);
+            editor.RestoreImpacts(review); RegisterFrequencyDraft(editor);
+            transferDraft = editor; transferRecordTitle = SignalRecordTitle; frequencySource = FrequencySourceKind.SignalRecord;
+            RefreshFrequencyWorkspace(); SelectedTab = 4; MarkWorkbenchChanged();
+            liveImpactProgress = new(reader.SampleCount, settings.TargetCount, false, review.AcceptedCount >= settings.TargetCount, review.Candidates);
+            if (outcome.Completion == SignalCompletion.SourceEnded && live.TargetReached && review.AcceptedCount >= settings.TargetCount)
+            {
+                SignalCaptureState = "敲击达标 · 正在计算 H1";
+                var spectra = await Task.Run(() => new SignalImpactAnalyzer().AnalyzeAsync(reader, options, review, cancel.Token, progress));
+                cancel.Token.ThrowIfCancellationRequested(); editor.Publish(spectra); editor.TabIndex = 2;
+                SignalCaptureState = "测试完成 · H1 已计算";
+                SignalStatus = $"已完成 {review.AcceptedCount} 次合格敲击，自动计算 {spectra.Count} 路 H1 与相干；请检查有效频段，Ctrl+S 保存工程。";
+            }
+            else
+            {
+                editor.TabIndex = 1; editor.ImpactTabIndex = 1;
+                SignalStatus = $"本组提前结束，保留 {review.AcceptedCount}/{settings.TargetCount} 次合格敲击及复核记录；未自动计算 H1。可手动复核计算，或重新测试。";
+                editor.Message = SignalStatus;
+            }
+            StatusText = SignalStatus; MarkWorkbenchChanged();
+        }
+        catch (OperationCanceledException) { SignalCaptureState = "已保存 · 自动分析取消"; SignalStatus = "已取消自动分析；原始记录已保存，已有复核草稿保留。"; StatusText = SignalStatus; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; SignalCaptureState = "已保存 · 自动分析未完成"; SignalStatus = "原始记录已保存；自动分析未完成，可在后处理中继续。"; StatusText = SignalStatus; }
+        finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; if (outcome.Completion == SignalCompletion.Interrupted && iepeDiagnostics?.RequiresStop == true) SelectedTab = 9; NotifyLiveImpacts(); }
+    }
+}

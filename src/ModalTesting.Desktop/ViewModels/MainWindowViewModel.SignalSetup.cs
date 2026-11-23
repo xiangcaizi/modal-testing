@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel
         if (setup.Revision == SignalCaptureSetup.Revision) return true;
         SignalSensors = catalog; Changed(nameof(SignalSensors));
         SignalCaptureSetup = setup; ResetIepeDiagnostics(); Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
+        NotifyLiveImpacts();
         if (lastCapturePreview is null) NotifySignalPreviewGroups();
         MarkProjectChanged(); StatusText = "通道与传感器配置已应用到后续采集；已有记录及后处理换算保持不变。"; return true;
     }
@@ -40,6 +41,7 @@ public sealed partial class MainWindowViewModel
         SignalCaptureSetup = setup ?? SignalSetup.VoltagePair();
         ResetIepeDiagnostics();
         Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
+        NotifyLiveImpacts();
         if (lastCapturePreview is null) NotifySignalPreviewGroups();
     }
     public string SignalRecordedChannelDetails

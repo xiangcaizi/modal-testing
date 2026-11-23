@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.60.0；写入工程格式版本：31，兼容读取版本 1—30。
+应用版本：0.63.0；写入工程格式版本：32，支持读取版本 1—32。
+
+0.63 新增可选 `workbench.liveImpact`：`enabled`、`targetCount`、`segmentLength`、`threshold`、`preTrigger`、`tailLimit`、`preLimit`。除 enabled 外均为最多 128 字符、不含控制字符的参数草稿；允许保留未完成输入，开始采集前解析并验证。默认未编辑设置可省略该字段，低于 v32 的工程拒绝携带非空 liveImpact。实时候选决定与自动 H1 使用既有 frequencyDrafts 结构，重开不启动硬件或重新计算。旧工程另存升级，信号原始格式不变。
 
 0.60 在工作结果与单响应历史快照的 `advancedModal` 新增 `refinementAdopted` 布尔值。缺省为 false，不能因存在 `refinement` 自动推断为 true；低于 v31 时拒绝 true。true 必须有精修、停止状态 Converged 且每个复核项都不是 NeedsReview；读取时按保存数据重建复核再校验，不重新拟合。普通 FRF 的 NoiseUnavailable 或 AssumptionsUnconfirmed 不冒称统计通过，但允许人工采用。新精修/新重构/新扫描重置采用，取消失败保持；仅候选评估与续扫保持原结果的采用状态。
 
@@ -27,7 +29,7 @@
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `30`；支持读取 `1`—`30`，未知版本拒绝 |
+| version | 写入整数 `32`；支持读取 `1`—`32`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |

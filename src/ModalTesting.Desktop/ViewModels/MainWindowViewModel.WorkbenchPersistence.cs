@@ -89,12 +89,14 @@ public sealed partial class MainWindowViewModel
     {
         RememberSignalPlots();
         var drafts = frequencyDrafts.Values.Select(editor => editor.CaptureDraft(ProjectSignalRecords.Single(r => r.Value.Record.Id == editor.Header.Id).Value.Record.Samples)).ToArray();
-        return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray(), backgroundState);
+        return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray(), backgroundState,
+            liveImpactDraft == new LiveImpactCaptureDraft() ? null : liveImpactDraft);
     }
     private void ClearWorkbenchDrafts()
     {
         foreach (var draft in frequencyDrafts.Values) draft.DraftChanged -= MarkWorkbenchChanged;
         frequencyDrafts.Clear(); signalPlotStates.Clear(); transferDraft = null;
+        liveImpactDraft = new(); liveImpactProgress = null; NotifyLiveImpacts();
         RestoreBackground(null);
         Changed(nameof(FrequencyDraftCount));
     }
@@ -102,6 +104,7 @@ public sealed partial class MainWindowViewModel
     {
         ClearWorkbenchDrafts();
         if (state is null) return;
+        liveImpactDraft = state.LiveImpact ?? new(); NotifyLiveImpacts();
         RestoreBackground(state.Background);
         foreach (var draft in state.FrequencyDrafts) RegisterFrequencyDraft(SignalTransferEditorModel.RestoreDraft(this, draft));
         foreach (var view in state.SignalViews) signalPlotStates.Add(view.RecordId, view);

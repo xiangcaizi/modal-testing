@@ -77,7 +77,8 @@ public sealed class FrequencyAnalysisDraft
 public sealed class ProjectWorkbenchState
 {
     public ProjectWorkbenchState(bool modalWorkflow, int page, int frequencySource, Guid? frequencyRecordId,
-        IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews, SignalBackgroundState? background = null)
+        IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews, SignalBackgroundState? background = null,
+        LiveImpactCaptureDraft? liveImpact = null)
     {
         if (page is < 0 or > 10 || frequencySource is < 0 or > 3 || frequencyDrafts is null || signalViews is null ||
             frequencyDrafts.Count > ProjectSignals.MaximumRecords || signalViews.Count > ProjectSignals.MaximumRecords ||
@@ -90,6 +91,7 @@ public sealed class ProjectWorkbenchState
         ModalWorkflow = modalWorkflow; Page = page; FrequencySource = frequencySource; FrequencyRecordId = frequencyRecordId;
         FrequencyDrafts = Array.AsReadOnly(frequencyDrafts.ToArray()); SignalViews = Array.AsReadOnly(signalViews.ToArray());
         Background = background;
+        liveImpact?.Validate(); LiveImpact = liveImpact;
     }
     public bool ModalWorkflow { get; }
     public int Page { get; }
@@ -98,6 +100,7 @@ public sealed class ProjectWorkbenchState
     public IReadOnlyList<FrequencyAnalysisDraft> FrequencyDrafts { get; }
     public IReadOnlyList<SignalPlotState> SignalViews { get; }
     public SignalBackgroundState? Background { get; }
+    public LiveImpactCaptureDraft? LiveImpact { get; }
     public void Validate(ProjectSignals? signals)
     {
         Background?.Validate(signals);

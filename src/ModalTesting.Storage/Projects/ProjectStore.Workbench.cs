@@ -5,7 +5,8 @@ namespace ModalTesting.Storage.Projects;
 
 internal sealed record WorkbenchDocument(bool ModalWorkflow, int Page, int FrequencySource, Guid? FrequencyRecordId,
     FrequencyDraftDocument[] FrequencyDrafts, SignalPlotState[] SignalViews,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalBackgroundState? Background = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] SignalBackgroundState? Background = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] LiveImpactCaptureDraft? LiveImpact = null);
 internal sealed record FrequencyDraftDocument(SignalHeader Header, long Samples, SignalAnalysisOptions Options,
     FrequencyDraftSettings Settings, SignalImpactReview? Review, DraftSpectrumDocument[] Results);
 internal sealed record DraftSpectrumDocument(string Algorithm, string Fingerprint, SignalTransferSource Source, SpectralDensityDocument[] Densities);
@@ -15,7 +16,7 @@ public sealed partial class ProjectStore
     private static WorkbenchDocument? ToDocument(ProjectWorkbenchState? state) => state is null ? null : new(state.ModalWorkflow, state.Page,
         state.FrequencySource, state.FrequencyRecordId, state.FrequencyDrafts.Select(d => new FrequencyDraftDocument(d.Header, d.Samples, d.Options,
             d.Settings, d.Review, d.Results.Select(r => new DraftSpectrumDocument(r.AlgorithmId, r.Fingerprint, r.Source,
-                r.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())).ToArray())).ToArray(), state.SignalViews.ToArray(), state.Background);
+                r.Bins.Select(b => new SpectralDensityDocument(b.Density.Force, b.Density.Response, b.Density.Cross.Real, b.Density.Cross.Imaginary)).ToArray())).ToArray())).ToArray(), state.SignalViews.ToArray(), state.Background, state.LiveImpact);
     private static ProjectWorkbenchState? FromDocument(WorkbenchDocument? state)
     {
         if (state is null) return null;
@@ -28,6 +29,6 @@ public sealed partial class ProjectStore
                 var spectrum = new SignalTransferSpectrum(r.Source, r.Densities.Select(b => new SpectralDensity(b.Force, b.Response, new(b.CrossReal, b.CrossImaginary))));
                 if (r.Algorithm != spectrum.AlgorithmId || r.Fingerprint != spectrum.Fingerprint) throw new FormatException("草稿谱数据或来源指纹不一致。");
                 return spectrum;
-            }).ToArray())).ToArray(), state.SignalViews, state.Background);
+            }).ToArray())).ToArray(), state.SignalViews, state.Background, state.LiveImpact);
     }
 }

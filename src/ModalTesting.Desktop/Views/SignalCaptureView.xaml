@@ -4,9 +4,9 @@
     <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
     <Grid Margin="16,12,16,12" SizeChanged="Workbench_SizeChanged">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,12"><TextBlock Text="信号采集" Style="{StaticResource PageTitle}" /><TextBlock x:Name="PageSubtitle" Text="持续记录原始电压 · 手动停止并保存 · 记录可在无设备时独立分析" Style="{StaticResource Description}" /></StackPanel>
+        <StackPanel Margin="0,0,0,12"><WrapPanel><TextBlock Text="信号采集" Style="{StaticResource PageTitle}" Margin="0,0,20,0" /><ComboBox x:Name="CaptureMode" ItemsSource="{Binding SignalCaptureModes}" SelectedIndex="{Binding SignalCaptureMode}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="采集方式" MinWidth="240" VerticalAlignment="Center" Margin="0,0,0,4" /></WrapPanel><TextBlock x:Name="PageSubtitle" Text="{Binding SignalCaptureSubtitle}" Style="{StaticResource Description}" /></StackPanel>
         <WrapPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button x:Name="StartRecording" Content="选择文件并开始…" Click="Start_Click" IsEnabled="{Binding CanStartSignalRecording}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+            <Button x:Name="StartRecording" Content="{Binding SignalStartLabel}" Click="Start_Click" IsEnabled="{Binding CanStartSignalRecording}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="StopRecording" Content="停止并保存" Command="{Binding StopSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="CheckIepe" Content="检查 IEPE 线路" Command="{Binding CheckIepeCommand}" Margin="0,0,8,0" ToolTip="按当前通道设置供电并检查开路/短路，约 5—6 秒；结束后关闭 IEPE，不保存波形。" />
             <Button x:Name="CancelIepe" Content="取消检查" Command="{Binding CancelIepeCheckCommand}" Margin="0,0,8,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsIepeChecking}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
@@ -19,10 +19,28 @@
             <Border x:Name="SettingsPane" Style="{StaticResource Card}" Padding="0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="16" IsEnabled="{Binding CanImport}">
+                        <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,12" />
+                        <StackPanel x:Name="LiveImpactSettings">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLiveImpactMode}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <TextBlock Text="目标合格次数（2—100）" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="LiveImpactTarget" Text="{Binding LiveImpactTarget, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="目标合格敲击次数" Margin="0,0,0,8" />
+                            <TextBlock Text="每段点数（256—32768，2 的幂）" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding LiveImpactLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击每段点数" Margin="0,0,0,8" />
+                            <TextBlock Text="正向力触发阈值 (N)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding LiveImpactThreshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击正向触发阈值" />
+                            <TextBlock Text="{Binding LiveImpactTiming}" Style="{StaticResource Description}" Margin="0,8,0,8" />
+                            <Expander Header="预触发与质量规则" Margin="0,0,0,8"><StackPanel>
+                                <TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击预触发点数" />
+                                <TextBlock Text="尾部 RMS / 峰值上限" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactTailLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击尾部比值上限" />
+                                <TextBlock Text="触发前 RMS / 峰值上限" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactPreLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击触发前比值上限" />
+                                <TextBlock Text="默认 0.05 即 5%。所有选中参考与响应均参与检查；通过规则不代表测量精度合格。相干在多次平均后评估。" Style="{StaticResource Description}" Margin="0,6,0,0" />
+                            </StackPanel></Expander>
+                            <TextBlock Text="{Binding LiveImpactChannelSummary}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                            <TextBlock x:Name="LiveImpactError" Text="{Binding LiveImpactSetupError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,12" />
+                        </StackPanel>
                         <TextBlock Text="数据源" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="请求采样率 (Hz)" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="连续采集请求采样率" Margin="0,0,0,16" />
-                        <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,8" />
                         <TextBlock Text="{Binding SignalSetupSummary}" Style="{StaticResource Description}" Margin="0,0,0,16" />
                         <TextBlock Text="硬件设备" Style="{StaticResource SectionTitle}" />
                         <Button Content="刷新 NI 设备" Command="{Binding RefreshVoltageDevicesCommand}" Margin="0,0,0,10" />
@@ -37,13 +55,16 @@
                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <ScrollViewer x:Name="CaptureStatusScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="320">
+                        <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <WrapPanel Margin="0,0,0,8">
                             <TextBlock x:Name="CaptureState" Text="{Binding SignalCaptureState}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,14,0" />
                             <TextBlock Text="硬件信号" Margin="0,0,12,0" />
                             <TextBlock Text="{Binding SignalLiveSummary}" TextWrapping="Wrap" />
                         </WrapPanel>
-                        <Border Grid.Row="1" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">
+                        <Border Grid.Row="2" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">
                             <Border.Style><Style TargetType="Border">
                                 <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
                                 <Style.Triggers><DataTrigger Binding="{Binding SignalSpaceWarning}" Value="True"><Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}" /></DataTrigger><DataTrigger Binding="{Binding HasSignalCapturePath}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
@@ -58,17 +79,28 @@
                                 <TextBlock x:Name="SpaceDetail" Text="{Binding SignalSpaceDetail}" TextWrapping="Wrap" Margin="0,4,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SignalSpaceWarning}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                             </StackPanel>
                         </Border>
-                        <WrapPanel Grid.Row="2" Margin="0,0,0,6"><CheckBox Content="分开显示通道（各自电压刻度）" IsChecked="{Binding SplitSignalChannels}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <ComboBox x:Name="PreviewGroup" ItemsSource="{Binding SignalPreviewGroups}" SelectedValuePath="Index" SelectedValue="{Binding SelectedSignalPreviewGroup}" DisplayMemberPath="Label" AutomationProperties.Name="预览通道组" ToolTip="每组最多显示 4 个通道，所有启用通道均完整写盘。"><ComboBox.Style><Style TargetType="ComboBox"><Style.Triggers><DataTrigger Binding="{Binding HasMultipleSignalPreviewGroups}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></ComboBox.Style></ComboBox>
-                        </WrapPanel>
-                        <Border Grid.Row="3" Padding="8,6" CornerRadius="4" Margin="0,0,0,6">
+                        <Border Grid.Row="4" Padding="8,6" CornerRadius="4" Margin="0,0,0,6">
                             <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{StaticResource AccentSoftBrush}" /><Style.Triggers><DataTrigger Binding="{Binding IepeStatusWarning}" Value="True"><Setter Property="Background" Value="{StaticResource WarningSurfaceBrush}" /></DataTrigger></Style.Triggers></Style></Border.Style>
                             <Expander x:Name="IepeDetails" AutomationProperties.Name="IEPE 线路检测详情">
                                 <Expander.Header><TextBlock x:Name="IepeSummary" Text="{Binding IepeStatusText}" TextWrapping="Wrap" FontWeight="SemiBold" /></Expander.Header>
                                 <ScrollViewer x:Name="IepeDetailsScroll" MaxHeight="130" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"><TextBlock x:Name="IepeChannels" Text="{Binding IepeStatusDetail}" TextWrapping="Wrap" /></ScrollViewer>
                             </Expander>
                         </Border>
-                        <oxy:PlotView x:Name="LivePlot" Grid.Row="4" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" ToolTip="最近 5 秒滚动波形；绘图按区间保留极值，原始数据逐点保存。" />
+                        <Border x:Name="LiveImpactPanel" Grid.Row="1" Padding="10,8" Margin="0,0,0,6" CornerRadius="4" Background="{StaticResource AccentSoftBrush}">
+                            <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLiveImpactMode}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Border.Style>
+                            <StackPanel>
+                                <WrapPanel><TextBlock x:Name="LiveImpactCountText" Text="{Binding LiveImpactCount}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button x:Name="UndoLiveImpact" Content="撤销上一合格敲击" Command="{Binding UndoLiveImpactCommand}" Style="{StaticResource QuietButton}" ToolTip="敲错位置或方向时撤销；原始数据保留，需要补敲一次。" /></WrapPanel>
+                                <TextBlock x:Name="LiveImpactInstructionText" Text="{Binding LiveImpactInstruction}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                <Expander Margin="0,4,0,0"><Expander.Header><TextBlock Text="{Binding LiveImpactLastResult}" TextWrapping="Wrap" /></Expander.Header><ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding LiveImpactHistory}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Expander>
+                            </StackPanel>
+                        </Border>
+                        </Grid>
+                        </ScrollViewer>
+                        <WrapPanel Grid.Row="1" Margin="0,6,0,6"><CheckBox Content="分开显示通道（各自电压刻度）" IsChecked="{Binding SplitSignalChannels}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox x:Name="PreviewGroup" ItemsSource="{Binding SignalPreviewGroups}" SelectedValuePath="Index" SelectedValue="{Binding SelectedSignalPreviewGroup}" DisplayMemberPath="Label" MaxWidth="260" AutomationProperties.Name="预览通道组" ToolTip="切换预览通道；所有启用通道均完整写盘。"><ComboBox.Style><Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Style.Triggers><DataTrigger Binding="{Binding HasMultipleSignalPreviewGroups}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></ComboBox.Style></ComboBox>
+                        </WrapPanel>
+                        <oxy:PlotView x:Name="LivePlot" Grid.Row="2" SizeChanged="LivePlot_SizeChanged" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" ToolTip="最近 5 秒滚动波形；绘图按区间保留极值，原始数据逐点保存。" />
                     </Grid>
                 </Border>
                 <Border x:Name="RecentRecordsPane" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Visibility="Collapsed">

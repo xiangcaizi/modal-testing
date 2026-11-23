@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../Shared/LiveImpactHardwareFixture.cs" Link="TestSupport/LiveImpactHardwareFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/DuplicateReviewFixture.cs" Link="TestSupport/DuplicateReviewFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../Shared/SignalFixture.cs" Link="TestSupport/SignalFixture.cs" /></ItemGroup>
 

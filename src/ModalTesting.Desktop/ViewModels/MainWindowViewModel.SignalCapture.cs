@@ -12,8 +12,21 @@ public sealed partial class MainWindowViewModel
     private SignalCaptureProgress? lastCapturePreview;
     private string[] signalLiveChannelNames = [];
     private int signalPreviewGroup;
-    public IReadOnlyList<SignalChannelChoice> SignalPreviewGroups => Enumerable.Range(0, ((lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count) + 3) / 4)
-        .Select(i => new SignalChannelChoice(i, $"预览通道 {i * 4 + 1}—{Math.Min(i * 4 + 4, lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count)}")).ToArray();
+    private int signalPreviewGroupSize = 4;
+    public IReadOnlyList<SignalChannelChoice> SignalPreviewGroups => Enumerable.Range(0, ((lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count) + signalPreviewGroupSize - 1) / signalPreviewGroupSize)
+        .Select(i => new SignalChannelChoice(i, signalPreviewGroupSize == 1
+            ? $"预览 {i + 1} · {signalLiveChannelNames.ElementAtOrDefault(i) ?? SignalCaptureSetup.Channels.ElementAtOrDefault(i)?.Name}"
+            : $"预览通道 {i * signalPreviewGroupSize + 1}—{Math.Min((i + 1) * signalPreviewGroupSize, lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count)}")).ToArray();
+    public void SetSignalPreviewHeight(double height)
+    {
+        if (!double.IsFinite(height) || height <= 0) return;
+        var size = Math.Clamp((int)((height - 60) / 85), 1, 4);
+        if (size == signalPreviewGroupSize) return;
+        var first = signalPreviewGroup * signalPreviewGroupSize;
+        signalPreviewGroupSize = size; signalPreviewGroup = first / size;
+        Changed(nameof(SignalPreviewGroups)); Changed(nameof(SelectedSignalPreviewGroup)); Changed(nameof(HasMultipleSignalPreviewGroups));
+        if (lastCapturePreview is { } progress) { SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
+    }
     public bool HasMultipleSignalPreviewGroups => SignalPreviewGroups.Count > 1;
     public int SelectedSignalPreviewGroup
     {
@@ -61,6 +74,7 @@ public sealed partial class MainWindowViewModel
         SignalStatus = signalEnding ? (progress.Message.Length > 0 ? progress.Message : "正在停止采集并完成已有数据保存，请稍候。")
             : settling ? "已配置 IEPE，等待 5 秒后开始记录；现在请勿敲击，可随时停止。" : "持续记录原始电压；预览为最近 5 秒。点击“停止并保存”结束。";
         StatusText = SignalStatus; StopSignalCommand.Refresh(); NotifySignalStorage();
+        if (IsLiveImpactMode && liveImpactProgress is { } live && !signalEnding) ApplyLiveImpactProgress(live);
     }
 }
 
