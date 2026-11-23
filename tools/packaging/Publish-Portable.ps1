@@ -53,6 +53,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/requirements/refinement-adoption.md') -Destination (Join-Path $docPath 'requirements/refinement-adoption.md')
+    foreach ($doc in @('user-guide/single-duplicate-review.md', 'requirements/single-duplicate-review.md')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
+    }
     $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
     $cachePath = $assets.project.restore.packagesPath
     $dependencies = [Collections.Generic.List[object]]::new()

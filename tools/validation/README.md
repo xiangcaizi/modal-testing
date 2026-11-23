@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--single-duplicates-ui` 检查 0.61 疑似重复复核：实际入口与按钮、三种保留方案、三档窗口、局部曲线与误差表、只改草稿、恢复、原精修采用状态与命名版本、重构后保存重开、空结果与失效状态。使用隔离工程、离屏 WPF 和测试专用断链样例，不访问 NI 或用户工程。见[验收与证据](../../docs/requirements/single-duplicate-review.md)。
+
 `--candidate-gap-study <VF 完整报告路径>` 重放上轮 371 组原极点/建议/误差，并运行 64 组新结构和噪声输入，比较三方法、两判据应用单缺口候选子集筛选前后。要求工作区干净、方案先提交、旧报告和生产/既有研究源码哈希一致。输出到 `artifacts/validation/candidate-gap-study/<时间>/`；`python tools/validation/summarize_candidate_gap.py <report.json>` 独立核对配对、链/伙伴保护、子集和累计残差护栏，并复算全部有模型的训练/独立误差。四例重复计数消除，但独立误差准入条件未通过。见[固定方案](../../docs/algorithms/candidate-gap-study-protocol.md)及[结果与边界](../../docs/algorithms/candidate-gap-study.md)。
 
 `--vector-fit-study <重复记录研究完整报告路径>` 运行冻结的经典 VF 三方法比较：240 组已知回归、128 组新验证、三组旧退步反例，各含独立评价记录。要求 Git 干净、旧报告哈希一致，逐例核对旧生产结果，输出 `artifacts/validation/vector-fit-study/<时间>/`。`python tools/validation/summarize_vector_fit.py <report.json>` 独立复算配对、阶段、全部已生成重构误差及每阶保留迭代的训练目标，生成汇总、退步、失败与秩记录。运行前方案、工具和脚本均需先提交；本轮误选增加，未接入产品。见[冻结方案与命令](../../docs/algorithms/vector-fit-study-protocol.md)及[完整结果](../../docs/algorithms/vector-fit-study.md)。

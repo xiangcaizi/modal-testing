@@ -1,0 +1,46 @@
+<Window x:Class="ModalTesting.Desktop.Views.SingleDuplicateReviewWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
+ Title="疑似重复候选复核" Width="1060" Height="780" MinWidth="760" MinHeight="600" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" UseLayoutRounding="True" Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}">
+ <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+ <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Margin="0,0,0,8">
+   <TextBlock Text="疑似重复 · 先对照，再决定" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,6"/>
+   <TextBlock Text="{Binding Context}" TextWrapping="Wrap"/>
+   <TextBlock Text="{Binding ComparisonScope}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="候选组" VerticalAlignment="Center" Margin="0,0,8,0"/>
+    <ComboBox x:Name="PairSelector" Grid.Column="1" ItemsSource="{Binding Pairs}" SelectedItem="{Binding SelectedPair}" DisplayMemberPath="Label" IsEnabled="{Binding CanChoosePair}" AutomationProperties.Name="疑似重复候选组"/>
+    <Button x:Name="ComputePreview" Grid.Column="2" Content="计算对照" Command="{Binding ComputeCommand}" Margin="8,0,0,0"/>
+    <Button Grid.Column="3" Content="取消计算" Command="{Binding CancelCommand}" Margin="8,0,0,0"/>
+   </Grid>
+   <TextBlock Text="{Binding PairParameters}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+  </StackPanel>
+  <TabControl x:Name="ReviewTabs" Grid.Row="1" Style="{StaticResource WorkspaceTabs}">
+     <TabItem Header="频响幅值"><Grid Margin="0,8,0,0"><oxy:PlotView x:Name="AmplitudePlot" Model="{Binding AmplitudePlot}" AutomationProperties.Name="保留两者与仅保留 A B 的局部频响对照"/>
+      <TextBlock Text="点击“计算对照”查看三种方案的局部曲线。" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding AmplitudePlot}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+     </Grid></TabItem>
+     <TabItem Header="复数残差"><oxy:PlotView x:Name="ResidualPlot" Model="{Binding ResidualPlot}" Margin="0,8,0,0" AutomationProperties.Name="三种保留方案的局部复数残差对照"/></TabItem>
+   <TabItem Header="误差与依据"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="10">
+    <DataGrid x:Name="ComparisonTable" ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" SelectionMode="Single" MaxHeight="155" Margin="0,0,0,12" AutomationProperties.Name="三种保留方案的复数误差">
+     <DataGrid.Columns><DataGridTextColumn Header="方案" Binding="{Binding Label}" Width="1.5*"/><DataGridTextColumn Header="整段误差" Binding="{Binding Global}" Width="*"/><DataGridTextColumn Header="局部误差" Binding="{Binding Local}" Width="*"/><DataGridTextColumn Header="局部误差变化" Binding="{Binding LocalChange}" Width="1.4*"/><DataGridTextColumn Header="状态" Binding="{Binding State}" Width="65"/></DataGrid.Columns>
+    </DataGrid>
+    <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock Text="{Binding Range}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock Text="对照只用当前输入，未使用独立记录验证。仅保留一个候选可能增加误差，也可能误删真实近邻模态；软件不会按误差大小替你决定。" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock Text="应用只更新待重构勾选；关闭后点击“重构所选”才会替换工作结果。需要以后恢复已提交的重构和精修时，可先保留分析版本，再保存工程。" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <Button x:Name="SaveBeforeVersion" Content="保留已提交结果为版本" Command="{Binding SaveVersionCommand}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+    <TextBlock Text="{Binding Failures}" TextWrapping="Wrap" Foreground="{StaticResource ErrorInkBrush}"/>
+   </StackPanel></ScrollViewer></TabItem>
+  </TabControl>
+  <StackPanel Grid.Row="2" Margin="0,10,0,0">
+   <TextBlock Text="{Binding ChoiceSummary}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+   <TextBlock x:Name="ReviewStatus" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
+   <WrapPanel>
+    <TextBlock Text="本次方案" VerticalAlignment="Center" Margin="0,0,8,4"/>
+    <ComboBox x:Name="ChoiceSelector" ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" DisplayMemberPath="Label" IsEnabled="{Binding CanChoosePlan}" MinWidth="124" Margin="0,0,8,4" AutomationProperties.Name="选择保留两者 仅 A 或仅 B"/>
+    <Button x:Name="ApplyDraft" Content="应用到勾选" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4"/>
+    <Button x:Name="RestoreDraft" Content="恢复本次勾选" Command="{Binding RestoreCommand}" Margin="0,0,8,4"/>
+    <Button x:Name="CloseReview" Content="关闭" Click="CloseWindow" IsCancel="True" Margin="0,0,0,4"/>
+   </WrapPanel>
+  </StackPanel>
+ </Grid>
+</Window>

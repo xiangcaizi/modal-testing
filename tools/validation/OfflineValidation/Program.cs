@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--single-duplicates-ui"))
+                { await ValidateSingleDuplicateUi(); app.Shutdown(0); return; }
                 if (args.Contains("--candidate-gap-study"))
                 { await ValidateCandidateGapStudy(args.ElementAtOrDefault(Array.IndexOf(args,"--candidate-gap-study")+1) ?? throw new ArgumentException("Pass the frozen VF report path.")); app.Shutdown(0); return; }
                 if (args.Contains("--vector-fit-study"))

@@ -2,13 +2,17 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.60.0
+## 当前版本：0.61.0
+
+新增[疑似重复候选复核](docs/user-guide/single-duplicate-review.md)：单响应高级识别可比较“保留两者 / 仅保留 A / 仅保留 B”的局部频响、复数残差及整段/局部误差。默认保留两者，人工应用仅更新待重构勾选，可恢复本次勾选；已有重构、精修及采用状态在明确重构前保持。工程仍为 v31。见[范围与验证](docs/requirements/single-duplicate-review.md)。
+
+以下为 0.60 及更早版本记录；研究中的自动筛选尚未接入产品。
 
 单响应精修增加[明确采用与恢复原重构](docs/user-guide/single-response-refinement.md)。计算成功先保留为未采用；正常收敛且没有“需复核”项时才允许人工采用。主图、当前结果导出和历史版本的参数/误差/曲线遵守同一采用状态；未采用精修仍可单独查看和导出。工程升级为 v31，旧 v1—30 可读取并另存升级，旧精修不会自动采用。见[验收范围](docs/requirements/refinement-adoption.md)。
 
 以下为此前 0.59 及更早版本的记录，历史文字中的工程格式以本节 v31 为准。
 
-研究进展：[断链候选筛选](docs/algorithms/candidate-gap-study.md)完成 435 组记录对、870 条输入。四个已知 VF 重复案例均消除了重复计数，未新增真值丢失，但受影响记录的平均独立误差从 0.787049% 升到 0.788395%，未自动接入；新增 64 组没有触发删除。下一步优先提供疑似重复的人工复核与前后对照。此前[经典 VF 比较](docs/algorithms/vector-fit-study.md)及[独立重复记录诊断](docs/algorithms/repeatability-study.md)继续保留。研究仅编译进测试和离线工具，产品保持 0.60.0。
+研究进展：[断链候选筛选](docs/algorithms/candidate-gap-study.md)完成 435 组记录对、870 条输入。四个已知 VF 重复案例均消除了重复计数，未新增真值丢失，但受影响记录的平均独立误差从 0.787049% 升到 0.788395%，未自动接入；新增 64 组没有触发删除。0.61 提供人工复核与前后对照。此前[经典 VF 比较](docs/algorithms/vector-fit-study.md)及[独立重复记录诊断](docs/algorithms/repeatability-study.md)继续保留。研究算法仅编译进测试和离线工具。
 
 新增[候选当前判断与下一步](docs/user-guide/candidate-decisions.md)：统一“整段重构误差判据 / H1 局部噪声判据”名称；单响应候选明确区分当前判断、待重构勾选和已提交结果。主要未通过原因按已应用判据和相邻阶次生成，可直接进入对应输入诊断、跨阶对照或完整依据。规则对照标明另一判据仅供比较；修改条件尚未评估时仍展示已计算判断。扫描、质量门槛和工程 v30 保持。
 
@@ -89,7 +93,7 @@ A/B 版本窗口新增输入条件对照，区分频段、分段和平均数变�
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.56.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.56.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.61.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.61.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

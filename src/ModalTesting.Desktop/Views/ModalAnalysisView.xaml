@@ -139,6 +139,7 @@
                 </StackPanel></Expander>
                 <WrapPanel Margin="0,10,0,8" IsEnabled="{Binding CanImport}"><Button Content="{Binding SingleSuggestLabel}" Command="{Binding SuggestAdvancedCommand}" Margin="0,0,8,8"/><Button Content="重构所选" Command="{Binding ReconstructAdvancedCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8"/></WrapPanel>
                 <TextBlock Text="{Binding AdvancedSelectionSummary}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,0,0,8"><Button x:Name="DuplicateReviewButton" Content="疑似重复复核…" Click="ShowDuplicateReview" IsEnabled="{Binding CanReviewSingleDuplicates}" Margin="0,0,8,4"/><TextBlock Text="{Binding SingleDuplicateSummary}" TextWrapping="Wrap" MaxWidth="470" VerticalAlignment="Center" Margin="0,0,0,4"/></WrapPanel>
                 <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding AdvancedStabilityPlot}" Height="280" AutomationProperties.Name="LSCF 稳定图"/>
                 <WrapPanel x:Name="SingleCandidateList" Margin="0,8" IsEnabled="{Binding CanImport}">
                     <TextBlock Text="候选筛选" VerticalAlignment="Center" Margin="0,0,8,6" />

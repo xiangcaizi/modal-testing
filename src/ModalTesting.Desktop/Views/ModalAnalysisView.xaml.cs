@@ -95,6 +95,11 @@ public partial class ModalAnalysisView : UserControl
         if (observedModel is { IsBusy: false, HasAdvancedScan: true } model)
             new SingleCandidateInspectorWindow(model) { Owner = Window.GetWindow(this) }.ShowDialog();
     }
+    private void ShowDuplicateReview(object sender, RoutedEventArgs e)
+    {
+        if(observedModel is {CanReviewSingleDuplicates:true} model)
+            new SingleDuplicateReviewWindow(model){Owner=Window.GetWindow(this)}.ShowDialog();
+    }
     private void ShowSingleVersions(object sender, RoutedEventArgs e)
     {
         SingleVersionsPanel.OpenVersions();
