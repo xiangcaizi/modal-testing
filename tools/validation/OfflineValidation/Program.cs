@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--vector-fit-study"))
+                { await ValidateVectorFitStudy(args.ElementAtOrDefault(Array.IndexOf(args,"--vector-fit-study")+1) ?? throw new ArgumentException("Pass the frozen repeatability report path.")); app.Shutdown(0); return; }
                 if (args.Contains("--repeatability-study"))
                 { await ValidateRepeatabilityStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--weighted-scan-study"))
