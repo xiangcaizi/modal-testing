@@ -31,13 +31,14 @@ public sealed partial class MainWindowViewModel
             throw new ArgumentException("传感器档案已改变，请重新生成配置版本。");
         if (setup.Revision == SignalCaptureSetup.Revision) return true;
         SignalSensors = catalog; Changed(nameof(SignalSensors));
-        SignalCaptureSetup = setup; Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
+        SignalCaptureSetup = setup; ResetIepeDiagnostics(); Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
         if (lastCapturePreview is null) NotifySignalPreviewGroups();
         MarkProjectChanged(); StatusText = "通道与传感器配置已应用到后续采集；已有记录及后处理换算保持不变。"; return true;
     }
     private void RestoreSignalSetup(SignalSetup? setup)
     {
         SignalCaptureSetup = setup ?? SignalSetup.VoltagePair();
+        ResetIepeDiagnostics();
         Changed(nameof(SignalCaptureSetup)); Changed(nameof(SignalSetupSummary));
         if (lastCapturePreview is null) NotifySignalPreviewGroups();
     }

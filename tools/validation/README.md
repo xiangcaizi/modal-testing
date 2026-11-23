@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--iepe-diagnostics-ui` 使用离线替身验证 IEPE 检查的正常、开路、短路、未知、取消及紧凑窗口布局。`--iepe-hardware-check <已保存实测记录>` 是显式实机入口：运行前必须确认采集已停止且接线仍匹配记录；核对设备序列号后按保存设置短暂供电检查，结束关闭 IEPE，不复位设备、不写信号文件。硬件结果保存在 `artifacts/hardware/iepe-diagnostics/`。见[范围和实机证据](../../docs/requirements/iepe-diagnostics.md)。
+
 `--single-duplicates-ui` 检查 0.61 疑似重复复核：实际入口与按钮、三种保留方案、三档窗口、局部曲线与误差表、只改草稿、恢复、原精修采用状态与命名版本、重构后保存重开、空结果与失效状态。使用隔离工程、离屏 WPF 和测试专用断链样例，不访问 NI 或用户工程。见[验收与证据](../../docs/requirements/single-duplicate-review.md)。
 
 `--candidate-gap-study <VF 完整报告路径>` 重放上轮 371 组原极点/建议/误差，并运行 64 组新结构和噪声输入，比较三方法、两判据应用单缺口候选子集筛选前后。要求工作区干净、方案先提交、旧报告和生产/既有研究源码哈希一致。输出到 `artifacts/validation/candidate-gap-study/<时间>/`；`python tools/validation/summarize_candidate_gap.py <report.json>` 独立核对配对、链/伙伴保护、子集和累计残差护栏，并复算全部有模型的训练/独立误差。四例重复计数消除，但独立误差准入条件未通过。见[固定方案](../../docs/algorithms/candidate-gap-study-protocol.md)及[结果与边界](../../docs/algorithms/candidate-gap-study.md)。

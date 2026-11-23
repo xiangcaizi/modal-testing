@@ -1,6 +1,8 @@
-# 使用免安装包（0.61.0）
+# 使用免安装包（0.62.0）
 
-将 `ModalTesting-0.61.0-win-x64.zip` **完整解压**，打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
+将 `ModalTesting-0.62.0-win-x64.zip` **完整解压**，打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
+
+0.62 新增[IEPE 线路检查](iepe-diagnostics.md)，支持独立检查和采集中自动检测。故障停止并保存中断说明。工程仍为 v31，信号格式不变。
 
 0.61 新增[疑似重复候选复核](single-duplicate-review.md)：比较三种保留方案，人工应用到待重构勾选，可恢复本次勾选并保留原分析版本。当前工程仍为 v31。
 

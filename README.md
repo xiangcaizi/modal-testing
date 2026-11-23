@@ -2,7 +2,11 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.61.0
+## 当前版本：0.62.0
+
+新增[IEPE 线路检查](docs/user-guide/iepe-diagnostics.md)：按当前通道设置独立检查开路/短路，连续采集也自动监测。故障或状态无法读取时停止并关闭供电，保留已写入数据与中断原因；“未检出”不等于传感器标定和安装正常。工程仍为 v31，信号格式不变。见[实现与实机结果](docs/requirements/iepe-diagnostics.md)。
+
+以下为 0.61 及更早版本记录。
 
 新增[疑似重复候选复核](docs/user-guide/single-duplicate-review.md)：单响应高级识别可比较“保留两者 / 仅保留 A / 仅保留 B”的局部频响、复数残差及整段/局部误差。默认保留两者，人工应用仅更新待重构勾选，可恢复本次勾选；已有重构、精修及采用状态在明确重构前保持。工程仍为 v31。见[范围与验证](docs/requirements/single-duplicate-review.md)。
 
@@ -93,7 +97,7 @@ A/B 版本窗口新增输入条件对照，区分频段、分段和平均数变�
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.61.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.61.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.62.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.62.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

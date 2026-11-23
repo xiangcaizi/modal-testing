@@ -27,6 +27,7 @@ public sealed partial class MainWindowViewModel
             if (IsBusy || (value is not null && !VoltageDevices.Contains(value)) || !Set(ref selectedVoltageDevice, value)) return;
             Changed(nameof(VoltageChannels));
             Changed(nameof(SignalDeviceCapabilities));
+            ResetIepeDiagnostics();
             RefreshVoltageCommands();
         }
     }
@@ -46,11 +47,15 @@ public sealed partial class MainWindowViewModel
     private void InitializeVoltage()
     {
         RefreshVoltageDevicesCommand = new(() => _ = RefreshVoltageDevicesAsync(), () => !IsBusy);
+        CheckIepeCommand = new(() => _ = CheckIepeAsync(), () => CanCheckIepe);
+        CancelIepeCheckCommand = new(CancelVoltage, () => IsIepeChecking);
     }
     private void RefreshVoltageCommands()
     {
         RefreshSignalCommands();
         RefreshVoltageDevicesCommand?.Refresh();
+        CheckIepeCommand?.Refresh(); CancelIepeCheckCommand?.Refresh();
+        Changed(nameof(CanCheckIepe)); Changed(nameof(IepeStatusText));
     }
     private static bool IsVoltageError(Exception e) => e is IOException or InvalidDataException or ArgumentException or InvalidOperationException or
         NotSupportedException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or TimeoutException or AggregateException;

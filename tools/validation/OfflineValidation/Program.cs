@@ -26,6 +26,10 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--iepe-diagnostics-ui"))
+                { await ValidateIepeDiagnosticsUi(); app.Shutdown(0); return; }
+                if (args.Contains("--iepe-hardware-check"))
+                { await CheckIepeHardware(args.ElementAtOrDefault(Array.IndexOf(args,"--iepe-hardware-check")+1) ?? throw new ArgumentException("Pass the saved hardware recording matching current wiring.")); app.Shutdown(0); return; }
                 if (args.Contains("--single-duplicates-ui"))
                 { await ValidateSingleDuplicateUi(); app.Shutdown(0); return; }
                 if (args.Contains("--candidate-gap-study"))

@@ -11,11 +11,14 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
 {
     private readonly INiDaqmxApi api;
     private readonly TimeSpan noDataTimeout;
+    private readonly TimeSpan iepeSettlingTime;
     public NiDaqmxDeviceProvider() : this(new NiDaqmxNativeApi(), TimeSpan.FromSeconds(5)) { }
-    internal NiDaqmxDeviceProvider(INiDaqmxApi api, TimeSpan noDataTimeout)
+    internal NiDaqmxDeviceProvider(INiDaqmxApi api, TimeSpan noDataTimeout, TimeSpan? iepeSettlingTime = null)
     {
         if (noDataTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(noDataTimeout));
         this.api = api; this.noDataTimeout = noDataTimeout;
+        this.iepeSettlingTime = iepeSettlingTime ?? TimeSpan.FromSeconds(5);
+        if (this.iepeSettlingTime < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(iepeSettlingTime));
     }
     public IReadOnlyList<VoltageDevice> GetDevices() => api.GetDevices();
     public IVoltageStream Open(VoltageCaptureSettings settings)
@@ -45,7 +48,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             api.Commit(task.Value);
             foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input);
             var info = new VoltageStreamInfo(device, settings, api.GetActualRate(task.Value));
-            return new Stream(api, task, info, noDataTimeout, nativeInputs.Select(item => item.LogicalIndex).ToArray());
+            return new Stream(api, task, info, noDataTimeout, nativeInputs.Select(item => item.LogicalIndex).ToArray(), iepeSettlingTime);
         }
         catch (Exception original)
         {
@@ -92,13 +95,15 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         }
     }
 
-    private sealed class Stream(INiDaqmxApi api, OwnedTask task, VoltageStreamInfo info, TimeSpan noDataTimeout, int[] nativeToLogical) : IVoltageStream
+    private sealed class Stream(INiDaqmxApi api, OwnedTask task, VoltageStreamInfo info, TimeSpan noDataTimeout, int[] nativeToLogical, TimeSpan iepeSettlingTime) : IVoltageStream
     {
         private readonly bool reorderSamples = nativeToLogical.Where((logical, native) => logical != native).Any();
         private int readerStarted, disposed;
         private bool startAttempted;
         private Exception? readFailure;
         public VoltageStreamInfo Info { get; } = info;
+        private IepeDiagnosticSnapshot diagnostics = IepeDiagnosticSnapshot.Pending(info.Settings.Inputs);
+        public IepeDiagnosticSnapshot IepeDiagnostics => Volatile.Read(ref diagnostics);
 
         public async IAsyncEnumerable<RawVoltageBlock> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
@@ -112,7 +117,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                     cancellationToken.ThrowIfCancellationRequested();
                     // Wait after committing IEPE, before starting the sample clock; no samples are discarded.
                     if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0))
-                        await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+                        await Task.Delay(iepeSettlingTime, cancellationToken).ConfigureAwait(false);
                     cancellationToken.ThrowIfCancellationRequested(); startAttempted = true; api.Start(task.Value);
                 }
                 catch (Exception error) { readFailure = error; throw; }
@@ -145,6 +150,14 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                 var read = api.Read(task.Value, count, buffer);
                 token.ThrowIfCancellationRequested();
                 if (read != count) throw new InvalidDataException("NI 返回的点数与请求不符；未继续拼接可能不完整的数据。");
+                if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0))
+                {
+                    var snapshot = api.ReadIepeDiagnostics(task.Value, Info.Settings.Inputs, checked(next + read));
+                    Volatile.Write(ref diagnostics, snapshot);
+                    if (snapshot.RequiresStop)
+                        throw new IOException("IEPE 线路检测：" + snapshot.ProblemDescription +
+                            "。已停止采集，本次读取块未保存；此前已写入的数据保留，仍需复核。请停止供电后检查传感器和接头。未检出故障也不代表灵敏度或安装正常。");
+                }
                 if (reorderSamples)
                 {
                     var logicalBuffer = new double[buffer.Length];

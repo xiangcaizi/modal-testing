@@ -56,12 +56,13 @@ public sealed class SignalHeader
 public sealed record SignalFooter(long SampleCount, DateTimeOffset FinishedUtc, SignalCompletion Completion, string Message);
 public sealed record SignalCaptureProgress(long SampleCount, double ActualRateHz, RawVoltageBlock? LatestBlock,
     SignalLivePreview? Preview = null, SignalStorageStatus? Storage = null,
-    SignalCapturePhase Phase = SignalCapturePhase.Recording, string Message = "");
+    SignalCapturePhase Phase = SignalCapturePhase.Recording, string Message = "", IepeDiagnosticSnapshot? IepeDiagnostics = null);
 public sealed record SignalCaptureOutcome(long SampleCount, SignalCompletion Completion, string Message);
 
 public interface ISignalSource : IDisposable
 {
     SignalHeader Header { get; }
+    IepeDiagnosticSnapshot? IepeDiagnostics => null;
     IAsyncEnumerable<RawVoltageBlock> ReadAsync(CancellationToken cancellationToken = default);
 }
 

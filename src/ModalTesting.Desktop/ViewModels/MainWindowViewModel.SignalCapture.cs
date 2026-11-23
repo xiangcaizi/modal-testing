@@ -52,6 +52,7 @@ public sealed partial class MainWindowViewModel
     }
     private void ApplyCaptureProgress(SignalCaptureProgress progress)
     {
+        ApplyIepeDiagnostics(progress.IepeDiagnostics);
         signalWritten = progress.SampleCount; signalLiveRate = progress.ActualRateHz; signalStorage = progress.Storage;
         if (progress.Preview is { Channel1.Count: > 0 }) { lastCapturePreview = progress; SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
         if (progress.Phase == SignalCapturePhase.Finalizing) signalEnding = true;

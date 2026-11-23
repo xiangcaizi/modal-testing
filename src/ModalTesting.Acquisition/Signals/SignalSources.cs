@@ -16,6 +16,7 @@ public sealed class VoltageSignalSource : ISignalSource
                 new SignalChannel($"通道 {n + 1}", c.PhysicalChannel, "V", c.Coupling.ToString(), c.RangeVolts, c.ExcitationAmps)).ToArray());
     }
     public SignalHeader Header { get; }
+    public IepeDiagnosticSnapshot? IepeDiagnostics => stream.IepeDiagnostics;
     public IAsyncEnumerable<RawVoltageBlock> ReadAsync(CancellationToken cancellationToken = default) => stream.ReadAsync(cancellationToken);
     public void Dispose() => stream.Dispose();
 }

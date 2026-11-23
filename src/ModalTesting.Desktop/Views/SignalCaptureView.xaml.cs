@@ -24,6 +24,7 @@ public partial class SignalCaptureView : UserControl
     private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (PageSubtitle is not null) PageSubtitle.Visibility = ActualHeight < 600 ? Visibility.Collapsed : Visibility.Visible;
+        if (IepeDetailsScroll is not null) IepeDetailsScroll.MaxHeight = ActualHeight < 600 ? 70 : 130;
         UpdateParameters();
     }
     private void ParametersToggle_Click(object sender, RoutedEventArgs e)

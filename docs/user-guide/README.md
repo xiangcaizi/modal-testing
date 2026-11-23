@@ -1,6 +1,6 @@
 # 用户说明
 
-当前版本 0.61.0：[疑似重复候选复核](single-duplicate-review.md)对照三种保留方案，人工更新待重构勾选，支持恢复与保留原分析版本。工程仍为 v31；[精修的明确采用](single-response-refinement.md)继续适用。
+当前版本 0.62.0：新增[IEPE 线路检查](iepe-diagnostics.md)，独立检查及采集中自动检测开路/短路；故障中断并保留原因。工程仍为 v31，[疑似重复候选复核](single-duplicate-review.md)与[精修的明确采用](single-response-refinement.md)继续适用。
 
 0.57：[输入诊断与修正](modal-input-diagnosis.md)连接单响应高级识别的频段/分辨率提示、原始记录重算和修正前后输入对照。
 

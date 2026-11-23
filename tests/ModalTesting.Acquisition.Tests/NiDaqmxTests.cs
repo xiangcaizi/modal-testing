@@ -4,7 +4,7 @@ using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Acquisition.Tests;
 
-public sealed class NiDaqmxTests
+public sealed partial class NiDaqmxTests
 {
     private static VoltageCaptureSettings Settings(int count = 256) => new("Dev1",
         new("Dev1/ai0", InputCoupling.DC), new("Dev1/ai1", InputCoupling.AC), 4096, count);
@@ -21,6 +21,7 @@ public sealed class NiDaqmxTests
         public double Rate = 4096.25;
         public uint Ready = 37;
         public bool ShortRead, NonFinite;
+        public Func<IReadOnlyList<VoltageInput>, long, IepeDiagnosticSnapshot>? Diagnostics;
         private int index;
         private readonly List<VoltageInput> activeInputs = [];
         private void Call(string name) { Calls.Add(name); Before?.Invoke(name); }
@@ -56,6 +57,12 @@ public sealed class NiDaqmxTests
             return ShortRead ? count - 1 : count;
         }
         public void Stop(nint task) => Call("stop");
+        public IepeDiagnosticSnapshot ReadIepeDiagnostics(nint task, IReadOnlyList<VoltageInput> inputs, long throughSample)
+        {
+            Call("iepe-check");
+            return Diagnostics?.Invoke(inputs, throughSample) ?? new(inputs.Select(i => new IepeChannelDiagnostic(i.PhysicalChannel,
+                i.ExcitationAmps > 0 ? IepeLineState.NoFaultDetected : IepeLineState.Disabled)), DateTimeOffset.UtcNow, throughSample);
+        }
         public void DisableExcitation(nint task, IReadOnlyList<VoltageInput> inputs)
         {
             Assert.All(inputs, input => Assert.Contains(input, activeInputs));

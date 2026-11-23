@@ -145,6 +145,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
         using var stop = new CancellationTokenSource(); signalCancellation = stop;
         var generation = ++signalGeneration;
+        ResetIepeDiagnostics();
         signalRecording = true; signalEnding = false; signalStorage = null; signalWritten = 0; signalLiveRate = 0; SignalLivePlot = null; lastCapturePreview = null;
         signalLiveChannelNames = setup.Channels.Select(c => c.Name).ToArray(); NotifySignalPreviewGroups();
         SignalCapturePath = Path.GetFullPath(path); SignalCaptureState = "正在检查保存位置"; NotifySignalStorage();
@@ -163,6 +164,7 @@ public sealed partial class MainWindowViewModel
             signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, inputs.Length)); NotifySignalStorage();
             stop.Token.ThrowIfCancellationRequested();
             var iepe = settings?.Inputs.Any(i => i.ExcitationAmps > 0) == true;
+            ApplyIepeDiagnostics(IepeDiagnosticSnapshot.Pending(settings!.Inputs));
             SignalCaptureState = iepe ? "配置供电并等待稳定（5 秒）" : "正在采集";
             SignalStatus = SelectedVoltageDevice!.DisplayName + $" · {inputs.Length} 通道。" +
                 (iepe ? "配置 IEPE 后等待 5 秒再记录，现在请勿敲击；可随时停止。" : "连续记录。点击“停止并保存”结束。");
@@ -184,12 +186,13 @@ public sealed partial class MainWindowViewModel
             SignalCaptureState = outcome.Completion == SignalCompletion.Interrupted ? "已中断 · 完整数据保留" : "已保存";
             SignalStatus = outcome.Completion == SignalCompletion.Interrupted ? "录制中断：" + outcome.Message : $"已停止并保存 {outcome.SampleCount:N0} 点/通道。";
             if (outcome.Completion == SignalCompletion.Interrupted) ErrorMessage = outcome.Message;
-            using var reopen = new CancellationTokenSource(); signalCancellation = reopen; signalRecording = false; SelectedTab = 10;
+            var nextTab = outcome.Completion == SignalCompletion.Interrupted && iepeDiagnostics?.RequiresStop == true ? 9 : 10;
+            using var reopen = new CancellationTokenSource(); signalCancellation = reopen; signalRecording = false; SelectedTab = nextTab;
             Changed(nameof(IsSignalRecording)); RefreshSignalCommands();
             var reopenProgress = BeginSignalProgress("校验已保存的记录");
             var restored = await Task.Run(() => SignalFileReader.OpenAsync(path, reopen.Token, reopenProgress));
             if (reopen.IsCancellationRequested) { restored.Dispose(); reopen.Token.ThrowIfCancellationRequested(); }
-            AttachSignal(restored); SelectedTab = 10;
+            AttachSignal(restored); SelectedTab = nextTab;
             if (outcome.Completion == SignalCompletion.Interrupted) ErrorMessage = outcome.Message;
             StatusText = SignalStatus;
         }
@@ -211,6 +214,7 @@ public sealed partial class MainWindowViewModel
         {
             progress.Dispose(); signalGeneration++; signalRecording = false; signalEnding = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
             Changed(nameof(IsSignalRecording)); Changed(nameof(DeviceStatus));
+            NotifyIepeDiagnostics();
         }
     }
 

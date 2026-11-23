@@ -152,5 +152,6 @@ public interface IVoltageDeviceProvider
 public interface IVoltageStream : IDisposable
 {
     VoltageStreamInfo Info { get; }
+    IepeDiagnosticSnapshot? IepeDiagnostics => null;
     IAsyncEnumerable<RawVoltageBlock> ReadAsync(CancellationToken cancellationToken = default);
 }

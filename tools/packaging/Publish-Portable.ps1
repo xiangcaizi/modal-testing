@@ -56,6 +56,9 @@ try {
     foreach ($doc in @('user-guide/single-duplicate-review.md', 'requirements/single-duplicate-review.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
+    foreach ($doc in @('user-guide/iepe-diagnostics.md', 'requirements/iepe-diagnostics.md')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
+    }
     $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
     $cachePath = $assets.project.restore.packagesPath
     $dependencies = [Collections.Generic.List[object]]::new()

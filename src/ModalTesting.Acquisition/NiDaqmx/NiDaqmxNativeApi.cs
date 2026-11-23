@@ -127,9 +127,32 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
     public void Stop(nint task) => Check(Native.DAQmxStopTask(task), "停止采集");
     public void Clear(nint task) => Check(Native.DAQmxClearTask(task), "释放采集任务");
 
+    public IepeDiagnosticSnapshot ReadIepeDiagnostics(nint task, IReadOnlyList<VoltageInput> inputs, long throughSample) =>
+        NiIepeFaultReader.Read(inputs, throughSample, fault =>
+        {
+            uint value;
+            var code = fault == NiIepeFault.OpenCurrentLoop
+                ? Native.DAQmxGetReadOpenCurrentLoopChansExist(task, out value)
+                : Native.DAQmxGetReadOvercurrentChansExist(task, out value);
+            Check(code, fault == NiIepeFault.OpenCurrentLoop ? "读取 IEPE 开路状态" : "读取 IEPE 短路状态");
+            return value != 0;
+        }, fault => Text((b, n) => fault == NiIepeFault.OpenCurrentLoop
+            ? Native.DAQmxGetReadOpenCurrentLoopChans(task, b, n) : Native.DAQmxGetReadOvercurrentChans(task, b, n), "读取 IEPE 故障通道"),
+        name => Text((b, n) => Native.DAQmxGetPhysicalChanName(task, name, b, n), "定位 IEPE 故障物理通道"));
+
     private static class Native
     {
         private const string Dll = "nicaiu.dll";
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+        internal static extern int DAQmxGetReadOpenCurrentLoopChansExist(nint task, out uint value);
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+        internal static extern int DAQmxGetReadOvercurrentChansExist(nint task, out uint value);
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        internal static extern int DAQmxGetReadOpenCurrentLoopChans(nint task, StringBuilder? value, uint size);
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        internal static extern int DAQmxGetReadOvercurrentChans(nint task, StringBuilder? value, uint size);
+        [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
+        internal static extern int DAQmxGetPhysicalChanName(nint task, string channel, StringBuilder? value, uint size);
         [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]
         internal static extern int DAQmxGetSysDevNames(StringBuilder? value, uint size);
         [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Ansi)]

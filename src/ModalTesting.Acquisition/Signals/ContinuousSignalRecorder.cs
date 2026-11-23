@@ -53,7 +53,7 @@ public sealed class ContinuousSignalRecorder
         string? safetyStop = null;
         var phase = SignalCapturePhase.Recording;
         RawVoltageBlock? latest = null;
-        void Report() => progress?.Report(new(written, rate, latest, preview?.Snapshot(), storage, phase, safetyStop ?? ""));
+        void Report() => progress?.Report(new(written, rate, latest, preview?.Snapshot(), storage, phase, safetyStop ?? "", source.IepeDiagnostics));
         void CheckSpace()
         {
             if (monitor is null) return;
