@@ -40,11 +40,11 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-policy-comparison.md') -Destination (Join-Path $docPath 'user-guide/single-policy-comparison.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/candidate-decisions.md') -Destination (Join-Path $docPath 'user-guide/candidate-decisions.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/requirements/candidate-decisions.md') -Destination (Join-Path $docPath 'requirements/candidate-decisions.md')
-    foreach ($doc in @('single-policy-audit', 'weak-mode-diagnosis', 'weak-mode-diagnosis-protocol', 'iterated-lscf-study', 'iterated-lscf-study-protocol', 'weighted-lscf-study', 'weighted-lscf-study-protocol')) {
+    foreach ($doc in @('repeatability-study', 'repeatability-study-protocol', 'single-policy-audit', 'weak-mode-diagnosis', 'weak-mode-diagnosis-protocol', 'iterated-lscf-study', 'iterated-lscf-study-protocol', 'weighted-lscf-study', 'weighted-lscf-study-protocol')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/$doc.md") -Destination (Join-Path $docPath "algorithms/$doc.md")
     }
     $evidencePath = Join-Path $docPath 'algorithms/evidence'; New-Item -ItemType Directory -Path $evidencePath -Force | Out-Null
-    foreach ($evidence in @('single-policy-audit-20261123.json', 'weak-mode-study-20261123.json', 'iterated-scan-study-20261120.json', 'weighted-scan-study-20261120.json')) {
+    foreach ($evidence in @('repeatability-study-20261123.json', 'single-policy-audit-20261123.json', 'weak-mode-study-20261123.json', 'iterated-scan-study-20261120.json', 'weighted-scan-study-20261120.json')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/evidence/$evidence") -Destination (Join-Path $evidencePath $evidence)
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-scan-diagnostics.md') -Destination (Join-Path $docPath 'user-guide/single-scan-diagnostics.md')
@@ -52,6 +52,7 @@ try {
     foreach ($doc in @('user-guide/modal-input-diagnosis.md', 'requirements/modal-input-diagnosis.md', 'user-guide/single-representatives.md', 'algorithms/single-representatives.md', 'requirements/single-representatives.md', 'requirements/single-scan-diagnostics.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/requirements/refinement-adoption.md') -Destination (Join-Path $docPath 'requirements/refinement-adoption.md')
     $assets = Get-Content -LiteralPath (Join-Path $buildPath 'obj/ModalTesting.Desktop/project.assets.json') -Raw | ConvertFrom-Json -AsHashtable
     $cachePath = $assets.project.restore.packagesPath
     $dependencies = [Collections.Generic.List[object]]::new()

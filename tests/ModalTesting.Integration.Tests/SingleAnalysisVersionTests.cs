@@ -28,7 +28,7 @@ public sealed class SingleAnalysisVersionTests : IDisposable
     private async Task SaveNoiseVersion(MainWindowViewModel vm, bool refine = false)
     {
         vm.SingleCandidateNoiseConfirmed = true; await vm.ReviewSingleCandidatesAsync();
-        if (refine) { vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise); }
+        if (refine) { vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage); }
         Assert.False(vm.HasError, vm.ErrorMessage); vm.AnalysisVersionName = "噪声 B"; Assert.True(vm.SaveSingleAnalysisVersion(), vm.ErrorMessage);
         vm.VersionA = vm.AnalysisVersions[0]; vm.VersionB = vm.AnalysisVersions[1];
     }

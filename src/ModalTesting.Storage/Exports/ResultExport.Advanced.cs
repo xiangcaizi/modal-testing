@@ -42,6 +42,12 @@ public sealed partial class ResultExport
             headers = [..headers, ..SingleCandidateHeaders];
             rows = () => originalRows().Select(row => (object?[])[..row, ..SingleCandidateValues(result, row[keyIndex] as string)]);
         }
-        return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"LSCF · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content}");
+        if (algorithm == AdvancedModalResult.Algorithm)
+        {
+            var originalRows = rows;
+            headers = [..headers, ..SingleAdoptionHeaders];
+            rows = () => originalRows().Select(row => (object?[])[..row, ..SingleAdoptionValues(result)]);
+        }
+        return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"LSCF · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content} · 原扫描/重构");
     }
 }

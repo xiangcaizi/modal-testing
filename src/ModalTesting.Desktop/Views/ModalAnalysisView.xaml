@@ -176,6 +176,13 @@
                 <Expander x:Name="SingleRefinementPanel" Header="单响应参数精修与质量复核" Margin="0,10,0,12">
                     <StackPanel Margin="0,10,0,0">
                         <TextBlock Text="{Binding SingleRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <TextBlock x:Name="SingleAdoptionStatusText" Text="{Binding SingleAdoptionStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <WrapPanel>
+                            <Button x:Name="AdoptSingleRefinementButton" Content="采用精修" Command="{Binding AdoptSingleRefinementCommand}" Margin="0,0,8,8" />
+                            <Button x:Name="UseSingleReconstructionButton" Content="恢复使用原重构" Command="{Binding UseSingleReconstructionCommand}" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <Expander Header="采用条件与限制" Margin="0,0,0,8"><TextBlock Text="{Binding SingleAdoptionDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
+                        <CheckBox Content="在主图对比原重构与精修" IsChecked="{Binding ShowSingleRefinementComparison}" IsEnabled="{Binding HasSingleRefinement}" Margin="0,0,0,8" />
                         <WrapPanel>
                             <Button Content="普通精修" Command="{Binding RefineSingleEqualCommand}" Margin="0,0,8,8" />
                             <Button Content="H1 加权精修" Command="{Binding RefineSingleNoiseCommand}" Margin="0,0,8,8" />

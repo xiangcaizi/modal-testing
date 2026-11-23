@@ -1,0 +1,146 @@
+using System.IO;
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Units;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Numerics.ModalFitting;
+using ModalTesting.Storage.Exports;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+using OxyPlot.Series;
+
+namespace ModalTesting.Integration.Tests;
+public sealed class SingleRefinementAdoptionTests : IDisposable
+{
+    private readonly string directory = Directory.CreateTempSubdirectory("refinement-adoption-").FullName;
+    private string ProjectPath => Path.Combine(directory, "single.mtproj");
+    private async Task<MainWindowViewModel> Prepare(bool incomplete = false, bool imported = false)
+    {
+        var m = NoisySharedFixture.Create(.001)[1];
+        if (imported)
+        {
+            var f = new FrequencyResponse(Enumerable.Range(0, 1001).Select(i =>
+            {
+                var hz = 10 + i * .49;
+                return new FrfSample(hz, new Complex(1e-9, 0) + new[] { 100d, 200, 310 }.Aggregate(Complex.Zero, (v, n) => v + new FittedMode(n, .012, 1e-7).ResponseAt(hz)));
+            }), FrfUnit.MetresPerNewton, UnitOrigin.Derived, "adoption ordinary FRF fixture");
+            m = new(m.Definition, new(f, view: new(20, 400, CurveKind.Magnitude)));
+        }
+        await new ProjectStore().SaveFileAsync(ProjectPath, new([m], m.Definition.Id));
+        var vm = new MainWindowViewModel(); Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
+        vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced); vm.AdvancedHighOrder = "20";
+        await vm.RunAnalysisAsync(); vm.SuggestAdvancedCommand.Execute(null);
+        if (incomplete) foreach (var p in vm.AdvancedRows.Where(r => r.Included).Skip(1)) p.Included = false;
+        await vm.ReconstructAdvancedAsync(); vm.SingleNoiseConfirmed = !imported;
+        await vm.RefineSingleAsync(imported ? SharedRefinementWeighting.EqualChannel : SharedRefinementWeighting.H1OutputNoise);
+        Assert.False(vm.HasError, vm.ErrorMessage); Assert.True(vm.HasSingleRefinement);
+        return vm;
+    }
+    [Fact]
+    public async Task ExplicitAdoptionSynchronizesPlotExportVersionsAndRoundTripWithoutErasingEitherResult()
+    {
+        var vm = await Prepare(); var original = vm.AdvancedModal!; var refined = original.Refinement!;
+        Assert.True(original.CanAdoptRefinement, original.RefinementAdoptionReason);
+        Assert.False(original.RefinementAdopted); Assert.False(vm.ShowSingleRefinementComparison);
+        Assert.DoesNotContain(vm.AnalysisResultPlot!.Series, s => s.Title!.Contains("精修"));
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+        vm.AnalysisVersionName = "未采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var before = vm.VersionA!;
+        vm.SingleCandidateNoiseConfirmed = true; vm.SingleNoiseConfirmed = false;
+        Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
+        Assert.True(vm.SingleCandidatePolicyPending); Assert.True(vm.SingleCandidateNoiseConfirmed); Assert.False(vm.SingleNoiseConfirmed);
+        Assert.True(vm.IsDirty); Assert.True(vm.UseSingleReconstructionCommand.CanExecute(null));
+        var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "已采用精修"));
+        Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.RefinementParameters, vm.SelectedExportContent.Kind);
+        var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("true", row["refinement_adopted"]));
+        vm.AnalysisVersionName = "已采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var after = vm.VersionA!;
+        Assert.False(before.Single!.RefinementAdopted); Assert.True(after.Single!.RefinementAdopted);
+        Assert.Equal(original.SelectedPoles.Select(p => p.FrequencyHz), before.Modes.Select(p => p.FrequencyHz));
+        Assert.Equal(refined.Data.Poles.Select(p => p.FrequencyHz), after.Modes.Select(p => p.FrequencyHz));
+        Assert.Equal(original.RelativeError, before.Errors.Values.Single()); Assert.Equal(refined.RelativeErrors[0], after.Errors.Values.Single());
+        var pair = new ModalVersionComparison(before, after);
+        Assert.All(pair.SingleCurves(), row => { Assert.Equal(original.ResponseAt(row.FrequencyHz), row.A); Assert.Equal(refined.ResponseAt(0, row.FrequencyHz), row.B); });
+        Assert.Equal(ExportContent.RefinementParameters, vm.VersionExportContents[0].Kind);
+        Assert.True(await vm.SaveProjectAsync(ProjectPath)); Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
+        Assert.True(vm.AdvancedModal!.RefinementAdopted); Assert.False(vm.IsDirty);
+        vm.VersionA = vm.AnalysisVersions[0]; Assert.True(vm.LoadAnalysisVersion()); Assert.False(vm.AdvancedModal.RefinementAdopted);
+        vm.VersionA = vm.AnalysisVersions[1]; Assert.True(vm.LoadAnalysisVersion()); Assert.True(vm.AdvancedModal.RefinementAdopted);
+        Assert.True(vm.SetSingleRefinementAdoption(false)); Assert.NotNull(vm.AdvancedModal.Refinement);
+        Assert.Equal(JsonSerializer.Serialize(refined.Data), JsonSerializer.Serialize(vm.AdvancedModal.Refinement!.Data));
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+    }
+    [Fact]
+    public async Task ReviewFailureRemainsInspectableButCannotBecomeDefaultOrBeForgedAsAdopted()
+    {
+        var vm = await Prepare(incomplete: true); var original = vm.AdvancedModal!;
+        Assert.False(original.CanAdoptRefinement); Assert.False(vm.AdoptSingleRefinementCommand.CanExecute(null));
+        Assert.False(vm.SetSingleRefinementAdoption(true)); Assert.Same(original, vm.AdvancedModal);
+        Assert.Throws<ArgumentException>(() => original.WithRefinementAdoption(true, vm.CaptureProject().SelectedMeasurement.Data.SignalTransfer));
+        vm.ShowSingleRefinementComparison = true;
+        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title == "精修（未采用）");
+        vm.ExportSingleRefinementCommand.Execute(null);
+        var csv = Path.Combine(directory, "review.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("false", r["refinement_adopted"]); Assert.Equal("original-reconstruction", r["default_result_origin"]); });
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+    }
+    [Fact]
+    public async Task AdoptionSurvivesReviewAndCancellationButNewRefinementOrReconstructionRequiresNewDecision()
+    {
+        var vm = await Prepare(); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage); var adopted = vm.AdvancedModal;
+        await vm.RefineSingleAsync(SharedRefinementWeighting.EqualChannel, new(true)); Assert.Same(adopted, vm.AdvancedModal);
+        vm.AnalysisMinimum = "25"; Assert.False(vm.SetSingleRefinementAdoption(false)); vm.AnalysisMinimum = "20";
+        var row = vm.AdvancedRows.First(r => r.Included); row.Included = false;
+        Assert.False(vm.SetSingleRefinementAdoption(false)); row.Included = true;
+        await vm.ReviewSingleCandidatesAsync(); Assert.True(vm.AdvancedModal!.RefinementAdopted);
+        await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise); Assert.False(vm.AdvancedModal!.RefinementAdopted);
+        Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
+        await vm.ReconstructAdvancedAsync(); Assert.Null(vm.AdvancedModal!.Refinement); Assert.False(vm.AdvancedModal.RefinementAdopted);
+    }
+    [Fact]
+    public async Task OrdinaryImportedFrfCanBeManuallyAdoptedWithoutInventingNoiseEvidence()
+    {
+        var vm = await Prepare(imported: true);
+        Assert.True(vm.AdvancedModal!.CanAdoptRefinement, vm.SingleAdoptionDetail);
+        Assert.Contains("噪声依据不完整", vm.SingleAdoptionDetail);
+        Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
+        Assert.All(vm.SingleReviewRows, r => Assert.Equal(RefinementReviewStatus.NoiseUnavailable, r.Evidence.Status));
+    }
+    [Fact]
+    public async Task Version30KeepsRefinementButDoesNotInventAdoptionIncludingSnapshots()
+    {
+        var vm = await Prepare(); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
+        Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(ProjectPath));
+        var node = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; node["version"] = 30;
+        node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
+        node["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
+        await File.WriteAllTextAsync(ProjectPath, node.ToJsonString()); var bytes = await File.ReadAllBytesAsync(ProjectPath);
+        Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage); Assert.True(vm.ProjectRequiresSaveAs);
+        Assert.NotNull(vm.AdvancedModal!.Refinement); Assert.False(vm.AdvancedModal.RefinementAdopted);
+        Assert.NotNull(vm.VersionA!.Single!.Refinement); Assert.False(vm.VersionA.Single.RefinementAdopted);
+        Assert.True(await vm.SaveProjectAsync(Path.Combine(directory, "upgraded.mtproj")), vm.ErrorMessage);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(ProjectPath));
+    }
+    [Theory]
+    [InlineData(false, "legacy")] [InlineData(true, "legacy")]
+    [InlineData(false, "missing")] [InlineData(true, "missing")]
+    [InlineData(false, "boundary")] [InlineData(true, "boundary")]
+    public async Task CorruptAdoptionCannotReplaceTheOpenProject(bool snapshot, string corruption)
+    {
+        var vm = await Prepare(); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
+        Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(ProjectPath));
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;
+        var current = json["measurements"]![0]!["advancedModal"]!;
+        var history = json["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!;
+        var target = snapshot ? history : current;
+        if (corruption == "legacy") { json["version"] = 30; (snapshot ? current : history)["refinementAdopted"] = false; }
+        else if (corruption == "missing") target["refinement"] = null;
+        else target["refinement"]!["stop"] = "Boundary";
+        var bad = Path.Combine(directory, "bad.mtproj"); await File.WriteAllTextAsync(bad, json.ToJsonString());
+        var original = vm.AdvancedModal; var version = vm.VersionA;
+        Assert.False(await vm.OpenProjectAsync(bad)); Assert.Same(original, vm.AdvancedModal); Assert.Same(version, vm.VersionA); Assert.False(vm.IsDirty);
+    }
+    public void Dispose() => Directory.Delete(directory, true);
+}

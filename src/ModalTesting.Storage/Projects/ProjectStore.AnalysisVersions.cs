@@ -11,6 +11,8 @@ public sealed partial class ProjectStore
     private static IReadOnlyList<ModalAnalysisVersion> RestoreVersions(ProjectDocument parent)
     {
         var docs = parent.AnalysisVersions ?? [];
+        if (parent.Version < 31 && docs.Any(v => v?.Measurements?.Any(m => m?.AdvancedModal?.RefinementAdopted == true) == true))
+            throw new FormatException("旧工程版本不能包含单响应历史版本的精修采用状态。");
         if (docs.Length > ModalAnalysisVersion.MaximumCount || docs.Any(v => v is null || v.Measurements is not { Length: > 0 } ||
             v.Measurements.Any(m => m is null || m.Frf is null || m.Fit is not null || m.Acquisition is not null || m.Spectral is not null || m.SpectralFit is not null || m.MultiMode is not null || (v.SingleMeasurementId is null && m.AdvancedModal is not null)) ||
             v.SingleMeasurementId is { } id && (parent.Version<30 || v.Measurements.Length!=1 || v.Measurements[0].Id!=id || v.Measurements[0].AdvancedModal is null)))

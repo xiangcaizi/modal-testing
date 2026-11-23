@@ -63,12 +63,12 @@ public sealed class SingleScanDiagnosticsWorkflowTests : IDisposable
         ((LineSeries)copy.Series[0]).Points.Clear(); Assert.NotEmpty(((LineSeries)source.Series[0]).Points);
     }
     [Fact]
-    public async Task Version30From054ReopensWithoutUnnecessaryFormatUpgrade()
+    public async Task Version30From054PreservesHistoryAndRequiresSaveAsForAdoptionFormat()
     {
         var vm = await Prepare(); Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(PathName));
-        var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; json["applicationVersion"] = "0.54.0";
-        await File.WriteAllTextAsync(PathName, json.ToJsonString()); Assert.True(await vm.OpenProjectAsync(PathName), vm.ErrorMessage); Assert.False(vm.ProjectRequiresSaveAs);
-        Assert.Equal(30, ProjectStore.FormatVersion); Assert.Single(vm.AnalysisVersions); Assert.False(vm.IsDirty);
+        var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; json["applicationVersion"] = "0.54.0"; json["version"] = 30;
+        await File.WriteAllTextAsync(PathName, json.ToJsonString()); Assert.True(await vm.OpenProjectAsync(PathName), vm.ErrorMessage); Assert.True(vm.ProjectRequiresSaveAs);
+        Assert.Single(vm.AnalysisVersions); Assert.False(vm.IsDirty); Assert.False(vm.VersionA!.Single!.RefinementAdopted);
     }
     public void Dispose() => Directory.Delete(directory, true);
 }

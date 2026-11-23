@@ -36,7 +36,7 @@ public sealed class AdvancedModalResult
 {
     public const string Algorithm = "lscf-real-z-lsfd-v1";
     public AdvancedModalResult(FrequencyResponse input, ModalScanOptions options, IEnumerable<ModalOrderResult> orders,
-        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null, SingleCandidateReviewData? candidateReview = null)
+        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null, SingleCandidateReviewData? candidateReview = null, bool refinementAdopted = false)
     {
         Input = input; Options = options; Band = SelectBand(input, options);
         var scans = orders?.ToArray() ?? throw new ArgumentNullException(nameof(orders));
@@ -89,6 +89,8 @@ public sealed class AdvancedModalResult
         SourceFingerprint = Convert.ToHexString(SHA256.HashData(stream.ToArray()));
         Refinement = refinement is null ? null : new SharedModalRefinement(new ModalRefinementInput(this, transfer), [this], refinement);
         CandidateReview = candidateReview is null ? null : new SingleCandidateReview(this, transfer, candidateReview);
+        if (refinementAdopted && !CanAdoptRefinement) throw new ArgumentException("精修尚未满足采用条件：" + RefinementAdoptionReason);
+        RefinementAdopted = refinementAdopted;
     }
     private static double Squared(Complex z) => z.Real * z.Real + z.Imaginary * z.Imaginary;
     public static FrfSample[] SelectBand(FrequencyResponse input, ModalScanOptions options)
@@ -112,6 +114,20 @@ public sealed class AdvancedModalResult
         return value;
     }
     public SharedModalRefinement? Refinement { get; }
+    // Adoption is a user decision, separate from calculation and same-data review.
+    // A new scan/reconstruction/refinement starts unadopted; review-only changes preserve it.
+    public bool RefinementAdopted { get; }
+    public bool CanAdoptRefinement => Refinement is { Data.Stop: SharedRefinementStop.Converged } r &&
+        r.Review.Poles.All(p => p.Status != RefinementReviewStatus.NeedsReview);
+    public SharedModalRefinement? AdoptedRefinement => RefinementAdopted ? Refinement : null;
+    public string ResultOrigin => RefinementAdopted ? "已采用精修" : Selected.Count == 0 ? "仅扫描" : "原重构";
+    public string RefinementAdoptionReason => Refinement is not { } r ? "尚未计算精修。" : !CanAdoptRefinement
+        ? "精修需复核，继续使用原重构。" + string.Join("；", r.Review.Poles.Where(p => p.Status == RefinementReviewStatus.NeedsReview).Select(p => p.Reason).Distinct())
+        : r.Review.Poles.Any(p => p.Status == RefinementReviewStatus.NoiseUnavailable) ? "可人工采用；噪声依据不完整，仅依据当前残差复核。"
+        : r.Review.Poles.Any(p => p.Status == RefinementReviewStatus.AssumptionsUnconfirmed) ? "可人工采用；噪声适用条件未确认，噪声比仅供观察。"
+        : "可人工采用；同批数据拟合符合当前条件化门槛，不等于独立验证或真实模态确认。";
+    public AdvancedModalResult WithRefinementAdoption(bool adopted, Signals.SignalTransferInput? transfer) =>
+        new(Input, Options, Orders, Selected, UpperResidual, LowerResidual, Refinement?.Data, transfer, CandidateReview?.Data, adopted);
     public SingleCandidateReview? CandidateReview { get; }
     public FrequencyResponse Input { get; }
     public ModalScanOptions Options { get; }

@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel
     });
     public string SingleVersionSaveTarget => !HasAdvancedScan ? "当前显示的方法没有可保留的单响应高级结果；历史版本仍可查看。" :
         $"当前工作结果：{CurrentMeasurement!.Name} · 单响应 LSCF · 已计算 {AdvancedModal!.Options.MinimumHz:G7}—{AdvancedModal.Options.MaximumHz:G7} Hz / 阶次 {AdvancedModal.Options.MinimumOrder}—{AdvancedModal.Options.MaximumOrder}" +
-        (AdvancedModal.Refinement is null ? " · 原扫描/重构" : " · 含精修") + "。保留时使用已计算参数。";
+        " · 当前使用" + AdvancedModal.ResultOrigin + (AdvancedModal.Refinement is not null && !AdvancedModal.RefinementAdopted ? "（精修未采用）" : "") + "。保留完整计算与采用状态。";
     public string SharedVersionSaveTarget => UsePolyreference && Polyreference is { } p ? $"当前工作结果：矩阵 pLSCF · {p.Scan.Input.MinimumHz:G7}—{p.Scan.Input.MaximumHz:G7} Hz。" :
         !UsePolyreference && UseSharedAdvanced && AdvancedSharedModal is { } s ? $"当前工作结果：共享 LSCF · {s.Input.Options.MinimumHz:G7}—{s.Input.Options.MaximumHz:G7} Hz。" : "当前显示的方法没有可保留的高级共同结果；历史版本仍可查看。";
     private void AddAnalysisVersion(ModalAnalysisVersion version)
@@ -121,7 +121,12 @@ public sealed partial class MainWindowViewModel
     {
         foreach (var n in new[] { nameof(AnalysisVersions), nameof(HasAnalysisVersions), nameof(VersionA), nameof(VersionB), nameof(VersionAModes), nameof(VersionBModes), nameof(VersionModeA), nameof(VersionModeB), nameof(VersionASummary), nameof(VersionBSummary), nameof(VersionComparisonStatus), nameof(VersionPairSummary), nameof(VersionErrorRows), nameof(AnalysisVersionName) }) Changed(n);
         SaveAnalysisVersionCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); RenameAnalysisVersionCommand?.Refresh(); LoadAnalysisVersionCommand?.Refresh();
-        Changed(nameof(VersionExportContents)); RefreshSingleVersionComparison();
+        if (!ReferenceEquals(versionExportOwner, versionA))
+        {
+            versionExportOwner = versionA;
+            versionExportContent = VersionExportContents.FirstOrDefault()?.Kind ?? ExportContent.Stability;
+        }
+        Changed(nameof(VersionExportContents)); Changed(nameof(VersionExportContent)); RefreshSingleVersionComparison();
     }
     public async Task<bool> ExportAnalysisVersionAsync(string path, ExportContent content, bool comparison = false, bool overwrite = false)
     {

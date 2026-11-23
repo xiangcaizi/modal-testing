@@ -47,7 +47,7 @@ public partial class AnalysisVersionsWindow : Window, INotifyPropertyChanged
     private async Task Export(string kind)
     {
         if (model.IsBusy || model.VersionA is null) return;
-        var content = (ExportKind.SelectedItem as ExportContentOption)?.Kind ?? ExportContent.Stability;
+        var content = model.VersionExportContent;
         var dialog = new SaveFileDialog { Filter = "CSV 表格|*.csv", DefaultExt = ".csv", AddExtension = true, OverwritePrompt = true, FileName = "历史版本-" + kind + ".csv" };
         if (dialog.ShowDialog(this) != true) return;
         if (kind is "curves" or "candidates") await model.ExportSingleVersionComparisonAsync(dialog.FileName, kind == "candidates", overwrite: true);

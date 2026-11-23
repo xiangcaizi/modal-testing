@@ -17,7 +17,7 @@ public sealed partial class MainWindowViewModel
     public string VersionAOrigin => VersionOrigin("A", versionA);
     public string VersionBOrigin => VersionOrigin("B", versionB);
     private static string VersionOrigin(string side, ModalAnalysisVersion? v) => v is null ? $"历史 {side}：未选择" :
-        $"历史 {side} · {v.Method} · {v.MinimumHz:G6}—{v.MaximumHz:G6} Hz · " + (v.Single?.Refinement is not null || v.Snapshot.AdvancedSharedModal?.Refinement is not null ? "精修参数与曲线" : v.Modes.Count == 0 ? "仅扫描" : "原重构参数与曲线");
+        $"历史 {side} · {v.Method} · {v.MinimumHz:G6}—{v.MaximumHz:G6} Hz · " + (v.Single is { } single ? single.ResultOrigin + "参数与曲线" : v.Snapshot.AdvancedSharedModal?.Refinement is not null ? "精修参数与曲线" : v.Modes.Count == 0 ? "仅扫描" : "原重构参数与曲线");
     private static string ChangeDetail(VersionCandidateChange r) => $"{r.Order} 阶 · {r.FrequencyHz:G8} Hz · {r.Key}\nA {r.StatusA}（{(r.SelectedA ? "已提交" : "未提交")}）：{r.ReasonA}\nB {r.StatusB}（{(r.SelectedB ? "已提交" : "未提交")}）：{r.ReasonB}";
     private void RefreshVersionDisplayRows()
     {

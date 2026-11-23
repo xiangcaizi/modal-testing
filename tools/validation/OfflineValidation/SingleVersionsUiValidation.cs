@@ -26,10 +26,16 @@ internal static partial class Program
             Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced); vm.AdvancedHighOrder = "20";
             await vm.RunAnalysisAsync(); vm.SuggestAdvancedCommand.Execute(null); await vm.ReconstructAdvancedAsync(); vm.AnalysisVersionName = "A · 严格规则与原重构"; Require(vm.SaveSingleAnalysisVersion(), vm.ErrorMessage);
             vm.SingleCandidateNoiseConfirmed = true; await vm.ReviewSingleCandidatesAsync(); vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
+            Require(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
             Require(!vm.HasError, vm.ErrorMessage); vm.AnalysisVersionName = "B · 局部噪声规则与精修"; Require(vm.SaveSingleAnalysisVersion(), vm.ErrorMessage);
             vm.VersionA = vm.AnalysisVersions[0]; vm.VersionB = vm.AnalysisVersions[1]; vm.VersionModeA = vm.VersionAModes[0]; vm.VersionModeB = vm.VersionBModes[0];
             window = new(vm, true); PrepareOffscreen(window); window.Show();
             await Render("parameters-wide", 1200, 820); await Render("parameters-small", 760, 600);
+            var exportKind = (ComboBox)window.FindName("ExportKind");
+            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.Parameters, "Original version default export differs from displayed parameters");
+            vm.VersionA = vm.AnalysisVersions[1]; await Render("adopted-parameters-small", 760, 600);
+            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.RefinementParameters, "Adopted version default export differs from displayed parameters");
+            vm.VersionA = vm.AnalysisVersions[0];
             ((Expander)window.FindName("VersionManagement")).IsExpanded = true; vm.AnalysisMethod = vm.AnalysisMethods.First();
             Require(!window.CanSaveWorking, "Hidden advanced result was offered as current result"); await Render("save-target-guard", 900, 680);
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced); ((Expander)window.FindName("VersionManagement")).IsExpanded = false;

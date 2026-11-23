@@ -15,13 +15,13 @@ public sealed partial class ModalVersionComparison
     public string SingleCurveStatus => A.Single is null || B.Single is null ? "曲线对照需要选择两个单响应版本。" : !InputsMatch
         ? "输入、测点、单位或 H1 来源不同，不叠加曲线；两侧参数仍可查看。" : !SingleCurvesAvailable
         ? "两侧都提交重构后才能叠加；尚未重构的扫描仍可比较候选。" : ErrorsComparable
-        ? "相同输入与频段；A 为实线、B 为虚线。已有精修时使用精修曲线，原结果可分别导出。"
+        ? "相同输入与频段；A 为实线、B 为虚线。按各版本保存的采用状态显示；未采用精修时使用原重构。"
         : "输入相同、频段不同；各自只画保存频段内的结果，不外推。整段误差不计算差值。";
     public IReadOnlyList<VersionCurveSample> SingleCurves()
     {
         if (!SingleCurvesAvailable) throw new ArgumentException(SingleCurveStatus);
         var a=A.Single!;var b=B.Single!;
-        Complex? Value(AdvancedModalResult r,double f)=>f>=r.Band[0].FrequencyHz && f<=r.Band[^1].FrequencyHz ? r.Refinement?.ResponseAt(0,f) ?? r.ResponseAt(f) : null;
+        Complex? Value(AdvancedModalResult r,double f)=>f>=r.Band[0].FrequencyHz && f<=r.Band[^1].FrequencyHz ? r.AdoptedRefinement?.ResponseAt(0,f) ?? r.ResponseAt(f) : null;
         return a.Input.Samples.Where(s=>s.FrequencyHz>=Math.Min(a.Band[0].FrequencyHz,b.Band[0].FrequencyHz) && s.FrequencyHz<=Math.Max(a.Band[^1].FrequencyHz,b.Band[^1].FrequencyHz))
             .Select(s=>new VersionCurveSample(s.FrequencyHz,s.Value,Value(a,s.FrequencyHz),Value(b,s.FrequencyHz))).ToArray();
     }

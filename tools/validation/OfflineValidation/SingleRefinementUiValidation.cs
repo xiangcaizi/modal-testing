@@ -38,13 +38,27 @@ internal static partial class Program
             var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
             var panel=(Expander)view.FindName("SingleRefinementPanel");panel.IsExpanded=true;panel.UpdateLayout();
             ((Button)view.FindName("SingleRefinementNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("refinement-small",760,600);
+            var adopt = (Button)view.FindName("AdoptSingleRefinementButton");
+            var restore = (Button)view.FindName("UseSingleReconstructionButton");
+            Require(adopt.IsEnabled && !restore.IsEnabled && !vm.AdvancedModal!.RefinementAdopted, "Calculated refinement was silently adopted or adoption controls unavailable");
+            adopt.Command.Execute(null);
+            Require(vm.AdvancedModal!.RefinementAdopted && !adopt.IsEnabled && restore.IsEnabled, "Adoption action did not update state");
+            await Render("adopted-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
+            Require(adopt.ActualWidth > 40 && restore.ActualWidth > 40, "Adoption controls collapsed");
+            vm.ShowSingleRefinementComparison = true;
             ((FrameworkElement)view.FindName("SingleRefinementParameters")).BringIntoView();await Render("parameters-wide",1200,820);
             ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("review-small",760,600,(FrameworkElement)view.FindName("SingleReviewPlotView"));
             vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);((FrameworkElement)view.FindName("ResultPlot")).BringIntoView();await Render("phase-small",760,600);
-            Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(vm.HasSingleRefinement,"Single refinement did not reopen");
+            Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(vm.HasSingleRefinement && vm.AdvancedModal!.RefinementAdopted,"Single refinement adoption did not reopen");
+            Require(vm.SetSingleRefinementAdoption(false), vm.ErrorMessage);
+            Require(vm.HasSingleRefinement && !vm.AdvancedModal!.RefinementAdopted, "Restoring reconstruction removed refinement");
+            foreach (var row in vm.AdvancedRows.Where(r => r.Included).Skip(1)) row.Included = false;
+            await vm.ReconstructAdvancedAsync(); vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
+            Require(!vm.AdoptSingleRefinementCommand.CanExecute(null) && vm.SingleAdoptionStatus.Contains("需复核"), "Incomplete model could be adopted");
+            panel.IsExpanded = true; await Render("review-required-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
             vm.AnalysisMinimum="-";Require(vm.SingleScanPending && !vm.RefineSingleEqualCommand.CanExecute(null),"Stale settings not guarded");await Render("pending-settings",900,680);
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedModal!.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedModal.RelativeError,Reopened=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedModal!.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedModal.RelativeError,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("Single refinement UI validation passed: "+output);
         }
         finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }

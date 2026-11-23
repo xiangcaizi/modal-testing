@@ -1,10 +1,12 @@
-# FRF / CSV 结果导出（0.39.0）
+# FRF / CSV 结果导出（0.60.0）
+
+0.60 单响应扫描、原参数/重构和精修 CSV 增加 `refinement_available/refinement_adopted/default_result_origin/refinement_adoption_eligible/refinement_adoption_reason`。默认来源为 `scan-only/original-reconstruction/adopted-refinement`；明确选择的原重构或精修文件继续输出所选内容，不能把默认来源字段误当作该文件的数据类型。精修参数仍包含前后两组值及原有 `review_*`。历史 A/B 参数/曲线按保存采用状态取值，CSV 同时记录采用标志和实际来源；原精修文件随时可单独导出，未采用不删除数据。
 
 0.54 增加单响应命名版本的曲线/候选对照 CSV（`ResultExport.SingleVersions.cs`）。元数据包括两侧版本 ID/名称/方法/频段、科学输入标识及算法、频响项 ID、来源单位、SI 输出单位 m/N、H1 指纹与实际推荐规则。曲线包含输入/A/B 复数值、复残差及残差幅值，`a_available/b_available` 为 false 时该侧结果留空，禁止外推。候选表包含所有逐阶候选的 A/B 状态、已提交选择、变化标志及完整理由，不受界面“仅看变化”影响；不同扫描或逐阶估计不一致拒绝自动对照。参数对照仍采用人工指定键；输入不符不计算差值。
 
 0.53 单响应高级识别的完整扫描和原参数 CSV 增加 `candidate_*` 质量字段，包含实际已应用策略、来源、逐阶/局部误差、噪声比、分辨率/覆盖、推荐连续次数、留数/残余项及固定门槛。草稿不改变导出；旧扫描未评估值留空。单响应不输出响应间 MAC，精修后 `review_*` 与候选复核分开。详见[单响应候选算法](../algorithms/single-candidate-review.md)。
 
-实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 30，普通导出使用选中频响项；共同模态使用所有参与项；命名版本导出使用保存的历史快照。
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 31，普通导出使用选中频响项；共同模态使用所有参与项；命名版本导出使用保存的历史快照。
 
 ## 来源和内容
 

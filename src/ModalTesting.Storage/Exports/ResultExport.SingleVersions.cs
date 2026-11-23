@@ -4,7 +4,7 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Storage.Exports;
 public sealed partial class ResultExport
 {
-    private static readonly string[] SingleVersionHeaders = ["schema", "version_a", "version_b", "id_a", "id_b", "input_identity_algorithm", "input_a", "input_b", "method_a", "method_b", "minimum_hz_a", "maximum_hz_a", "minimum_hz_b", "maximum_hz_b", "measurement_id", "source", "source_unit", "response_unit", "h1_spectrum_fingerprint", "policy_a", "policy_b", "policy_noise_confirmed_a", "policy_noise_confirmed_b"];
+    private static readonly string[] SingleVersionHeaders = ["schema", "version_a", "version_b", "id_a", "id_b", "input_identity_algorithm", "input_a", "input_b", "method_a", "method_b", "minimum_hz_a", "maximum_hz_a", "minimum_hz_b", "maximum_hz_b", "measurement_id", "source", "source_unit", "response_unit", "h1_spectrum_fingerprint", "policy_a", "policy_b", "policy_noise_confirmed_a", "policy_noise_confirmed_b", "refinement_adopted_a", "refinement_adopted_b", "result_origin_a", "result_origin_b"];
     private static object?[] SingleVersionMetadata(ModalVersionComparison c)
     {
         var a = c.A; var b = c.B; var m = a.Snapshot.SelectedMeasurement;
@@ -12,7 +12,7 @@ public sealed partial class ResultExport
             a.Method, b.Method, a.MinimumHz, a.MaximumHz, b.MinimumHz, b.MaximumHz, m.Definition.Id.ToString(), m.Data.Frf!.Source,
             m.Data.Frf.SourceUnit.Symbol, "m/N", m.Data.SignalTransfer?.Spectrum.Fingerprint,
             a.Single!.CandidateReview?.Data.Options.Algorithm ?? "legacy-stability", b.Single!.CandidateReview?.Data.Options.Algorithm ?? "legacy-stability",
-            a.Single.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed, b.Single.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed];
+            a.Single.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed, b.Single.CandidateReview?.Data.Options.NoiseAssumptionsConfirmed, a.Single.RefinementAdopted, b.Single.RefinementAdopted, a.Single.ResultOrigin, b.Single.ResultOrigin];
     }
     public static ResultExport PrepareSingleVersionCurves(ModalVersionComparison c)
     {
@@ -24,7 +24,7 @@ public sealed partial class ResultExport
             return (object?[]) [..metadata, c.SingleCurveStatus, r.FrequencyHz, r.Input.Real, r.Input.Imaginary,
                 r.A.HasValue, r.A?.Real, r.A?.Imaginary, ra?.Real, ra?.Imaginary, ra?.Magnitude,
                 r.B.HasValue, r.B?.Real, r.B?.Imaginary, rb?.Real, rb?.Imaginary, rb?.Magnitude];
-        }), null, FrfUnit.MetresPerNewton, "单响应版本重构与复残差；各自频段之外留空，已有精修时使用精修结果");
+        }), null, FrfUnit.MetresPerNewton, "单响应版本重构与复残差；各自频段之外留空，按各版本的精修采用状态取值");
     }
     public static ResultExport PrepareSingleVersionCandidates(ModalVersionComparison c)
     {

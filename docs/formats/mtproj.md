@@ -2,7 +2,11 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.56.0；写入工程格式版本：30，兼容读取版本 1—29。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
+应用版本：0.60.0；写入工程格式版本：31，兼容读取版本 1—30。
+
+0.60 在工作结果与单响应历史快照的 `advancedModal` 新增 `refinementAdopted` 布尔值。缺省为 false，不能因存在 `refinement` 自动推断为 true；低于 v31 时拒绝 true。true 必须有精修、停止状态 Converged 且每个复核项都不是 NeedsReview；读取时按保存数据重建复核再校验，不重新拟合。普通 FRF 的 NoiseUnavailable 或 AssumptionsUnconfirmed 不冒称统计通过，但允许人工采用。新精修/新重构/新扫描重置采用，取消失败保持；仅候选评估与续扫保持原结果的采用状态。
+
+以下为历史版本演进，所述直接保存兼容性对应当时版本。实现位于 `Storage/Projects/ProjectStore.cs` 及扩展文件，快照模型为 `Core/Models/ModalProject.cs`。
 
 0.56 的链内一致性代表属于显式勾选辅助，只在重构成功后按已有字段保存实际选择的极点及留数；不增加自动重选开关，重开不运行代表选择。跨阶波动图与代表建议由原扫描派生，不新增字段。0.54、0.55 的 v30 仍可直接打开保存。
 

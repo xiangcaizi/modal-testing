@@ -65,7 +65,14 @@ public sealed partial class MainWindowViewModel
         if (exportSource?.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Refinement is not null || exportSource?.Kind == ExportSource.AdvancedModes && AdvancedModal?.Refinement is not null)
             ExportContents = [..ExportContents, ..AllExportContents.Where(c => c.Kind is ExportContent.RefinementParameters or ExportContent.RefinementComparison)];
         if (exportSource?.Kind == ExportSource.AdvancedModes) ExportContents = ExportContents.Select(c => c.Kind switch { ExportContent.Parameters => new ExportContentOption(c.Kind,"原扫描极点参数"), ExportContent.Comparison => new ExportContentOption(c.Kind,"原重构与残差"), _ => c }).ToArray();
-        if (!ExportContents.Contains(exportContent)) exportContent = ExportContents[0];
+        if (exportSource?.Kind == ExportSource.AdvancedModes && AdvancedModal is { } advanced)
+        {
+            var state = advanced.RefinementAdopted ? "（已采用）" : "（未采用，仅供复核）";
+            ExportContents = ExportContents.Select(c => c.Kind is ExportContent.RefinementParameters or ExportContent.RefinementComparison ? new ExportContentOption(c.Kind, c.Label + state) : c).ToArray();
+            if (!ReferenceEquals(advanced, exportIdentity))
+                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : advanced.RefinementAdopted ? ExportContent.RefinementParameters : ExportContent.Parameters));
+        }
+        if (!ExportContents.Contains(exportContent)) exportContent = ExportContents.FirstOrDefault(c => c.Kind == exportContent.Kind) ?? ExportContents[0];
         ExportFormats = exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
         if (!ExportFormats.Contains(exportFormat)) exportFormat = ExportFormats[0];
         var quantity = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.SourceUnit.Quantity, ExportSource.ImpactH1 or ExportSource.SignalH1 => FrfQuantity.AccelerationPerForce, _ => FrfQuantity.DisplacementPerForce };

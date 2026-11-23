@@ -45,6 +45,7 @@ public sealed partial class ProjectStore
             throw new FormatException("测量项 ID、名称重复或选中测量项不存在。");
         foreach (var m in items)
         {
+            if (document.Version < 31 && m.AdvancedModal?.RefinementAdopted == true) throw new FormatException("旧工程版本不能包含单响应精修采用状态。");
             if (document.Version < 15 && m.SignalTransfer is not null) throw new FormatException("旧工程版本不能包含连续 H1 来源。");
             if (document.Version < 16 && m.SignalTransfer?.Source?.Impacts is not null) throw new FormatException("旧工程版本不能包含敲击分段复核。");
             if (document.Version < 28 && m.AdvancedModal?.Refinement is not null) throw new FormatException("旧工程版本不能包含单响应精修结果。");
@@ -88,12 +89,12 @@ public sealed partial class ProjectStore
         return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode, transfer, advanced);
     }
     private static AdvancedModalDocument? ToDocument(AdvancedModalResult? result) => result is null ? null : new(
-        AdvancedModalResult.Algorithm, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual, result.Refinement?.Data, result.CandidateReview?.Data);
+        AdvancedModalResult.Algorithm, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual, result.Refinement?.Data, result.CandidateReview?.Data, result.RefinementAdopted);
     private static AdvancedModalResult RestoreAdvanced(AdvancedModalDocument d, FrequencyResponse? input, ModalTesting.Core.Signals.SignalTransferInput? transfer)
     {
         if (d.Algorithm != AdvancedModalResult.Algorithm || input is null || d.Options is null || d.Orders is null || d.Residues is null)
             throw new FormatException("高级识别算法或输入不完整。");
-        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual, d.Refinement, transfer, d.CandidateReview);
+        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual, d.Refinement, transfer, d.CandidateReview, d.RefinementAdopted);
         if (result.SourceFingerprint != d.SourceFingerprint) throw new FormatException("高级识别来源校验不一致。");
         return result;
     }

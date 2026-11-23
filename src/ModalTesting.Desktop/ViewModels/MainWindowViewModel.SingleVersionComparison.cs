@@ -40,6 +40,13 @@ public sealed partial class MainWindowViewModel
     public PlotModel? VersionResidualPlot { get; private set; }
     public PlotModel? VersionPlot => versionPlotKind == "重构" ? VersionReconstructionPlot : VersionResidualPlot;
     private static string SingleVersionPolicy(ModalAnalysisVersion v) => v.Single?.CandidateReview is not { } r ? "旧扫描规则" : CandidatePolicyNames.Applied(r.Data.Options.NoiseAssumptionsConfirmed) + (r.Data.Options.NoiseAssumptionsConfirmed ? "（已确认条件）" : "");
+    private ModalAnalysisVersion? versionExportOwner;
+    private ExportContent versionExportContent = ExportContent.Stability;
+    public ExportContent VersionExportContent
+    {
+        get => versionExportContent;
+        set { if (!IsBusy && VersionExportContents.Any(c => c.Kind == value)) Set(ref versionExportContent, value); }
+    }
     public IReadOnlyList<ExportContentOption> VersionExportContents
     {
         get
@@ -52,7 +59,16 @@ public sealed partial class MainWindowViewModel
                 if (!versionA.IsSingle) values.Add(new(ExportContent.Shapes, "A：原相对复分量"));
             }
             if (versionA.Single?.Refinement is not null || versionA.Snapshot.AdvancedSharedModal?.Refinement is not null)
-            { values.Add(new(ExportContent.RefinementParameters, "A：精修参数")); values.Add(new(ExportContent.RefinementComparison, "A：精修曲线")); }
+            {
+                var state = versionA.Single is { } single ? (single.RefinementAdopted ? "（已采用）" : "（未采用）") : "";
+                values.Add(new(ExportContent.RefinementParameters, "A：精修参数" + state)); values.Add(new(ExportContent.RefinementComparison, "A：精修曲线" + state));
+            }
+            if (versionA.Single is { Selected.Count: > 0 } r)
+            {
+                var current = r.RefinementAdopted ? ExportContent.RefinementParameters : ExportContent.Parameters;
+                var index = values.FindIndex(v => v.Kind == current);
+                values.RemoveAt(index); values.Insert(0, new(current, "A：当前使用参数 · " + r.ResultOrigin));
+            }
             return values;
         }
     }

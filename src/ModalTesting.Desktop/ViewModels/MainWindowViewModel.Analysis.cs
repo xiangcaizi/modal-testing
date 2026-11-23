@@ -212,7 +212,7 @@ public sealed partial class MainWindowViewModel
     {
         var source = IsAdvancedAnalysis ? ExportSource.AdvancedModes : IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
         SelectedExportSource = ExportSources.Single(s => s.Kind == source);
-        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : HasSingleRefinement ? ExportContent.RefinementParameters : ExportContent.Parameters));
+        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : IsAdvancedAnalysis && AdvancedModal?.RefinementAdopted == true ? ExportContent.RefinementParameters : ExportContent.Parameters));
         SelectedTab = 6;
     }
 
@@ -303,8 +303,8 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
         var input = HasAdvancedReconstruction ? AdvancedModal!.Input : AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
-        var samples = HasAdvancedReconstruction ? AdvancedModal!.Samples : AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;
-        var residuals = HasAdvancedReconstruction ? AdvancedModal!.ResidualSamples : AnalysisSingle?.ResidualSamples ?? AnalysisJoint?.Fit.ResidualSamples;
+        var samples = HasAdvancedReconstruction ? AdvancedModal!.AdoptedRefinement?.Samples[0] ?? AdvancedModal.Samples : AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;
+        var residuals = HasAdvancedReconstruction ? AdvancedModal!.AdoptedRefinement?.Samples[0].Select((s, i) => new FrfSample(s.FrequencyHz, AdvancedModal.Band[i].Value - s.Value)).ToArray() ?? AdvancedModal.ResidualSamples : AnalysisSingle?.ResidualSamples ?? AnalysisJoint?.Fit.ResidualSamples;
         var low = HasAdvancedReconstruction ? AdvancedModal!.Options.MinimumHz : AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint?.Fit.MinimumFrequencyHz ?? 0;
         var high = HasAdvancedReconstruction ? AdvancedModal!.Options.MaximumHz : AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint?.Fit.MaximumFrequencyHz ?? 0;
         AnalysisResultPlot = input is null ? null : CreateAnalysisPlot("输入与拟合 · " + AnalysisCurve.Label, "m/N", low, high,

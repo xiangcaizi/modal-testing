@@ -38,8 +38,12 @@ internal static partial class PackageVerification
             model.SuggestAdvancedCommand.Execute(null);
             Check(!model.SingleSelectionPending,"Default representative restoration changed selection.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
+            Check(!model.AdvancedModal!.RefinementAdopted, "New refinement was automatically adopted.");
+            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.Parameters, "Unadopted refinement became default export.");
+            Check(model.SetSingleRefinementAdoption(true),model.ErrorMessage);
+            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.RefinementParameters, "Adopted refinement did not become default export.");
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
-            Check(model.HasSingleRefinement && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement did not reopen.");
+            Check(model.HasSingleRefinement && model.AdvancedModal!.RefinementAdopted && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement adoption did not reopen.");
             Check(model.AdvancedModal!.CandidateReview is not null && model.AdvancedModal.CandidateReview.Noise.Values is null,"Single candidate review did not reopen or invented noise.");
             var snapshot=System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal.Refinement!.Data);
             model.SingleCandidateNoiseConfirmed=true;await model.ReviewSingleCandidatesAsync();

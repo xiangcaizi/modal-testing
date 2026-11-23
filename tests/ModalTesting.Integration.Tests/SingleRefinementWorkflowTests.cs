@@ -27,8 +27,9 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         var vm=await Prepare();var original=vm.AdvancedModal!;vm.SingleNoiseConfirmed=true;
         Assert.True(vm.RefineSingleNoiseCommand.CanExecute(null));await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);Assert.False(vm.HasError,vm.ErrorMessage);
         var result=vm.AdvancedModal!;Assert.NotNull(result.Refinement);
-        vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.RefinementParameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
-        var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="精修"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
+        vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.Parameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
+        vm.ShowSingleRefinementComparison=true;
+        var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="精修（未采用）"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
         vm.ExportSingleRefinementCommand.Execute(null);var exportPath=Path.Combine(directory,"parameters.csv");Assert.True(await vm.ExportResultsAsync(exportPath),vm.ErrorMessage);
         var rows=ExportCsv.Read(await File.ReadAllTextAsync(exportPath));Assert.Equal(result.Selected.Count,rows.Count);
         Assert.All(rows,r=>{Assert.Equal(SharedModalRefinement.SingleAlgorithm,r["algorithm"]);Assert.Equal("1",r["review_required_responses"]);Assert.Equal("same-data-not-independent-validation",r["review_scope"]);});

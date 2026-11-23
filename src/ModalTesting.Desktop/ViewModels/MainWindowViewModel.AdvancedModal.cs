@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     public string AdvancedSelectionSummary => $"待重构勾选 {AdvancedRows.Count(r => r.Included)} 个极点；已重构 {AdvancedModal?.Selected.Count ?? 0} 个。勾选后点击“重构所选”，旧结果在成功后才替换。";
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
         $"LSCF · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
-        (scan.RelativeError is { } error ? $"已选 {scan.Selected.Count} 个极点 · 重构复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
+        ((scan.AdoptedRefinement?.RelativeErrors[0] ?? scan.RelativeError) is { } error ? $"已选 {scan.Selected.Count} 个极点 · 当前使用{scan.ResultOrigin} · 复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
     public string AdvancedCriteria => AdvancedModal is not { } scan ? "" :
         $"频率容差 {scan.Options.FrequencyTolerance:P2}；阻尼容差 {scan.Options.DampingTolerance:P1}；推荐需连续通过 {scan.Options.StableTransitions} 次比较。稳定仅表示跨阶次重复，仍需复核激励、相干与残差。";
     public string AdvancedSelectionQuality

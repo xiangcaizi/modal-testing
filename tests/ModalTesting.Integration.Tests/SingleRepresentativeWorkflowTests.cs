@@ -28,7 +28,7 @@ public sealed class SingleRepresentativeWorkflowTests : IDisposable
         Assert.Equal(keys.Count, vm.AdvancedRows.Where(r => r.Included).Select(r => r.ChainKey).Distinct().Count());
         await vm.ReconstructAdvancedAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
         var path = Path.Combine(directory, "chosen.mtproj"); Assert.True(await vm.SaveProjectAsync(path)); Assert.True(await vm.OpenProjectAsync(path));
-        Assert.True(keys.SetEquals(vm.AdvancedModal!.Selected.Select(p => p.PoleKey))); Assert.Equal(30, ProjectStore.FormatVersion);
+        Assert.True(keys.SetEquals(vm.AdvancedModal!.Selected.Select(p => p.PoleKey))); Assert.False(vm.ProjectRequiresSaveAs);
     }
     [Fact]
     public async Task ChainSelectionKeepsOtherChainsAndLinkedPlotsFollowTheFocusedOrder()
