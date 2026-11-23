@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../../tests/Shared/WeakModeTrajectory.cs" Link="TestSupport/WeakModeTrajectory.cs" /><Compile Include="../../../tests/Shared/WeakModeStudyCases.cs" Link="TestSupport/WeakModeStudyCases.cs" /><Compile Include="../../../tests/Shared/ControlledTimeTransferFixture.cs" Link="TestSupport/ControlledTimeTransferFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/IteratedLscfExperiment.cs" Link="TestSupport/IteratedLscfExperiment.cs" /><Compile Include="../../../tests/Shared/IteratedScanCases.cs" Link="TestSupport/IteratedScanCases.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/WeightedLscfExperiment.cs" Link="TestSupport/WeightedLscfExperiment.cs" /><Compile Include="../../../tests/Shared/WeightedScanCases.cs" Link="TestSupport/WeightedScanCases.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/ModalSelectionEvaluation.cs" Link="TestSupport/ModalSelectionEvaluation.cs" /><Compile Include="../../../tests/Shared/DiverseModalFixture.cs" Link="TestSupport/DiverseModalFixture.cs" /></ItemGroup>

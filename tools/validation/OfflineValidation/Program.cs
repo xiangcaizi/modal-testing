@@ -30,6 +30,8 @@ internal static partial class Program
                 { await ValidateWeightedScanStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--iterated-scan-study"))
                 { await ValidateIteratedScanStudy(); app.Shutdown(0); return; }
+                if (args.Contains("--weak-mode-study"))
+                { await ValidateWeakModeStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--modal-input-ui"))
                 { await ValidateModalInputUi(); app.Shutdown(0); return; }
                 if (args.Contains("--single-representatives"))
