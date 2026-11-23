@@ -13,4 +13,9 @@ public partial class SingleCandidateInspectorWindow : Window
         Closed += (_, _) => { LocalPlot.Model = null; TrendPlot.Model = null; DataContext = null; };
     }
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    private void ComparePolicies(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel { IsBusy: false, AdvancedModal: { } scan, AdvancedCandidate: { } candidate })
+            new SinglePolicyAuditWindow(new(scan, candidate.Pole.Key)) { Owner = this }.ShowDialog();
+    }
 }

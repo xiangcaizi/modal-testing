@@ -32,6 +32,12 @@ internal static partial class Program
                 { await ValidateIteratedScanStudy(); app.Shutdown(0); return; }
                 if (args.Contains("--weak-mode-study"))
                 { await ValidateWeakModeStudy(); app.Shutdown(0); return; }
+                if (args.Contains("--single-policy-audit"))
+                {
+                    var index = Array.IndexOf(args, "--single-policy-audit") + 1;
+                    if (index >= args.Length) throw new ArgumentException("请在 --single-policy-audit 后提供完整弱模态报告路径。");
+                    await ValidateSinglePolicyAudit(args[index]); app.Shutdown(0); return;
+                }
                 if (args.Contains("--modal-input-ui"))
                 { await ValidateModalInputUi(); app.Shutdown(0); return; }
                 if (args.Contains("--single-representatives"))

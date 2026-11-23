@@ -1,0 +1,1957 @@
+{
+  "DateLocal": "2026-11-23",
+  "Version": "0.58.0",
+  "ReportPath": "artifacts/validation/single-policy-audit/20261123-011404/report.json",
+  "ReportSha256": "609871e8b1728281b7236769c09637c8d72edbdc801587b5cad0bf433f2ccff0",
+  "SourceHashes": {
+    "src/ModalTesting.Core/Models/SingleCandidatePolicyAudit.cs": "51f7747c1b360ae10c96ccfb5b3fbd285f284f614e1615ee196e75e2fc24a7d4",
+    "src/ModalTesting.Core/Models/SingleCandidateReview.cs": "20716e72b30a12b6c99fc340ffa63cf6279289299f746bae8a6f69b562818547",
+    "src/ModalTesting.Core/Models/SharedCandidateReview.cs": "427461b785ba5e490080f73b704c6c5e8d2770806bea479a8eac8c4e57141b9a",
+    "src/ModalTesting.Desktop/ViewModels/SinglePolicyAuditModel.cs": "653fb5f2badac6fbaf753ac33cb033a5e0b05596c4ae9d37459d1554ae811ac2",
+    "src/ModalTesting.Desktop/Views/SinglePolicyAuditWindow.xaml": "e6fbf9e40039d1a1779fbfd82335016f65564062fde383674742e1a5a78dc74f",
+    "src/ModalTesting.Desktop/Views/SinglePolicyAuditWindow.xaml.cs": "9206afeabe6c1a4f94bc3b8060411ac57a0c399f32a63bad7aeae2e9f69ee3f6",
+    "tools/validation/OfflineValidation/SinglePolicyAuditValidation.cs": "1717c0964e85036665abbcba0f5a34dfa3ffae4e7f79a8e6b7f7066ab156ae93"
+  },
+  "TestTotals": {
+    "total": 1302,
+    "passed": 1302,
+    "failed": 0,
+    "error": 0,
+    "aborted": 0
+  },
+  "UiChecks": {
+    "BindingErrors": [],
+    "ReadOnly": true,
+    "LinkedSelection": true,
+    "Cancellation": true,
+    "Legacy": true
+  },
+  "Report": {
+    "SourceReport": "E:\\Code\\Modal Testing Software\\artifacts\\validation\\weak-mode-study\\20261123-005403\\report.json",
+    "SourceSha256": "E6D513ACAC2CAD26C8DDABB2F6E1D26D006994CEF41A031FA949BD28757A50E4",
+    "Cases": 160,
+    "CheckedMethods": 320,
+    "ConflictCount": 13,
+    "NumericalChecks": 26,
+    "MaximumRatioDifference": 4.440892098500626e-16,
+    "Conflicts": [
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "covariance",
+        "Seed": 33013,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.001253144140640261,
+          "DampingRelativeError": -0.1868605130280342
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.09273266640739,
+            "DampingRatio": 0.011383952817607521,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.00011534864855908093,
+            "DampingChange": 0.0038921477528655306
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01619336287460886,
+              "LocalRelativeError": 0.18899594057324495,
+              "ModalToNoiseRatio": 3.4330932785097574,
+              "ResidualToNoiseRatio": 1.19281233237803,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01619336287460886,
+              "LocalRelativeError": 0.18899594057324495,
+              "ModalToNoiseRatio": 3.4330932785097574,
+              "ResidualToNoiseRatio": 1.19281233237803,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.016216705776045903,
+              "LocalRelativeError": 0.18894360577962183,
+              "ModalToNoiseRatio": 3.440927462106608,
+              "ResidualToNoiseRatio": 1.192506243075559,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.016216705776045903,
+              "LocalRelativeError": 0.18894360577962183,
+              "ModalToNoiseRatio": 3.440927462106608,
+              "ResidualToNoiseRatio": 1.192506243075559,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          3.4330932785097574,
+          1.1928123323780302
+        ],
+        "PreviousIndependentRatio": [
+          3.440927462106608,
+          1.192506243075559
+        ]
+      },
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "time-h1",
+        "Seed": 33013,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": -0.0021902850658750417,
+          "DampingRelativeError": -0.014277839147992744
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 73.83791890512525,
+            "DampingRatio": 0.013800110251928102,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.0007033170358606126,
+            "DampingChange": 0.008393740693284458
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01705338418460355,
+              "LocalRelativeError": 0.1716820153163934,
+              "ModalToNoiseRatio": 3.2080532206179972,
+              "ResidualToNoiseRatio": 1.1020937664444654,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.2313643613204e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01705338418460355,
+              "LocalRelativeError": 0.1716820153163934,
+              "ModalToNoiseRatio": 3.2080532206179972,
+              "ResidualToNoiseRatio": 1.1020937664444654,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.2313643613204e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01718049950489628,
+              "LocalRelativeError": 0.17147742096768032,
+              "ModalToNoiseRatio": 3.1897648794263094,
+              "ResidualToNoiseRatio": 1.1013441069280714,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.2313643613204e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01718049950489628,
+              "LocalRelativeError": 0.17147742096768032,
+              "ModalToNoiseRatio": 3.1897648794263094,
+              "ResidualToNoiseRatio": 1.1013441069280714,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.2313643613204e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          3.2080532206179972,
+          1.1020937664444654
+        ],
+        "PreviousIndependentRatio": [
+          3.1897648794263094,
+          1.1013441069280714
+        ]
+      },
+      {
+        "Condition": "quieter-output",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "covariance",
+        "Seed": 33013,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.0017199334301019054,
+          "DampingRelativeError": -0.22836517709355353
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.12727507382755,
+            "DampingRatio": 0.01080288752069025,
+            "Stability": 2,
+            "Consecutive": 5,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.00039518622838646475,
+            "DampingChange": 0.014485354678757209
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 5,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.018895897413800298,
+              "LocalRelativeError": 0.21797435002603177,
+              "ModalToNoiseRatio": 2.9640935292199835,
+              "ResidualToNoiseRatio": 1.1859425227527352,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.018895897413800298,
+              "LocalRelativeError": 0.21797435002603177,
+              "ModalToNoiseRatio": 2.9640935292199835,
+              "ResidualToNoiseRatio": 1.1859425227527352,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 4,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.018918835141324294,
+              "LocalRelativeError": 0.21874531752626766,
+              "ModalToNoiseRatio": 2.9635940643350467,
+              "ResidualToNoiseRatio": 1.1901600729381834,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 72,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 10,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.018918835141324294,
+              "LocalRelativeError": 0.21874531752626766,
+              "ModalToNoiseRatio": 2.9635940643350467,
+              "ResidualToNoiseRatio": 1.1901600729381834,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.9640935292199835,
+          1.1859425227527352
+        ],
+        "PreviousIndependentRatio": [
+          2.9635940643350467,
+          1.1901600729381832
+        ]
+      },
+      {
+        "Condition": "quieter-output",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "time-h1",
+        "Seed": 33013,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.0003775098409688482,
+          "DampingRelativeError": 0.10847099742251132
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.0279357282317,
+            "DampingRatio": 0.015518593963915158,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.0025223172475483803,
+            "DampingChange": 0.05666826557676951
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 77,
+            "FrequencyRows": 13,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.02012440473570963,
+              "LocalRelativeError": 0.15527585129899044,
+              "ModalToNoiseRatio": 2.7880414455985743,
+              "ResidualToNoiseRatio": 0.7912175759117965,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.851244210020603e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 77,
+            "FrequencyRows": 13,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.02012440473570963,
+              "LocalRelativeError": 0.15527585129899044,
+              "ModalToNoiseRatio": 2.7880414455985743,
+              "ResidualToNoiseRatio": 0.7912175759117965,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.851244210020603e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77,
+            "FrequencyRows": 14,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.02009331306614507,
+              "LocalRelativeError": 0.16206733541175886,
+              "ModalToNoiseRatio": 2.66238659024413,
+              "ResidualToNoiseRatio": 0.8425695941885956,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.851244210020603e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77,
+            "FrequencyRows": 14,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.02009331306614507,
+              "LocalRelativeError": 0.16206733541175886,
+              "ModalToNoiseRatio": 2.66238659024413,
+              "ResidualToNoiseRatio": 0.8425695941885956,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.851244210020603e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.788041445598574,
+          0.7912175759117965
+        ],
+        "PreviousIndependentRatio": [
+          2.66238659024413,
+          0.8425695941885957
+        ]
+      },
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "covariance",
+        "Seed": 55021,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.0009856627576301236,
+          "DampingRelativeError": 0.334937519283242
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.07293904406463,
+            "DampingRatio": 0.018689125269965388,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.00026453421933986905,
+            "DampingChange": 0.04576069917649311
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78,
+            "FrequencyRows": 17,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01628740338007113,
+              "LocalRelativeError": 0.14170504364228054,
+              "ModalToNoiseRatio": 2.598434786769197,
+              "ResidualToNoiseRatio": 0.9118000623180776,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78,
+            "FrequencyRows": 17,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01628740338007113,
+              "LocalRelativeError": 0.14170504364228054,
+              "ModalToNoiseRatio": 2.598434786769197,
+              "ResidualToNoiseRatio": 0.9118000623180776,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78,
+            "FrequencyRows": 17,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.016371473979858265,
+              "LocalRelativeError": 0.14338877998456262,
+              "ModalToNoiseRatio": 2.5951553999742374,
+              "ResidualToNoiseRatio": 0.9226917968685303,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78,
+            "FrequencyRows": 17,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.016371473979858265,
+              "LocalRelativeError": 0.14338877998456262,
+              "ModalToNoiseRatio": 2.5951553999742374,
+              "ResidualToNoiseRatio": 0.9226917968685303,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.9447444503736943e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.598434786769197,
+          0.9118000623180776
+        ],
+        "PreviousIndependentRatio": [
+          2.5951553999742374,
+          0.9226917968685304
+        ]
+      },
+      {
+        "Condition": "quieter-output",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "time-h1",
+        "Seed": 55021,
+        "Noise": 0.003,
+        "Method": "baseline",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.0042635924478198195,
+          "DampingRelativeError": 1.0556526550301846
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.31550584113867,
+            "DampingRatio": 0.028779137170422582,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.008325257394281655,
+            "DampingChange": 0.06086883705299705
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 68,
+            "MaximumHz": 80.5,
+            "FrequencyRows": 26,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.009919302283353963,
+              "LocalRelativeError": 0.17740585058450847,
+              "ModalToNoiseRatio": 4.292989678831162,
+              "ResidualToNoiseRatio": 2.132867302028586,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.1697401300779763e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 68,
+            "MaximumHz": 80.5,
+            "FrequencyRows": 26,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.009919302283353963,
+              "LocalRelativeError": 0.17740585058450847,
+              "ModalToNoiseRatio": 4.292989678831162,
+              "ResidualToNoiseRatio": 2.132867302028586,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.1697401300779763e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 68,
+            "MaximumHz": 79.5,
+            "FrequencyRows": 24,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.009762243666163576,
+              "LocalRelativeError": 0.1726378211932619,
+              "ModalToNoiseRatio": 4.54264726693725,
+              "ResidualToNoiseRatio": 2.0974952404308906,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.1697401300779763e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 68,
+            "MaximumHz": 79.5,
+            "FrequencyRows": 24,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.009762243666163576,
+              "LocalRelativeError": 0.1726378211932619,
+              "ModalToNoiseRatio": 4.54264726693725,
+              "ResidualToNoiseRatio": 2.0974952404308906,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 1.1697401300779763e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          4.292989678831162,
+          2.1328673020285867
+        ],
+        "PreviousIndependentRatio": [
+          4.54264726693725,
+          2.0974952404308906
+        ]
+      },
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "time-h1",
+        "Seed": 55021,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": -0.0007091041335521853,
+          "DampingRelativeError": 0.07002914892393264
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 73.94752629411714,
+            "DampingRatio": 0.014980408084935056,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.0008733172745831398,
+            "DampingChange": 0.09443102117364326
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 77,
+            "FrequencyRows": 13,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.017176142516639074,
+              "LocalRelativeError": 0.15203109520372662,
+              "ModalToNoiseRatio": 3.091823528433455,
+              "ResidualToNoiseRatio": 0.9583518196147327,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.1093268492028488e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 77,
+            "FrequencyRows": 13,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.017176142516639074,
+              "LocalRelativeError": 0.15203109520372662,
+              "ModalToNoiseRatio": 3.091823528433455,
+              "ResidualToNoiseRatio": 0.9583518196147327,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.1093268492028488e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77.5,
+            "FrequencyRows": 15,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.017288896216037616,
+              "LocalRelativeError": 0.15455975271290442,
+              "ModalToNoiseRatio": 2.901085401985907,
+              "ResidualToNoiseRatio": 0.9759067201233478,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.1093268492028488e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77.5,
+            "FrequencyRows": 15,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.017288896216037616,
+              "LocalRelativeError": 0.15455975271290442,
+              "ModalToNoiseRatio": 2.901085401985907,
+              "ResidualToNoiseRatio": 0.9759067201233478,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.1093268492028488e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          3.0918235284334545,
+          0.9583518196147327
+        ],
+        "PreviousIndependentRatio": [
+          2.9010854019859065,
+          0.9759067201233478
+        ]
+      },
+      {
+        "Condition": "quieter-output",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "covariance",
+        "Seed": 55021,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": 0.0017487294387850127,
+          "DampingRelativeError": 0.4193719683662438
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 74.12940597847009,
+            "DampingRatio": 0.019871207557127412,
+            "Stability": 2,
+            "Consecutive": 3,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.0005209973534307134,
+            "DampingChange": 0.06650356975531052
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 3,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78.5,
+            "FrequencyRows": 18,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01899855156300167,
+              "LocalRelativeError": 0.16309967238230422,
+              "ModalToNoiseRatio": 2.1546236318816874,
+              "ResidualToNoiseRatio": 0.8971485361183497,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70,
+            "MaximumHz": 78.5,
+            "FrequencyRows": 18,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01899855156300167,
+              "LocalRelativeError": 0.16309967238230422,
+              "ModalToNoiseRatio": 2.1546236318816874,
+              "ResidualToNoiseRatio": 0.8971485361183497,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 69.5,
+            "MaximumHz": 78.5,
+            "FrequencyRows": 19,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.019133206545373167,
+              "LocalRelativeError": 0.1640984334685971,
+              "ModalToNoiseRatio": 2.1029693904541893,
+              "ResidualToNoiseRatio": 0.8990821219882541,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 69.5,
+            "MaximumHz": 78.5,
+            "FrequencyRows": 19,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.019133206545373167,
+              "LocalRelativeError": 0.1640984334685971,
+              "ModalToNoiseRatio": 2.1029693904541893,
+              "ResidualToNoiseRatio": 0.8990821219882541,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.268868525435977e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.1546236318816874,
+          0.8971485361183495
+        ],
+        "PreviousIndependentRatio": [
+          2.1029693904541893,
+          0.8990821219882541
+        ]
+      },
+      {
+        "Condition": "quieter-output",
+        "Name": "sk-weak-low/low-shelf",
+        "Domain": "time-h1",
+        "Seed": 55021,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 74,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 0,
+          "EstimateIndex": 0,
+          "FrequencyRelativeError": -0.0025830783059245244,
+          "DampingRelativeError": 0.023585625099926677
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 24,
+            "Index": 1,
+            "FrequencyHz": 73.80885220536159,
+            "DampingRatio": 0.014330198751398973,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 1,
+            "FrequencyChange": 0.00037874818317350006,
+            "DampingChange": 0.05506439189437004
+          },
+          "Strict": {
+            "PoleKey": "24:1",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01962905060814669,
+              "LocalRelativeError": 0.17508277100811676,
+              "ModalToNoiseRatio": 2.938930561417815,
+              "ResidualToNoiseRatio": 1.1050324706215735,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.729393636848641e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "24:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 71,
+            "MaximumHz": 76.5,
+            "FrequencyRows": 12,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.01962905060814669,
+              "LocalRelativeError": 0.17508277100811676,
+              "ModalToNoiseRatio": 2.938930561417815,
+              "ResidualToNoiseRatio": 1.1050324706215735,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.729393636848641e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "22:1",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77,
+            "FrequencyRows": 14,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.019675589031674344,
+              "LocalRelativeError": 0.18269304694141797,
+              "ModalToNoiseRatio": 2.7601373206058044,
+              "ResidualToNoiseRatio": 1.109481099195857,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.729393636848641e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "22:1",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 70.5,
+            "MaximumHz": 77,
+            "FrequencyRows": 14,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.019675589031674344,
+              "LocalRelativeError": 0.18269304694141797,
+              "ModalToNoiseRatio": 2.7601373206058044,
+              "ResidualToNoiseRatio": 1.109481099195857,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 2.729393636848641e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.938930561417815,
+          1.1050324706215733
+        ],
+        "PreviousIndependentRatio": [
+          2.7601373206058044,
+          1.109481099195857
+        ]
+      },
+      {
+        "Condition": "finer-same-averages",
+        "Name": "sk-weak-high/double-hump",
+        "Domain": "time-h1",
+        "Seed": 33013,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 306,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 3,
+          "EstimateIndex": 3,
+          "FrequencyRelativeError": 0.003481684258865858,
+          "DampingRelativeError": -0.31255747550632695
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 20,
+            "Index": 6,
+            "FrequencyHz": 307.06539538321294,
+            "DampingRatio": 0.009624195342911424,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 4,
+            "FrequencyChange": 0.0038022555644615665,
+            "DampingChange": 0.07702510102274145
+          },
+          "Strict": {
+            "PoleKey": "20:6",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 298.25,
+            "MaximumHz": 315.75,
+            "FrequencyRows": 71,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03052798695441792,
+              "LocalRelativeError": 0.28101135508452385,
+              "ModalToNoiseRatio": 2.139392453150171,
+              "ResidualToNoiseRatio": 1.125086812753439,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.741367769169556e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "20:6",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 298.25,
+            "MaximumHz": 315.75,
+            "FrequencyRows": 71,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03052798695441792,
+              "LocalRelativeError": 0.28101135508452385,
+              "ModalToNoiseRatio": 2.139392453150171,
+              "ResidualToNoiseRatio": 1.125086812753439,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.741367769169556e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "18:4",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 296.5,
+            "MaximumHz": 315.25,
+            "FrequencyRows": 76,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030242111266241847,
+              "LocalRelativeError": 0.26721405489542494,
+              "ModalToNoiseRatio": 2.2343901380232825,
+              "ResidualToNoiseRatio": 1.0459770267582087,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.741367769169556e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "18:4",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 296.5,
+            "MaximumHz": 315.25,
+            "FrequencyRows": 76,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030242111266241847,
+              "LocalRelativeError": 0.26721405489542494,
+              "ModalToNoiseRatio": 2.2343901380232825,
+              "ResidualToNoiseRatio": 1.0459770267582087,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.741367769169556e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.139392453150171,
+          1.1250868127534388
+        ],
+        "PreviousIndependentRatio": [
+          2.2343901380232825,
+          1.0459770267582087
+        ]
+      },
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-high/double-hump",
+        "Domain": "covariance",
+        "Seed": 33013,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 306,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 3,
+          "EstimateIndex": 3,
+          "FrequencyRelativeError": 0.0044184195764123135,
+          "DampingRelativeError": -0.43657948236164423
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 14,
+            "Index": 4,
+            "FrequencyHz": 307.3520363903822,
+            "DampingRatio": 0.007887887246936981,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 3,
+            "FrequencyChange": 0.003892228662273967,
+            "DampingChange": 0.017209734819421226
+          },
+          "Strict": {
+            "PoleKey": "14:4",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 300.5,
+            "MaximumHz": 314.5,
+            "FrequencyRows": 29,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03529929845436852,
+              "LocalRelativeError": 0.29839431334858907,
+              "ModalToNoiseRatio": 1.8780930058399554,
+              "ResidualToNoiseRatio": 1.1086250635121464,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.9000000000000005e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "14:4",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 300.5,
+            "MaximumHz": 314.5,
+            "FrequencyRows": 29,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03529929845436852,
+              "LocalRelativeError": 0.29839431334858907,
+              "ModalToNoiseRatio": 1.8780930058399554,
+              "ResidualToNoiseRatio": 1.1086250635121464,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.9000000000000005e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "12:3",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299,
+            "MaximumHz": 313.5,
+            "FrequencyRows": 30,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.035487022539519714,
+              "LocalRelativeError": 0.3148564037802926,
+              "ModalToNoiseRatio": 2.002622514292532,
+              "ResidualToNoiseRatio": 1.121093330715523,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.9000000000000005e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "12:3",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299,
+            "MaximumHz": 313.5,
+            "FrequencyRows": 30,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.035487022539519714,
+              "LocalRelativeError": 0.3148564037802926,
+              "ModalToNoiseRatio": 2.002622514292532,
+              "ResidualToNoiseRatio": 1.121093330715523,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.9000000000000005e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          1.8780930058399554,
+          1.1086250635121464
+        ],
+        "PreviousIndependentRatio": [
+          2.002622514292532,
+          1.121093330715523
+        ]
+      },
+      {
+        "Condition": "finer-same-averages",
+        "Name": "sk-weak-high/double-hump",
+        "Domain": "covariance",
+        "Seed": 55021,
+        "Noise": 0.003,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 306,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 3,
+          "EstimateIndex": 3,
+          "FrequencyRelativeError": 0.006324346303804074,
+          "DampingRelativeError": -0.3346253300151023
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 20,
+            "Index": 5,
+            "FrequencyHz": 307.93524996896406,
+            "DampingRatio": 0.009315245379788568,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 4,
+            "FrequencyChange": 0.0047451147550709085,
+            "DampingChange": 0.052338000071874634
+          },
+          "Strict": {
+            "PoleKey": "20:5",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299.5,
+            "MaximumHz": 316.5,
+            "FrequencyRows": 69,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030802903250489205,
+              "LocalRelativeError": 0.25694357752224106,
+              "ModalToNoiseRatio": 2.2059948039744417,
+              "ResidualToNoiseRatio": 1.120324772603547,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.2e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "20:5",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299.5,
+            "MaximumHz": 316.5,
+            "FrequencyRows": 69,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030802903250489205,
+              "LocalRelativeError": 0.25694357752224106,
+              "ModalToNoiseRatio": 2.2059948039744417,
+              "ResidualToNoiseRatio": 1.120324772603547,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.2e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "18:4",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 297.5,
+            "MaximumHz": 315.5,
+            "FrequencyRows": 73,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030418061573877265,
+              "LocalRelativeError": 0.2568294707528725,
+              "ModalToNoiseRatio": 2.3061025775639648,
+              "ResidualToNoiseRatio": 1.0792544898698517,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.2e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "18:4",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 297.5,
+            "MaximumHz": 315.5,
+            "FrequencyRows": 73,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.030418061573877265,
+              "LocalRelativeError": 0.2568294707528725,
+              "ModalToNoiseRatio": 2.3061025775639648,
+              "ResidualToNoiseRatio": 1.0792544898698517,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 4.2e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 64,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.2059948039744417,
+          1.120324772603547
+        ],
+        "PreviousIndependentRatio": [
+          2.3061025775639648,
+          1.0792544898698517
+        ]
+      },
+      {
+        "Condition": "more-averages",
+        "Name": "sk-weak-high/double-hump",
+        "Domain": "time-h1",
+        "Seed": 55021,
+        "Noise": 0.007,
+        "Method": "iterated",
+        "Truth": {
+          "FrequencyHz": 306,
+          "DampingRatio": 0.014
+        },
+        "Match": {
+          "TruthIndex": 3,
+          "EstimateIndex": 3,
+          "FrequencyRelativeError": -0.0024148968727149,
+          "DampingRelativeError": -0.5702130943137476
+        },
+        "Comparison": {
+          "Pole": {
+            "Order": 18,
+            "Index": 6,
+            "FrequencyHz": 305.26104155694924,
+            "DampingRatio": 0.006017016679607535,
+            "Stability": 2,
+            "Consecutive": 2,
+            "PreviousIndex": 4,
+            "FrequencyChange": 0.0019298532175685233,
+            "DampingChange": 0.08132538585162061
+          },
+          "Strict": {
+            "PoleKey": "18:6",
+            "Status": 2,
+            "RecommendationConsecutive": 2,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 300,
+            "MaximumHz": 310.5,
+            "FrequencyRows": 22,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03673526049166875,
+              "LocalRelativeError": 0.3492692784372119,
+              "ModalToNoiseRatio": 2.203561872130815,
+              "ResidualToNoiseRatio": 1.1797942912816874,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 5.322003531163587e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；满足稳定、覆盖和整段质量推荐条件"
+          },
+          "Noise": {
+            "PoleKey": "18:6",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 300,
+            "MaximumHz": 310.5,
+            "FrequencyRows": 22,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.03673526049166875,
+              "LocalRelativeError": 0.3492692784372119,
+              "ModalToNoiseRatio": 2.203561872130815,
+              "ResidualToNoiseRatio": 1.1797942912816874,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 5.322003531163587e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          },
+          "PreviousStrict": {
+            "PoleKey": "16:4",
+            "Status": 1,
+            "RecommendationConsecutive": 1,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299,
+            "MaximumHz": 310.5,
+            "FrequencyRows": 24,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.036991340581738974,
+              "LocalRelativeError": 0.363029857849518,
+              "ModalToNoiseRatio": 1.9950377220984545,
+              "ResidualToNoiseRatio": 1.1843546124669948,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 5.322003531163587e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+            },
+            "Reason": "模态分量/噪声不足；严格规则：要求相邻两阶整段误差通过，噪声比仅供查看；推荐连续 1/2 次"
+          },
+          "PreviousNoise": {
+            "PoleKey": "16:4",
+            "Status": 0,
+            "RecommendationConsecutive": 0,
+            "OverallQualityPassed": true,
+            "Resolved": true,
+            "BandCovered": true,
+            "MinimumHz": 299,
+            "MaximumHz": 310.5,
+            "FrequencyRows": 24,
+            "Response": {
+              "MeasurementId": "00000000-0000-0000-0000-000000000000",
+              "Name": "当前响应",
+              "AmplitudeSupported": true,
+              "OrderRelativeError": 0.036991340581738974,
+              "LocalRelativeError": 0.363029857849518,
+              "ModalToNoiseRatio": 1.9950377220984545,
+              "ResidualToNoiseRatio": 1.1843546124669948,
+              "NoiseSupported": false,
+              "NoiseUnavailable": "",
+              "NoiseFloor": 5.322003531163587e-11,
+              "ClampedPoints": 0,
+              "EffectiveAverages": 256,
+              "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+            },
+            "Reason": "模态分量/噪声不足；相邻两阶未同时取得局部噪声支持；推荐连续 0/2 次"
+          }
+        },
+        "CurrentIndependentRatio": [
+          2.203561872130815,
+          1.1797942912816874
+        ],
+        "PreviousIndependentRatio": [
+          1.9950377220984545,
+          1.1843546124669948
+        ]
+      }
+    ],
+    "Screenshots": [
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-policy-audit\\20261123-011404\\wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-policy-audit\\20261123-011404\\compact.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-policy-audit\\20261123-011404\\small.png"
+    ],
+    "Scope": "Known-case explanation audit; saved poles restored without rescanning. No threshold changes or new algorithm admission."
+  }
+}

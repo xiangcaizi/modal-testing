@@ -2,9 +2,11 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.57.0
+## 当前版本：0.58.0
 
-最新完成[弱模态跨阶诊断的 160 例受控比较](docs/algorithms/weak-mode-diagnosis.md)：本组真值邻域内未发现合格稳定路径被实际分配错过，降低输出噪声比单纯细化频点更有助于弱模态，但误选和质量规则差异仍需复核。正式软件保持 0.57.0。此前的[302 例迭代研究](docs/algorithms/iterated-lscf-study.md)和[238 例固定加权研究](docs/algorithms/weighted-lscf-study.md)及其反例继续保留，均未替换产品扫描。
+新增[候选规则对照](docs/user-guide/single-policy-comparison.md)：从“跨阶对照”打开，查看同一候选及前序阶次在严格/条件噪声规则下的状态、数值、门槛和拒绝原因。只读查看复用已有估计，不重新扫描、不改变勾选。完成[160 例、320 组方法结果与 13 个冲突案例审计](docs/algorithms/single-policy-audit.md)，未发现噪声比计算错误，现有门槛保持；工程仍为 v30。
+
+此前完成[弱模态跨阶诊断的 160 例受控比较](docs/algorithms/weak-mode-diagnosis.md)：本组真值邻域内未发现合格稳定路径被实际分配错过，降低输出噪声比单纯细化频点更有助于弱模态，但误选和质量规则差异仍需复核。[302 例迭代研究](docs/algorithms/iterated-lscf-study.md)和[238 例固定加权研究](docs/algorithms/weighted-lscf-study.md)及其反例继续保留，均未替换产品扫描。
 
 单响应高级识别增加[输入诊断与修正](docs/user-guide/modal-input-diagnosis.md)：按当前候选展示频段覆盖、频点间隔、分段时长和平均次数。当前输入有余量时应用建议频段；保存的 H1 谱有余量时新建更宽频响项；需要更细间隔时核对对应原记录，准备更长分段的 H1 草稿。修正前保留命名版本，原频响、重构和精修保持；敲击片段重新识别复核，缺口不插值。
 

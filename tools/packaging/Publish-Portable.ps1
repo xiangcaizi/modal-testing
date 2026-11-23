@@ -37,6 +37,14 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-policy-comparison.md') -Destination (Join-Path $docPath 'user-guide/single-policy-comparison.md')
+    foreach ($doc in @('single-policy-audit', 'weak-mode-diagnosis', 'weak-mode-diagnosis-protocol', 'iterated-lscf-study', 'iterated-lscf-study-protocol', 'weighted-lscf-study', 'weighted-lscf-study-protocol')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/$doc.md") -Destination (Join-Path $docPath "algorithms/$doc.md")
+    }
+    $evidencePath = Join-Path $docPath 'algorithms/evidence'; New-Item -ItemType Directory -Path $evidencePath -Force | Out-Null
+    foreach ($evidence in @('single-policy-audit-20261123.json', 'weak-mode-study-20261123.json', 'iterated-scan-study-20261120.json', 'weighted-scan-study-20261120.json')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/evidence/$evidence") -Destination (Join-Path $evidencePath $evidence)
+    }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-scan-diagnostics.md') -Destination (Join-Path $docPath 'user-guide/single-scan-diagnostics.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/single-scan-continuation.md') -Destination (Join-Path $docPath 'algorithms/single-scan-continuation.md')
     foreach ($doc in @('user-guide/modal-input-diagnosis.md', 'requirements/modal-input-diagnosis.md', 'user-guide/single-representatives.md', 'algorithms/single-representatives.md', 'requirements/single-representatives.md', 'requirements/single-scan-diagnostics.md')) {

@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--single-policy-audit <弱模态完整报告路径>` 恢复 160 例已有极点并复核 320 组方法结果，核对严格/条件噪声选择不变，独立计算冲突候选的本阶/上一阶比值；同时渲染规则对照窗口的三个尺寸，验证绑定、只读保持、取消与旧扫描状态。输出至 `artifacts/validation/single-policy-audit/<时间>/`，见[审计](../../docs/algorithms/single-policy-audit.md)。
+
 `--weak-mode-study` 对两类已知弱模态及纯噪声/相干干扰对照运行 160 例受控输入诊断：固定单段噪声，比较降噪、增加平均数、同时间/同平均数下加长分段。扫描和推荐规则不变；真值邻域图只诊断候选波动与匹配机会，不进入产品。输出 `artifacts/validation/weak-mode-study/<时间>/`，用 `python tools/validation/summarize_weak_mode.py <report.json>` 生成条件对照、轨迹、退步及异常汇总。见[运行前方案](../../docs/algorithms/weak-mode-diagnosis-protocol.md)与[结果及复现](../../docs/algorithms/weak-mode-diagnosis.md)。
 
 `--iterated-scan-study` 运行分母迭代扫描的 302 例三方法对照：既有 238 例全部转为回归，另设 64 例新验证；包含低/高频弱模态、原频响目标、逐次秩与分母保护记录。输出至 `artifacts/validation/iterated-scan-study/<时间>/`，用 `python tools/validation/summarize_iterated_scan.py <report.json>` 汇总两组方法对照、各结构/域、独立重构、退步和数值异常。仅用于离线研究，本轮接入条件未通过；见[预先固定的方案](../../docs/algorithms/iterated-lscf-study-protocol.md)及[结果与复现](../../docs/algorithms/iterated-lscf-study.md)。
