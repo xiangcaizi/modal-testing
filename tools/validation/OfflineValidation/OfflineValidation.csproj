@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../../tests/Shared/GapCandidateExperiment.cs" Link="TestSupport/GapCandidateExperiment.cs"/><Compile Include="../../../tests/Shared/GapStudyCases.cs" Link="TestSupport/GapStudyCases.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/VectorFitExperiment.cs" Link="TestSupport/VectorFitExperiment.cs"/><Compile Include="../../../tests/Shared/VectorFitCases.cs" Link="TestSupport/VectorFitCases.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/RepeatabilityCases.cs" Link="TestSupport/RepeatabilityCases.cs"/><Compile Include="../../../tests/Shared/RepeatabilityScoring.cs" Link="TestSupport/RepeatabilityScoring.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/WeakModeTrajectory.cs" Link="TestSupport/WeakModeTrajectory.cs" /><Compile Include="../../../tests/Shared/WeakModeStudyCases.cs" Link="TestSupport/WeakModeStudyCases.cs" /><Compile Include="../../../tests/Shared/ControlledTimeTransferFixture.cs" Link="TestSupport/ControlledTimeTransferFixture.cs" /></ItemGroup>
