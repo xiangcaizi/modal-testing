@@ -27,7 +27,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         var vm=await Prepare();var original=vm.AdvancedModal!;vm.SingleNoiseConfirmed=true;
         Assert.True(vm.RefineSingleNoiseCommand.CanExecute(null));await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);Assert.False(vm.HasError,vm.ErrorMessage);
         var result=vm.AdvancedModal!;Assert.NotNull(result.Refinement);
-        vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.Parameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
+        vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.CurrentParameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
         vm.ShowSingleRefinementComparison=true;
         var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="精修（未采用）"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
         vm.ExportSingleRefinementCommand.Execute(null);var exportPath=Path.Combine(directory,"parameters.csv");Assert.True(await vm.ExportResultsAsync(exportPath),vm.ErrorMessage);
@@ -46,7 +46,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
     public async Task PendingSelectionSettingsCancellationAndFailureDoNotReplaceCommittedResults()
     {
         var vm=await Prepare();vm.SingleNoiseConfirmed=true;await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);var saved=vm.AdvancedModal!;
-        var row=vm.AdvancedRows.First(r=>r.Included);row.Included=false;Assert.True(vm.SingleSelectionPending);Assert.False(vm.RefineSingleEqualCommand.CanExecute(null));Assert.Contains("待重构",vm.SingleWorkflowStatus);
+        var row=vm.AdvancedRows.First(r=>r.Included);row.Included=false;Assert.True(vm.SingleSelectionPending);Assert.False(vm.RefineSingleEqualCommand.CanExecute(null));Assert.Contains("选择有修改",vm.SingleWorkflowStatus);
         await vm.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Assert.Same(saved,vm.AdvancedModal);row.Included=true;
         vm.AdvancedHighOrder="22";Assert.True(vm.SingleScanPending);Assert.False(vm.RefineSingleEqualCommand.CanExecute(null));vm.AdvancedHighOrder="20";
         vm.AnalysisMinimum="25";Assert.True(vm.SingleScanPending);vm.AnalysisMinimum="20";Assert.False(vm.SingleScanPending);

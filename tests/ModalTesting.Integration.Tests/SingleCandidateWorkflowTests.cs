@@ -68,10 +68,53 @@ public sealed class SingleCandidateWorkflowTests:IDisposable
         var hidden=vm.AdvancedRows.First(r=>!vm.FilteredSingleCandidateRows.Contains(r));vm.SelectPole(hidden.Pole.Key,false);
         Assert.Equal("全部",vm.SingleCandidateFilter);Assert.True(vm.SingleCandidateAllOrders);Assert.Same(hidden,vm.AdvancedCandidate);Assert.Same(plot,vm.AdvancedStabilityPlot);
         var reviewed=vm.AdvancedRows.First(r=>r.SingleReview?.Response is not null);vm.AdvancedCandidate=reviewed;
-        var e=reviewed.SingleReview!;var line=(LineSeries)vm.SingleCandidateLocalPlot!.Series.Single(s=>s.Title=="输入");
+        var e=reviewed.SingleReview!;var line=(LineSeries)vm.SingleCandidateLocalPlot!.Series.Single(s=>s.Title=="实测频响");
         var samples=vm.AdvancedModal!.Band.Where(s=>s.FrequencyHz>=e.MinimumHz && s.FrequencyHz<=e.MaximumHz);
-        Assert.Equal(samples.Select(s=>s.Magnitude),line.Points.Select(p=>p.Y));Assert.Equal(5,vm.SingleCandidateLocalPlot.Series.Count);
+        Assert.Equal(samples.Select(s=>s.Magnitude),line.Points.Select(p=>p.Y));Assert.Equal(2,vm.SingleCandidateLocalPlot.Series.Count);Assert.Equal(2,vm.CandidateDiagnosticPlot!.Series.Count);
         vm.SingleCandidateAllOrders=false;Assert.Contains(reviewed,vm.FilteredSingleCandidateRows);Assert.Contains("跨响应 MAC",vm.SingleCandidateDetail);
+    }
+    [Fact]
+    public async Task GraphToggleAndTableSelectionReplaceOnlyTheSameChainAndLeaveComputedResultUntouched()
+    {
+        var vm = await Prepare(); vm.SuggestAdvancedCommand.Execute(null); await vm.ReconstructAdvancedAsync();
+        var result = vm.AdvancedModal!;
+        var selected = vm.AdvancedRows.Where(r => r.Included).ToArray();
+        var child = selected.First(r => r.Pole.PreviousIndex is not null);
+        var parent = vm.AdvancedRows.Single(r => r.Pole.Key == $"{child.Pole.Order - 2}:{child.Pole.PreviousIndex}");
+        vm.ToggleSinglePole(parent.Pole.Key);
+        Assert.True(parent.Included); Assert.False(child.Included); Assert.Same(parent, vm.AdvancedCandidate);
+        Assert.All(selected.Where(r => r != child), r => Assert.True(r.Included));
+        Assert.True(vm.SingleSelectionPending); Assert.Same(result, vm.AdvancedModal);
+        Assert.Equal(result.CurrentParameters, vm.CurrentModalParameters);
+        vm.ToggleSinglePole(parent.Pole.Key); Assert.False(parent.Included);
+        parent.Included = true; child.Included = true; Assert.False(parent.Included);
+        Assert.Equal(selected.Select(r => r.Pole.Key), vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key));
+        parent.Included = true;
+        Assert.True(vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Order).Distinct().Count() > 1);
+        await vm.ReconstructAdvancedAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
+        Assert.Contains(vm.AdvancedModal!.Selected, r => r.PoleKey == parent.Pole.Key);
+        Assert.DoesNotContain(vm.AdvancedModal.Selected, r => r.PoleKey == child.Pole.Key);
+        Assert.Equal(4, vm.CurrentModalParameters.Count);
+    }
+    [Fact]
+    public async Task CandidatePreviewSeparatesDiagnosticsAndUsesOnlyTheAppliedPolicy()
+    {
+        var vm = await Prepare(); vm.SuggestAdvancedCommand.Execute(null);
+        vm.AdvancedCandidate = vm.AdvancedRows.First(r => r.Included);
+        var before = vm.AdvancedModal; var keys = vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToArray();
+        Assert.Equal(2, vm.SingleCandidateLocalPlot!.Series.Count);
+        Assert.DoesNotContain(vm.CandidateChecks, r => r.Check.Contains("/ 噪声"));
+        vm.SingleCandidateNoiseConfirmed = true;
+        Assert.Contains(CandidatePolicyNames.Overall, vm.CandidateRule);
+        Assert.DoesNotContain(vm.CandidateChecks, r => r.Check.Contains("/ 噪声"));
+        vm.ShowCandidateComponent = true; Assert.Equal(3, vm.SingleCandidateLocalPlot!.Series.Count);
+        vm.CandidateCurve = vm.Curves.Single(c => c.Kind == CurveKind.Phase);
+        var line = (LineSeries)vm.SingleCandidateLocalPlot.Series[0]; var e = vm.AdvancedCandidate.SingleReview!;
+        Assert.Equal(before!.Band.Where(s => s.FrequencyHz >= e.MinimumHz && s.FrequencyHz <= e.MaximumHz).Select(s => s.Value.Phase * 180 / Math.PI), line.Points.Select(p => p.Y));
+        Assert.Same(before, vm.AdvancedModal); Assert.Equal(keys, vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key));
+        await vm.ReviewSingleCandidatesAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
+        Assert.Contains(CandidatePolicyNames.Noise, vm.CandidateRule);
+        Assert.Equal(2, vm.CandidateChecks.Count(r => r.Check.Contains("/ 噪声")));
     }
     [Fact]
     public async Task Version28RetainsLegacySelectionUntilExplicitReviewAndRequiresSaveAs()

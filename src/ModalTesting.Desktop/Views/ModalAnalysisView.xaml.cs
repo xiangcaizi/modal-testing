@@ -45,7 +45,7 @@ public partial class ModalAnalysisView : UserControl
     {
         var position=e.GetPosition(StabilityPlot);
         if (poleDown is { } start && (position-start).Length<=4 && observedModel is { IsBusy:false } vm && PolePlotInteraction.Hit(StabilityPlot,position,vm.AdvancedRows) is { } key)
-        { vm.SelectPole(key,false); AdvancedPoles.ScrollIntoView(vm.AdvancedCandidate); e.Handled=true; }
+        { vm.ToggleSinglePole(key); e.Handled=true; }
         poleDown=null;
     }
     private void ToggleSettings(object sender, RoutedEventArgs e)
@@ -63,8 +63,16 @@ public partial class ModalAnalysisView : UserControl
             ResultsScroll.ScrollToVerticalOffset(ResultsScroll.VerticalOffset+y);
         }));
     }
-    private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
-    private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(ResultPlot);
+    private void ShowSingleCandidates(object sender, RoutedEventArgs e) { CandidateListPanel.IsExpanded = true; ScrollToSection(AdvancedPoles); }
+    private void ShowStability(object sender, RoutedEventArgs e) => ScrollToSection(StabilityPlot);
+    private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(CurrentParametersPanel);
+    private async void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)
+    {
+        if (observedModel is not { } model || !model.PrepareCurrentModalParameterExport()) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "导出当前采用的模态参数", Filter = "CSV 表格 (*.csv)|*.csv", DefaultExt = ".csv",
+            AddExtension = true, OverwritePrompt = true, FileName = "模态参数.csv" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await model.ExportCurrentModalParametersAsync(dialog.FileName, overwrite: true);
+    }
     private void ShowPolicyComparison(object sender, RoutedEventArgs e)
     {
         if (observedModel is { CanCompareSinglePolicies: true, AdvancedModal: { } scan, AdvancedCandidate: { } candidate })
@@ -107,9 +115,8 @@ public partial class ModalAnalysisView : UserControl
     }
     private void ShowSingleCandidateEvidence(object sender, RoutedEventArgs e)
     {
-        IdentificationDetails.IsExpanded = true;
         SingleCandidateEvidencePanel.IsExpanded = true; SingleCandidateEvidencePanel.UpdateLayout();
-        ScrollToSection(SingleCandidateEvidencePanel);
+        ScrollToSection(CandidateDecisionCard);
     }
     private void ShowSingleRefinement(object sender, RoutedEventArgs e)
     {

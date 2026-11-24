@@ -29,13 +29,23 @@ internal static partial class Program
             await vm.RunAnalysisAsync();Require(vm.AdvancedModal?.CandidateReview is not null,vm.ErrorMessage);
             vm.SuggestAdvancedCommand.Execute(null);Require(vm.AdvancedRows.Count(r=>r.Included)==4,"Strict selection regression");
             await Render("overview",1200,820);
-            var view=Descendants(root).OfType<ModalAnalysisView>().Single();var list=(FrameworkElement)view.FindName("SingleCandidateList");
+            var plotView = (OxyPlot.Wpf.PlotView)Descendants(root).OfType<ModalAnalysisView>().Single().FindName("StabilityPlot");
+            var pole = vm.AdvancedRows.First(r => r.Included).Pole;
+            var px = plotView.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Bottom).Transform(pole.FrequencyHz);
+            var py = plotView.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Left).Transform(pole.Order);
+            var hit = typeof(ModalAnalysisView).Assembly.GetType("ModalTesting.Desktop.Views.PolePlotInteraction")!.GetMethod("Hit",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+            var key = (string?)hit.Invoke(null, [plotView, new Point(px, py), vm.AdvancedRows]);
+            Require(key == pole.Key, "Rendered stabilization point cannot be selected");
+            vm.ToggleSinglePole(key!); Require(!vm.AdvancedRows.Single(r => r.Pole.Key == key).Included, "Graph did not deselect pole");
+            vm.ToggleSinglePole(key!); Require(vm.AdvancedRows.Single(r => r.Pole.Key == key).Included, "Graph did not reselect pole");
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single();var list=(FrameworkElement)view.FindName("SingleCandidateList"); ((Expander)view.FindName("CandidateListPanel")).IsExpanded=true;
             await Render("candidates-wide",1200,820,list);await Render("candidates-compact",900,680,list);await Render("candidates-small",760,600,list);
             var grid=(DataGrid)view.FindName("AdvancedPoles");var gridScroll=Descendants(grid).OfType<ScrollViewer>().First();Require(gridScroll.ScrollableWidth<1,"Candidate numeric columns require horizontal scrolling");
             var decision = (FrameworkElement)view.FindName("CandidateDecisionCard");
             vm.AdvancedCandidate = vm.AdvancedRows.First(r => r.Included);
             foreach (var (width, height, name) in new[] { (1200, 820, "wide"), (900, 680, "compact"), (760, 600, "small") })
                 await Render("decision-" + name, width, height, decision);
+            ((Expander)view.FindName("CandidateChecksPanel")).IsExpanded=true;
             var nextAction = (Button)view.FindName("CandidateNextAction");
             await Render("decision-action-small", 760, 600, nextAction);
             var decisionScroll = (ScrollViewer)view.FindName("ResultsScroll");
@@ -60,9 +70,14 @@ internal static partial class Program
             vm.SingleCandidateAllOrders=false;vm.AdvancedCandidate=vm.AdvancedRows.First(r=>r.Included);
             ((Button)view.FindName("SingleCandidateEvidenceNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("evidence-wide",1200,820);
             ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("local-small",760,600,(FrameworkElement)view.FindName("SingleCandidatePlotView"));
+            vm.CandidateCurve = vm.Curves.Single(c => c.Kind == CurveKind.Phase);
+            await Render("local-phase-small",760,600,(FrameworkElement)view.FindName("SingleCandidatePlotView"));
+            ((Expander)view.FindName("CandidateNoisePanel")).IsExpanded=true;
+            await Render("noise-small",760,600,(FrameworkElement)view.FindName("CandidateNoisePlot"));
             vm.SingleCandidateNoiseConfirmed=true;Require(vm.SingleCandidatePolicyPending,"Policy draft missing");await Render("pending-policy",900,680,(FrameworkElement)view.FindName("AdvancedPanel"));
             await Render("decision-pending",900,680,decision);
             await vm.ReviewSingleCandidatesAsync();Require(!vm.HasError,vm.ErrorMessage);
+            ((Expander)view.FindName("IdentificationDetails")).IsExpanded=true;
             var diagnostics=(Expander)view.FindName("SingleDiagnosticsSection");diagnostics.IsExpanded=true;
             var diagnosticGrid=(DataGrid)view.FindName("SingleDiagnosticsGrid");diagnosticGrid.SelectedItem=vm.SingleDiagnosticRows.First(r=>r.Frontier);
             Require(vm.ContinueSingleScanCommand.CanExecute(null),"Eligible boundary continuation disabled");
@@ -78,6 +93,7 @@ internal static partial class Program
         finally{window.DataContext=null;vm.DisposeSignals();window.Close();PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel;}
         async Task Render(string name,int width,int height,FrameworkElement? target=null)
         {
+            var beforeKeys = vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToArray();
             window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             if(target is not null)
@@ -85,6 +101,7 @@ internal static partial class Program
                 var view=Descendants(root).OfType<ModalAnalysisView>().Single();var scroll=(ScrollViewer)view.FindName("ResultsScroll");
                 scroll.ScrollToVerticalOffset(scroll.VerticalOffset+target.TransformToAncestor(scroll).Transform(new Point()).Y);await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             }
+            Require(beforeKeys.SequenceEqual(vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key)), "Rendering changed selection at " + name);
             var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
             var path=Path.Combine(output,name+".png");using var stream=File.Create(path);encoder.Save(stream);images.Add(path);
         }

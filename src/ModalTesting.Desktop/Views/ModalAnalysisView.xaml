@@ -90,16 +90,16 @@
                             <Button DockPanel.Dock="Right" Content="重置缩放" Command="{Binding ResetAnalysisZoomCommand}" Padding="8,5" Style="{StaticResource QuietButton}" />
                             <Button x:Name="SingleVersionsNavigation" Visibility="Collapsed" DockPanel.Dock="Right" Content="分析版本" Click="ShowSingleVersions" Padding="8,5" Margin="4,0" />
                             <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Curves}" SelectedItem="{Binding AnalysisCurve}" DisplayMemberPath="Label" Width="82" Margin="8,0" AutomationProperties.Name="分析曲线类型" />
-                            <TextBlock Text="频率响应" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="结果曲线" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
                     <Border x:Name="SingleWorkflowBar" DockPanel.Dock="Top" Background="#EDF3FD" Padding="12,8" Visibility="{Binding HasAdvancedScan, Converter={StaticResource VisibleWhen}}">
                         <StackPanel>
                             <TextBlock Text="{Binding SingleWorkflowStatus}" TextWrapping="Wrap" FontWeight="SemiBold" />
                             <WrapPanel Margin="0,6,0,0">
-                                <Button Content="选择模态" Click="ShowSingleCandidates" Padding="8,4" Margin="0,0,6,4" />
+                                <Button Content="稳定图" Click="ShowStability" Padding="8,4" Margin="0,0,6,4"/><Button Content="候选详情" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4"/>
                                 <Button Content="计算所选模态" Command="{Binding ReconstructAdvancedCommand}" Padding="8,4" Margin="0,0,6,4" />
-                                <Button x:Name="ViewComputedCurves" Content="查看曲线" Click="ShowComputedCurves" IsEnabled="{Binding HasAdvancedReconstruction}" Padding="8,4" Margin="0,0,6,4" />
+                                <Button x:Name="ViewComputedCurves" Content="查看结果" Click="ShowComputedCurves" IsEnabled="{Binding HasAdvancedReconstruction}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="SingleRefinementNavigation" Content="优化参数" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
                                 <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" Padding="8,4" Margin="0,0,6,4" />
                             </WrapPanel>
@@ -117,9 +117,9 @@
             <StackPanel x:Name="AdvancedPanel" Visibility="{Binding HasAdvancedScan, Converter={StaticResource VisibleWhen}}">
                 <Expander x:Name="IdentificationDetails" Header="识别详情" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding AdvancedCriteria}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
                 <WrapPanel>
-                    <Button x:Name="SingleCandidateEvidenceNavigation" Content="候选依据" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedScan}"/>
+                    <Button x:Name="SingleCandidateEvidenceNavigation" Content="候选详情" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedScan}"/>
                     <Button Content="跨阶对照…" Click="ShowSingleChain" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedScan}"/>
-                    <Button Content="输入诊断…" Click="ShowModalInput" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding CanReviewModalInput}"/>
+                    <Button Content="数据质量检查…" Click="ShowModalInput" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding CanReviewModalInput}"/>
                 </WrapPanel>
                 <TextBlock Text="{Binding AdvancedSelectionQuality}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
                 <TextBlock Text="○ 频率与阻尼均稳定　△ 仅频率稳定　× 新极点" Style="{StaticResource Description}" Margin="0,0,0,8"/>
@@ -143,7 +143,31 @@
                 <WrapPanel Margin="0,10,0,8" IsEnabled="{Binding CanImport}"><Button Content="{Binding SingleSuggestLabel}" Command="{Binding SuggestAdvancedCommand}" Margin="0,0,8,8"/></WrapPanel>
                 <TextBlock Text="{Binding AdvancedSelectionSummary}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
                 <WrapPanel Visibility="Collapsed" Margin="0,0,0,8"><Button x:Name="DuplicateReviewButton" Content="疑似重复复核…" Click="ShowDuplicateReview" IsEnabled="{Binding CanReviewSingleDuplicates}" Margin="0,0,8,4"/><TextBlock Text="{Binding SingleDuplicateSummary}" TextWrapping="Wrap" MaxWidth="470" VerticalAlignment="Center" Margin="0,0,0,4"/></WrapPanel>
-                <oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding AdvancedStabilityPlot}" Height="240" AutomationProperties.Name="LSCF 稳定图"/>
+                <TextBlock Text="点击极点选入或取消；同一稳定链更换代表点时自动替换。" Style="{StaticResource Description}" Margin="0,0,0,6"/><oxy:PlotView x:Name="StabilityPlot" PreviewMouseLeftButtonDown="PoleDown" PreviewMouseLeftButtonUp="PoleUp" Model="{Binding AdvancedStabilityPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="300" AutomationProperties.Name="LSCF 稳定图"/>
+                <Border x:Name="CandidateDecisionCard" Style="{StaticResource Card}" Padding="12" Margin="0,10,0,12"><StackPanel>
+                    <TextBlock Text="候选详情" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="{Binding CandidateTitle}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <WrapPanel Margin="0,0,0,8"><CheckBox Content="选入计算" IsChecked="{Binding AdvancedCandidate.Included}" IsEnabled="{Binding CanImport}" Margin="0,0,12,0"/><TextBlock Text="{Binding CandidateSelectionLabel}"/></WrapPanel>
+                    <TextBlock Text="{Binding CandidateVerdict}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding CandidateRule}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                    <Expander x:Name="SingleCandidateEvidencePanel" Header="局部预览" IsExpanded="True" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="{Binding CandidatePreviewContext}" Style="{StaticResource Description}" Margin="0,0,0,8"/>
+                        <WrapPanel IsEnabled="{Binding HasCandidatePreview}"><TextBlock Text="显示" VerticalAlignment="Center" Margin="0,0,8,8"/><ComboBox ItemsSource="{Binding Curves}" SelectedItem="{Binding CandidateCurve}" DisplayMemberPath="Label" Width="96" AutomationProperties.Name="候选局部曲线形式" Margin="0,0,12,8"/><CheckBox Content="显示当前候选贡献" IsChecked="{Binding ShowCandidateComponent}" VerticalAlignment="Center" Margin="0,0,0,8"/></WrapPanel>
+                        <oxy:PlotView x:Name="SingleCandidatePlotView" Model="{Binding SingleCandidateLocalPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="280" Visibility="{Binding HasCandidatePreview, Converter={StaticResource VisibleWhen}}" AutomationProperties.Name="实测频响与候选所在阶次的模型拟合"/>
+                        <Expander x:Name="CandidateNoisePanel" Header="残差与噪声" Margin="0,8,0,0"><StackPanel Margin="0,8,0,0"><TextBlock Text="{Binding CandidateNoiseStatus}" Style="{StaticResource Description}"/><oxy:PlotView x:Name="CandidateNoisePlot" Model="{Binding CandidateDiagnosticPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="260"/></StackPanel></Expander>
+                    </StackPanel></Expander>
+                    <Expander x:Name="CandidateChecksPanel" Header="判断依据与处理建议"><StackPanel Margin="0,8,0,0">
+                        <DataGrid x:Name="CandidateChecksTable" ItemsSource="{Binding CandidateChecks}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="290">
+                            <DataGrid.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style></DataGrid.Resources>
+                            <DataGrid.Columns><DataGridTextColumn Header="检查项" Binding="{Binding Check}" Width="1.3*"/><DataGridTextColumn Header="当前值" Binding="{Binding Value}" Width="*"/><DataGridTextColumn Header="判断" Binding="{Binding Status}" Width="70"/></DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="{Binding SingleCandidateNextStep.Advice}" TextWrapping="Wrap" Margin="0,8"/>
+                        <Button x:Name="CandidateNextAction" Content="{Binding SingleCandidateNextStep.ActionLabel}" Click="FollowCandidateAdvice" IsEnabled="{Binding CanFollowSingleCandidate}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+                        <Expander Header="计算条件与阈值"><TextBlock Text="{Binding SingleCandidateDetail}" TextWrapping="Wrap" Margin="0,8,0,0"/></Expander>
+                        <Button x:Name="CandidatePolicyComparison" Visibility="Collapsed" Content="对照两种判据…" Click="ShowPolicyComparison"/>
+                    </StackPanel></Expander>
+                </StackPanel></Border>
+                <Expander x:Name="CandidateListPanel" Header="候选列表" Margin="0,0,0,12"><StackPanel>
                 <WrapPanel x:Name="SingleCandidateList" Margin="0,8" IsEnabled="{Binding CanImport}">
                     <TextBlock Text="候选筛选" VerticalAlignment="Center" Margin="0,0,8,6" />
                     <ComboBox ItemsSource="{Binding SingleCandidateFilters}" SelectedItem="{Binding SingleCandidateFilter}" Width="112" Margin="0,0,12,6" AutomationProperties.Name="单响应候选筛选" />
@@ -159,24 +183,7 @@
                         <DataGridTextColumn Header="当前判断" Binding="{Binding SingleState}" IsReadOnly="True" Width="*" MinWidth="88"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border x:Name="CandidateDecisionCard" Style="{StaticResource Card}" Padding="12" Margin="0,10,0,8"><StackPanel>
-                    <TextBlock Text="当前判断与下一步" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <TextBlock Text="{Binding SingleCandidateOverview}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                    <TextBlock Text="{Binding SingleCandidateSelectionState}" TextWrapping="Wrap" Margin="0,6,0,8"/>
-                    <TextBlock Text="{Binding SingleCandidateNextStep.Reason}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding SingleCandidateNextStep.Advice}" TextWrapping="Wrap" Margin="0,6,0,8"/>
-                    <WrapPanel>
-                        <Button x:Name="CandidateNextAction" Content="{Binding SingleCandidateNextStep.ActionLabel}" Click="FollowCandidateAdvice" IsEnabled="{Binding CanFollowSingleCandidate}" Margin="0,0,8,8"/>
-                        <Button x:Name="CandidatePolicyComparison" Visibility="Collapsed" Content="对照两种判据…" Click="ShowPolicyComparison" IsEnabled="{Binding CanCompareSinglePolicies}" Margin="0,0,0,8"/>
-                    </WrapPanel>
-                    <TextBlock Text="满足推荐、待重构勾选和已提交重构是独立状态；另一判据仅供比较。" Style="{StaticResource Description}"/>
-                </StackPanel></Border>
-                <Expander Header="跨阶稳定与提交状态" Margin="0,0,0,8"><TextBlock Text="{Binding AdvancedCandidateDetail}" TextWrapping="Wrap" Margin="0,8"/></Expander>
-                <Expander x:Name="SingleCandidateEvidencePanel" Header="候选完整依据与局部曲线" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
-                    <TextBlock Text="{Binding SingleCandidateDetail}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                    <oxy:PlotView x:Name="SingleCandidatePlotView" Model="{Binding SingleCandidateLocalPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="280" />
                 </StackPanel></Expander>
-                <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,8"/>
                 <Expander x:Name="SingleRefinementPanel" Header="单响应参数精修与质量复核" Margin="0,10,0,12">
                     <StackPanel Margin="0,10,0,0">
                         <TextBlock Text="{Binding SingleRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -186,7 +193,7 @@
                             <Button x:Name="UseSingleReconstructionButton" Content="恢复使用原重构" Command="{Binding UseSingleReconstructionCommand}" Margin="0,0,8,8" />
                         </WrapPanel>
                         <Expander Header="采用条件与限制" Margin="0,0,0,8"><TextBlock Text="{Binding SingleAdoptionDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
-                        <CheckBox Visibility="Collapsed" Content="在主图对比原重构与精修" IsChecked="{Binding ShowSingleRefinementComparison}" IsEnabled="{Binding HasSingleRefinement}" Margin="0,0,0,8" />
+
                         <WrapPanel>
                             <Button Content="普通精修" Command="{Binding RefineSingleEqualCommand}" Margin="0,0,8,8" />
                             <Button Content="H1 加权精修" Command="{Binding RefineSingleNoiseCommand}" Margin="0,0,8,8" />
@@ -258,7 +265,17 @@
                     </StackPanel>
                 </Expander>
             </StackPanel>
+                <StackPanel x:Name="CurrentParametersPanel" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
+                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出参数…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
+                    <TextBlock Text="{Binding CurrentModalParameterSummary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
+                        <DataGrid.Columns><DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="48"/><DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="*"/><DataGridTextColumn Header="阻尼 (%)" Binding="{Binding DampingPercent, StringFormat=G6}" Width="*"/><DataGridTextColumn Header="来源阶次" Binding="{Binding SourceOrder}" Width="84"/></DataGrid.Columns>
+                    </DataGrid>
+                    <Expander Header="复留数" Margin="0,8,0,0"><DataGrid ItemsSource="{Binding CurrentModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210"><DataGrid.Columns><DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="48"/><DataGridTextColumn Header="实部 (m/N/s)" Binding="{Binding ResidueReal, StringFormat=G7}" Width="*"/><DataGridTextColumn Header="虚部 (m/N/s)" Binding="{Binding ResidueImaginary, StringFormat=G7}" Width="*"/></DataGrid.Columns></DataGrid></Expander>
+                </StackPanel>
                 <StackPanel Visibility="{Binding HasAnyReconstruction, Converter={StaticResource VisibleWhen}}">
+                <CheckBox x:Name="RefinementComparisonToggle" Content="显示本次精修前后对比" IsChecked="{Binding ShowSingleRefinementComparison}" Visibility="{Binding HasSingleRefinement, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8"/>
+
                 <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="360" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />
                 <oxy:PlotView x:Name="ResidualPlot" Model="{Binding AnalysisResidualPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="260" Margin="0,0,0,16" AutomationProperties.Name="拟合残差" />
                 </StackPanel>

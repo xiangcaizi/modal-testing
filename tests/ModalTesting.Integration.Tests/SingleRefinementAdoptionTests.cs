@@ -43,9 +43,9 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
     {
         var vm = await Prepare(); var original = vm.AdvancedModal!; var refined = original.Refinement!;
         Assert.True(original.CanAdoptRefinement, original.RefinementAdoptionReason);
-        Assert.False(original.RefinementAdopted); Assert.False(vm.ShowSingleRefinementComparison);
-        Assert.DoesNotContain(vm.AnalysisResultPlot!.Series, s => s.Title!.Contains("精修"));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+        Assert.False(original.RefinementAdopted); Assert.True(vm.ShowSingleRefinementComparison);
+        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title!.Contains("精修"));
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
         vm.AnalysisVersionName = "未采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var before = vm.VersionA!;
         vm.SingleCandidateNoiseConfirmed = true; vm.SingleNoiseConfirmed = false;
         Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
@@ -53,7 +53,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.True(vm.IsDirty); Assert.True(vm.UseSingleReconstructionCommand.CanExecute(null));
         var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "已采用精修"));
         Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.RefinementParameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
         var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
         Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("true", row["refinement_adopted"]));
         vm.AnalysisVersionName = "已采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var after = vm.VersionA!;
@@ -70,7 +70,36 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         vm.VersionA = vm.AnalysisVersions[1]; Assert.True(vm.LoadAnalysisVersion()); Assert.True(vm.AdvancedModal.RefinementAdopted);
         Assert.True(vm.SetSingleRefinementAdoption(false)); Assert.NotNull(vm.AdvancedModal.Refinement);
         Assert.Equal(JsonSerializer.Serialize(refined.Data), JsonSerializer.Serialize(vm.AdvancedModal.Refinement!.Data));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
+    }
+    [Fact]
+    public async Task CurrentParameterTableAndCsvFollowAdoptionAndReversionIncludingComplexResidues()
+    {
+        var vm = await Prepare(); var original = vm.AdvancedModal!; var refined = original.Refinement!;
+        await Check(false);
+        Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage); await Check(true);
+        Assert.True(await vm.SaveProjectAsync(ProjectPath)); Assert.True(await vm.OpenProjectAsync(ProjectPath)); await Check(true);
+        Assert.True(vm.SetSingleRefinementAdoption(false)); await Check(false);
+        Assert.Throws<ArgumentException>(() => ResultExport.Prepare(vm.CaptureProject(), new(ExportSource.ImportedFrf, ExportContent.CurrentParameters, ExportFormat.Csv)));
+        async Task Check(bool adopted)
+        {
+            var tab = vm.SelectedTab;
+            var path = Path.Combine(directory, $"current-{Guid.NewGuid():N}.csv");
+            Assert.True(await vm.ExportCurrentModalParametersAsync(path), vm.ErrorMessage); Assert.Equal(tab, vm.SelectedTab);
+            var rows = ExportCsv.Read(await File.ReadAllTextAsync(path));
+            Assert.Equal(vm.CurrentModalParameters.Count, rows.Count);
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var table = vm.CurrentModalParameters[i]; var csv = rows[i];
+                Assert.Equal(adopted ? refined.Data.Poles[i].FrequencyHz : original.SelectedPoles[i].FrequencyHz, table.FrequencyHz);
+                Assert.Equal(adopted ? refined.Data.Poles[i].DampingRatio : original.SelectedPoles[i].DampingRatio, table.DampingRatio);
+                Assert.Equal(adopted ? refined.Data.Channels[0].Residues[i].Real : original.Selected[i].Real, table.ResidueReal);
+                Assert.Equal(adopted ? refined.Data.Channels[0].Residues[i].Imaginary : original.Selected[i].Imaginary, table.ResidueImaginary);
+                Assert.Equal(table.FrequencyHz, csv.Number("frequency_hz")); Assert.Equal(table.DampingPercent, csv.Number("damping_percent"));
+                Assert.Equal(table.ResidueReal, csv.Number("residue_real_m_per_n_s")); Assert.Equal(table.ResidueImaginary, csv.Number("residue_imaginary_m_per_n_s"));
+                Assert.Equal(adopted ? "adopted-refinement" : "original-reconstruction", csv["result_origin"]);
+            }
+        }
     }
     [Fact]
     public async Task ReviewFailureRemainsInspectableButCannotBecomeDefaultOrBeForgedAsAdopted()
@@ -84,7 +113,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         vm.ExportSingleRefinementCommand.Execute(null);
         var csv = Path.Combine(directory, "review.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
         Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("false", r["refinement_adopted"]); Assert.Equal("original-reconstruction", r["default_result_origin"]); });
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
     }
     [Fact]
     public async Task AdoptionSurvivesReviewAndCancellationButNewRefinementOrReconstructionRequiresNewDecision()

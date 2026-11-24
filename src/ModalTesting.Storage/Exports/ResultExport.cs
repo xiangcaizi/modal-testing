@@ -9,7 +9,7 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Storage.Exports;
 
 public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes }
-public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison }
+public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison, CurrentParameters }
 public enum ExportFormat { Frf, Csv }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
     FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null);
@@ -35,6 +35,8 @@ public sealed partial class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
+        if (request.Content == ExportContent.CurrentParameters && request.Source != ExportSource.AdvancedModes)
+            throw new ArgumentException("当前采用参数仅适用于单响应高级识别结果。");
         if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison && request.Source is not (ExportSource.AdvancedSharedModes or ExportSource.AdvancedModes))
             throw new ArgumentException("参数精修对比仅适用于单响应或共享极点精修结果。");
         if (request.Source == ExportSource.Cmif) return PrepareCmif(project, request);

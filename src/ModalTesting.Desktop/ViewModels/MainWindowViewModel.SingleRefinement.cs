@@ -13,7 +13,7 @@ public sealed partial class MainWindowViewModel
     private bool singleNoiseConfirmed;
     private string singleNoiseUnavailable = "先提交重构。";
     private RefinementReviewRow? singleReviewSelection;
-    private bool showSingleRefinementComparison;
+    private bool showSingleRefinementComparison = true;
     public bool ShowSingleRefinementComparison { get => showSingleRefinementComparison; set { if (!IsBusy && Set(ref showSingleRefinementComparison, value)) RefreshAnalysisState(); } }
     public string SingleAdoptionStatus => AdvancedModal is not { } r ? "尚无计算结果。" :
         $"当前使用：{r.ResultOrigin}。" + (r.Refinement is null ? "" : r.RefinementAdopted
@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
     public string SingleWorkflowStatus => AdvancedModal is null ? "选择频段，开始识别。" :
         SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
-        (AdvancedModal.Selected.Count==0 ? "2 已勾选候选，点击“计算所选模态”计算曲线。" : "勾选待重构；已有曲线和精修仍属于上次提交。") :
+        (AdvancedModal.Selected.Count==0 ? $"已选择 {AdvancedRows.Count(r => r.Included)} 个候选，可以计算模态参数。" : "选择有修改，点击“计算所选模态”更新结果。") :
         AdvancedModal.Selected.Count == 0 ? (AdvancedModalIdentifier.Suggest(AdvancedModal).Count == 0 ? "未找到满足推荐条件的候选。可展开识别详情查看原因。" : "候选已就绪，选择后计算模态参数。") :
         HasSingleRefinement ? "当前参数：" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修未采用。" : " · 精修需复核。") : "模态参数已计算，可优化参数、保存或导出。";
     public string SingleRefinementSummary => AdvancedModal?.Refinement is not { } r ?
@@ -123,6 +123,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSingleRefinementCommands()
     {
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);
+        Changed(nameof(CurrentModalParameterSummary));
         AdoptSingleRefinementCommand?.Refresh(); UseSingleReconstructionCommand?.Refresh();
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();
         NotifySingleCandidateList();

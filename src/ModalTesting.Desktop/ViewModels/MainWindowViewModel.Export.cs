@@ -67,10 +67,11 @@ public sealed partial class MainWindowViewModel
         if (exportSource?.Kind == ExportSource.AdvancedModes) ExportContents = ExportContents.Select(c => c.Kind switch { ExportContent.Parameters => new ExportContentOption(c.Kind,"原扫描极点参数"), ExportContent.Comparison => new ExportContentOption(c.Kind,"原重构与残差"), _ => c }).ToArray();
         if (exportSource?.Kind == ExportSource.AdvancedModes && AdvancedModal is { } advanced)
         {
+            if (advanced.Selected.Count > 0) ExportContents = [new(ExportContent.CurrentParameters, "当前采用的模态参数"), ..ExportContents];
             var state = advanced.RefinementAdopted ? "（已采用）" : "（未采用，仅供复核）";
             ExportContents = ExportContents.Select(c => c.Kind is ExportContent.RefinementParameters or ExportContent.RefinementComparison ? new ExportContentOption(c.Kind, c.Label + state) : c).ToArray();
             if (!ReferenceEquals(advanced, exportIdentity))
-                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : advanced.RefinementAdopted ? ExportContent.RefinementParameters : ExportContent.Parameters));
+                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.CurrentParameters));
         }
         if (!ExportContents.Contains(exportContent)) exportContent = ExportContents.FirstOrDefault(c => c.Kind == exportContent.Kind) ?? ExportContents[0];
         ExportFormats = exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
@@ -111,6 +112,15 @@ public sealed partial class MainWindowViewModel
         try { _ = CreateSelectedExport(); ErrorMessage = ""; return true; }
         catch (ArgumentException error) { ErrorMessage = "无法导出：" + error.Message; return false; }
     }
+    public bool PrepareCurrentModalParameterExport()
+    {
+        if (IsBusy || !HasAdvancedReconstruction) return false;
+        SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
+        SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.CurrentParameters);
+        return ValidateExportSelection();
+    }
+    public Task<bool> ExportCurrentModalParametersAsync(string path, bool overwrite = false, CancellationToken token = default) =>
+        PrepareCurrentModalParameterExport() ? ExportResultsAsync(path, overwrite, token) : Task.FromResult(false);
     public async Task<bool> ExportResultsAsync(string path, bool overwrite = false, CancellationToken token = default)
     {
         if (IsBusy) return false;

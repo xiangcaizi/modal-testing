@@ -35,7 +35,7 @@ internal static partial class Program
             Require(vm.HasAdvancedReconstruction,vm.ErrorMessage);vm.SingleNoiseConfirmed=true;await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
             Require(vm.HasSingleRefinement,vm.ErrorMessage);
             await Render("advanced-wide",1200,820); await Render("advanced-compact",900,680); await Render("advanced-small",760,600);
-            var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((Expander)view.FindName("CandidateListPanel")).IsExpanded=true; ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
             var panel=(Expander)view.FindName("SingleRefinementPanel");panel.IsExpanded=true;panel.UpdateLayout();
             ((Button)view.FindName("SingleRefinementNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("refinement-small",760,600);
             var adopt = (Button)view.FindName("AdoptSingleRefinementButton");
@@ -45,7 +45,8 @@ internal static partial class Program
             Require(vm.AdvancedModal!.RefinementAdopted && !adopt.IsEnabled && restore.IsEnabled, "Adoption action did not update state");
             await Render("adopted-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
             Require(adopt.ActualWidth > 40 && restore.ActualWidth > 40, "Adoption controls collapsed");
-            vm.ShowSingleRefinementComparison = true;
+            Require(vm.ShowSingleRefinementComparison, "Current refinement comparison should be visible");
+            await Render("current-parameters-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             ((FrameworkElement)view.FindName("SingleRefinementParameters")).BringIntoView();await Render("parameters-wide",1200,820);
             ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("review-small",760,600,(FrameworkElement)view.FindName("SingleReviewPlotView"));
             vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);((FrameworkElement)view.FindName("ResultPlot")).BringIntoView();await Render("phase-small",760,600);

@@ -92,49 +92,11 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifySingleCandidateList()
     {
+        Changed(nameof(CandidateRule));
         NotifyCandidateGuidance();
         foreach (var name in new[] {nameof(FilteredSingleCandidateRows), nameof(SingleCandidateFilterSummary), nameof(SingleCandidatePolicySummary), nameof(SingleCandidatePolicyPending), nameof(SingleSuggestLabel), nameof(SingleCandidateOverview)}) Changed(name);
         ReviewSingleCandidatesCommand?.Refresh();
         NotifySingleChainCommands();
     }
-    private void RefreshSingleCandidateDetail()
-    {
-        SingleCandidateLocalPlot = null; SingleCandidateDetail = "本候选暂无逐阶质量依据；旧扫描可主动重新评估。";
-        if (AdvancedModal is { CandidateReview: { } review } scan && advancedCandidate is { SingleReview: { } evidence } row)
-        {
-            var p = row.Pole; var c = evidence.Response;
-            string N(double? v) => v?.ToString("G5") ?? "不可用";
-            SingleCandidateDetail = evidence.Reason + "。\n" + $"{row.Evidence}；推荐连续 {evidence.RecommendationConsecutive}/{scan.Options.StableTransitions} 次。\n" +
-                $"本阶整段误差 {N(c?.OrderRelativeError*100)}%；局部误差 {N(c?.LocalRelativeError*100)}%。模态/噪声 {N(c?.ModalToNoiseRatio)}；残差/噪声 {N(c?.ResidualToNoiseRatio)}。\n" +
-                $"局部 {evidence.MinimumHz:G6}—{evidence.MaximumHz:G6} Hz，共 {evidence.FrequencyRows} 点；带宽分辨率{(evidence.Resolved?"满足":"不足")}，两侧覆盖{(evidence.BandCovered?"完整":"不足")}。\n" +
-                $"有效平均 {N(c?.EffectiveAverages)}；噪声标准差下限 {N(c?.NoiseFloor)} m/N；扫描段 {c?.ClampedPoints ?? 0} 点应用下限。{c?.NoiseUnavailable}\n" +
-                "门槛：相邻两阶频率/阻尼同时稳定且连续满足要求；幅值支持 ≥ 本响应峰值的 0.01%；局部窗口 ±max(3fζ,4.5Δf)，至少 9 点、共振带宽 ≥2Δf、两侧完整覆盖。整段重构误差判据要求两阶整段误差 ≤5%；H1 局部噪声判据要求两阶模态/噪声 ≥5 且残差/噪声 ≤2.5，整体误差提示仍保留。\n" +
-                "曲线是候选所在完整阶次的估计，不是已提交重构。单响应不提供跨响应 MAC；噪声线不是置信区间，满足推荐不证明真实模态。";
-            var estimate = review.Data.Estimates.Single(e=>e.Order==p.Order);
-            if (estimate.Failure is null)
-            {
-                var fit = new AdvancedModalResult(scan.Input, scan.Options, scan.Orders, estimate.Residues, estimate.UpperResidual, estimate.LowerResidual);
-                var residue = estimate.Residues.Single(r=>r.PoleKey==p.Key); var r = new Complex(residue.Real,residue.Imaginary);
-                var plot = new PlotModel {Title=$"候选 {p.FrequencyHz:G6} Hz · 阶次 {p.Order}",TitleFontSize=13,DefaultFont="Microsoft YaHei UI",Background=OxyColors.White};
-                plot.Axes.Add(new LinearAxis {Position=AxisPosition.Bottom,Title="频率 (Hz)",Minimum=evidence.MinimumHz,Maximum=evidence.MaximumHz});
-                plot.Axes.Add(new LogarithmicAxis {Position=AxisPosition.Left,Title="m/N",StringFormat="G3"});
-                plot.Legends.Add(new Legend {LegendPosition=LegendPosition.TopCenter,LegendPlacement=LegendPlacement.Outside,LegendOrientation=LegendOrientation.Horizontal,LegendFontSize=10});
-                void Add(string title,string color,LineStyle style,Func<int,double?> value)
-                {
-                    var line = new LineSeries {Title=title,Color=OxyColor.Parse(color),LineStyle=style};
-                    for(var k=0;k<scan.Band.Count;k++) if(scan.Band[k].FrequencyHz>=evidence.MinimumHz && scan.Band[k].FrequencyHz<=evidence.MaximumHz)
-                    {var v=value(k);line.Points.Add(v is >0 && double.IsFinite(v.Value)?new(scan.Band[k].FrequencyHz,v.Value):DataPoint.Undefined);}
-                    plot.Series.Add(line);
-                }
-                Add("输入","#2458A6",LineStyle.Solid,k=>scan.Band[k].Magnitude);
-                Add("本阶重构","#B76816",LineStyle.Dash,k=>fit.Samples[k].Magnitude);
-                Add("候选分量","#7651A6",LineStyle.DashDot,k=>{var s=new Complex(0,2*Math.PI*scan.Band[k].FrequencyHz);return(r/(s-p.Pole)+Complex.Conjugate(r)/(s-Complex.Conjugate(p.Pole))).Magnitude;});
-                Add("残差","#A52A2A",LineStyle.Solid,k=>fit.ResidualSamples[k].Magnitude);
-                if(review.Noise.Values is { } noise) Add("估计噪声","#276B48",LineStyle.Dot,k=>noise[k]);
-                SingleCandidateLocalPlot=plot;
-            }
-        }
-        Changed(nameof(SingleCandidateDetail)); Changed(nameof(SingleCandidateLocalPlot)); NotifySingleCandidateList();
-        RefreshSingleChain();
-    }
+    private void RefreshSingleCandidateDetail() => RefreshCandidatePresentation();
 }

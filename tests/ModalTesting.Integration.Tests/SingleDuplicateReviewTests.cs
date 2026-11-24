@@ -60,8 +60,9 @@ public sealed class SingleDuplicateReviewTests : IDisposable
         var closing=new SingleDuplicateReviewModel(vm);var task=closing.ComputeAsync();closing.Dispose();await task;
         Assert.Same(scan,vm.AdvancedModal);Assert.Equal(keys,vm.AdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key));
         vm.AdvancedRows.Single(r=>r.Pole.Key=="10:0").Included=true;
-        using var invalid=new SingleDuplicateReviewModel(vm);await invalid.ComputeAsync();Assert.Contains("同一稳定链",invalid.Failures);
-        invalid.SelectedChoice=invalid.Choices[2];Assert.False(invalid.ApplyCommand.CanExecute(null));
+        Assert.False(vm.AdvancedRows.Single(r=>r.Pole.Key=="12:0").Included);
+        Assert.True(vm.AdvancedRows.Single(r=>r.Pole.Key=="10:0").Included);
+        Assert.Same(scan, vm.AdvancedModal);
     }
     [Fact]
     public async Task OpeningOrClosingWithoutApplyAndEmptyPairListDoNotModifyState()

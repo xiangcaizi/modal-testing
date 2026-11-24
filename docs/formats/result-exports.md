@@ -1,4 +1,10 @@
-# FRF / CSV 结果导出（0.60.0）
+# FRF / CSV 结果导出（0.65.0）
+
+0.65 增加 `AdvancedModes / CurrentParameters`：CSV 每个当前采用模态一行。结果表和该导出使用同一参数集合；`result_origin` 区分 `original-reconstruction` 与 `adopted-refinement`，不因仅计算了精修而自动采用。
+
+列包括测量身份、输入来源与指纹、实际算法、频段、`mode_number`、`pole_key`、`source_order`、`frequency_hz`、`damping_ratio`、`damping_percent`、`residue_real_m_per_n_s`、`residue_imaginary_m_per_n_s`、高低频残余项及相对误差，并携带精修采用状态。来源阶次是稳定图选择来源，不是物理模态编号；精修不重新赋予跨阶稳定性。单位固定在列名中，阻尼比例和百分数分别输出。只改变勾选尚未重算时仍导出已计算参数。
+
+原 `Parameters` 仍表示原扫描重构参数，`RefinementParameters` 仍保留精修前后和复核依据。新导出只适用于单响应高级识别，不改变其他来源、历史版本导出或工程格式。
 
 0.60 单响应扫描、原参数/重构和精修 CSV 增加 `refinement_available/refinement_adopted/default_result_origin/refinement_adoption_eligible/refinement_adoption_reason`。默认来源为 `scan-only/original-reconstruction/adopted-refinement`；明确选择的原重构或精修文件继续输出所选内容，不能把默认来源字段误当作该文件的数据类型。精修参数仍包含前后两组值及原有 `review_*`。历史 A/B 参数/曲线按保存采用状态取值，CSV 同时记录采用标志和实际来源；原精修文件随时可单独导出，未采用不删除数据。
 

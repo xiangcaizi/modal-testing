@@ -6,6 +6,36 @@ using OxyPlot.Series;
 namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
+    private bool changingSingleSelection;
+    public string CandidateSelectionLabel => AdvancedCandidate is not { } row ? "尚未选择候选" :
+        row.Included ? "已选入计算" : "未选入计算";
+    public void ToggleSinglePole(string key)
+    {
+        if (IsBusy || !HasAdvancedScan) return;
+        SelectPole(key, false);
+        if (AdvancedCandidate is { } row && row.Pole.Key == key) row.Included = !row.Included;
+    }
+    private void SinglePoleSelectionChanged(AdvancedPoleRow row)
+    {
+        if (changingSingleSelection) return;
+        changingSingleSelection = true;
+        try
+        {
+            if (row.Included)
+            {
+                var byKey = AdvancedRows.ToDictionary(r => r.Pole.Key);
+                bool Ancestor(ModalPole child, string key)
+                {
+                    while (child.PreviousIndex is { } previous && byKey.TryGetValue($"{child.Order - 2}:{previous}", out var parent))
+                    { if (parent.Pole.Key == key) return true; child = parent.Pole; }
+                    return false;
+                }
+                foreach (var other in AdvancedRows.Where(r => r != row && r.Included))
+                    if (Ancestor(row.Pole, other.Pole.Key) || Ancestor(other.Pole, row.Pole.Key)) other.Included = false;
+            }
+        }
+        finally { changingSingleSelection = false; }
+    }
     private AdvancedPoleRow? advancedCandidate;
     public AdvancedPoleRow? AdvancedCandidate
     {
@@ -13,7 +43,7 @@ public sealed partial class MainWindowViewModel
         set
         {
             if (IsBusy || value is null || !AdvancedRows.Contains(value) || !Set(ref advancedCandidate,value)) return;
-            Changed(nameof(AdvancedCandidateDetail)); RefreshSingleCandidateDetail(); UpdatePoleHighlight(false);
+            Changed(nameof(AdvancedCandidateDetail)); Changed(nameof(CandidateSelectionLabel)); RefreshSingleCandidateDetail(); UpdatePoleHighlight(false);
         }
     }
     public string AdvancedCandidateDetail => advancedCandidate is not { } r ? "点击极点或选中表格行查看依据；勾选框决定重构选择。" :

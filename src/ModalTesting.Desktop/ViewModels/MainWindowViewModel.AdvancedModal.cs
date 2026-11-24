@@ -8,11 +8,11 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null, SharedCandidateEvidence? review = null, SingleCandidateEvidence? singleReview = null) : INotifyPropertyChanged
+public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null, SharedCandidateEvidence? review = null, SingleCandidateEvidence? singleReview = null, Action<AdvancedPoleRow>? selectionChanged = null) : INotifyPropertyChanged
 {
     private bool included = selected;
     public ModalPole Pole { get; } = pole;
-    public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this,new(nameof(Included))); changed(); } }
+    public bool Included { get => included; set { if (included == value) return; included = value; PropertyChanged?.Invoke(this,new(nameof(Included))); selectionChanged?.Invoke(this); changed(); } }
     public SharedPoleEvidence? Consistency { get; } = consistency;
     public SharedCandidateEvidence? Review { get; } = review;
     public SingleCandidateEvidence? SingleReview { get; } = singleReview;
@@ -43,6 +43,9 @@ public sealed partial class MainWindowViewModel
     public bool HasAdvancedScan => IsAdvancedAnalysis && AnalysisSource.Kind == MultiModeSource.ImportedFrf && AdvancedModal is not null;
     public bool HasAdvancedReconstruction => HasAdvancedScan && AdvancedModal!.Selected.Count > 0;
     public IReadOnlyList<AdvancedPoleRow> AdvancedRows { get; private set; } = [];
+    public IReadOnlyList<CurrentModalParameter> CurrentModalParameters => HasAdvancedReconstruction ? AdvancedModal!.CurrentParameters : [];
+    public string CurrentModalParameterSummary => "当前结果：" + (AdvancedModal?.ResultOrigin ?? "尚未计算") +
+        (SingleSelectionPending || SingleScanPending ? " · 设置有修改，下表仍为已计算结果。" : "");
     public string AdvancedSelectionSummary => $"已勾选 {AdvancedRows.Count(r => r.Included)} 个候选 · 已计算 {AdvancedModal?.Selected.Count ?? 0} 个模态";
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
         $"LSCF · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
@@ -138,7 +141,7 @@ public sealed partial class MainWindowViewModel
         }
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
         AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands,
-            singleReview: scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
+            singleReview: scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key), selectionChanged: SinglePoleSelectionChanged)).ToArray() ?? [];
         advancedCandidate=AdvancedRows.FirstOrDefault(r=>r.Included) ?? AdvancedRows.FirstOrDefault();
         RestoreSingleCandidateReview();
         SingleDiagnostics = scan is null ? null : new(scan); NotifySingleDiagnostics();
@@ -174,6 +177,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);
+        Changed(nameof(CurrentModalParameters)); Changed(nameof(CurrentModalParameterSummary)); Changed(nameof(CandidateSelectionLabel));
         SuggestAdvancedCommand?.Refresh(); ReconstructAdvancedCommand?.Refresh(); SaveSingleAnalysisVersionCommand?.Refresh(); Changed(nameof(SingleVersionSaveTarget)); RefreshSingleRefinementCommands(); NotifySingleCandidateList();
     }
 }

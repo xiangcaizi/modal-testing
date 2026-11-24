@@ -121,6 +121,15 @@ public sealed class AdvancedModalResult
         r.Review.Poles.All(p => p.Status != RefinementReviewStatus.NeedsReview);
     public SharedModalRefinement? AdoptedRefinement => RefinementAdopted ? Refinement : null;
     public string ResultOrigin => RefinementAdopted ? "已采用精修" : Selected.Count == 0 ? "仅扫描" : "原重构";
+    public IReadOnlyList<CurrentModalParameter> CurrentParameters => Selected.Select((r, i) =>
+    {
+        var refined = AdoptedRefinement;
+        return new CurrentModalParameter(i + 1, r.PoleKey, SelectedPoles[i].Order,
+            refined?.Data.Poles[i].FrequencyHz ?? SelectedPoles[i].FrequencyHz,
+            refined?.Data.Poles[i].DampingRatio ?? SelectedPoles[i].DampingRatio,
+            refined?.Data.Channels[0].Residues[i].Real ?? r.Real,
+            refined?.Data.Channels[0].Residues[i].Imaginary ?? r.Imaginary);
+    }).ToArray();
     public string RefinementAdoptionReason => Refinement is not { } r ? "尚未计算精修。" : !CanAdoptRefinement
         ? "精修需复核，继续使用原重构。" + string.Join("；", r.Review.Poles.Where(p => p.Status == RefinementReviewStatus.NeedsReview).Select(p => p.Reason).Distinct())
         : r.Review.Poles.Any(p => p.Status == RefinementReviewStatus.NoiseUnavailable) ? "可人工采用；噪声依据不完整，仅依据当前残差复核。"

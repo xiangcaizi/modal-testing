@@ -212,7 +212,7 @@ public sealed partial class MainWindowViewModel
     {
         var source = IsAdvancedAnalysis ? ExportSource.AdvancedModes : IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
         SelectedExportSource = ExportSources.Single(s => s.Kind == source);
-        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis && !HasAdvancedReconstruction ? ExportContent.Stability : IsAdvancedAnalysis && AdvancedModal?.RefinementAdopted == true ? ExportContent.RefinementParameters : ExportContent.Parameters));
+        SelectedExportContent = ExportContents.Single(c => c.Kind == (IsAdvancedAnalysis ? HasAdvancedReconstruction ? ExportContent.CurrentParameters : ExportContent.Stability : ExportContent.Parameters));
         SelectedTab = 6;
     }
 
