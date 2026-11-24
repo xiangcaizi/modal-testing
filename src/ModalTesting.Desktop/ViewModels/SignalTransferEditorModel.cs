@@ -35,7 +35,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         if (References.Count == 0 || Responses.Count == 0) message = "先在后处理的“传感器灵敏度换算”中设置至少一个力通道和一个加速度通道，再重新准备频响分析。";
     }
     private SignalChannelSetup? Setup(int i) => Header.Configuration?.ForPhysicalChannel(Header.Channels[i].PhysicalChannel);
-    private string Label(int i) { var c = Options.Calibrations!.ForChannel(i); return $"{Header.Channels[i].Name} · {Header.Channels[i].PhysicalChannel} · {c.Sensitivity:G6} {c.SensitivityLabel()}"; }
+    private string Label(int i) => MainWindowViewModel.SignalChannelLabel(Header, i);
     public MainWindowViewModel Owner { get; }
     public SignalHeader Header { get; }
     public SignalAnalysisOptions Options { get; }
@@ -46,7 +46,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public IReadOnlyList<SignalChannelChoice> References { get; }
     public IReadOnlyList<TransferChannelChoice> Responses { get; }
     public IReadOnlyList<SignalTransferSpectrum> Results { get; private set; } = [];
-    public IReadOnlyList<SignalChannelChoice> ResultChannels => Results.Select((r, i) => new SignalChannelChoice(i, r.Source.Header.Channels[r.Source.ResponseChannel].Name)).ToArray();
+    public IReadOnlyList<SignalChannelChoice> ResultChannels => Results.Select((r, i) => new SignalChannelChoice(i, MainWindowViewModel.SignalChannelLabel(r.Source.Header, r.Source.ResponseChannel))).ToArray();
     public int ResultIndex { get => resultIndex; set { if (value < 0 || value >= Results.Count || value == resultIndex) return; resultIndex = value; Notify(); Draw(); } }
     public SignalTransferSpectrum? SelectedResult => Results.ElementAtOrDefault(resultIndex);
     public IReadOnlyList<string> Curves { get; } = ["幅值", "相位", "实部", "虚部"];
@@ -90,7 +90,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     }
     private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
     private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = ForceSpectrumPlot = ResponseSpectrumPlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); TouchDraft(); }
-    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(BandError) }) Notify(p); RefreshImpacts(); Owner.RefreshFrequencyNavigation(); }
+    private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(CanSelectBand), nameof(BandError) }) Notify(p); RefreshImpacts(); Owner.RefreshFrequencyNavigation(); }
     private void Draw()
     {
         H1Plot = CoherencePlot = ForceSpectrumPlot = ResponseSpectrumPlot = null;

@@ -4,7 +4,10 @@ using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed record MeasurementChoice(Guid Id, string Name);
+public sealed record MeasurementChoice(Guid Id, string Name)
+{
+    public string DisplayLabel { get; init; } = Name;
+}
 public sealed record DirectionOption(MeasurementDirection Kind, string Label);
 public sealed class MeasurementSetup
 {
@@ -52,7 +55,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<DirectionOption> MeasurementDirections { get; } = [new(MeasurementDirection.Unknown, "未设置"),
         new(MeasurementDirection.PositiveX, "+X"), new(MeasurementDirection.NegativeX, "−X"), new(MeasurementDirection.PositiveY, "+Y"),
         new(MeasurementDirection.NegativeY, "−Y"), new(MeasurementDirection.PositiveZ, "+Z"), new(MeasurementDirection.NegativeZ, "−Z")];
-    public string MeasurementSummary => CurrentMeasurement is not { } d ? "" : $"{Measurements.Count} 个频响项 · 当前 {d.Name} · 激励 {PointText(d.Excitation)} → 响应 {PointText(d.Response)}";
+    public string MeasurementSummary => SelectedMeasurement?.DisplayLabel ?? "";
     public string MeasurementIdentity => CurrentMeasurement is { } d ? $"频响项 ID：{d.Id}" : "";
     public bool CanDeleteMeasurement => !IsBusy && selectedMeasurement is not null;
     private string PointText(MeasurementPoint p) => $"{(p.Code.Length == 0 ? "未设置" : p.Code)} {MeasurementDirections.Single(d => d.Kind == p.Direction).Label}";
@@ -175,7 +178,8 @@ public sealed partial class MainWindowViewModel
         refreshingMeasurements = true;
         try
         {
-            Measurements = measurements.Select(m => new MeasurementChoice(m.Definition.Id, m.Definition.Name)).ToArray();
+            Measurements = measurements.Select(m => new MeasurementChoice(m.Definition.Id, m.Definition.Name)
+            { DisplayLabel = MeasurementDisplayLabel(m) }).ToArray();
             // Let the selector discard its old items before publishing the new selection.
             // Otherwise a reentrant selection transfer can leave its displayed text empty.
             Changed(nameof(Measurements));
@@ -189,4 +193,28 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshMeasurementCommands()
     { Changed(nameof(CanDeleteMeasurement)); AddMeasurementCommand?.Refresh(); ApplyMeasurementCommand?.Refresh(); EditMeasurementCommand?.Refresh(); }
+
+    private string MeasurementDisplayLabel(Measurement measurement)
+    {
+        if (measurement.Data.SignalTransfer is not { } transfer) return measurement.Definition.Name;
+        var source = transfer.Spectrum.Source;
+        var record = ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == source.Header.Id)?.Value;
+        var title = record is null ? source.Header.StartedUtc.ToLocalTime().ToString("MM-dd HH:mm:ss")
+            : string.IsNullOrWhiteSpace(record.Name) ? System.IO.Path.GetFileNameWithoutExtension(record.Record.Path) : record.Name;
+        if (title.EndsWith(".mtsignal", StringComparison.OrdinalIgnoreCase)) title = title[..^9];
+        var automaticName = "H1 · " + source.Header.Channels[source.ResponseChannel].Name;
+        var name = measurement.Definition.Name;
+        var prefix = name == automaticName || name.StartsWith(automaticName + " (", StringComparison.Ordinal) ? "" : name + " · ";
+        return $"{prefix}{title} · {SignalChannelLabel(source.Header, source.ResponseChannel)}";
+    }
+
+    internal static string SignalChannelLabel(ModalTesting.Core.Signals.SignalHeader header, int index)
+    {
+        var channel = header.Channels[index];
+        var sensor = header.Configuration?.ForPhysicalChannel(channel.PhysicalChannel).Sensor;
+        var label = sensor is null || string.IsNullOrWhiteSpace(sensor.Name) ? channel.Name : sensor.Name;
+        if (sensor is not null && sensor.Component is { Length: > 0 } component && component != "单轴" && !label.EndsWith(component, StringComparison.OrdinalIgnoreCase))
+            label += " " + component;
+        return $"{label} · {channel.PhysicalChannel}";
+    }
 }

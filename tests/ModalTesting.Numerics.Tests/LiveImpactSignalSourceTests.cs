@@ -9,6 +9,21 @@ namespace ModalTesting.Numerics.Tests;
 public sealed class LiveImpactSignalSourceTests
 {
     private static readonly LiveImpactCaptureSettings Settings = new(3, 1024, new(10, 64));
+    [Fact]
+    public async Task CaptureProgressReportsTheSameTriggerWhileRemainingSamplesDecrease()
+    {
+        var data = new SignalImpactFixture.Reader(10000, [1000, 3000, 5000, 8000]);
+        var updates = new List<LiveImpactProgress>();
+        using var live = new LiveImpactSignalSource(new Source(data, 137), data.Header.Configuration!.Setup, Settings, new InlineProgress(updates.Add));
+        await foreach (var _ in live.ReadAsync()) { }
+        var capturing = updates.Where(p => p.Capturing && p.TriggerSample == 1000).ToArray();
+        Assert.True(capturing.Length > 2);
+        var remaining = capturing.Select(p => p.TriggerSample!.Value + Settings.SegmentLength - p.Samples).ToArray();
+        Assert.Equal(remaining.OrderDescending(), remaining);
+        Assert.All(remaining, value => Assert.InRange(value, 1, Settings.SegmentLength));
+        Assert.True(updates[^1].TargetReached);
+        Assert.All(updates.Where(p => !p.Capturing), p => Assert.Null(p.TriggerSample));
+    }
     [Theory]
     [InlineData(1)] [InlineData(137)] [InlineData(4096)]
     public async Task BlockBoundariesDoNotChangeAcceptedSamplesAndEnsembleMatchesOffline(int blockSize)

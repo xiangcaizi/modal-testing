@@ -70,15 +70,14 @@ public sealed partial class MainWindowViewModel
     public bool CanEnterModalFromFrequency => !IsBusy && (frequencySource == FrequencySourceKind.SignalRecord
         ? transferDraft is { } draft && (draft.CanAdd || draft.IsAddedToProject)
         : frequencySource == FrequencySourceKind.LegacyImpacts ? HasSpectra : HasData);
-    public string EnterModalFromFrequencyLabel => frequencySource == FrequencySourceKind.SignalRecord && transferDraft?.IsAddedToProject != true
-        ? "加入工程并进入模态分析 →" : "进入模态分析 →";
+    public string EnterModalFromFrequencyLabel => "下一步：模态分析 →";
     public string EnterModalFromFrequencyHelp => frequencySource == FrequencySourceKind.SignalRecord
         ? transferDraft is null ? "先准备选段并计算 H1。" : transferDraft.HasResults ? transferDraft.BandError.Length > 0 ? transferDraft.BandError
             : "将当前有效频段作为频响项，继续选择拟合频段和阶数；不会自动执行拟合。" : "先复核敲击并计算 H1，或计算连续 H1。"
         : "使用当前频响项继续选择拟合频段和阶数。";
     public string FrequencyContext => frequencySource == FrequencySourceKind.SignalRecord
-        ? transferDraft is not null ? $"信号选段草稿 · {transferRecordTitle} · 使用准备时的选段与换算设置。" : "从信号后处理选择时间段并核对各通道灵敏度，再准备 H1 分析。普通信号测量无需进入此步骤。"
-        : $"工程频响项：{CurrentMeasurement?.Name} · " + (frequencySource == FrequencySourceKind.SavedH1 ? "频响项的只读 H1 来源快照；与当前打开的信号文件独立。" : frequencySource == FrequencySourceKind.LegacyImpacts ? "旧敲击记录的频响计算。" : "导入的复数 FRF；文件未提供相干，不能从 FRF 单独推算相干。");
+        ? transferDraft is not null ? transferRecordTitle : "先选择记录并计算频响。"
+        : (SelectedMeasurement?.DisplayLabel ?? "") + (frequencySource == FrequencySourceKind.SavedH1 ? " · 已保存" : frequencySource == FrequencySourceKind.LegacyImpacts ? " · 旧敲击记录" : " · 导入频响（无相干数据）");
     public bool PrepareFrequencyWorkspace(Func<string, bool>? confirmReplace = null)
     {
         if (!CanPrepareFrequencyRecord) return false;

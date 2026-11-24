@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--measurement-workflow"))
+                { await ValidateMeasurementWorkflow(); app.Shutdown(0); return; }
                 if (args.Contains("--live-impacts"))
                 { await ValidateLiveImpacts(args.ElementAtOrDefault(Array.IndexOf(args, "--live-impacts") + 1)); app.Shutdown(0); return; }
                 if (args.Contains("--iepe-diagnostics-ui"))

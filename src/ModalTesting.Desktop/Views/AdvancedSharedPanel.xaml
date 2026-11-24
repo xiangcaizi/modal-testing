@@ -22,7 +22,7 @@
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" /></Border>
   <WrapPanel>
    <Button Content="勾选推荐候选" Command="{Binding SuggestSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
-   <Button Content="重构所选" Command="{Binding ReconstructSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
+   <Button Content="计算所选模态" Command="{Binding ReconstructSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="导出共享极点…" Command="{Binding ExportSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    <Button Content="清除共享极点" Command="{Binding ClearSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
   </WrapPanel>

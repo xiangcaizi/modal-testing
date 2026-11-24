@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
     public bool HasAdvancedScan => IsAdvancedAnalysis && AnalysisSource.Kind == MultiModeSource.ImportedFrf && AdvancedModal is not null;
     public bool HasAdvancedReconstruction => HasAdvancedScan && AdvancedModal!.Selected.Count > 0;
     public IReadOnlyList<AdvancedPoleRow> AdvancedRows { get; private set; } = [];
-    public string AdvancedSelectionSummary => $"待重构勾选 {AdvancedRows.Count(r => r.Included)} 个极点；已重构 {AdvancedModal?.Selected.Count ?? 0} 个。勾选后点击“重构所选”，旧结果在成功后才替换。";
+    public string AdvancedSelectionSummary => $"已勾选 {AdvancedRows.Count(r => r.Included)} 个候选 · 已计算 {AdvancedModal?.Selected.Count ?? 0} 个模态";
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
         $"LSCF · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
         ((scan.AdoptedRefinement?.RelativeErrors[0] ?? scan.RelativeError) is { } error ? $"已选 {scan.Selected.Count} 个极点 · 当前使用{scan.ResultOrigin} · 复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
@@ -102,7 +102,7 @@ public sealed partial class MainWindowViewModel
             result = await Task.Run(() => AdvancedModalIdentifier.AssessSingleCandidates(result, transfer, reviewOptions, cancellation.Token), cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); MarkProjectChanged();
             ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
-            StatusText = "阶次扫描完成；选择候选后重构。连续稳定不自动判定真实模态。";
+            StatusText = AdvancedModalIdentifier.Suggest(result).Count == 0 ? "未找到满足推荐条件的候选，请查看识别详情。" : "识别完成，选择候选后计算模态参数。";
         }
         catch (OperationCanceledException) { StatusText = "已取消高级识别，原结果保持不变。"; }
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { ErrorMessage = "无法扫描：" + e.Message; }

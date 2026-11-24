@@ -25,7 +25,7 @@ public sealed partial class MainWindowViewModel
             replacement.Distinct().Count()!=replacement.Count || replacement.Any(k=>!AdvancedRows.Any(r=>r.Pole.Key==k))) return false;
         var selected=replacement.ToHashSet();
         foreach(var row in AdvancedRows) row.Included=selected.Contains(row.Pole.Key);
-        StatusText="复核方案已更新待重构勾选；原重构和精修保持。关闭复核后点击“重构所选”才会提交。";
+        StatusText="复核方案已更新待重构勾选；原重构和精修保持。关闭复核后点击“计算所选模态”才会提交。";
         return true;
     }
 }

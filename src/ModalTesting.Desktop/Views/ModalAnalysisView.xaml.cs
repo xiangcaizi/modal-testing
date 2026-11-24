@@ -64,6 +64,7 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) => ScrollToSection(AdvancedPoles);
+    private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(ResultPlot);
     private void ShowPolicyComparison(object sender, RoutedEventArgs e)
     {
         if (observedModel is { CanCompareSinglePolicies: true, AdvancedModal: { } scan, AdvancedCandidate: { } candidate })
@@ -106,6 +107,7 @@ public partial class ModalAnalysisView : UserControl
     }
     private void ShowSingleCandidateEvidence(object sender, RoutedEventArgs e)
     {
+        IdentificationDetails.IsExpanded = true;
         SingleCandidateEvidencePanel.IsExpanded = true; SingleCandidateEvidencePanel.UpdateLayout();
         ScrollToSection(SingleCandidateEvidencePanel);
     }

@@ -36,6 +36,7 @@ try {
         $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/current-measurement.md') -Destination (Join-Path $docPath 'user-guide/current-measurement.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-policy-comparison.md') -Destination (Join-Path $docPath 'user-guide/single-policy-comparison.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/candidate-decisions.md') -Destination (Join-Path $docPath 'user-guide/candidate-decisions.md')

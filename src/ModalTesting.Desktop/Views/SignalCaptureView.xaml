@@ -22,20 +22,20 @@
                         <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,12" />
                         <StackPanel x:Name="LiveImpactSettings">
                             <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLiveImpactMode}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                            <TextBlock Text="目标合格次数（2—100）" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="敲击次数" Style="{StaticResource FieldLabel}" />
                             <TextBox x:Name="LiveImpactTarget" Text="{Binding LiveImpactTarget, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="目标合格敲击次数" Margin="0,0,0,8" />
-                            <TextBlock Text="每段点数（256—32768，2 的幂）" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding LiveImpactLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击每段点数" Margin="0,0,0,8" />
-                            <TextBlock Text="正向力触发阈值 (N)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="频率间隔 / 单次时长" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ImpactResolution" ItemsSource="{Binding LiveImpactResolutions}" SelectedValuePath="Samples" SelectedValue="{Binding LiveImpactResolutionSamples}" DisplayMemberPath="Label" AutomationProperties.Name="敲击频率间隔与单次时长" Margin="0,0,0,8" />
+                            <TextBlock Text="触发力 (N)" Style="{StaticResource FieldLabel}" />
                             <TextBox Text="{Binding LiveImpactThreshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击正向触发阈值" />
                             <TextBlock Text="{Binding LiveImpactTiming}" Style="{StaticResource Description}" Margin="0,8,0,8" />
                             <Expander Header="预触发与质量规则" Margin="0,0,0,8"><StackPanel>
-                                <TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击预触发点数" />
+                                <TextBlock Text="每段点数" Style="{StaticResource FieldLabel}"/><TextBox Text="{Binding LiveImpactLength, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击每段点数" Margin="0,0,0,8"/><TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击预触发点数" />
                                 <TextBlock Text="尾部 RMS / 峰值上限" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactTailLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击尾部比值上限" />
                                 <TextBlock Text="触发前 RMS / 峰值上限" Style="{StaticResource FieldLabel}" /><TextBox Text="{Binding LiveImpactPreLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="实时敲击触发前比值上限" />
-                                <TextBlock Text="默认 0.05 即 5%。所有选中参考与响应均参与检查；通过规则不代表测量精度合格。相干在多次平均后评估。" Style="{StaticResource Description}" Margin="0,6,0,0" />
+                                <TextBlock Text="0.05 表示 5%。" Style="{StaticResource Description}" Margin="0,6,0,0" />
                             </StackPanel></Expander>
-                            <TextBlock Text="{Binding LiveImpactChannelSummary}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+
                             <TextBlock x:Name="LiveImpactError" Text="{Binding LiveImpactSetupError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,12" />
                         </StackPanel>
                         <TextBlock Text="数据源" Style="{StaticResource SectionTitle}" />
@@ -47,7 +47,7 @@
                         <TextBlock Text="{Binding VoltageDeviceStatus}" Style="{StaticResource Description}" Margin="0,0,0,10" />
                         <ComboBox ItemsSource="{Binding VoltageDevices}" SelectedItem="{Binding SelectedVoltageDevice}" DisplayMemberPath="DisplayName" AutomationProperties.Name="连续采集设备" Margin="0,0,0,12" />
                         <TextBlock Text="{Binding SignalDeviceCapabilities}" Style="{StaticResource Description}" Margin="0,0,0,12" />
-                        <TextBlock Text="输入、量程、AC/DC 和 IEPE 均在“通道与传感器”中核对。原始电压完整保存；启用 IEPE 后等待 5 秒再记录，停止时主动关闭供电。" Style="{StaticResource Description}" />
+
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -92,7 +92,7 @@
                                 <WrapPanel><TextBlock x:Name="LiveImpactCountText" Text="{Binding LiveImpactCount}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <Button x:Name="UndoLiveImpact" Content="撤销上一合格敲击" Command="{Binding UndoLiveImpactCommand}" Style="{StaticResource QuietButton}" ToolTip="敲错位置或方向时撤销；原始数据保留，需要补敲一次。" /></WrapPanel>
                                 <TextBlock x:Name="LiveImpactInstructionText" Text="{Binding LiveImpactInstruction}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                <Expander Margin="0,4,0,0"><Expander.Header><TextBlock Text="{Binding LiveImpactLastResult}" TextWrapping="Wrap" /></Expander.Header><ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding LiveImpactHistory}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Expander>
+                                <Expander Margin="0,4,0,0"><Expander.Style><Style TargetType="Expander"><Style.Triggers><DataTrigger Binding="{Binding LiveImpactLastResult}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Expander.Style><Expander.Header><TextBlock Text="{Binding LiveImpactLastResult}" TextWrapping="Wrap" /></Expander.Header><ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding LiveImpactHistory}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer></Expander>
                             </StackPanel>
                         </Border>
                         </Grid>

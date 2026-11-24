@@ -31,7 +31,7 @@ public sealed record CandidateGuidance(string Reason, string Advice, CandidateNe
             return new("旧扫描尚无候选质量依据。", "主动重新评估后，再查看当前判据和主要原因。", CandidateNextStep.Review, pole.Key);
         if (current.Status == SharedCandidateStatus.Recommended)
             return new($"跨阶稳定及当前判据已连续满足 {current.RecommendationConsecutive} 次（要求 {required} 次）。",
-                "可复核跨阶曲线，勾选后点击“重构所选”，再检查重构与精修结果。满足推荐不代表已选入或已确认真实模态。", CandidateNextStep.Chain, pole.Key);
+                "可复核跨阶曲线，勾选后点击“计算所选模态”，再检查重构与精修结果。满足推荐不代表已选入或已确认真实模态。", CandidateNextStep.Chain, pole.Key);
 
         var evidence = new[] { (Value: current, Label: "本阶"), (Value: previous, Label: "上一阶") };
         CandidateGuidance? Find(Func<SingleCandidateEvidence, bool> failed, Func<SingleCandidateEvidence, string> reason,

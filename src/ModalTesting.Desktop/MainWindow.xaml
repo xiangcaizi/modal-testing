@@ -90,10 +90,10 @@
         <Border x:Name="WorkspaceContextBar" Height="48" DockPanel.Dock="Top" Background="White" Padding="16,4" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
             <Grid>
                 <Grid x:Name="MeasurementToolbar" Style="{StaticResource ModalToolbar}" VerticalAlignment="Center">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="320" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="520" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <TextBlock Text="当前频响项" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <ComboBox x:Name="MeasurementSelector" Grid.Column="1" ItemsSource="{Binding Measurements}" SelectedItem="{Binding SelectedMeasurement}" IsEnabled="{Binding CanImport}"
-                              DisplayMemberPath="Name" Margin="0,0,12,0" AutomationProperties.Name="当前频响项" />
+                              DisplayMemberPath="DisplayLabel" ToolTip="{Binding SelectedMeasurement.DisplayLabel}" Margin="0,0,12,0" AutomationProperties.Name="当前频响项" />
                     <Button Grid.Column="2" Content="新增频响项" Command="{Binding AddMeasurementCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" />
                     <Button Grid.Column="3" Content="配对信息" Command="{Binding EditMeasurementCommand}" Style="{StaticResource QuietButton}" />
                     <Button x:Name="DeleteMeasurementButton" Grid.Column="4" Content="删除当前项" Click="DeleteMeasurement_Click" IsEnabled="{Binding CanDeleteMeasurement}"

@@ -29,11 +29,11 @@ public sealed partial class MainWindowViewModel
     public bool SingleScanPending => AdvancedModal is { } r && (!Same(AnalysisMinimum, r.Options.MinimumHz) || !Same(AnalysisMaximum, r.Options.MaximumHz) ||
         !Same(AdvancedLowOrder, r.Options.MinimumOrder) || !Same(AdvancedHighOrder, r.Options.MaximumOrder) || !Same(AdvancedFrequencyTolerance, r.Options.FrequencyTolerance * 100) || !Same(AdvancedDampingTolerance, r.Options.DampingTolerance * 100));
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
-    public string SingleWorkflowStatus => AdvancedModal is null ? "1 选择频段并扫描 → 2 勾选并重构 → 3 精修与复核" :
+    public string SingleWorkflowStatus => AdvancedModal is null ? "选择频段，开始识别。" :
         SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
-        (AdvancedModal.Selected.Count==0 ? "2 已勾选候选，点击“重构所选”计算曲线。" : "勾选待重构；已有曲线和精修仍属于上次提交。") :
-        AdvancedModal.Selected.Count == 0 ? "2 选择稳定候选并重构；稳定不代表真实模态已确认。" :
-        HasSingleRefinement ? "3 精修与复核 · 当前使用" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修未采用。" : " · 精修需复核。") : "3 已重构 · 可精修参数，也可直接保存或导出。";
+        (AdvancedModal.Selected.Count==0 ? "2 已勾选候选，点击“计算所选模态”计算曲线。" : "勾选待重构；已有曲线和精修仍属于上次提交。") :
+        AdvancedModal.Selected.Count == 0 ? (AdvancedModalIdentifier.Suggest(AdvancedModal).Count == 0 ? "未找到满足推荐条件的候选。可展开识别详情查看原因。" : "候选已就绪，选择后计算模态参数。") :
+        HasSingleRefinement ? "当前参数：" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修未采用。" : " · 精修需复核。") : "模态参数已计算，可优化参数、保存或导出。";
     public string SingleRefinementSummary => AdvancedModal?.Refinement is not { } r ?
         "对已提交的 1—8 个极点作局部参数精修。普通精修可用于导入 FRF；H1 加权需要谱和平均依据。" :
         $"{(r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声加权" : "普通最小二乘")} · {r.Data.Iterations} 次迭代 · " +

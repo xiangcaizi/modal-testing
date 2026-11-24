@@ -37,7 +37,12 @@ internal static partial class Program
             await vm.RunAnalysisAsync(); Require(vm.HasAdvancedScan,vm.ErrorMessage); vm.SuggestAdvancedCommand.Execute(null); await vm.ReconstructAdvancedAsync();
             Require(vm.HasAdvancedReconstruction,vm.ErrorMessage); Require(vm.AdvancedModal!.RelativeError<.02,"Reconstruction failed");
             await Render("advanced-wide",1200,820); await Render("advanced-compact",900,680); await Render("advanced-small",760,600);
-            var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single();
+            var curves=(Button)view.FindName("ViewComputedCurves"); Require(curves.IsEnabled,"Computed curves are inaccessible");
+            curves.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Render("computed-curves-small",760,600);
+            var resultPlot=(FrameworkElement)view.FindName("ResultPlot"); var scroll=(ScrollViewer)view.FindName("ResultsScroll");
+            Require(resultPlot.TransformToAncestor(scroll).Transform(new Point()).Y < 5,"Curve navigation did not reach the result");
+            ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
             Require(await vm.SaveProjectAsync(project),vm.ErrorMessage); Require(await vm.OpenProjectAsync(project),vm.ErrorMessage); Require(vm.HasAdvancedReconstruction,"Advanced result did not reopen");
             vm.AnalysisMinimum="-"; await vm.RunAnalysisAsync(); Require(vm.HasAdvancedReconstruction,"Invalid input destroyed result"); await Render("invalid-band",900,680);
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));

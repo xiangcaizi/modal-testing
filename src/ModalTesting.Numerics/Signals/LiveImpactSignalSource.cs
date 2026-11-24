@@ -6,7 +6,7 @@ using ModalTesting.Core.Signals;
 namespace ModalTesting.Numerics.Signals;
 
 public sealed record LiveImpactProgress(long Samples, int Target, bool Capturing, bool TargetReached,
-    IReadOnlyList<SignalImpactCandidate> Candidates)
+    IReadOnlyList<SignalImpactCandidate> Candidates, long? TriggerSample = null)
 {
     public int Accepted => Candidates.Count(c => c.Decision == ImpactDecision.Accepted);
 }
@@ -52,7 +52,7 @@ public sealed class LiveImpactSignalSource : ISignalSource
     // Only call after the recorder has joined the producer.
     public IReadOnlyList<SignalImpactCandidate> Candidates => candidates.ToArray();
     public void UndoAccepted(long triggerSample) => undo.Enqueue(triggerSample);
-    private void Report() => progress?.Report(new(expected, Settings.TargetCount, trigger >= 0, TargetReached, candidates.ToArray()));
+    private void Report() => progress?.Report(new(expected, Settings.TargetCount, trigger >= 0, TargetReached, candidates.ToArray(), trigger >= 0 ? trigger : null));
 
     public async IAsyncEnumerable<RawVoltageBlock> ReadAsync([EnumeratorCancellation] CancellationToken token = default)
     {
@@ -93,6 +93,7 @@ public sealed class LiveImpactSignalSource : ISignalSource
                 // A second hit in this guard must still reject the first, just like offline detection.
                 if (trigger >= 0 && expected >= trigger + Settings.SegmentLength) FinishCandidate();
             }
+            if (trigger >= 0) Report();
             yield return used == block.SampleCount ? block : new RawVoltageBlock(block.StartSample, block.ChannelCount, block.Interleaved.Take(used * block.ChannelCount));
             if (TargetReached) yield break;
             if (candidates.Count >= SignalImpactReview.MaximumCandidates)

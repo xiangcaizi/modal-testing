@@ -22,6 +22,21 @@ public sealed class AdvancedModalWorkflowTests : IDisposable
         return new(data,null,null,new(10,500,CurveKind.Magnitude),null);
     }
     [Fact]
+    public async Task NoRecommendedCandidatesDoesNotClaimTheSelectionIsReady()
+    {
+        await new ProjectStore().SaveFileAsync(ProjectPath, Project());
+        var vm = new MainWindowViewModel();
+        Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
+        vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
+        vm.AdvancedLowOrder = "4"; vm.AdvancedHighOrder = "8";
+        vm.AdvancedFrequencyTolerance = "0.01"; vm.AdvancedDampingTolerance = "1";
+        await vm.RunAnalysisAsync();
+        Assert.True(vm.HasAdvancedScan, vm.ErrorMessage);
+        Assert.Contains("未找到满足推荐条件", vm.SingleWorkflowStatus);
+        Assert.Contains("未找到满足推荐条件", vm.StatusText);
+        Assert.False(vm.ReconstructAdvancedCommand.CanExecute(null));
+    }
+    [Fact]
     public async Task ScanSelectReconstructArchiveAndExportPreservesComputedSource()
     {
         await new ProjectStore().SaveFileAsync(ProjectPath,Project()); var vm=new MainWindowViewModel(); Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);

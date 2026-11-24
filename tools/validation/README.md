@@ -1,5 +1,7 @@
 # 数值验证工具
 
+`--measurement-workflow` 检查 0.64 单次测量界面：三档窗口的频响绘图区和下一步按钮、自动计算后的选频可用性、当前响应传递、工程重开标签、日常页面撤下的比较入口与 WPF 绑定错误。使用隔离工作区和离线采集替身，不操作 NI 或用户窗口；截图与报告在 `artifacts/validation/measurement-workflow/<时间>/`。另用 `--advanced-modal` 验证识别、选择、计算和保存；`--live-impacts` 验证逐击操作与自动 H1。以下旧版 UI 验证中的历史比较入口已退出常规界面，旧数据与数值测试仍保留。
+
 `--iepe-diagnostics-ui` 使用离线替身验证 IEPE 检查的正常、开路、短路、未知、取消及紧凑窗口布局。`--iepe-hardware-check <已保存实测记录>` 是显式实机入口：运行前必须确认采集已停止且接线仍匹配记录；核对设备序列号后按保存设置短暂供电检查，结束关闭 IEPE，不复位设备、不写信号文件。硬件结果保存在 `artifacts/hardware/iepe-diagnostics/`。见[范围和实机证据](../../docs/requirements/iepe-diagnostics.md)。
 
 `--single-duplicates-ui` 检查 0.61 疑似重复复核：实际入口与按钮、三种保留方案、三档窗口、局部曲线与误差表、只改草稿、恢复、原精修采用状态与命名版本、重构后保存重开、空结果与失效状态。使用隔离工程、离屏 WPF 和测试专用断链样例，不访问 NI 或用户工程。见[验收与证据](../../docs/requirements/single-duplicate-review.md)。

@@ -101,7 +101,7 @@ public sealed class SingleDuplicateReviewModel : INotifyPropertyChanged, IDispos
     private void Apply()
     {
         if(!CanApply||Chosen is not {} v)return;
-        SetDraft(v.Keys.ToArray(),"已应用到待重构勾选。原结果保持；可恢复本次勾选，或关闭后“重构所选”。");
+        SetDraft(v.Keys.ToArray(),"已应用到待重构勾选。原结果保持；可恢复本次勾选，或关闭后“计算所选模态”。");
     }
     private void Restore()
     { if(RestoreCommand.CanExecute(null))SetDraft(originalKeys,"已恢复打开本窗口时的勾选；已提交结果保持。"); }

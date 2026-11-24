@@ -18,7 +18,7 @@
   <WrapPanel><Button Content="扫描多参考极点" Command="{Binding ScanPolyCommand}" Margin="0,0,10,8" /><Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,10,8" /><Button Content="清除多参考结果" Command="{Binding ClearPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
   <TextBlock x:Name="ResultState" Text="{Binding PolySettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12"><TextBlock Text="{Binding PolySummary}" TextWrapping="Wrap" /></Border>
-  <WrapPanel><Button Content="勾选稳定链代表" Command="{Binding SuggestPolyCommand}" Margin="0,0,10,8" /><Button Content="重构所选" Command="{Binding ReconstructPolyCommand}" Margin="0,0,10,8" /><Button Content="导出多参考结果…" Command="{Binding ExportPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
+  <WrapPanel><Button Content="勾选稳定链代表" Command="{Binding SuggestPolyCommand}" Margin="0,0,10,8" /><Button Content="计算所选模态" Command="{Binding ReconstructPolyCommand}" Margin="0,0,10,8" /><Button Content="导出多参考结果…" Command="{Binding ExportPolyCommand}" Margin="0,0,0,8" /></WrapPanel>
   <TextBlock Text="{Binding PolySelectionSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
   <TextBlock Text="点击极点或选择表格行查看依据；勾选框决定重构。重复组使用整组证据，不将单个向量标为稳定。" TextWrapping="Wrap" Margin="0,0,0,8" />
   <Expander x:Name="GroupSection" Header="重复模态组 · 稳定性与整组选择" Margin="0,0,0,12">

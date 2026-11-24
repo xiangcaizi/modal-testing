@@ -92,7 +92,7 @@ public sealed partial class SignalWorkflowTests
             await model.ImportAsync(await MultiPointFixture.WriteAsync(Path.GetDirectoryName(files.Path("dummy"))!, 0), _ => null);
             model.SelectedTab = 4;
             model.SelectedFrequencySource = model.FrequencySources.Single(s => s.Kind == FrequencySourceKind.ImportedFrf);
-            Assert.True(model.ShowImportedFrequency); Assert.Null(model.FrequencyTransferEditor); Assert.Contains("未提供相干", model.FrequencyContext);
+            Assert.True(model.ShowImportedFrequency); Assert.Null(model.FrequencyTransferEditor); Assert.Contains("无相干数据", model.FrequencyContext);
             model.SelectedFrequencySource = model.FrequencySources.Single(s => s.Kind == FrequencySourceKind.LegacyImpacts);
             Assert.True(model.ShowLegacyFrequency); Assert.Same(legacy, model.Spectra);
             model.EnterModalFromFrequency(); Assert.Equal(2, model.SelectedTab);

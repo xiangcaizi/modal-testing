@@ -5,6 +5,8 @@ using ModalTesting.Numerics.Signals;
 
 namespace ModalTesting.Desktop.ViewModels;
 
+public sealed record ImpactResolutionChoice(int Samples, string Label);
+
 public sealed partial class MainWindowViewModel
 {
     private LiveImpactCaptureDraft liveImpactDraft = new();
@@ -15,12 +17,31 @@ public sealed partial class MainWindowViewModel
     public bool IsLiveImpactMode => liveImpactDraft.Enabled;
     public string LiveImpactTarget { get => liveImpactDraft.TargetCount; set => EditLiveImpact(liveImpactDraft with { TargetCount = value }); }
     public string LiveImpactLength { get => liveImpactDraft.SegmentLength; set => EditLiveImpact(liveImpactDraft with { SegmentLength = value }); }
+    public IReadOnlyList<ImpactResolutionChoice> LiveImpactResolutions
+    {
+        get
+        {
+            if (!double.TryParse(VoltageRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate) || !double.IsFinite(rate) || rate <= 0) return [];
+            return Enumerable.Range(8, 8).Select(power => 1 << power)
+                .Select(n => new ImpactResolutionChoice(n, $"{rate / n:G4} Hz · {n / rate:G4} 秒")).ToArray();
+        }
+    }
+    public int? LiveImpactResolutionSamples
+    {
+        get => int.TryParse(LiveImpactLength, out var n) ? n : null;
+        set
+        {
+            if (value is not { } n || !LiveImpactResolutions.Any(r => r.Samples == n)) return;
+            var pre = int.TryParse(LiveImpactPreTrigger, out var p) && p > n / 2 ? (n / 2).ToString(CultureInfo.InvariantCulture) : LiveImpactPreTrigger;
+            EditLiveImpact(liveImpactDraft with { SegmentLength = n.ToString(CultureInfo.InvariantCulture), PreTrigger = pre });
+        }
+    }
     public string LiveImpactThreshold { get => liveImpactDraft.Threshold; set => EditLiveImpact(liveImpactDraft with { Threshold = value }); }
     public string LiveImpactPreTrigger { get => liveImpactDraft.PreTrigger; set => EditLiveImpact(liveImpactDraft with { PreTrigger = value }); }
     public string LiveImpactTailLimit { get => liveImpactDraft.TailLimit; set => EditLiveImpact(liveImpactDraft with { TailLimit = value }); }
     public string LiveImpactPreLimit { get => liveImpactDraft.PreLimit; set => EditLiveImpact(liveImpactDraft with { PreLimit = value }); }
-    public string SignalCaptureSubtitle => IsLiveImpactMode ? "逐次检查敲击质量 · 合格次数达标后自动计算 H1 与相干 · 原始电压完整保存" : "持续记录原始电压 · 手动停止并保存 · 记录可在无设备时独立分析";
-    public string SignalStartLabel => IsLiveImpactMode ? "选择文件并开始测试…" : "选择文件并开始…";
+    public string SignalCaptureSubtitle => IsLiveImpactMode ? "完成目标次数后自动计算频响。" : "持续记录，停止后保存。";
+    public string SignalStartLabel => IsLiveImpactMode ? "开始敲击测试…" : "开始采集…";
     public string LiveImpactSetupError
     {
         get
@@ -37,19 +58,22 @@ public sealed partial class MainWindowViewModel
             if (!int.TryParse(LiveImpactLength, out var n) || n <= 0 || !int.TryParse(LiveImpactPreTrigger, out var pre) ||
                 !double.TryParse(VoltageRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate) || !double.IsFinite(rate) || rate <= 0) return "填写参数后显示时长与频率间隔。";
             rate = IsSignalRecording && signalLiveRate > 0 ? signalLiveRate : rate;
-            return $"每段 {n / rate:G4} s · 频率间隔约 {rate / n:G4} Hz\n预触发 {pre / rate:G4} s；请等待“可敲击”提示后再敲下一次。";
+            return $"每次记录 {n / rate:G4} 秒 · 间隔至少约 {n / rate:G4} 秒";
         }
     }
     public string LiveImpactChannelSummary => string.Join("\n", SignalCaptureSetup.Channels.Where(c => c.Role != SignalChannelRole.General)
         .Select(c => $"{(c.Role == SignalChannelRole.Reference ? "力参考" : "响应")}：{c.Name} · {c.InputChannel ?? "待绑定"}"));
     public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTarget} 次";
-    public string LiveImpactInstruction => liveImpactProgress is null ? "开始后先等待传感器稳定，再按提示敲击。"
-        : !IsSignalRecording ? "本组采集已结束。可在频响页复核、排除敲击并重新计算；再次开始会创建新的记录。"
-        : signalEnding || liveImpactProgress.TargetReached ? "次数已达标或正在停止，请勿继续敲击；正在保存原始数据。"
-        : liveImpactProgress.Capturing ? "已触发，正在记录响应和检查连击；请勿继续敲击。"
-        : "可敲击：在同一激励位置、同一方向敲击一次。";
-    public string LiveImpactLastResult => liveImpactProgress?.Candidates.LastOrDefault() is not { } c ? "单次检查：连击、过载、触发前背景、尾部衰减。"
-        : c.Decision == ImpactDecision.Accepted ? $"上一击通过规则检查 · 尾部 {c.WorstTailRatio:P1} · 触发前 {c.WorstPreTriggerRatio:P1}。" : c.Reason;
+    public string LiveImpactInstruction => liveImpactProgress is null ? "点击开始，等待就绪提示。"
+        : !IsSignalRecording ? "本次采集已结束。"
+        : signalEnding || liveImpactProgress.TargetReached ? "正在保存，请勿继续敲击。"
+        : liveImpactProgress.Capturing ? LiveImpactRemainingText
+        : "可敲击：保持相同位置和方向。";
+    private string LiveImpactRemainingText => liveImpactProgress?.TriggerSample is { } trigger && signalLiveRate > 0 && int.TryParse(LiveImpactLength, out var n)
+        ? $"正在记录，请勿敲击 · 还需约 {Math.Max(0, (trigger + n - liveImpactProgress.Samples) / signalLiveRate):F1} 秒"
+        : "正在记录，请勿敲击。";
+    public string LiveImpactLastResult => liveImpactProgress?.Candidates.LastOrDefault() is not { } c ? ""
+        : c.Decision == ImpactDecision.Accepted ? "上一击已接受。" : c.Reason;
     public IReadOnlyList<string> LiveImpactHistory => liveImpactProgress?.Candidates.Select((c, i) =>
         $"{i + 1:00} · {(c.Decision == ImpactDecision.Accepted ? "合格" : "排除")} · {(c.Decision == ImpactDecision.Accepted ? c.Quality : c.Reason)}").ToArray() ?? [];
     public RelayCommand UndoLiveImpactCommand { get; private set; } = null!;
@@ -70,7 +94,7 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(SignalCaptureMode), nameof(IsLiveImpactMode), nameof(LiveImpactTarget), nameof(LiveImpactLength),
             nameof(LiveImpactThreshold), nameof(LiveImpactPreTrigger), nameof(LiveImpactTailLimit), nameof(LiveImpactPreLimit),
             nameof(SignalCaptureSubtitle), nameof(SignalStartLabel), nameof(LiveImpactSetupError), nameof(LiveImpactTiming),
-            nameof(LiveImpactChannelSummary), nameof(LiveImpactCount), nameof(LiveImpactInstruction), nameof(LiveImpactLastResult), nameof(LiveImpactHistory), nameof(CanStartSignalRecording) }) Changed(name);
+            nameof(LiveImpactResolutionSamples), nameof(LiveImpactChannelSummary), nameof(LiveImpactCount), nameof(LiveImpactInstruction), nameof(LiveImpactLastResult), nameof(LiveImpactHistory), nameof(CanStartSignalRecording) }) Changed(name);
         UndoLiveImpactCommand?.Refresh();
     }
     private void ApplyLiveImpactProgress(LiveImpactProgress value)

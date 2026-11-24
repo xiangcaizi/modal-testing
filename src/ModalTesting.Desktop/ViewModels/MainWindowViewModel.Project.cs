@@ -173,6 +173,7 @@ public sealed partial class MainWindowViewModel
                 nameof(ModalSourcePath), nameof(ModalSummary), nameof(ModalUnitSummary) }) Changed(name);
             SelectedMode = project.SelectedModeNumber is { } number ? ModalRows[number - 1] : null;
             measurements.Clear(); measurements.AddRange(project.Measurements); measurementDrafts.Clear();
+            RestoreProjectSignalList(project.Signals);
             LoadMeasurement(project.SelectedMeasurement);
             RestoreVoltage(project.VoltageRecord);
             useSharedAdvanced = project.AdvancedSharedModal is not null;
@@ -196,7 +197,6 @@ public sealed partial class MainWindowViewModel
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);
             SignalSensors = project.SignalSensors; Changed(nameof(SignalSensors)); Changed(nameof(SignalSetupSummary));
-            RestoreProjectSignalList(project.Signals);
             ClearCurrentProjectSignal();
             RestoreWorkbenchDrafts(project.Workbench);
             SetModalWorkflow(project.Measurements.Count > 1 || project.Measurements.Any(m => m.Data.Frf is not null || m.Data.Acquisition?.Entries.Count > 0) || HasModalData || HasSharedModal);

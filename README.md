@@ -2,7 +2,11 @@
 
 参考 CutPro 的敲击测试和模态分析流程，独立实现 Windows 桌面软件，采用 .NET 10 / WPF。
 
-## 当前版本：0.63.0
+## 当前版本：0.64.0
+
+简化[单次测量流程](docs/user-guide/current-measurement.md)：按频率间隔／单次时长设置敲击，记录时显示剩余等待时间；完成后直接查看 H1、选择频段并进入当前响应的模态分析。测量选择显示记录名、传感器和通道，频响图随窗口伸缩；详细依据收进详情，常规页面不再展示判据 A/B、分析版本和跨记录比较。工程仍为 v32，已有记录与分析数据保持兼容。
+
+### 0.63
 
 新增[实时敲击测试](docs/user-guide/live-impacts.md)：在信号采集页选择实时敲击，逐次检查并累计合格次数，达标后自动保存原始记录并显示多响应 H1 与相干。支持撤销后补敲、提前停止保留记录、工程恢复及紧凑窗口通道预览；工程升级为 v32，旧工程另存升级。见[范围与验证](docs/requirements/live-impacts.md)。
 
@@ -101,7 +105,7 @@ A/B 版本窗口新增输入条件对照，区分频段、分段和平均数变�
 
 ## 打开软件
 
-完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.62.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.62.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
+完整解压 [Windows x64 免安装包](artifacts/packages/ModalTesting-0.64.0-win-x64.zip)，打开 [ModalTesting.Desktop.exe](artifacts/packages/ModalTesting-0.64.0-win-x64/ModalTesting.Desktop.exe)。程序自带 .NET 运行时，NI-DAQmx 驱动单独安装。不要只复制 EXE。
 
 更新前保存工程并关闭旧版，将新版解压到新目录。原始信号先保存在录制时选择的位置；Ctrl+S 归档到工程旁的同名 `.data` 文件夹。移动工程时同时携带 `.mtproj` 与该文件夹。详见[免安装包说明](docs/user-guide/portable-package.md)。
 

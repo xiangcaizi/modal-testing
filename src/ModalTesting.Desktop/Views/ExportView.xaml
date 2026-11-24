@@ -4,11 +4,11 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="28,16">
             <TextBlock Text="结果导出" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,12" />
-            <TextBlock Text="选择当前有效的数据或拟合结果，导出曲线、参数和检查表。导出不会替代工程保存，也不会修改原始记录。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,18" />
+            <TextBlock Text="导出当前测量的参数、曲线或报告。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,18" />
             <StackPanel IsEnabled="{Binding CanImport}">
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock Text="来源" Width="60" VerticalAlignment="Center" />
-                    <ComboBox x:Name="Sources" ItemsSource="{Binding ExportSources}" SelectedItem="{Binding SelectedExportSource}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="400" AutomationProperties.Name="导出来源" />
+                    <ComboBox x:Name="Sources" ItemsSource="{Binding ExportSources}" SelectedItem="{Binding SelectedExportSource}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="180" AutomationProperties.Name="导出来源" />
                 </DockPanel>
                 <Border Background="#EAF1F8" Padding="16" Margin="0,0,0,18">
                     <StackPanel>
@@ -19,7 +19,7 @@
                 </Border>
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock Text="内容" Width="60" VerticalAlignment="Center" />
-                    <ComboBox x:Name="Contents" ItemsSource="{Binding ExportContents}" SelectedItem="{Binding SelectedExportContent}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="400" AutomationProperties.Name="导出内容" />
+                    <ComboBox x:Name="Contents" ItemsSource="{Binding ExportContents}" SelectedItem="{Binding SelectedExportContent}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="180" AutomationProperties.Name="导出内容" />
                 </DockPanel>
                 <WrapPanel Margin="0,0,0,8">
                     <TextBlock Text="格式" VerticalAlignment="Center" Margin="0,0,10,8" />
@@ -38,7 +38,7 @@
                 </Border>
                 <Button x:Name="SaveExportButton" Content="选择位置并导出…" Command="{x:Static local:MainWindow.ExportResultsCommand}" IsEnabled="{Binding CanExport}" HorizontalAlignment="Left" Padding="20,9" />
             </StackPanel>
-            <TextBlock Text="CSV 数值使用小数点，列名标注单位。FRF 使用带单位的三列格式，可重新导入本软件；其他软件兼容性需按其格式要求核对。" TextWrapping="Wrap" Foreground="#566278" Margin="0,20,0,0" />
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

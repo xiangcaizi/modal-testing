@@ -26,7 +26,7 @@
     <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Margin="0,0,0,12"/>
     <TextBlock Text="{Binding Range}" TextWrapping="Wrap" Margin="0,0,0,12"/>
     <TextBlock Text="对照只用当前输入，未使用独立记录验证。仅保留一个候选可能增加误差，也可能误删真实近邻模态；软件不会按误差大小替你决定。" TextWrapping="Wrap" Margin="0,0,0,12"/>
-    <TextBlock Text="应用只更新待重构勾选；关闭后点击“重构所选”才会替换工作结果。需要以后恢复已提交的重构和精修时，可先保留分析版本，再保存工程。" TextWrapping="Wrap" Margin="0,0,0,12"/>
+    <TextBlock Text="应用只更新待重构勾选；关闭后点击“计算所选模态”才会替换工作结果。需要以后恢复已提交的重构和精修时，可先保留分析版本，再保存工程。" TextWrapping="Wrap" Margin="0,0,0,12"/>
     <Button x:Name="SaveBeforeVersion" Content="保留已提交结果为版本" Command="{Binding SaveVersionCommand}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
     <TextBlock Text="{Binding Failures}" TextWrapping="Wrap" Foreground="{StaticResource ErrorInkBrush}"/>
    </StackPanel></ScrollViewer></TabItem>

@@ -20,7 +20,7 @@ public sealed partial class SignalWorkflowTests
             Assert.False(model.CanEnterModalFromFrequency); Assert.True(model.ShowSignalContext); Assert.False(model.ShowMeasurementContext);
             Assert.Equal("频响草稿", model.SignalContextLabel);
             await model.ComputeSignalTransferAsync(draft); draft.MinimumHz = "90"; draft.MaximumHz = "150";
-            Assert.True(model.CanEnterModalFromFrequency); Assert.Contains("加入工程", model.EnterModalFromFrequencyLabel); draft.ResultIndex = 1;
+            Assert.True(model.CanEnterModalFromFrequency); Assert.Equal("下一步：模态分析 →", model.EnterModalFromFrequencyLabel); draft.ResultIndex = 1;
             model.EnterModalFromFrequency(); Assert.Equal(2, model.SelectedTab); Assert.True(model.ShowMeasurementContext);
             Assert.Equal(2, model.Measurements.Count); Assert.False(model.HasFit); Assert.Single(model.AnalysisSources);
             Assert.Equal(draft.Results[1].Fingerprint, model.CurrentSignalTransfer!.Spectrum.Fingerprint);
@@ -29,7 +29,7 @@ public sealed partial class SignalWorkflowTests
             Assert.True(await model.SaveProjectAsync(files.Path("continue.mtproj")), model.ErrorMessage);
             Assert.True(model.AddMeasurement()); var emptyId = model.CurrentMeasurement!.Id;
             Assert.True(model.OpenFrequencyForCurrentRecord()); draft.ResultIndex = 0;
-            Assert.True(model.CanEnterModalFromFrequency); Assert.Equal("进入模态分析 →", model.EnterModalFromFrequencyLabel);
+            Assert.True(model.CanEnterModalFromFrequency); Assert.Equal("下一步：模态分析 →", model.EnterModalFromFrequencyLabel);
             model.EnterModalFromFrequency(); Assert.Equal(3, model.Measurements.Count); Assert.NotEqual(emptyId, model.CurrentMeasurement!.Id);
             Assert.Equal(draft.Results[0].Fingerprint, model.CurrentSignalTransfer!.Spectrum.Fingerprint);
             Assert.True(await model.OpenProjectAsync(files.Path("continue.mtproj")), model.ErrorMessage);

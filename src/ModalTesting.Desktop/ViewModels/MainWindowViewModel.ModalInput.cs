@@ -111,7 +111,7 @@ public sealed partial class MainWindowViewModel
         }
         AnalysisMinimum = d.SuggestedLow.ToString("G17", CultureInfo.InvariantCulture); AnalysisMaximum = d.SuggestedHigh.ToString("G17", CultureInfo.InvariantCulture);
         RefreshAnalysisState(); MarkProjectChanged(); ErrorMessage = "";
-        StatusText = "已保留修正前版本并应用建议频段；请扫描模型阶次，重构后保留新版本对照。原频响和历史结果保留。";
+        StatusText = "已应用建议频段，请重新识别。原频响与此前结果已保留。";
         return true;
     }
 

@@ -24,7 +24,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if (PolyGroup is not { } g || Polyreference is not { } r) return "选择组查看完整依据；整组勾选仍需点击“重构所选”。";
+            if (PolyGroup is not { } g || Polyreference is not { } r) return "选择组查看完整依据；整组勾选仍需点击“计算所选模态”。";
             var selected = r.Reconstruction?.Selected.Select(p => p.Key).ToHashSet() ?? [];
             var selectedCount = g.Members.Count(selected.Contains);
             var fit = selectedCount == 0 ? "该次数组尚未提交重构。" : selectedCount < g.Members.Count ? "仅部分分量已重构，不能据此确认整组。" :
