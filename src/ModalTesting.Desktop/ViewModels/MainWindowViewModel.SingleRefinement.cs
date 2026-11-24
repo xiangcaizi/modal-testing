@@ -64,6 +64,7 @@ public sealed partial class MainWindowViewModel
     private bool CanRefineSingle => !IsBusy && HasAdvancedReconstruction && AdvancedModal!.Selected.Count <= 8 && !SingleSelectionPending && !SingleScanPending;
     private void InitializeSingleRefinement()
     {
+        InitializeRealModal();
         AdoptSingleRefinementCommand = new(() => SetSingleRefinementAdoption(true), () => CanChangeSingleAdoption && AdvancedModal is { RefinementAdopted: false, CanAdoptRefinement: true });
         UseSingleReconstructionCommand = new(() => SetSingleRefinementAdoption(false), () => CanChangeSingleAdoption && AdvancedModal?.RefinementAdopted == true);
         RefineSingleEqualCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineSingle);
@@ -72,7 +73,7 @@ public sealed partial class MainWindowViewModel
         ClearSingleRefinementCommand = new(() =>
         {
             var r = AdvancedModal!; RestoreAdvanced(new(r.Input, r.Options, r.Orders, r.Selected, r.UpperResidual, r.LowerResidual,
-                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data));
+                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data, realModal: r.RealModal?.Data));
             RefreshAnalysisState(); MarkProjectChanged();
         }, () => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending);
         ExportSingleRefinementCommand = new(() =>
@@ -133,6 +134,7 @@ public sealed partial class MainWindowViewModel
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();
         NotifySingleCandidateList();
         NotifySingleDiagnostics();
+        NotifyRealModal();
     }
     private void RefreshSingleReview()
     {

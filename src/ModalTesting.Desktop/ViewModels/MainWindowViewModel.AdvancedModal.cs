@@ -141,6 +141,7 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(AdvancedStabilityName));
         SingleRepresentatives = scan is null ? null : new(scan);
         RestoreSingleRefinement();
+        RestoreRealModal();
         if (scan is not null)
         {
             advancedLowOrder = scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); advancedHighOrder = scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);

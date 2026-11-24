@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.68：`--dynamics-export <已保存工程.mtproj> --fit-real` 在副本中计算传递频响实模态，保存独立结果工程及三类模型包，核对原工程 SHA-256 不变。`--single-refinement-ui` 增加归一化选择、正负参与系数、参数/幅相图、重开、实模态导出，并生成已知 2/3.5 kg 的同点反向参考力模型包。所有这些检查不访问硬件。解压实模态包后运行 Python/MATLAB 示例，还会比较 m/c/k+参与系数与极点模型。
+
 0.67：`--dynamics-export <已保存工程.mtproj>` 只读导出当前项的原识别/本次精修模型包，核对系数重构与源文件哈希不变，不调用硬件。`--single-refinement-ui` 增加未通过精修可输出、显式结果切换、内容选择非空和 760×600 底部导出按钮可见性检查。解压包后可分别运行 `python reconstruct.py` 和 MATLAB `reconstruct_model` 复核导出曲线。
 
 `--measurement-workflow` 检查 0.64 单次测量界面：三档窗口的频响绘图区和下一步按钮、自动计算后的选频可用性、当前响应传递、工程重开标签、日常页面撤下的比较入口与 WPF 绑定错误。使用隔离工作区和离线采集替身，不操作 NI 或用户窗口；截图与报告在 `artifacts/validation/measurement-workflow/<时间>/`。另用 `--advanced-modal` 验证识别、选择、计算和保存；`--live-impacts` 验证逐击操作与自动 H1。以下旧版 UI 验证中的历史比较入口已退出常规界面，旧数据与数值测试仍保留。

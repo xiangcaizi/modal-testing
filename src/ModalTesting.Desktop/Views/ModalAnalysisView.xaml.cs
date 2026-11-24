@@ -64,6 +64,7 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) { CandidateListPanel.IsExpanded = true; ScrollToSection(AdvancedPoles); }
+    private void ShowRealModal(object sender, RoutedEventArgs e) { RealDynamicsPanel.IsExpanded = true; ScrollToSection(RealDynamicsPanel); }
     private void ShowStability(object sender, RoutedEventArgs e) => ScrollToSection(StabilityPlot);
     private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(CurrentParametersPanel);
     private void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)

@@ -102,7 +102,8 @@
                                 <Button Content="稳定图" Click="ShowStability" Padding="8,4" Margin="0,0,6,4"/><Button Content="候选详情" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4"/>
                                 <Button Content="计算所选模态" Command="{Binding ReconstructAdvancedCommand}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="ViewComputedCurves" Content="查看结果" Click="ShowComputedCurves" IsEnabled="{Binding HasAdvancedReconstruction}" Padding="8,4" Margin="0,0,6,4" />
-                                <Button x:Name="SingleRefinementNavigation" Content="参数精修" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
+                                <Button x:Name="SingleRefinementNavigation" Content="复数精修" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
+                                <Button x:Name="RealModalNavigation" Content="动力学参数" Click="ShowRealModal" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
                                 <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" Padding="8,4" Margin="0,0,6,4" />
                             </WrapPanel>
                         </StackPanel>
@@ -186,7 +187,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 </StackPanel></Expander>
-                <Expander x:Name="SingleRefinementPanel" Header="参数精修" Margin="0,10,0,12">
+                <Expander x:Name="SingleRefinementPanel" Header="复数参数精修" Margin="0,10,0,12">
                     <StackPanel Margin="0,10,0,0">
                         <TextBlock x:Name="SingleRefinementStateText" Text="{Binding SingleRefinementState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
                         <TextBlock x:Name="SingleAdoptionStatusText" Text="{Binding SingleAdoptionStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
@@ -223,6 +224,7 @@
                         <Button Content="移除精修，保留原重构" Command="{Binding ClearSingleRefinementCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                     </StackPanel>
                 </Expander>
+                <Expander x:Name="RealDynamicsPanel" Header="实模态 · 质量、阻尼、刚度" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,10,0,12"><local:RealModalPanel Margin="0,10,0,0"/></Expander>
                 <Expander Header="各阶次诊断与质量限制" Margin="0,10,0,12"><TextBlock Text="{Binding AdvancedDiagnostics}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
             </StackPanel>
             <StackPanel x:Name="ResultPanel" Visibility="{Binding HasLocalAnalysisResult, Converter={StaticResource VisibleWhen}}">

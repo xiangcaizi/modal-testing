@@ -3,7 +3,7 @@ using ModalTesting.Core.Models;
 
 namespace ModalTesting.Storage.Exports;
 
-public enum DynamicsResultSelection { Original, Refinement }
+public enum DynamicsResultSelection { Original, Refinement, RealModal }
 
 /// <summary>A point/direction-specific receptance model, independent of the adopted-result switch.</summary>
 public sealed class DynamicsModelExport
@@ -15,30 +15,43 @@ public sealed class DynamicsModelExport
 
     public DynamicsModelExport(Measurement measurement, DynamicsResultSelection selection)
     {
-        if (!Enum.IsDefined(selection)) throw new ArgumentException("请选择原识别结果或本次精修结果。");
+        if (!Enum.IsDefined(selection)) throw new ArgumentException("请选择原识别、复数精修或实模态结果。");
         var result = measurement.Data.AdvancedModal ?? throw new ArgumentException("当前测量没有高级识别结果。");
         if (result.Selected.Count == 0) throw new ArgumentException("请先选择模态并完成重构。");
         var refinement = selection == DynamicsResultSelection.Refinement
             ? result.Refinement ?? throw new ArgumentException("当前测量尚无精修结果。") : null;
+        RealFit = selection == DynamicsResultSelection.RealModal ? result.RealModal ?? throw new ArgumentException("当前测量尚无实模态结果。") : null;
         Definition = measurement.Definition;
         Selection = selection;
-        ResultOrigin = refinement is null ? "original-identification" : "refinement";
-        Algorithm = refinement?.Data.Algorithm ?? result.AlgorithmId;
+        ResultOrigin = RealFit is not null ? "real-modal" : refinement is null ? "original-identification" : "refinement";
+        Algorithm = RealFit?.Data.Algorithm ?? refinement?.Data.Algorithm ?? result.AlgorithmId;
         IdentificationAlgorithm = result.AlgorithmId;
         InputFingerprint = result.SourceFingerprint;
         InputSource = result.Input.Source;
         MinimumHz = result.Options.MinimumHz; MaximumHz = result.Options.MaximumHz;
-        UpperResidualMPerN = refinement?.Data.Channels[0].UpperResidual ?? result.UpperResidual;
-        LowerResidualMPerNs2 = refinement?.Data.Channels[0].LowerResidual ?? result.LowerResidual;
-        RelativeComplexError = (refinement?.RelativeErrors[0] ?? result.RelativeError)!.Value;
-        Adopted = refinement is null ? !result.RefinementAdopted : result.RefinementAdopted;
+        UpperResidualMPerN = RealFit is { } rm ? rm.Data.ForcePolarity*rm.Data.UpperResidual : refinement?.Data.Channels[0].UpperResidual ?? result.UpperResidual;
+        LowerResidualMPerNs2 = RealFit is { } lm ? lm.Data.ForcePolarity*lm.Data.LowerResidual : refinement?.Data.Channels[0].LowerResidual ?? result.LowerResidual;
+        RelativeComplexError = (RealFit?.RelativeError ?? refinement?.RelativeErrors[0] ?? result.RelativeError)!.Value;
+        Adopted = RealFit is null && (refinement is null ? !result.RefinementAdopted : result.RefinementAdopted);
         AdoptionEligible = refinement is null ? null : result.CanAdoptRefinement;
-        ReviewStatus = refinement is null ? "not-evaluated" : result.CanAdoptRefinement ? "eligible-for-adoption" : "needs-review";
-        ReviewReason = refinement is null ? "原识别结果；不据此声称通过精修复核或物理验证。" : result.RefinementAdoptionReason;
-        ReviewDetails = refinement?.Review.Poles.Select(p => p.Reason).Distinct().ToArray() ?? [];
-        Stop = refinement?.Data.Stop.ToString();
+        ReviewStatus = RealFit is { } real ? real.NeedsReview ? "needs-review" : "same-data-fit-satisfied" : refinement is null ? "not-evaluated" : result.CanAdoptRefinement ? "eligible-for-adoption" : "needs-review";
+        ReviewReason = RealFit is { } rf ? (rf.ReviewReasons.Count == 0 ? "" : string.Join("；",rf.ReviewReasons)+"。")+rf.Interpretation : refinement is null ? "原识别结果；不据此声称通过精修复核或物理验证。" : result.RefinementAdoptionReason;
+        ReviewDetails = RealFit?.ReviewReasons ?? refinement?.Review.Poles.Select(p => p.Reason).Distinct().ToArray() ?? [];
+        Stop = RealFit?.Data.Stop.ToString() ?? refinement?.Data.Stop.ToString();
         Measured = result.Band;
-        Fitted = refinement?.Samples[0] ?? result.Samples;
+        Fitted = RealFit?.Samples ?? refinement?.Samples[0] ?? result.Samples;
+        if (RealFit is { } realFit)
+        {
+            Modes = Array.AsReadOnly(realFit.Parameters.Select((m,i)=>
+            {
+                var w=2*Math.PI*m.FrequencyHz;var wd=w*Math.Sqrt(1-m.DampingRatio*m.DampingRatio);
+                var pointEquivalent=realFit.Data.Basis==RealModalBasis.DrivingPoint;
+                return new Mode(i+1,m.FrequencyHz,m.DampingRatio,-m.DampingRatio*w,wd,0,
+                    -realFit.Data.ForcePolarity*m.StaticCompliance*w*w/(2*wd),pointEquivalent?m.MassKg:null,pointEquivalent?m.StiffnessNPerM:null,pointEquivalent?m.DampingNsPerM:null,
+                    pointEquivalent?"declared-driving-point":"unit-mass-normalization-see-real-modal-parameters");
+            }).ToArray());
+            return;
+        }
         var direct = IsDrivingPoint(Definition);
         Modes = Array.AsReadOnly(result.Selected.Select((r, i) =>
         {
@@ -67,6 +80,7 @@ public sealed class DynamicsModelExport
         return a.XMetres is null || b.XMetres is null || (a.XMetres == b.XMetres && a.YMetres == b.YMetres && a.ZMetres == b.ZMetres);
     }
     public MeasurementDefinition Definition { get; }
+    public RealModalFit? RealFit { get; }
     public DynamicsResultSelection Selection { get; }
     public string ResultOrigin { get; }
     public string Algorithm { get; }
@@ -110,7 +124,12 @@ public sealed class DynamicsModelExport
         minimum_hz = MinimumHz, maximum_hz = MaximumHz, upper_residual_m_per_n = UpperResidualMPerN, lower_residual_m_per_n_s2 = LowerResidualMPerNs2,
         relative_complex_error = RelativeComplexError, adopted = Adopted, adoption_eligible = AdoptionEligible,
         review_status = ReviewStatus, review_reason = ReviewReason, review_details = ReviewDetails, refinement_stop = Stop,
-        physical_parameter_policy = "Only collocated, same signed direction, positive real-mode coefficient; relative real-residue tolerance 1e-8. Otherwise null, never zero. Effective point-normalized values, not structural mass.",
+        physical_parameter_policy = RealFit?.Interpretation ?? "Only collocated, same signed direction, positive real-mode coefficient; relative real-residue tolerance 1e-8. Otherwise null, never zero. Effective point-normalized values, not structural mass.",
+        real_modal = RealFit is not { } real ? null : new { basis=real.Data.Basis.ToString(), interpretation=real.Interpretation,
+            equation="m*qdd + c*qd + k*q = input_gain*F; x = sum(response_gain*q) + residual_response; use raw U,L above once",
+            force_polarity=real.Data.ForcePolarity, seed_source=real.Data.SeedSource, iterations=real.Data.Iterations,
+            parameters=real.Parameters.Select(p=>new { number=p.Number,frequency_hz=p.FrequencyHz,damping_ratio=p.DampingRatio,static_compliance_m_per_n=p.StaticCompliance,mass_kg=p.MassKg,
+                damping_n_s_per_m=p.DampingNsPerM,stiffness_n_per_m=p.StiffnessNPerM,input_gain=p.InputGain,response_gain=p.ResponseGain }).ToArray() },
         modes = Modes.Select(m => new { number = m.Number, frequency_hz = m.FrequencyHz, damping_ratio = m.DampingRatio,
             pole_real_per_s = m.PoleRealPerSecond, pole_imaginary_per_s = m.PoleImaginaryPerSecond,
             residue_real_m_per_n_s = m.ResidueRealMPerNs, residue_imaginary_m_per_n_s = m.ResidueImaginaryMPerNs,

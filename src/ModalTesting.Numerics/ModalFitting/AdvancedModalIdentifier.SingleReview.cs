@@ -28,7 +28,7 @@ public static partial class AdvancedModalIdentifier
         }
         token.ThrowIfCancellationRequested();
         var result = new AdvancedModalResult(scan.Input, scan.Options, scan.Orders, scan.Selected, scan.UpperResidual, scan.LowerResidual,
-            scan.Refinement?.Data, transfer, new(options, transfer?.Spectrum.Fingerprint, estimates), scan.RefinementAdopted);
+            scan.Refinement?.Data, transfer, new(options, transfer?.Spectrum.Fingerprint, estimates), scan.RefinementAdopted, scan.RealModal?.Data);
         token.ThrowIfCancellationRequested(); return result;
     }
 }

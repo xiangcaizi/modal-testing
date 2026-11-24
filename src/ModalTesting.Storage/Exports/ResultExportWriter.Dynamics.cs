@@ -10,7 +10,7 @@ public sealed partial class ResultExportWriter
     {
         using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         await TextEntry("model.json", JsonSerializer.Serialize(model.Metadata, new JsonSerializerOptions { WriteIndented = true }));
-        await CsvEntry("parameters.csv", ResultExport.DynamicsParameterHeaders, ResultExport.DynamicsParameterRows(model));
+        await CsvEntry("parameters.csv", model.RealFit is null ? ResultExport.DynamicsParameterHeaders : ResultExport.RealModalParameterHeaders, ResultExport.DynamicsParameterRows(model));
         await CsvEntry("frf.csv", ResultExport.DynamicsCurveHeaders, ResultExport.DynamicsCurveRows(model));
         foreach (var name in new[] { "README.txt", "reconstruct.py", "reconstruct_model.m" })
         {

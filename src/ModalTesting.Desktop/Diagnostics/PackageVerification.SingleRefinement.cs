@@ -71,6 +71,12 @@ internal static partial class PackageVerification
             model.ShowExportDiagnostics=true;
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement-curves.csv")),model.ErrorMessage);
+            await model.FitRealModalAsync();Check(model.HasRealModal,model.ErrorMessage);
+            Check(model.RealModalParameters.All(p=>p.MassKg==1),"Transfer model silently claimed identified modal mass.");
+            model.ExportRealModalCommand.Execute(null);
+            Check(await model.ExportResultsAsync(Path.Combine(directory,"real-modal.zip")),model.ErrorMessage);
+            Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);
+            Check(model.HasRealModal && model.AdvancedModal!.Refinement is not null,"Real and complex modal results did not survive save/reopen.");
         }
         finally { model.DisposeSignals(); }
     }

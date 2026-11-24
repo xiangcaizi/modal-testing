@@ -65,6 +65,7 @@ public sealed partial class MainWindowViewModel
             {
                 if (AnalysisSource.Kind == MultiModeSource.ImportedFrf) SelectedCurve = value;
                 RebuildAnalysisPreview(); RefreshAnalysisState();
+                RebuildRealModalPlot();
             }
         }
     }

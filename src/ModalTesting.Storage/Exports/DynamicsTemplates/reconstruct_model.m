@@ -25,6 +25,16 @@ if useExportGrid
     expected = complex(data.model_real_m_per_n, data.model_imaginary_m_per_n);
     assert(max(abs(H-expected)) <= 1e-10*max(abs(expected)) + 1e-30, 'Reconstruction differs from frf.csv');
 end
+if isfield(model,'real_modal') && ~isempty(model.real_modal)
+    Hmck = model.upper_residual_m_per_n + model.lower_residual_m_per_n_s2 ./ (s.^2);
+    for i = 1:numel(model.real_modal.parameters)
+        p = model.real_modal.parameters(i);
+        if isempty(p.mass_kg) && p.static_compliance_m_per_n == 0, continue; end
+        Hmck = Hmck + p.input_gain*p.response_gain ./ (p.mass_kg*s.^2 + p.damping_n_s_per_m*s + p.stiffness_n_per_m);
+    end
+    assert(max(abs(Hmck-H)) <= 1e-10*max(abs(H)) + 1e-30, 'm/c/k plus participation gains differ from pole model');
+    H = Hmck;
+end
 if nargout == 0
     fprintf('Result: %s; Review: %s\n', model.result_origin, model.review_status);
     subplot(2,1,1); plot(fHz,abs(H)); ylabel('Magnitude (m/N)'); xlabel('Frequency (Hz)');

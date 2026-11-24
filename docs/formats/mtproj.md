@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.66.0；写入工程格式版本：33，支持读取版本 1—33。
+应用版本：0.68.0；写入工程格式版本：34，支持读取版本 1—34。
+
+v34：`advancedModal.realModal` 可选，保存实模态拟合的 algorithm、sourceFingerprint、minimumHz/maximumHz、basis（TransferUnitMass=0 / DrivingPoint=1）、forcePolarity（±1）、seedSource、seeds、modes、upperResidual/lowerResidual、iterations、stop。种子包含 poleKey/frequencyHz/dampingRatio，模态包含 poleKey/frequencyHz/dampingRatio/staticCompliance。m/c/k、参与系数、曲线和复核依据从保存数据重建，不运行优化；不接受额外写入的质量字段。工作结果及命名版本都支持此字段，低于 v34 时拒绝非空值。旧工程另存升级。算法与归一化见[实模态动力学拟合](../algorithms/real-modal-dynamics.md)。
 
 v33：单响应扫描 Options 增加可选 method（缺省 Lscf，VectorFitting 对应独立算法标识）；VF 每阶保存 vectorFitting 数值诊断，不能伪装为 LSCF 或省略诊断。新增扩大频率搜索的精修算法标识，频率允许相对初值 ±20%，仍受相邻初值中点和频段约束；旧 v1 保持 ±5%。方法与精修保留于命名版本，重开不重新识别。旧版本号不能携带这些新结果。
 
@@ -31,7 +33,7 @@ v33：单响应扫描 Options 增加可选 method（缺省 Lscf，VectorFitting 
 | 字段 | 内容 |
 | --- | --- |
 | format | 固定 `modal-testing-project` |
-| version | 写入整数 `32`；支持读取 `1`—`32`，未知版本拒绝 |
+| version | 写入整数 `34`；支持读取 `1`—`34`，未知版本拒绝 |
 | applicationVersion | 写入程序的程序集版本 |
 | savedUtc | 带零时区偏移的有效保存时间 |
 | frf | 原始 FRF 数据和单位来源；无数据时 null |

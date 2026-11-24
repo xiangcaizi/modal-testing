@@ -1,0 +1,16 @@
+{
+  "applicationVersion": "0.68.0",
+  "date": "2026-11-24",
+  "algorithm": "real-modal-variable-projection-v1",
+  "tests": { "core": 208, "storage": 401, "integration": 396, "numerics": 319, "acquisition": 101, "failed": 0, "skipped": 0 },
+  "ui": { "sizes": [[760,600],[1200,820]], "hardwareCalls": 0, "bindingErrors": [], "saveReopen": true, "explicitRealModalExport": true },
+  "sourceProjectUnchanged": true,
+  "sourceProjectSha256": "F863DB40DFEC253F4C8C1F238E66F0C31419802DA747CD9CDB7F6DDF81F3C08F",
+  "realRecord": { "frequencyBandHz": [23,200], "modes": 3, "basis": "TransferUnitMass", "complexRefinementRelativeError": 0.21442102928575535, "realModalRelativeError": 0.21911216312786075, "reviewStatus": "needs-review", "truePhysicalMassIdentified": false },
+  "reconstruction": [
+    { "case": "recorded-transfer", "points": 708, "pythonMaximumPoleDifferenceMPerN": 5.9931696319705244e-21, "pythonMckMatches": true, "matlabR2022bMatches": true },
+    { "case": "signed-transfer-fixture", "points": 901, "pythonMaximumPoleDifferenceMPerN": 8.979387924160342e-18, "pythonMckMatches": true, "matlabR2022bMatches": true },
+    { "case": "driving-point-reversed-force", "points": 901, "knownMassesKg": [2,3.5], "pythonMaximumPoleDifferenceMPerN": 1.2644587727998992e-17, "pythonMckMatches": true, "matlabR2022bMatches": true }
+  ],
+  "limits": ["Same-data fit review, not independent experimental validation", "Transfer unit mass is a coordinate normalization; participation gains are required", "Fixed selected mode count; this does not establish separation of unselected close modes"]
+}

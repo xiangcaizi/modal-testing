@@ -1,0 +1,28 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.RealModalPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+ <UserControl.Resources><BooleanToVisibilityConverter x:Key="VisibleWhen"/></UserControl.Resources>
+ <StackPanel>
+  <WrapPanel>
+   <ComboBox x:Name="BasisSelector" ItemsSource="{Binding RealModalBases}" DisplayMemberPath="Label" SelectedValuePath="Kind" SelectedValue="{Binding SelectedRealModalBasisKind}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="实模态模型约定" ToolTip="{Binding RealModalConvention}" Width="300" Margin="0,0,12,8"/>
+   <CheckBox Content="反向参考力（输入乘 −1）" IsChecked="{Binding RealModalReverseForce}" IsEnabled="{Binding CanImport}" VerticalAlignment="Center" Margin="0,0,0,8"/>
+  </WrapPanel>
+  <TextBlock Text="{Binding RealModalVisibleConvention}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+  <WrapPanel><Button x:Name="FitButton" Content="计算实模态" Command="{Binding FitRealModalCommand}" Margin="0,0,8,8"/><Button x:Name="ExportButton" Content="导出质量、阻尼、刚度…" Command="{Binding ExportRealModalCommand}" Margin="0,0,8,8"/><Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,0,8"/></WrapPanel>
+  <TextBlock Text="{Binding RealModalState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+  <StackPanel Visibility="{Binding HasRealModal, Converter={StaticResource VisibleWhen}}">
+   <DataGrid x:Name="ParameterTable" ItemsSource="{Binding RealModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="240" Margin="0,0,0,8">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="46"/>
+     <DataGridTextColumn Header="频率&#10;Hz" Binding="{Binding FrequencyHz,StringFormat=G6}" Width="*" MinWidth="80"/>
+     <DataGridTextColumn Header="阻尼比&#10;%" Binding="{Binding DampingPercent,StringFormat=G5}" Width="*" MinWidth="70"/>
+     <DataGridTextColumn Header="质量 m&#10;kg" Binding="{Binding MassKg,StringFormat=G6}" Width="*" MinWidth="80"/>
+     <DataGridTextColumn Header="阻尼 c&#10;N·s/m" Binding="{Binding DampingNsPerM,StringFormat=G6}" Width="*" MinWidth="90"/>
+     <DataGridTextColumn Header="刚度 k&#10;N/m" Binding="{Binding StiffnessNPerM,StringFormat=G6}" Width="*" MinWidth="90"/>
+     <DataGridTextColumn Header="响应&#10;参与系数" Binding="{Binding ResponseGain,StringFormat=G6}" Width="*" MinWidth="90"/>
+    </DataGrid.Columns>
+   </DataGrid>
+   <oxy:PlotView x:Name="FitPlot" Model="{Binding RealModalPlot}" Height="260"/>
+   <Expander Header="拟合详情" Margin="0,8,0,0"><TextBlock Text="{Binding RealModalDetails}" TextWrapping="Wrap" Margin="0,8,0,0"/></Expander>
+  </StackPanel>
+ </StackPanel>
+</UserControl>

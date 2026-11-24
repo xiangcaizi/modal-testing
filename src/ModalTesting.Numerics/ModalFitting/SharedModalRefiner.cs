@@ -33,7 +33,7 @@ public static class SharedModalRefiner
             }
             catch (ArgumentException) { /* Keep the valid first attempt if the expanded model degenerates. */ }
         }
-        return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data);
+        return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data, realModal: baseline.RealModal?.Data);
     }
     private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
         bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05)

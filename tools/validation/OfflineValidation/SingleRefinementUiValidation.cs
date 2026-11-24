@@ -87,8 +87,32 @@ internal static partial class Program
             ((FrameworkElement)view.FindName("IdentificationSelector")).BringIntoView();
             await Render("vf-settings-wide",1200,820);
             await Render("vf-stability-small",760,600,(FrameworkElement)view.FindName("StabilityPlot"));
+            var realProject=Path.Combine(output,"real-source.mtproj");
+            await new ProjectStore().SaveFileAsync(realProject,RealModalFixture.Project(RealModalFixture.Create(transfer:true)));
+            Require(await vm.OpenProjectAsync(realProject),vm.ErrorMessage);await vm.FitRealModalAsync();Require(vm.HasRealModal,vm.ErrorMessage);
+            ((Button)view.FindName("RealModalNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if(((FrameworkElement)view.FindName("SettingsCard")).Visibility==Visibility.Visible)
+                ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Render("real-modal-small",760,600,(FrameworkElement)view.FindName("RealDynamicsPanel"));
+            await Render("real-modal-wide",1200,820,(FrameworkElement)view.FindName("RealDynamicsPanel"));
+            var realPanel=Descendants(root).OfType<RealModalPanel>().Single();
+            await Render("real-modal-parameters-small",760,600,(FrameworkElement)realPanel.FindName("ParameterTable"));
+            Require(((ComboBox)realPanel.FindName("BasisSelector")).SelectedValue is RealModalBasis.TransferUnitMass,"Real modal convention selector blank");
+            Require(vm.RealModalParameters.All(p=>p.MassKg==1) && vm.RealModalParameters.Any(p=>p.ResponseGain<0),"Transfer normalization or signs lost");
+            vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);await Render("real-modal-phase",1200,820,(FrameworkElement)realPanel.FindName("FitPlot"));
+            vm.ExportRealModalCommand.Execute(null);Require(vm.SelectedDynamicsResult.Kind==DynamicsResultSelection.RealModal,"Real result export not selected");
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"real-model.zip")),vm.ErrorMessage);await Render("real-export-small",760,600);
+            Require(await vm.SaveProjectAsync(realProject),vm.ErrorMessage);Require(await vm.OpenProjectAsync(realProject),vm.ErrorMessage);
+            Require(vm.HasRealModal && vm.SelectedRealModalBasisKind==RealModalBasis.TransferUnitMass,"Real modal fit did not reopen");
+            var directProject=Path.Combine(output,"direct-source.mtproj");
+            await new ProjectStore().SaveFileAsync(directProject,RealModalFixture.Project(RealModalFixture.Create(transfer:false,polarity:-1),drivingPoint:true));
+            Require(await vm.OpenProjectAsync(directProject),vm.ErrorMessage);
+            vm.SelectedRealModalBasisKind=RealModalBasis.DrivingPoint;vm.RealModalReverseForce=true;await vm.FitRealModalAsync();
+            Require(vm.HasRealModal && Math.Abs(vm.RealModalParameters[0].MassKg!.Value-2)<.001,vm.ErrorMessage);
+            vm.ExportRealModalCommand.Execute(null);Require(await vm.ExportResultsAsync(Path.Combine(output,"direct-model.zip")),vm.ErrorMessage);
+            Require(await vm.SaveProjectAsync(directProject),vm.ErrorMessage);
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,VectorFittingVerified=true,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,ReviewRequiredExported=true,ExplicitDynamicsSelection=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,VectorFittingVerified=true,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,ReviewRequiredExported=true,ExplicitDynamicsSelection=true,RealModalVerified=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("Single refinement UI validation passed: "+output);
         }
         finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }
