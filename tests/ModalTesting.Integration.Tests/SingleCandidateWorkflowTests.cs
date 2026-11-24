@@ -45,6 +45,7 @@ public sealed class SingleCandidateWorkflowTests:IDisposable
         Assert.True(await vm.SaveProjectAsync(FilePath),vm.ErrorMessage);var evidence=JsonSerializer.Serialize(vm.AdvancedModal.CandidateReview!.Evidence);
         vm.SingleCandidateNoiseConfirmed=false;Assert.True(vm.SingleCandidatePolicyPending);
         vm.SelectedExportSource=vm.ExportSources.Single(s=>s.Kind==ExportSource.AdvancedModes);
+        vm.ShowExportDiagnostics=true;
         foreach(var content in new[]{ExportContent.Stability,ExportContent.Parameters})
         {
             vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==content);var path=Path.Combine(directory,content+".csv");Assert.True(await vm.ExportResultsAsync(path),vm.ErrorMessage);

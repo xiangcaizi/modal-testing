@@ -10,4 +10,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Exports/DynamicsTemplates/*" LogicalName="ModalTesting.Dynamics.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

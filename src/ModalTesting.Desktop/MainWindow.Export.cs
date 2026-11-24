@@ -29,7 +29,7 @@ public partial class MainWindow
         try
         {
             var ext = viewModel.ExportExtension;
-            var dialog = new SaveFileDialog { Title = "导出当前结果", Filter = ext == ".frf" ? "FRF 曲线 (*.frf)|*.frf" : "CSV 表格 (*.csv)|*.csv",
+            var dialog = new SaveFileDialog { Title = "导出所选结果", Filter = ext == ".zip" ? "动力学模型包 (*.zip)|*.zip" : ext == ".frf" ? "FRF 曲线 (*.frf)|*.frf" : "CSV 表格 (*.csv)|*.csv",
                 DefaultExt = ext, AddExtension = true, OverwritePrompt = true, FileName = viewModel.SuggestedExportName };
             if (dialog.ShowDialog(this) == true) await viewModel.ExportResultsAsync(dialog.FileName, overwrite: true);
         }

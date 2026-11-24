@@ -1,0 +1,121 @@
+using System.Numerics;
+using ModalTesting.Core.Models;
+
+namespace ModalTesting.Storage.Exports;
+
+public enum DynamicsResultSelection { Original, Refinement }
+
+/// <summary>A point/direction-specific receptance model, independent of the adopted-result switch.</summary>
+public sealed class DynamicsModelExport
+{
+    public const string Schema = "modal-dynamics-v1";
+    public sealed record Mode(int Number, double FrequencyHz, double DampingRatio, double PoleRealPerSecond,
+        double PoleImaginaryPerSecond, double ResidueRealMPerNs, double ResidueImaginaryMPerNs,
+        double? EffectiveMassKg, double? EffectiveStiffnessNPerM, double? EffectiveDampingNsPerM, string PhysicalParameterStatus);
+
+    public DynamicsModelExport(Measurement measurement, DynamicsResultSelection selection)
+    {
+        if (!Enum.IsDefined(selection)) throw new ArgumentException("请选择原识别结果或本次精修结果。");
+        var result = measurement.Data.AdvancedModal ?? throw new ArgumentException("当前测量没有高级识别结果。");
+        if (result.Selected.Count == 0) throw new ArgumentException("请先选择模态并完成重构。");
+        var refinement = selection == DynamicsResultSelection.Refinement
+            ? result.Refinement ?? throw new ArgumentException("当前测量尚无精修结果。") : null;
+        Definition = measurement.Definition;
+        Selection = selection;
+        ResultOrigin = refinement is null ? "original-identification" : "refinement";
+        Algorithm = refinement?.Data.Algorithm ?? result.AlgorithmId;
+        IdentificationAlgorithm = result.AlgorithmId;
+        InputFingerprint = result.SourceFingerprint;
+        InputSource = result.Input.Source;
+        MinimumHz = result.Options.MinimumHz; MaximumHz = result.Options.MaximumHz;
+        UpperResidualMPerN = refinement?.Data.Channels[0].UpperResidual ?? result.UpperResidual;
+        LowerResidualMPerNs2 = refinement?.Data.Channels[0].LowerResidual ?? result.LowerResidual;
+        RelativeComplexError = (refinement?.RelativeErrors[0] ?? result.RelativeError)!.Value;
+        Adopted = refinement is null ? !result.RefinementAdopted : result.RefinementAdopted;
+        AdoptionEligible = refinement is null ? null : result.CanAdoptRefinement;
+        ReviewStatus = refinement is null ? "not-evaluated" : result.CanAdoptRefinement ? "eligible-for-adoption" : "needs-review";
+        ReviewReason = refinement is null ? "原识别结果；不据此声称通过精修复核或物理验证。" : result.RefinementAdoptionReason;
+        ReviewDetails = refinement?.Review.Poles.Select(p => p.Reason).Distinct().ToArray() ?? [];
+        Stop = refinement?.Data.Stop.ToString();
+        Measured = result.Band;
+        Fitted = refinement?.Samples[0] ?? result.Samples;
+        var direct = IsDrivingPoint(Definition);
+        Modes = Array.AsReadOnly(result.Selected.Select((r, i) =>
+        {
+            var f = refinement?.Data.Poles[i].FrequencyHz ?? result.SelectedPoles[i].FrequencyHz;
+            var z = refinement?.Data.Poles[i].DampingRatio ?? result.SelectedPoles[i].DampingRatio;
+            var residue = refinement?.Data.Channels[0].Residues[i] ?? r;
+            var w = 2 * Math.PI * f; var wd = w * Math.Sqrt(1 - z * z);
+            var alpha = -2 * wd * residue.Imaginary;
+            // Only discard roundoff, never project an arbitrary complex mode onto a real oscillator.
+            var realMode = Math.Abs(residue.Real) <= 1e-8 * Math.Abs(residue.Imaginary);
+            var status = !direct ? "point-or-direction-not-driving-point" : !realMode ? "complex-mode" : alpha <= 0 ? "nonpositive-modal-coefficient" : "available";
+            double? mass = null, stiffness = null, damping = null;
+            if (status == "available")
+            {
+                var m = 1 / alpha; var k = m * w * w; var c = 2 * z * w * m;
+                if (new[] { m, k, c }.All(v => double.IsFinite(v) && v > 0)) { mass = m; stiffness = k; damping = c; }
+                else status = "outside-numerical-range";
+            }
+            return new Mode(i + 1, f, z, -z * w, wd, residue.Real, residue.Imaginary, mass, stiffness, damping, status);
+        }).ToArray());
+    }
+    private static bool IsDrivingPoint(MeasurementDefinition d)
+    {
+        var a = d.Response; var b = d.Excitation;
+        if (a.Code.Length == 0 || a.Code != b.Code || a.Direction == MeasurementDirection.Unknown || a.Direction != b.Direction) return false;
+        return a.XMetres is null || b.XMetres is null || (a.XMetres == b.XMetres && a.YMetres == b.YMetres && a.ZMetres == b.ZMetres);
+    }
+    public MeasurementDefinition Definition { get; }
+    public DynamicsResultSelection Selection { get; }
+    public string ResultOrigin { get; }
+    public string Algorithm { get; }
+    public string IdentificationAlgorithm { get; }
+    public string InputFingerprint { get; }
+    public string InputSource { get; }
+    public double MinimumHz { get; }
+    public double MaximumHz { get; }
+    public double UpperResidualMPerN { get; }
+    public double LowerResidualMPerNs2 { get; }
+    public double RelativeComplexError { get; }
+    public bool Adopted { get; }
+    public bool? AdoptionEligible { get; }
+    public string ReviewStatus { get; }
+    public string ReviewReason { get; }
+    public IReadOnlyList<string> ReviewDetails { get; }
+    public string? Stop { get; }
+    public IReadOnlyList<Mode> Modes { get; }
+    public IReadOnlyList<FrfSample> Measured { get; }
+    public IReadOnlyList<FrfSample> Fitted { get; }
+
+    public Complex ResponseAt(double frequencyHz)
+    {
+        if (!double.IsFinite(frequencyHz) || frequencyHz <= 0) throw new ArgumentException("重构频率须为正数（Hz）。");
+        var s = new Complex(0, 2 * Math.PI * frequencyHz);
+        return Modes.Aggregate(new Complex(UpperResidualMPerN, 0) + LowerResidualMPerNs2 / (s * s), (sum, m) =>
+        {
+            var p = new Complex(m.PoleRealPerSecond, m.PoleImaginaryPerSecond);
+            var r = new Complex(m.ResidueRealMPerNs, m.ResidueImaginaryMPerNs);
+            return sum + r / (s - p) + Complex.Conjugate(r) / (s - Complex.Conjugate(p));
+        });
+    }
+    public object Metadata => new
+    {
+        schema = Schema, result_origin = ResultOrigin, algorithm = Algorithm, identification_algorithm = IdentificationAlgorithm,
+        input_fingerprint = InputFingerprint, input_source = InputSource,
+        measurement_id = Definition.Id, measurement_name = Definition.Name,
+        response = Point(Definition.Response), excitation = Point(Definition.Excitation),
+        quantity = "displacement-per-force", response_unit = "m/N", frequency_unit = "Hz", pole_unit = "1/s", residue_unit = "m/(N*s)",
+        convention = "s = +j*2*pi*f; H(s) = sum(R/(s-p) + conj(R)/(s-conj(p))) + U + L/s^2",
+        minimum_hz = MinimumHz, maximum_hz = MaximumHz, upper_residual_m_per_n = UpperResidualMPerN, lower_residual_m_per_n_s2 = LowerResidualMPerNs2,
+        relative_complex_error = RelativeComplexError, adopted = Adopted, adoption_eligible = AdoptionEligible,
+        review_status = ReviewStatus, review_reason = ReviewReason, review_details = ReviewDetails, refinement_stop = Stop,
+        physical_parameter_policy = "Only collocated, same signed direction, positive real-mode coefficient; relative real-residue tolerance 1e-8. Otherwise null, never zero. Effective point-normalized values, not structural mass.",
+        modes = Modes.Select(m => new { number = m.Number, frequency_hz = m.FrequencyHz, damping_ratio = m.DampingRatio,
+            pole_real_per_s = m.PoleRealPerSecond, pole_imaginary_per_s = m.PoleImaginaryPerSecond,
+            residue_real_m_per_n_s = m.ResidueRealMPerNs, residue_imaginary_m_per_n_s = m.ResidueImaginaryMPerNs,
+            effective_mass_kg = m.EffectiveMassKg, effective_stiffness_n_per_m = m.EffectiveStiffnessNPerM, effective_damping_n_s_per_m = m.EffectiveDampingNsPerM,
+            physical_parameter_status = m.PhysicalParameterStatus }).ToArray()
+    };
+    private static object Point(MeasurementPoint p) => new { code = p.Code, direction = p.Direction.ToString(), x_m = p.XMetres, y_m = p.YMetres, z_m = p.ZMetres };
+}

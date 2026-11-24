@@ -1,5 +1,7 @@
 # FRF / CSV 结果导出（0.66.0）
 
+0.67：新增 `AdvancedModes / DynamicsParameters、DynamicsComparison、DynamicsPackage`，显式 `ResultSelection=Original/Refinement`，CSV 或 ZIP；详见[动力学模型包](dynamics-model.md)。旧格式保持不变，收进诊断导出。
+
 0.66：单响应高级结果的 `algorithm` 记录当前导出实际算法（LSCF、VF 或精修）；采用状态字段附加 `identification_algorithm`，即使导出精修参数也保留候选识别方法。VF 扫描的 `effective_rank` 留空，追加 `vf_iterations/vf_best_iteration/vf_relocation_rank/vf_residue_rank/vf_rational_relative_error/vf_flipped_roots`。有理模型误差不是过滤后模态重构误差，不据此自动采用。
 
 0.65 增加 `AdvancedModes / CurrentParameters`：CSV 每个当前采用模态一行。结果表和该导出使用同一参数集合；`result_origin` 区分 `original-reconstruction` 与 `adopted-refinement`，不因仅计算了精修而自动采用。

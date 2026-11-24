@@ -53,6 +53,7 @@ public sealed class AdvancedModalWorkflowTests : IDisposable
         vm.AnalysisMinimum="20"; vm.AnalysisMaximum="450";
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportSource.AdvancedModes,vm.SelectedExportSource!.Kind);
         Assert.True(await vm.ExportResultsAsync(Path.Combine(directory,"modes.csv")),vm.ErrorMessage);
+        vm.ShowExportDiagnostics=true;
         vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.Stability);
         Assert.True(await vm.ExportResultsAsync(Path.Combine(directory,"scan.csv")),vm.ErrorMessage);
         Assert.Contains("frequency_change_relative",await File.ReadAllTextAsync(Path.Combine(directory,"scan.csv")));

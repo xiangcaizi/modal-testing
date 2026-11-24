@@ -1,5 +1,7 @@
 # 数值验证工具
 
+0.67：`--dynamics-export <已保存工程.mtproj>` 只读导出当前项的原识别/本次精修模型包，核对系数重构与源文件哈希不变，不调用硬件。`--single-refinement-ui` 增加未通过精修可输出、显式结果切换、内容选择非空和 760×600 底部导出按钮可见性检查。解压包后可分别运行 `python reconstruct.py` 和 MATLAB `reconstruct_model` 复核导出曲线。
+
 `--measurement-workflow` 检查 0.64 单次测量界面：三档窗口的频响绘图区和下一步按钮、自动计算后的选频可用性、当前响应传递、工程重开标签、日常页面撤下的比较入口与 WPF 绑定错误。使用隔离工作区和离线采集替身，不操作 NI 或用户窗口；截图与报告在 `artifacts/validation/measurement-workflow/<时间>/`。另用 `--advanced-modal` 验证识别、选择、计算和保存；`--live-impacts` 验证逐击操作与自动 H1。以下旧版 UI 验证中的历史比较入口已退出常规界面，旧数据与数值测试仍保留。
 
 `--iepe-diagnostics-ui` 使用离线替身验证 IEPE 检查的正常、开路、短路、未知、取消及紧凑窗口布局。`--iepe-hardware-check <已保存实测记录>` 是显式实机入口：运行前必须确认采集已停止且接线仍匹配记录；核对设备序列号后按保存设置短暂供电检查，结束关闭 IEPE，不复位设备、不写信号文件。硬件结果保存在 `artifacts/hardware/iepe-diagnostics/`。见[范围和实机证据](../../docs/requirements/iepe-diagnostics.md)。

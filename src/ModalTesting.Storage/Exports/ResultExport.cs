@@ -9,10 +9,10 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Storage.Exports;
 
 public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes }
-public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison, CurrentParameters }
-public enum ExportFormat { Frf, Csv }
+public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison, CurrentParameters, DynamicsParameters, DynamicsComparison, DynamicsPackage }
+public enum ExportFormat { Frf, Csv, Zip }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
-    FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null);
+    FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null, DynamicsResultSelection ResultSelection = DynamicsResultSelection.Original);
 
 /// <summary>A prepared immutable project snapshot; no computation or UI state is changed by export.</summary>
 public sealed partial class ResultExport
@@ -26,7 +26,7 @@ public sealed partial class ResultExport
     public IReadOnlyList<string> Headers { get; }
     public FrfUnit Unit { get; }
     public string Description { get; }
-    public string Extension => Request.Format == ExportFormat.Frf ? ".frf" : ".csv";
+    public string Extension => Request.Format switch { ExportFormat.Frf => ".frf", ExportFormat.Zip => ".zip", _ => ".csv" };
     internal IReadOnlyList<FrfSample>? FrfSamples { get; }
     internal IEnumerable<object?[]> Rows() => rows();
 
@@ -35,6 +35,10 @@ public sealed partial class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
             throw new ArgumentException("未知的导出来源、内容或格式。");
+        if (request.Content is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage)
+            return PrepareDynamics(project, request);
+        if (request.Format == ExportFormat.Zip || request.ResultSelection != DynamicsResultSelection.Original)
+            throw new ArgumentException("模型包和显式结果选择仅用于动力学导出。");
         if (request.Content == ExportContent.CurrentParameters && request.Source != ExportSource.AdvancedModes)
             throw new ArgumentException("当前采用参数仅适用于单响应高级识别结果。");
         if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison && request.Source is not (ExportSource.AdvancedSharedModes or ExportSource.AdvancedModes))

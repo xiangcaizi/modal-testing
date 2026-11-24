@@ -77,8 +77,7 @@ public sealed partial class MainWindowViewModel
         }, () => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending);
         ExportSingleRefinementCommand = new(() =>
         {
-            SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
-            SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.RefinementParameters); SelectedTab = 6;
+            PrepareDynamicsExport(refined: true);
         }, () => !IsBusy && HasSingleRefinement);
     }
     private bool CanChangeSingleAdoption => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending;

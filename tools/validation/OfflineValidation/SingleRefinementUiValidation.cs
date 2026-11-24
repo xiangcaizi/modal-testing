@@ -13,6 +13,7 @@ using ModalTesting.Desktop;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
 using ModalTesting.Storage.Projects;
+using ModalTesting.Storage.Exports;
 using ModalTesting.TestSupport;
 
 internal static partial class Program
@@ -57,6 +58,25 @@ internal static partial class Program
             await vm.ReconstructAdvancedAsync(); vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
             Require(!vm.AdoptSingleRefinementCommand.CanExecute(null) && vm.SingleAdoptionStatus.Contains("需复核"), "Incomplete model could be adopted");
             panel.IsExpanded = true; await Render("review-required-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
+            vm.ExportSingleRefinementCommand.Execute(null);
+            Require(vm.IsDynamicsExport && vm.SelectedDynamicsResult.Kind == DynamicsResultSelection.Refinement, "Refinement export did not select refinement");
+            await Render("export-refinement-small",760,600);
+            var exportView=Descendants(root).OfType<ExportView>().Single();
+            var resultSelector=(ComboBox)exportView.FindName("DynamicsResultSelector");
+            Require(((ComboBox)exportView.FindName("Contents")).SelectedItem is ExportContentOption { Kind: ExportContent.DynamicsParameters },"Export content appears blank or selects a different result");
+            Require(resultSelector.IsVisible && resultSelector.IsEnabled && resultSelector.Items.Count==2, "Explicit result selector missing");
+            Require(((Button)exportView.FindName("SaveExportButton")).IsEnabled,"Review-required export was blocked");
+            var saveButton=(Button)exportView.FindName("SaveExportButton");
+            Require(saveButton.TransformToAncestor(root).Transform(new Point(0,saveButton.ActualHeight)).Y <= root.ActualHeight,"Export action below the viewport");
+            vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.DynamicsPackage);
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"refinement-model.zip")),vm.ErrorMessage);
+            Require(!vm.AdvancedModal!.RefinementAdopted,"Export silently adopted refinement");
+            await Render("export-package-wide",1200,820);
+            resultSelector.SelectedItem=vm.DynamicsResults.Single(r=>r.Kind==DynamicsResultSelection.Original);
+            Require(vm.SelectedDynamicsResult.Kind==DynamicsResultSelection.Original,"Result selection did not update model");
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"original-model.zip")),vm.ErrorMessage);
+            await Render("export-original-small",760,600);
+            vm.SelectedTab=2;
             vm.AnalysisMinimum="-";Require(vm.SingleScanPending && !vm.RefineSingleEqualCommand.CanExecute(null),"Stale settings not guarded");await Render("pending-settings",900,680);
             vm.AnalysisMinimum = "20";
             vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.VectorFitting);
@@ -68,7 +88,7 @@ internal static partial class Program
             await Render("vf-settings-wide",1200,820);
             await Render("vf-stability-small",760,600,(FrameworkElement)view.FindName("StabilityPlot"));
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,VectorFittingVerified=true,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,VectorFittingVerified=true,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,ReviewRequiredExported=true,ExplicitDynamicsSelection=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("Single refinement UI validation passed: "+output);
         }
         finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }

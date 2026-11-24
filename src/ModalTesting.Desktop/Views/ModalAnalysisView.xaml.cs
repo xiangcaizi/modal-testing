@@ -66,12 +66,9 @@ public partial class ModalAnalysisView : UserControl
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) { CandidateListPanel.IsExpanded = true; ScrollToSection(AdvancedPoles); }
     private void ShowStability(object sender, RoutedEventArgs e) => ScrollToSection(StabilityPlot);
     private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(CurrentParametersPanel);
-    private async void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)
+    private void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)
     {
-        if (observedModel is not { } model || !model.PrepareCurrentModalParameterExport()) return;
-        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "导出当前采用的模态参数", Filter = "CSV 表格 (*.csv)|*.csv", DefaultExt = ".csv",
-            AddExtension = true, OverwritePrompt = true, FileName = "模态参数.csv" };
-        if (dialog.ShowDialog(Window.GetWindow(this)) == true) await model.ExportCurrentModalParametersAsync(dialog.FileName, overwrite: true);
+        if (observedModel is { } model) model.PrepareDynamicsExport(model.AdvancedModal?.RefinementAdopted == true);
     }
     private void ShowPolicyComparison(object sender, RoutedEventArgs e)
     {

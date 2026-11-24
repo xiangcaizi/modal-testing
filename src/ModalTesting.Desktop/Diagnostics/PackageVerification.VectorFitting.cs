@@ -41,6 +41,7 @@ internal static partial class PackageVerification
             Check(await model.OpenProjectAsync(path), model.ErrorMessage);
             Check(model.AdvancedIdentification.Method == ModalIdentificationMethod.VectorFitting && model.AdvancedModal!.RefinementAdopted, "VF method/adoption did not reopen.");
             model.SelectedExportSource = model.ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
+            model.ShowExportDiagnostics = true;
             model.SelectedExportContent = model.ExportContents.Single(c => c.Kind == ExportContent.Stability);
             var csv = Path.Combine(directory, "vector-fitting-scan.csv");
             Check(await model.ExportResultsAsync(csv), model.ErrorMessage);

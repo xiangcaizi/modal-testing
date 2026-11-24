@@ -31,6 +31,11 @@ public sealed partial class MainWindowViewModel
     public ObservableCollection<FrfUnit> ExportUnits { get; } = [FrfUnit.MetresPerNewton];
     public ExportSourceOption? SelectedExportSource { get => exportSource; set { if (!IsBusy && value is not null && ExportSources.Contains(value) && Set(ref exportSource, value)) RefreshExportState(); } }
     public ExportContentOption SelectedExportContent { get => exportContent; set { if (!IsBusy && value is not null && ExportContents.Contains(value) && Set(ref exportContent, value)) RefreshExportState(); } }
+    public ExportContent SelectedExportContentKind
+    {
+        get => exportContent.Kind;
+        set { if (ExportContents.FirstOrDefault(c => c.Kind == value) is { } option) SelectedExportContent = option; }
+    }
     public ExportFormatOption SelectedExportFormat { get => exportFormat; set { if (!IsBusy && value is not null && ExportFormats.Contains(value) && Set(ref exportFormat, value)) RefreshExportState(); } }
     public FrfUnit SelectedExportUnit { get => exportUnit; set { if (!IsBusy && value is not null && ExportUnits.Contains(value) && Set(ref exportUnit, value)) { Changed(nameof(SelectedExportUnitSymbol)); Changed(nameof(ExportSummary)); } } }
     public string? SelectedExportUnitSymbol
@@ -45,10 +50,10 @@ public sealed partial class MainWindowViewModel
     public bool CanExport => !IsBusy && exportSource is not null;
     public bool CanEditExportRange => exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
     public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
-    public string ExportExtension => exportFormat.Kind == ExportFormat.Frf ? ".frf" : ".csv";
-    public string SuggestedExportName => exportSource?.Kind == ExportSource.SharedModes ? $"shared-modal-{exportContent.Kind}{ExportExtension}" : $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
+    public string ExportExtension => exportFormat.Kind switch { ExportFormat.Frf => ".frf", ExportFormat.Zip => ".zip", _ => ".csv" };
+    public string SuggestedExportName => IsDynamicsExport ? $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{dynamicsResult.Kind}-{exportContent.Kind}{ExportExtension}" : exportSource?.Kind == ExportSource.SharedModes ? $"shared-modal-{exportContent.Kind}{ExportExtension}" : $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
     public string ExportSummary => exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
-        $"{(exportSource.Kind == ExportSource.PolyreferenceModes ? PolySummary : exportSource.Kind == ExportSource.Cmif ? CmifSummary : exportSource.Kind == ExportSource.AdvancedSharedModes ? SharedAdvancedSummary : exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
+        IsDynamicsExport ? DynamicsExportSummary : $"{(exportSource.Kind == ExportSource.PolyreferenceModes ? PolySummary : exportSource.Kind == ExportSource.Cmif ? CmifSummary : exportSource.Kind == ExportSource.AdvancedSharedModes ? SharedAdvancedSummary : exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
         (exportSource.Kind is ExportSource.ImportedFrf or ExportSource.SignalH1 ? CurrentFrfOrigin + "\n" : "") +
         (exportSource.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Refinement is not null ? "已有独立精修结果：请选择“精修前后参数”或“精修曲线与权重”；其余内容仍对应原扫描及重构。\n" : "") +
         (CanEditExportRange ? "默认完整输入；可填写导出频段，图表缩放不会裁剪导出数据。" : "使用当前结果已提交的完整计算频段，未提交的分析文字不影响导出。") + "\n" +
@@ -70,11 +75,15 @@ public sealed partial class MainWindowViewModel
             if (advanced.Selected.Count > 0) ExportContents = [new(ExportContent.CurrentParameters, "当前采用的模态参数"), ..ExportContents];
             var state = advanced.RefinementAdopted ? "（已采用）" : "（未采用，仅供复核）";
             ExportContents = ExportContents.Select(c => c.Kind is ExportContent.RefinementParameters or ExportContent.RefinementComparison ? new ExportContentOption(c.Kind, c.Label + state) : c).ToArray();
+            if (advanced.Selected.Count > 0) ExportContents = showExportDiagnostics ? [..DynamicsContents, ..ExportContents] : DynamicsContents;
             if (!ReferenceEquals(advanced, exportIdentity))
-                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.CurrentParameters));
+            {
+                dynamicsResult = advanced.RefinementAdopted ? RefinedDynamics : OriginalDynamics;
+                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.DynamicsParameters));
+            }
         }
         if (!ExportContents.Contains(exportContent)) exportContent = ExportContents.FirstOrDefault(c => c.Kind == exportContent.Kind) ?? ExportContents[0];
-        ExportFormats = exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
+        ExportFormats = exportContent.Kind == ExportContent.DynamicsPackage ? [new(ExportFormat.Zip, "ZIP 模型包")] : exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
         if (!ExportFormats.Contains(exportFormat)) exportFormat = ExportFormats[0];
         var quantity = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.SourceUnit.Quantity, ExportSource.ImpactH1 or ExportSource.SignalH1 => FrfQuantity.AccelerationPerForce, _ => FrfQuantity.DisplacementPerForce };
         var units = FrfUnit.All.Where(u => u.Quantity == quantity).ToArray();
@@ -92,7 +101,8 @@ public sealed partial class MainWindowViewModel
             exportMinimum = low?.ToString("G17", CultureInfo.InvariantCulture) ?? ""; exportMaximum = high?.ToString("G17", CultureInfo.InvariantCulture) ?? "";
         }
         foreach (var name in new[] { nameof(ExportSources), nameof(ExportContents), nameof(ExportFormats), nameof(ExportUnits), nameof(SelectedExportSource), nameof(SelectedExportContent), nameof(SelectedExportFormat),
-            nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(CanExport), nameof(CanGenerateReport), nameof(ReportAvailability), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
+            nameof(SelectedExportContentKind), nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(CanExport), nameof(CanGenerateReport), nameof(ReportAvailability), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
+        NotifyDynamicsExport();
     }
     private ResultExport CreateSelectedExport()
     {
@@ -104,7 +114,8 @@ public sealed partial class MainWindowViewModel
                 !double.TryParse(exportMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var maximum)) throw new ArgumentException("请输入有效的导出起止频率。");
             low = minimum; high = maximum;
         }
-        return ResultExport.Prepare(CaptureProject(), new(exportSource.Kind, exportContent.Kind, exportFormat.Kind, CanChooseExportUnit ? exportUnit : null, low, high));
+        return ResultExport.Prepare(CaptureProject(), new(exportSource.Kind, exportContent.Kind, exportFormat.Kind, CanChooseExportUnit ? exportUnit : null, low, high,
+            IsDynamicsExport ? dynamicsResult.Kind : DynamicsResultSelection.Original));
     }
     public bool ValidateExportSelection()
     {
@@ -116,6 +127,7 @@ public sealed partial class MainWindowViewModel
     {
         if (IsBusy || !HasAdvancedReconstruction) return false;
         SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
+        ShowExportDiagnostics = true;
         SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.CurrentParameters);
         return ValidateExportSelection();
     }

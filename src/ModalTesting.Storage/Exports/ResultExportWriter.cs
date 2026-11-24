@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ModalTesting.Storage.Exports;
 
-public sealed class ResultExportWriter
+public sealed partial class ResultExportWriter
 {
     public const long MaximumBytes = 64 * 1024 * 1024;
     public Task WriteFileAsync(string path, ResultExport export, bool overwrite = false, CancellationToken token = default) => Task.Run(async () =>
@@ -17,7 +17,9 @@ public sealed class ResultExportWriter
         {
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
             {
-                await using (var writer = new StreamWriter(stream, new UTF8Encoding(export.Request.Format == ExportFormat.Csv, true), 65536, leaveOpen: true) { NewLine = "\r\n" })
+                if (export.Request.Format == ExportFormat.Zip)
+                    await WriteDynamicsArchive(stream, export.Dynamics ?? throw new ArgumentException("模型包缺少动力学结果。"), token);
+                else await using (var writer = new StreamWriter(stream, new UTF8Encoding(export.Request.Format == ExportFormat.Csv, true), 65536, leaveOpen: true) { NewLine = "\r\n" })
                 {
                     var row = 0;
                     if (export.Request.Format == ExportFormat.Frf)

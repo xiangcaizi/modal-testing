@@ -39,9 +39,9 @@ internal static partial class PackageVerification
             Check(!model.SingleSelectionPending,"Default representative restoration changed selection.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(!model.AdvancedModal!.RefinementAdopted, "New refinement was automatically adopted.");
-            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.CurrentParameters, "Unadopted refinement became default export.");
+            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.DynamicsParameters && model.SelectedDynamicsResult.Kind==Storage.Exports.DynamicsResultSelection.Original, "Unadopted refinement became default export.");
             Check(model.SetSingleRefinementAdoption(true),model.ErrorMessage);
-            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.CurrentParameters, "Adopted refinement did not become default export.");
+            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.DynamicsParameters && model.SelectedDynamicsResult.Kind==Storage.Exports.DynamicsResultSelection.Refinement, "Adopted refinement did not become default export.");
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasSingleRefinement && model.AdvancedModal!.RefinementAdopted && model.SingleReviewRows.Count==3 && !model.IsDirty,"Single refinement adoption did not reopen.");
             Check(model.AdvancedModal!.CandidateReview is not null && model.AdvancedModal.CandidateReview.Noise.Values is null,"Single candidate review did not reopen or invented noise.");
@@ -59,6 +59,16 @@ internal static partial class PackageVerification
             Check(model.SelectedTab==2 && model.HasSingleRefinement && !model.SingleScanPending,"Single version copy did not restore applied settings.");
             Check(model.SingleReviewRows.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF invented statistical noise evidence.");
             model.ExportSingleRefinementCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement.csv")),model.ErrorMessage);
+            model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.DynamicsPackage);
+            var dynamicsPath=Path.Combine(directory,"single-dynamics.zip");
+            Check(await model.ExportResultsAsync(dynamicsPath),model.ErrorMessage);
+            using(var package=System.IO.Compression.ZipFile.OpenRead(dynamicsPath))
+            {
+                Check(package.Entries.Count==6 && package.GetEntry("reconstruct.py") is not null && package.GetEntry("reconstruct_model.m") is not null,"Dynamics templates missing from portable package.");
+                using var metadata=System.Text.Json.JsonDocument.Parse(package.GetEntry("model.json")!.Open());
+                Check(metadata.RootElement.GetProperty("result_origin").GetString()=="refinement","Dynamics package exported the wrong result.");
+            }
+            model.ShowExportDiagnostics=true;
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement-curves.csv")),model.ErrorMessage);
         }

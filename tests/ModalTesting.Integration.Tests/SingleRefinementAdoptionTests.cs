@@ -45,7 +45,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.True(original.CanAdoptRefinement, original.RefinementAdoptionReason);
         Assert.False(original.RefinementAdopted); Assert.True(vm.ShowSingleRefinementComparison);
         Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title!.Contains("精修"));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         vm.AnalysisVersionName = "未采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var before = vm.VersionA!;
         vm.SingleCandidateNoiseConfirmed = true; vm.SingleNoiseConfirmed = false;
         Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
@@ -53,9 +53,10 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.True(vm.IsDirty); Assert.True(vm.UseSingleReconstructionCommand.CanExecute(null));
         var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "已采用精修"));
         Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
-        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("true", row["refinement_adopted"]));
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("refinement", row["result_origin"]));
+        Assert.Equal(DynamicsResultSelection.Refinement, vm.SelectedDynamicsResult.Kind);
         vm.AnalysisVersionName = "已采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var after = vm.VersionA!;
         Assert.False(before.Single!.RefinementAdopted); Assert.True(after.Single!.RefinementAdopted);
         Assert.Equal(original.SelectedPoles.Select(p => p.FrequencyHz), before.Modes.Select(p => p.FrequencyHz));
@@ -70,7 +71,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         vm.VersionA = vm.AnalysisVersions[1]; Assert.True(vm.LoadAnalysisVersion()); Assert.True(vm.AdvancedModal.RefinementAdopted);
         Assert.True(vm.SetSingleRefinementAdoption(false)); Assert.NotNull(vm.AdvancedModal.Refinement);
         Assert.Equal(JsonSerializer.Serialize(refined.Data), JsonSerializer.Serialize(vm.AdvancedModal.Refinement!.Data));
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
     }
     [Fact]
     public async Task CurrentParameterTableAndCsvFollowAdoptionAndReversionIncludingComplexResidues()
@@ -112,8 +113,9 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title == "精修（未采用）");
         vm.ExportSingleRefinementCommand.Execute(null);
         var csv = Path.Combine(directory, "review.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
-        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("false", r["refinement_adopted"]); Assert.Equal("original-reconstruction", r["default_result_origin"]); });
-        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.CurrentParameters, vm.SelectedExportContent.Kind);
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("refinement", r["result_origin"]); Assert.Equal("needs-review", r["review_status"]); });
+        Assert.False(vm.AdvancedModal!.RefinementAdopted);
+        vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
     }
     [Fact]
     public async Task AdoptionSurvivesReviewAndCancellationButNewRefinementOrReconstructionRequiresNewDecision()

@@ -1,0 +1,31 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text.Json;
+using ModalTesting.Storage.Exports;
+using ModalTesting.Storage.Projects;
+
+internal static partial class Program
+{
+    private static async Task ValidateDynamicsExport(string projectPath)
+    {
+        var before=SHA256.HashData(await File.ReadAllBytesAsync(projectPath));
+        var project=await new ProjectStore().ReadFileAsync(projectPath);
+        var output=Path.GetFullPath("artifacts/validation/dynamics-export/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));Directory.CreateDirectory(output);
+        var results=new List<object>();
+        foreach(var selection in new[]{DynamicsResultSelection.Original,DynamicsResultSelection.Refinement})
+        {
+            if(selection==DynamicsResultSelection.Refinement && project.SelectedMeasurement.Data.AdvancedModal?.Refinement is null) continue;
+            var export=ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsPackage,ExportFormat.Zip,ResultSelection:selection));
+            var path=Path.Combine(output,selection+".zip");await new ResultExportWriter().WriteFileAsync(path,export);
+            var model=export.Dynamics!;
+            var difference=model.Fitted.Max(s=>(s.Value-model.ResponseAt(s.FrequencyHz)).Magnitude);
+            Require(difference<=model.Fitted.Max(s=>s.Magnitude)*1e-10+1e-30,"Export coefficients do not reconstruct the saved curve");
+            results.Add(new{Path=path,Selection=selection.ToString(),model.ReviewStatus,model.RelativeComplexError,model.Adopted,
+                Modes=model.Modes.Count,PhysicalModes=model.Modes.Count(m=>m.EffectiveMassKg is not null),MaxDifferenceMPerN=difference});
+        }
+        var after=SHA256.HashData(await File.ReadAllBytesAsync(projectPath));
+        Require(before.SequenceEqual(after),"Source project changed");
+        await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new{Source=Path.GetFullPath(projectPath),SHA256=Convert.ToHexString(before),HardwareCalls=0,SourceUnchanged=true,Results=results},new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine("Dynamics export validation passed: "+output);
+    }
+}

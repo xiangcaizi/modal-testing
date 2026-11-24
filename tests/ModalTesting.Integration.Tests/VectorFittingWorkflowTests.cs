@@ -52,6 +52,7 @@ public sealed class VectorFittingWorkflowTests : IDisposable
         vm.AnalysisVersionName = "VF 参数"; Assert.True(vm.SaveSingleAnalysisVersion());
         Assert.Contains("VF", vm.VersionA!.Method);
         vm.SelectedExportSource = vm.ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
+        vm.ShowExportDiagnostics = true;
         vm.SelectedExportContent = vm.ExportContents.Single(c => c.Kind == ExportContent.Stability);
         var csv = Path.Combine(directory, "scan.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
         var rows = ExportCsv.Read(await File.ReadAllTextAsync(csv));

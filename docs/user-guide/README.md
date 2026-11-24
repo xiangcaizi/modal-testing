@@ -1,5 +1,7 @@
 # 用户说明
 
+0.67.0：[动力学模型导出](dynamics-export.md)明确选择原识别/本次精修，支持未通过复核的结果输出及 MATLAB / Python 模型包。工程为 v33。
+
 当前版本 0.63.0：新增[实时敲击测试](live-impacts.md)，在采集过程中逐次检查，累计合格次数后自动显示频响与相干。工程为 v32，旧工程另存升级；[IEPE 线路检查](iepe-diagnostics.md)、[疑似重复候选复核](single-duplicate-review.md)与[精修的明确采用](single-response-refinement.md)继续适用。
 
 0.57：[输入诊断与修正](modal-input-diagnosis.md)连接单响应高级识别的频段/分辨率提示、原始记录重算和修正前后输入对照。
