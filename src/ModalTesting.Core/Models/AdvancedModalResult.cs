@@ -6,11 +6,18 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Core.Models;
 
+public enum ModalIdentificationMethod { Lscf, VectorFitting }
+
 public sealed record ModalScanOptions(double MinimumHz, double MaximumHz, int MinimumOrder = 4, int MaximumOrder = 24,
     double FrequencyTolerance = .01, double DampingTolerance = .10, int StableTransitions = 2)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ModalIdentificationMethod Method { get; init; }
+    [JsonIgnore] public string MethodLabel => Method == ModalIdentificationMethod.VectorFitting ? "VF" : "LSCF";
+    [JsonIgnore] public string AlgorithmId => Method == ModalIdentificationMethod.VectorFitting ? AdvancedModalResult.VectorFittingAlgorithm : AdvancedModalResult.Algorithm;
     public void Validate()
     {
+        if (!Enum.IsDefined(Method)) throw new ArgumentException("未知的模态识别方法。");
         if (!double.IsFinite(MinimumHz) || !double.IsFinite(MaximumHz) || MinimumHz <= 0 || MaximumHz <= MinimumHz ||
             MinimumOrder < 2 || MaximumOrder > 32 || MinimumOrder % 2 != 0 || MaximumOrder % 2 != 0 || MaximumOrder < MinimumOrder + 4 ||
             !double.IsFinite(FrequencyTolerance) || FrequencyTolerance is < .0001 or > .05 ||
@@ -28,13 +35,20 @@ public sealed record ModalPole(int Order, int Index, double FrequencyHz, double 
     [JsonIgnore] public Complex Pole => new(-DampingRatio * 2 * Math.PI * FrequencyHz,
         2 * Math.PI * FrequencyHz * Math.Sqrt(1 - DampingRatio * DampingRatio));
 }
-public sealed record ModalOrderResult(int Order, int EffectiveRank, int ExcludedPoles, string? Failure, IReadOnlyList<ModalPole> Poles);
+public sealed record VectorFittingOrderInfo(int Iterations, int BestIteration, int RelocationRank, int ResidueRank,
+    double RationalRelativeError, int FlippedPoles);
+public sealed record ModalOrderResult(int Order, int EffectiveRank, int ExcludedPoles, string? Failure, IReadOnlyList<ModalPole> Poles)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public VectorFittingOrderInfo? VectorFitting { get; init; }
+}
 public sealed record ModalResidue(string PoleKey, double Real, double Imaginary);
 
 /// <summary>Immutable order scan and explicitly selected pole-residue reconstruction. Never re-fits while loading.</summary>
 public sealed class AdvancedModalResult
 {
     public const string Algorithm = "lscf-real-z-lsfd-v1";
+    public const string VectorFittingAlgorithm = "classical-vf-equal-eight-lsfd-v1";
+    public string AlgorithmId => Options.AlgorithmId;
     public AdvancedModalResult(FrequencyResponse input, ModalScanOptions options, IEnumerable<ModalOrderResult> orders,
         IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null, SingleCandidateReviewData? candidateReview = null, bool refinementAdopted = false)
     {
@@ -48,6 +62,15 @@ public sealed class AdvancedModalResult
             if (scan is null || scan.Order != order || scan.Poles is null || scan.Poles.Count > order / 2 ||
                 scan.EffectiveRank < 0 || scan.EffectiveRank > order || scan.ExcludedPoles < 0 || scan.ExcludedPoles > order ||
                 scan.Failure?.Length > 500 || (scan.Failure is not null && scan.Poles.Count != 0)) throw new ArgumentException("阶次扫描记录无效。");
+            if (options.Method == ModalIdentificationMethod.VectorFitting)
+            {
+                if (scan.EffectiveRank != 0 || scan.Failure is not null && scan.VectorFitting is not null || scan.Failure is null &&
+                    (scan.VectorFitting is not { } vf || vf.Iterations != 8 || vf.BestIteration is < 0 or > 8 ||
+                     vf.RelocationRank < 0 || vf.RelocationRank > 2 * order + 1 || vf.ResidueRank < 1 || vf.ResidueRank > order + 1 ||
+                     !double.IsFinite(vf.RationalRelativeError) || vf.RationalRelativeError < 0 || vf.FlippedPoles < 0 || vf.FlippedPoles > 8 * order))
+                    throw new ArgumentException("VF 阶次诊断不完整或无效。");
+            }
+            else if (scan.VectorFitting is not null) throw new ArgumentException("LSCF 扫描不能包含 VF 诊断。");
             var previousUsed = new HashSet<int>();
             foreach (var p in scan.Poles)
             {

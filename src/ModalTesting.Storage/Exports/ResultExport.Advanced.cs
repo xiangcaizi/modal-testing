@@ -18,13 +18,13 @@ public sealed partial class ResultExport
                 "residue_real_m_per_n_s", "residue_imaginary_m_per_n_s", "upper_residual_m_per_n", "lower_residual_m_per_n_s2", "relative_error", ..SingleAdoptionHeaders];
             return new(request, headers, () => result.CurrentParameters.Select(p => (object?[])[Schema, definition.Id.ToString(), definition.Name,
                 result.Input.Source, result.SourceFingerprint, result.RefinementAdopted ? "adopted-refinement" : "original-reconstruction",
-                refined?.Data.Algorithm ?? AdvancedModalResult.Algorithm, result.Options.MinimumHz, result.Options.MaximumHz,
+                refined?.Data.Algorithm ?? result.AlgorithmId, result.Options.MinimumHz, result.Options.MaximumHz,
                 p.Number, p.PoleKey, p.SourceOrder, p.FrequencyHz, p.DampingRatio, p.DampingPercent, p.ResidueReal, p.ResidueImaginary,
                 refined?.Data.Channels[0].UpperResidual ?? result.UpperResidual, refined?.Data.Channels[0].LowerResidual ?? result.LowerResidual,
                 refined?.RelativeErrors[0] ?? result.RelativeError, ..SingleAdoptionValues(result)]), null, FrfUnit.MetresPerNewton, "当前采用的模态参数 · " + result.ResultOrigin);
         }
         if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison) return PrepareSingleRefinement(result, project.SelectedMeasurement.Definition, request);
-        return PrepareAdvancedRows(result, project.SelectedMeasurement.Definition, request, AdvancedModalResult.Algorithm, "当前为单输入单响应 LSCF。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? []));
+        return PrepareAdvancedRows(result, project.SelectedMeasurement.Definition, request, result.AlgorithmId, $"当前为单输入单响应 {result.Options.MethodLabel}。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? []));
     }
     private static ResultExport PrepareAdvancedRows(AdvancedModalResult result, MeasurementDefinition definition, ResultExportRequest request, string algorithm, string warnings)
     {
@@ -52,18 +52,29 @@ public sealed partial class ResultExport
             headers = [..common,"frequency_hz","measured_real_m_per_n","measured_imaginary_m_per_n","reconstructed_real_m_per_n","reconstructed_imaginary_m_per_n","residual_real_m_per_n","residual_imaginary_m_per_n"];
             rows = () => result.Samples.Select((s,i)=>Row(s.FrequencyHz,result.Band[i].Value.Real,result.Band[i].Value.Imaginary,s.Value.Real,s.Value.Imaginary,result.ResidualSamples[i].Value.Real,result.ResidualSamples[i].Value.Imaginary));
         }
-        if (algorithm == AdvancedModalResult.Algorithm && request.Content is ExportContent.Stability or ExportContent.Parameters)
+        if (algorithm == result.AlgorithmId && request.Content is ExportContent.Stability or ExportContent.Parameters)
         {
             var keyIndex = Array.IndexOf(headers, "pole_key"); var originalRows = rows;
             headers = [..headers, ..SingleCandidateHeaders];
             rows = () => originalRows().Select(row => (object?[])[..row, ..SingleCandidateValues(result, row[keyIndex] as string)]);
         }
-        if (algorithm == AdvancedModalResult.Algorithm)
+        if (algorithm == result.AlgorithmId)
         {
             var originalRows = rows;
             headers = [..headers, ..SingleAdoptionHeaders];
             rows = () => originalRows().Select(row => (object?[])[..row, ..SingleAdoptionValues(result)]);
         }
-        return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"LSCF · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content} · 原扫描/重构");
+        if (result.Options.Method == ModalIdentificationMethod.VectorFitting && request.Content == ExportContent.Stability)
+        {
+            var originalRows = rows; var orderIndex = Array.IndexOf(headers, "order"); var rankIndex = Array.IndexOf(headers, "effective_rank");
+            headers = [..headers, "vf_iterations", "vf_best_iteration", "vf_relocation_rank", "vf_residue_rank", "vf_rational_relative_error", "vf_flipped_roots"];
+            rows = () => originalRows().Select(row =>
+            {
+                var info = result.Orders.Single(o => o.Order == (int)row[orderIndex]!).VectorFitting;
+                row[rankIndex] = null; // LSCF denominator rank does not describe the VF system.
+                return (object?[])[..row, info?.Iterations, info?.BestIteration, info?.RelocationRank, info?.ResidueRank, info?.RationalRelativeError, info?.FlippedPoles];
+            });
+        }
+        return new(request,headers,rows,null,FrfUnit.MetresPerNewton,$"{o.MethodLabel} · {o.MinimumHz:G8}—{o.MaximumHz:G8} Hz · {request.Content} · 原扫描/重构");
     }
 }

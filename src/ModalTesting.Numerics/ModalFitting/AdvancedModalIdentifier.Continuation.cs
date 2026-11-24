@@ -15,7 +15,7 @@ public static partial class AdvancedModalIdentifier
         var scanned = Scan(baseline.Input, baseline.Options with { MaximumOrder = baseline.Options.MaximumOrder + 2 }, token, progress);
         // Replayed prefix must agree with saved science before extending it; never silently replace historical poles.
         if (!scanned.Poles.Take(baseline.Poles.Count).SequenceEqual(baseline.Poles) ||
-            !scanned.Orders.Take(baseline.Orders.Count).Zip(baseline.Orders).All(p => p.First.EffectiveRank == p.Second.EffectiveRank && p.First.ExcludedPoles == p.Second.ExcludedPoles && p.First.Failure == p.Second.Failure && p.First.Poles.SequenceEqual(p.Second.Poles)))
+            !scanned.Orders.Take(baseline.Orders.Count).Zip(baseline.Orders).All(p => p.First.EffectiveRank == p.Second.EffectiveRank && p.First.ExcludedPoles == p.Second.ExcludedPoles && p.First.Failure == p.Second.Failure && p.First.VectorFitting == p.Second.VectorFitting && p.First.Poles.SequenceEqual(p.Second.Poles)))
             throw new ArgumentException("现有扫描与当前求解器复算不一致；请保留版本后完整重新扫描。");
         var order = scanned.Orders[^1]; SingleOrderEstimate estimate;
         try

@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel
     private double analysisPreviewMinimum, analysisPreviewMaximum;
     private AnalysisDraft CurrentAnalysisDraft => analysisDrafts[AnalysisSource.Kind];
     public IReadOnlyList<AnalysisMethodOption> AnalysisMethods { get; } =
-        [new(AnalysisFitKind.Single, "单模态（1 阶）"), new(AnalysisFitKind.Joint, "多模态（2—4 阶）"), new(AnalysisFitKind.Advanced, "高级识别 · LSCF 稳定图")];
+        [new(AnalysisFitKind.Single, "单模态（1 阶）"), new(AnalysisFitKind.Joint, "多模态（2—4 阶）"), new(AnalysisFitKind.Advanced, "高级识别 · 稳定图")];
     public MultiSourceOption AnalysisSource
     {
         get => analysisSource;

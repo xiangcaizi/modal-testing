@@ -11,6 +11,7 @@ public sealed class AdvancedSharedModalInput
     public AdvancedSharedModalInput(IEnumerable<Measurement> measurements, ModalScanOptions options, bool referenceConfirmed)
     {
         ArgumentNullException.ThrowIfNull(measurements); ArgumentNullException.ThrowIfNull(options); options.Validate();
+        if (options.Method != ModalIdentificationMethod.Lscf) throw new ArgumentException("共同模态当前使用 LSCF；VF 请在单响应模态分析中选择。");
         if (!referenceConfirmed) throw new ArgumentException("请确认同一结构状态、同一固定激励参考，以及标定、相位和方向约定一致。");
         var items = measurements.Take(33).ToArray();
         if (items.Length is < 2 or > 32 || items.Any(m => m is null) || items.Select(m => m.Definition.Id).Distinct().Count() != items.Length)

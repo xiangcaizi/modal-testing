@@ -16,30 +16,35 @@ public sealed partial class MainWindowViewModel
     private bool showSingleRefinementComparison = true;
     public bool ShowSingleRefinementComparison { get => showSingleRefinementComparison; set { if (!IsBusy && Set(ref showSingleRefinementComparison, value)) RefreshAnalysisState(); } }
     public string SingleAdoptionStatus => AdvancedModal is not { } r ? "尚无计算结果。" :
-        $"当前使用：{r.ResultOrigin}。" + (r.Refinement is null ? "" : r.RefinementAdopted
-            ? "默认图表、历史版本和导出均使用已采用精修；可随时恢复原重构。"
-            : r.CanAdoptRefinement ? "精修已计算、未采用；复核后可点击“采用精修”。" : "精修已计算、需复核，不能采用；原重构也不等于已验证。");
+        $"当前使用：{r.ResultOrigin}。" + (r.Refinement is not null && !r.CanAdoptRefinement ? "精修需复核。" : "");
     public string SingleAdoptionDetail => AdvancedModal?.RefinementAdoptionReason ?? "尚未计算精修。";
+    public string SingleRefinementState => AdvancedModal?.Refinement is null ? "未精修" :
+        SingleScanPending || SingleSelectionPending ? "设置已修改，请重新计算" :
+        AdvancedModal.RefinementAdopted ? "已采用精修" : AdvancedModal.CanAdoptRefinement ? "精修完成 · 可采用" : "精修完成 · 暂不可采用";
+    public string SingleRefinementBlocker => AdvancedModal is { Refinement: not null, CanAdoptRefinement: false } r
+        ? string.Join("；", r.Refinement.Review.Poles.Where(p => p.Status == RefinementReviewStatus.NeedsReview)
+            .SelectMany(p => p.Reason.Split('；')).Distinct().Take(3)) : "";
     public RelayCommand AdoptSingleRefinementCommand { get; private set; } = null!;
     public RelayCommand UseSingleReconstructionCommand { get; private set; } = null!;
     public bool SingleNoiseConfirmed { get => singleNoiseConfirmed; set { if (!IsBusy && Set(ref singleNoiseConfirmed, value)) RefreshSingleRefinementCommands(); } }
     public string SingleNoiseEvidence { get; private set; } = "先提交重构。";
     public bool HasSingleRefinement => HasAdvancedScan && AdvancedModal?.Refinement is not null;
     public bool SingleSelectionPending => AdvancedModal is { } r && !AdvancedRows.Where(p => p.Included).Select(p => p.Pole.Key).ToHashSet().SetEquals(r.Selected.Select(p => p.PoleKey));
-    public bool SingleScanPending => AdvancedModal is { } r && (!Same(AnalysisMinimum, r.Options.MinimumHz) || !Same(AnalysisMaximum, r.Options.MaximumHz) ||
+    public bool SingleScanPending => AdvancedModal is { } r && (AdvancedIdentification.Method != r.Options.Method || !Same(AnalysisMinimum, r.Options.MinimumHz) || !Same(AnalysisMaximum, r.Options.MaximumHz) ||
         !Same(AdvancedLowOrder, r.Options.MinimumOrder) || !Same(AdvancedHighOrder, r.Options.MaximumOrder) || !Same(AdvancedFrequencyTolerance, r.Options.FrequencyTolerance * 100) || !Same(AdvancedDampingTolerance, r.Options.DampingTolerance * 100));
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
     public string SingleWorkflowStatus => AdvancedModal is null ? "选择频段，开始识别。" :
         SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
         (AdvancedModal.Selected.Count==0 ? $"已选择 {AdvancedRows.Count(r => r.Included)} 个候选，可以计算模态参数。" : "选择有修改，点击“计算所选模态”更新结果。") :
         AdvancedModal.Selected.Count == 0 ? (AdvancedModalIdentifier.Suggest(AdvancedModal).Count == 0 ? "未找到满足推荐条件的候选。可展开识别详情查看原因。" : "候选已就绪，选择后计算模态参数。") :
-        HasSingleRefinement ? "当前参数：" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修未采用。" : " · 精修需复核。") : "模态参数已计算，可优化参数、保存或导出。";
+        HasSingleRefinement ? "当前参数：" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修可采用。" : " · 精修暂不可采用。") : "模态参数已计算，可精修、保存或导出。";
     public string SingleRefinementSummary => AdvancedModal?.Refinement is not { } r ?
-        "对已提交的 1—8 个极点作局部参数精修。普通精修可用于导入 FRF；H1 加权需要谱和平均依据。" :
+        "先计算所选模态，再选择普通精修或 H1 加权精修。" :
         $"{(r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声加权" : "普通最小二乘")} · {r.Data.Iterations} 次迭代 · " +
         (r.Data.Stop switch { SharedRefinementStop.Converged => "满足数值停止条件", SharedRefinementStop.Boundary => "触及局部边界", SharedRefinementStop.NoProgress => "未找到进一步下降", _ => "达到迭代上限" }) +
-        $"\n原始尺度误差 {100 * AdvancedModal.RelativeError:G5}% → {100 * r.RelativeErrors[0]:G5}%；加权目标 {100 * r.BeforeWeightedError:G5}% → {100 * r.AfterWeightedError:G5}%。" +
-        "\n原扫描与重构保留；单响应没有跨响应一致性证据，精修也不重新确认跨阶稳定性。";
+        (r.Data.Algorithm == SharedModalRefinement.SingleExpandedAlgorithm ? " · 已扩大频率搜索范围" : "") +
+        $"\n重构误差 {100 * AdvancedModal.RelativeError:G5}% → {100 * r.RelativeErrors[0]:G5}%。" +
+        (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? $" 加权目标 {100 * r.BeforeWeightedError:G5}% → {100 * r.AfterWeightedError:G5}%。" : "");
     public IReadOnlyList<SharedRefinementRow> SingleRefinementRows => AdvancedModal?.Refinement is not { } r ? [] : r.Data.Poles.Select((p, i) =>
         new SharedRefinementRow(p.OriginalKey, AdvancedModal.SelectedPoles[i].FrequencyHz, p.FrequencyHz, 100 * AdvancedModal.SelectedPoles[i].DampingRatio, 100 * p.DampingRatio)).ToArray();
     public IReadOnlyList<RefinementReviewRow> SingleReviewRows { get; private set; } = [];
@@ -98,10 +103,10 @@ public sealed partial class MainWindowViewModel
         {
             IsBusy = true; ErrorMessage = ""; RefreshSingleRefinementCommands();
             var transfer = CurrentSignalTransfer; var confirmed = SingleNoiseConfirmed;
-            var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：{i}/{SharedModalRefinement.MaximumIterations} 次迭代，可取消…"; });
+            var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：第 {i} 次迭代，可取消…"; });
             var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); RefreshAnalysisState(); MarkProjectChanged();
-            StatusText = "单响应精修已计算、未采用；查看复核与采用条件，Ctrl+S 保存。";
+            StatusText = SingleRefinementState + (result.CanAdoptRefinement ? "，点击“采用精修”更新当前参数。" : "，原因显示在采用按钮下方。");
         }
         catch (OperationCanceledException) { StatusText = "已取消，原扫描、重构及已有精修保留。"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or ArithmeticException) { ErrorMessage = "无法精修：" + e.Message; }
@@ -123,6 +128,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSingleRefinementCommands()
     {
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);
+        Changed(nameof(SingleRefinementState)); Changed(nameof(SingleRefinementBlocker));
         Changed(nameof(CurrentModalParameterSummary));
         AdoptSingleRefinementCommand?.Refresh(); UseSingleReconstructionCommand?.Refresh();
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();

@@ -105,6 +105,7 @@ public sealed partial class MainWindowViewModel
                 new(expanded.Response, view: new(d.SuggestedLow, d.SuggestedHigh, CurveKind.Magnitude), signalTransfer: expanded));
             CommitCurrentMeasurement(); measurements.Add(added); LoadMeasurement(added);
             AnalysisSource = MultiSources[0]; AnalysisMethod = AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
+            AdvancedIdentification = ModalIdentificationMethods.Single(m => m.Method == d.Scan.Options.Method);
             AdvancedLowOrder = d.Scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); AdvancedHighOrder = d.Scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
             AdvancedFrequencyTolerance = (100 * d.Scan.Options.FrequencyTolerance).ToString("G17", CultureInfo.InvariantCulture);
             AdvancedDampingTolerance = (100 * d.Scan.Options.DampingTolerance).ToString("G17", CultureInfo.InvariantCulture);

@@ -66,12 +66,15 @@ public sealed class SharedModalRefinement
 {
     public const string Algorithm = "simo-variable-projection-log-poles-h1-diagonal-v1";
     public const string SingleAlgorithm = "siso-variable-projection-log-poles-h1-diagonal-v1";
+    public const string SingleExpandedAlgorithm = "siso-variable-projection-expanded-frequency-v2";
     public const int MaximumIterations = 40;
+    public const int MaximumExpandedIterations = 80;
     public SharedModalRefinement(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data) : this(new ModalRefinementInput(input), baseline, data) { }
     public SharedModalRefinement(ModalRefinementInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data)
     {
-        if (data is null || data.Algorithm != (input.IsSingleResponse ? SingleAlgorithm : Algorithm) || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
-            data.Iterations is < 0 or > MaximumIterations || data.Poles is null || data.Channels is null ||
+        var expanded = input.IsSingleResponse && data?.Algorithm == SingleExpandedAlgorithm;
+        if (data is null || !expanded && data.Algorithm != (input.IsSingleResponse ? SingleAlgorithm : Algorithm) || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
+            data.Iterations < 0 || data.Iterations > (expanded ? MaximumExpandedIterations : MaximumIterations) || data.Poles is null || data.Channels is null ||
             data.Poles.Count is < 1 or > 8 || data.Channels.Count != input.Channels.Count ||
             (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000 ||
             data.Weighting == SharedRefinementWeighting.H1OutputNoise && !data.AssumptionsConfirmed ||
@@ -86,7 +89,9 @@ public sealed class SharedModalRefinement
             var p = data.Poles[j];
             if (p is null || !double.IsFinite(p.FrequencyHz) || !double.IsFinite(p.DampingRatio) || p.DampingRatio is < .0001 or > .199 ||
                 p.FrequencyHz <= input.Options.MinimumHz || p.FrequencyHz >= input.Options.MaximumHz ||
-                Math.Abs(p.FrequencyHz / originals[j].FrequencyHz - 1) > .05000001 || j > 0 && p.FrequencyHz <= data.Poles[j - 1].FrequencyHz)
+                Math.Abs(p.FrequencyHz / originals[j].FrequencyHz - 1) > (expanded ? .20000001 : .05000001) || j > 0 && p.FrequencyHz <= data.Poles[j - 1].FrequencyHz ||
+                expanded && (j > 0 && p.FrequencyHz < (originals[j - 1].FrequencyHz + originals[j].FrequencyHz) / 2 ||
+                    j < originals.Count - 1 && p.FrequencyHz > (originals[j + 1].FrequencyHz + originals[j].FrequencyHz) / 2))
                 throw new ArgumentException("精修极点越出局部频率范围、次序或阻尼范围。");
         }
         for (var c = 0; c < data.Channels.Count; c++)

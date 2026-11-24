@@ -58,8 +58,17 @@ internal static partial class Program
             Require(!vm.AdoptSingleRefinementCommand.CanExecute(null) && vm.SingleAdoptionStatus.Contains("需复核"), "Incomplete model could be adopted");
             panel.IsExpanded = true; await Render("review-required-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
             vm.AnalysisMinimum="-";Require(vm.SingleScanPending && !vm.RefineSingleEqualCommand.CanExecute(null),"Stale settings not guarded");await Render("pending-settings",900,680);
+            vm.AnalysisMinimum = "20";
+            vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.VectorFitting);
+            await vm.RunAnalysisAsync(); Require(vm.AdvancedModal?.Options.Method == ModalIdentificationMethod.VectorFitting, vm.ErrorMessage);
+            Require(vm.AdvancedModal!.Orders.All(o => o.Failure is not null || o.VectorFitting is not null), "Missing VF diagnostics");
+            if (((FrameworkElement)view.FindName("SettingsCard")).Visibility != Visibility.Visible)
+                ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ((FrameworkElement)view.FindName("IdentificationSelector")).BringIntoView();
+            await Render("vf-settings-wide",1200,820);
+            await Render("vf-stability-small",760,600,(FrameworkElement)view.FindName("StabilityPlot"));
             Require(hardware.Calls==0,"Hardware used"); Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Frequencies=vm.AdvancedModal!.SelectedPoles.Select(p=>p.FrequencyHz),vm.AdvancedModal.RelativeError,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new { HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,VectorFittingVerified=true,Reopened=true,AdoptionRoundTrip=true,ReviewRequiredBlocked=true,Screenshots=images },new JsonSerializerOptions{WriteIndented=true}));
             Console.WriteLine("Single refinement UI validation passed: "+output);
         }
         finally { window.DataContext=null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level=oldLevel; }

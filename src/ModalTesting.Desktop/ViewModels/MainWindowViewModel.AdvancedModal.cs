@@ -8,6 +8,8 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
+public sealed record ModalIdentificationOption(ModalIdentificationMethod Method, string Label);
+
 public sealed class AdvancedPoleRow(ModalPole pole, bool selected, Action changed, SharedPoleEvidence? consistency = null, SharedCandidateEvidence? review = null, SingleCandidateEvidence? singleReview = null, Action<AdvancedPoleRow>? selectionChanged = null) : INotifyPropertyChanged
 {
     private bool included = selected;
@@ -48,7 +50,7 @@ public sealed partial class MainWindowViewModel
         (SingleSelectionPending || SingleScanPending ? " · 设置有修改，下表仍为已计算结果。" : "");
     public string AdvancedSelectionSummary => $"已勾选 {AdvancedRows.Count(r => r.Included)} 个候选 · 已计算 {AdvancedModal?.Selected.Count ?? 0} 个模态";
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
-        $"LSCF · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
+        $"{scan.Options.MethodLabel} · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
         ((scan.AdoptedRefinement?.RelativeErrors[0] ?? scan.RelativeError) is { } error ? $"已选 {scan.Selected.Count} 个极点 · 当前使用{scan.ResultOrigin} · 复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
     public string AdvancedCriteria => AdvancedModal is not { } scan ? "" :
         $"频率容差 {scan.Options.FrequencyTolerance:P2}；阻尼容差 {scan.Options.DampingTolerance:P1}；推荐需连续通过 {scan.Options.StableTransitions} 次比较。稳定仅表示跨阶次重复，仍需复核激励、相干与残差。";
@@ -58,6 +60,8 @@ public sealed partial class MainWindowViewModel
         {
             if(AdvancedModal is not { } result || result.Selected.Count==0) return "尚未提交重构；请在图表和候选列表中复核。";
             var warnings=new List<string>();
+            var duplicatePairs = SingleDuplicateCandidates.Find(result, result.Selected.Select(p => p.PoleKey));
+            if (duplicatePairs.Count > 0) warnings.Add($"所选模态中有 {duplicatePairs.Count} 组相近断链，可能重复；请在稳定图核对代表点。");
             if(result.RelativeError>.05) warnings.Add("重构相对误差超过 5%，请复核选段、候选数量及数据质量。");
             foreach(var p in result.SelectedPoles)
             {
@@ -70,7 +74,7 @@ public sealed partial class MainWindowViewModel
         }
     }
     public string AdvancedDiagnostics => AdvancedModal is not { } s ? "" : string.Join("\n", s.Orders.Select(o =>
-        $"模型阶次 {o.Order}：{(o.Failure is null ? $"保留 {o.Poles.Count} 个正频率极点，排除 {o.ExcludedPoles} 个实根/不稳定/越界根，有效秩 {o.EffectiveRank}/{o.Order}" : o.Failure)}")) +
+        $"模型阶次 {o.Order}：{(o.Failure is not null ? o.Failure : o.VectorFitting is { } vf ? $"VF 保留 {o.Poles.Count} 个正频率极点；取第 {vf.BestIteration}/{vf.Iterations} 次，迁移秩 {vf.RelocationRank}/{2 * o.Order + 1}，留数秩 {vf.ResidueRank}/{o.Order + 1}，有理模型误差 {vf.RationalRelativeError:P3}" : $"保留 {o.Poles.Count} 个正频率极点，排除 {o.ExcludedPoles} 个实根/不稳定/越界根，有效秩 {o.EffectiveRank}/{o.Order}")}")) +
         "\n有效秩小于模型阶次表示过阶或病态，不能据此认定新增模态。低于约 5 个频点覆盖的共振半宽，其阻尼需更细分辨率复核。\n" +
         string.Join("\n", CurrentSignalTransfer?.Spectrum.Warnings ?? []);
     public PlotModel? AdvancedStabilityPlot { get; private set; }
@@ -87,7 +91,7 @@ public sealed partial class MainWindowViewModel
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
             foreach (var row in AdvancedRows) row.Included = keys.Contains(row.Pole.Key);
         }, () => !IsBusy && HasAdvancedScan);
-        ReconstructAdvancedCommand = new(() => _ = ReconstructAdvancedAsync(), () => !IsBusy && HasAdvancedScan && AdvancedRows.Any(r=>r.Included));
+        ReconstructAdvancedCommand = new(() => _ = ReconstructAdvancedAsync(), () => !IsBusy && HasAdvancedScan && !SingleScanPending && AdvancedRows.Any(r=>r.Included));
     }
     public async Task ScanAdvancedAsync(CancellationToken token = default)
     {
@@ -97,7 +101,8 @@ public sealed partial class MainWindowViewModel
         try
         {
             var options = new ModalScanOptions(low, high, int.Parse(AdvancedLowOrder,CultureInfo.InvariantCulture), int.Parse(AdvancedHighOrder,CultureInfo.InvariantCulture),
-                double.Parse(AdvancedFrequencyTolerance,CultureInfo.InvariantCulture)/100, double.Parse(AdvancedDampingTolerance,CultureInfo.InvariantCulture)/100);
+                double.Parse(AdvancedFrequencyTolerance,CultureInfo.InvariantCulture)/100, double.Parse(AdvancedDampingTolerance,CultureInfo.InvariantCulture)/100)
+                { Method = AdvancedIdentification.Method };
             options.Validate(); IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描模型阶次…";
             var result = await AdvancedModalIdentifier.ScanAsync(Data, options, cancellation.Token, new Progress<int>(order => { if (ReferenceEquals(advancedCancellation,cancellation)) StatusText=$"正在扫描：已完成模型阶次 {order}/{options.MaximumOrder}…"; }));
             var transfer = CurrentSignalTransfer; var reviewOptions = new SingleCandidateReviewOptions(NoiseAssumptionsConfirmed: SingleCandidateNoiseConfirmed);
@@ -113,7 +118,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task ReconstructAdvancedAsync(CancellationToken token = default)
     {
-        if (IsBusy || AdvancedModal is not { } scan || !HasAdvancedScan) return;
+        if (IsBusy || AdvancedModal is not { } scan || !HasAdvancedScan || SingleScanPending) return;
         var keys = AdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token); advancedCancellation = cancellation;
         try
@@ -131,6 +136,9 @@ public sealed partial class MainWindowViewModel
     private void RestoreAdvanced(AdvancedModalResult? scan)
     {
         AdvancedModal = scan;
+        advancedIdentification = ModalIdentificationMethods.Single(m => m.Method == (scan?.Options.Method ?? ModalIdentificationMethod.Lscf));
+        Changed(nameof(AdvancedIdentification));
+        Changed(nameof(AdvancedStabilityName));
         SingleRepresentatives = scan is null ? null : new(scan);
         RestoreSingleRefinement();
         if (scan is not null)

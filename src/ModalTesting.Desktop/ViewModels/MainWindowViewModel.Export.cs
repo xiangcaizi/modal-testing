@@ -13,7 +13,7 @@ public sealed record ExportFormatOption(ExportFormat Kind, string Label);
 public sealed partial class MainWindowViewModel
 {
     private static readonly ExportSourceOption[] AllExportSources = [new(ExportSource.ImportedFrf, "当前频响曲线"), new(ExportSource.SignalH1, "原始 H1（加速度/力）与相干"), new(ExportSource.ImpactH1, "旧敲击 H1（加速度/力）"),
-        new(ExportSource.ImportedFit, "当前频响项单模态拟合"), new(ExportSource.ImpactFit, "旧敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态"), new(ExportSource.AdvancedModes, "高级识别 LSCF"), new(ExportSource.AdvancedSharedModes, "多响应共享极点 LSCF"), new(ExportSource.Cmif, "CMIF · 频响矩阵"), new(ExportSource.PolyreferenceModes, "矩阵 pLSCF · 多参考")];
+        new(ExportSource.ImportedFit, "当前频响项单模态拟合"), new(ExportSource.ImpactFit, "旧敲击 H1 的单模态拟合"), new(ExportSource.JointFit, "多模态联合拟合"), new(ExportSource.SharedModes, "多测点共同模态"), new(ExportSource.AdvancedModes, "高级识别 · 当前算法"), new(ExportSource.AdvancedSharedModes, "多响应共享极点 LSCF"), new(ExportSource.Cmif, "CMIF · 频响矩阵"), new(ExportSource.PolyreferenceModes, "矩阵 pLSCF · 多参考")];
     private static readonly ExportContentOption[] AllExportContents = [new(ExportContent.Curve, "复数曲线"), new(ExportContent.Comparison, "输入、拟合与残差比较"),
         new(ExportContent.Parameters, "模态参数"), new(ExportContent.Stability, "稳定性检查摘要"), new(ExportContent.Shapes, "各测点相对振型"), new(ExportContent.ModePairs, "已选模态可分辨性"),
         new(ExportContent.RefinementParameters, "精修前后参数"), new(ExportContent.RefinementComparison, "精修曲线与权重")];

@@ -1,0 +1,110 @@
+{
+  "version": "0.66.0",
+  "date": "2026-11-24",
+  "baseline": "8cf68e2a21cfc0e153392f6e9e5277b0f28a6f95",
+  "inputSnapshot": "artifacts\\analysis\\modal-27-29\\run-20261124-032551\\snapshot.mtproj",
+  "inputSha256": "b09fda2beba933ce2e73a967ea97c06b0bc7e2c1048a89e153807147cc8fd865",
+  "measurementId": "00aa81bf-3181-4ce8-bb02-1c0801cfd28b",
+  "cases": [
+    {
+      "bandHz": [
+        23,
+        200
+      ],
+      "vfBestPerOrderReconstructionError": 0.15730296820766107,
+      "recommendedCount": 0
+    },
+    {
+      "bandHz": [
+        15,
+        45
+      ],
+      "vfBestPerOrderReconstructionError": 0.1293549836103942,
+      "recommendedCount": 0
+    },
+    {
+      "bandHz": [
+        20,
+        60
+      ],
+      "vfBestPerOrderReconstructionError": 0.13279840907335996,
+      "recommendedCount": 0
+    }
+  ],
+  "refinement": {
+    "Label": "current-selection-refinement",
+    "Before": 0.4348298261115256,
+    "After": 0.16939053696908607,
+    "Data": {
+      "Algorithm": "siso-variable-projection-expanded-frequency-v2",
+      "Weighting": 0,
+      "AssumptionsConfirmed": false,
+      "Iterations": 80,
+      "Stop": 3,
+      "Poles": [
+        {
+          "OriginalKey": "24:0",
+          "FrequencyHz": 30.39075193298712,
+          "DampingRatio": 0.199
+        },
+        {
+          "OriginalKey": "24:1",
+          "FrequencyHz": 39.373771561105436,
+          "DampingRatio": 0.09754598664060132
+        },
+        {
+          "OriginalKey": "24:3",
+          "FrequencyHz": 95.28463475820196,
+          "DampingRatio": 0.199
+        }
+      ],
+      "Channels": [
+        {
+          "MeasurementId": "00000000-0000-0000-0000-000000000000",
+          "Residues": [
+            {
+              "PoleKey": "24:0",
+              "Real": -1.1653989715774594e-05,
+              "Imaginary": 0.0002346545166865823
+            },
+            {
+              "PoleKey": "24:1",
+              "Real": -7.03375099262606e-05,
+              "Imaginary": 5.381399738407785e-05
+            },
+            {
+              "PoleKey": "24:3",
+              "Real": -6.477692968081819e-05,
+              "Imaginary": 0.0002013555226511716
+            }
+          ],
+          "UpperResidual": -1.682311655353259e-07,
+          "LowerResidual": -0.05649726571897372
+        }
+      ],
+      "NoiseSourceFingerprint": "B97F954DDF7D2BB29680B9801D40C49212B4D12ABC17493C2D7BFB980930651A"
+    },
+    "CanAdoptRefinement": false,
+    "RefinementAdoptionReason": "精修需复核，继续使用原重构。前后共振窗口的两侧覆盖不足；精修未满足正常收敛条件，请查看停止原因；部分响应精修后整段误差超过 5%；噪声依据不完整，仅可比较原始残差；未确认噪声适用条件，噪声比仅供观察；精修未满足正常收敛条件，请查看停止原因；部分响应精修后整段误差超过 5%；噪声依据不完整，仅可比较原始残差；未确认噪声适用条件，噪声比仅供观察"
+  },
+  "tests": {
+    "Core": 208,
+    "Storage": 393,
+    "Integration": 389,
+    "Numerics": 313,
+    "Acquisition": 101
+  },
+  "uiReport": "artifacts/validation/single-refinement-ui/20261124-113302/report.json",
+  "lscfBaselineBestPerOrderReconstructionError": 0.3099400737221033,
+  "sourceHashes": {
+    "src/ModalTesting.Numerics/ModalFitting/VectorFittingIdentifier.cs": "05ac1c281ad8521c0de0ef7223e69e36a5fe7aa333a03280ef72ae0748ed2615",
+    "src/ModalTesting.Numerics/ModalFitting/SharedModalRefiner.cs": "5b16bea7c7eb41d9aa7041a51f417a475607a79a31547dacadaf0b9b06f6efb2",
+    "src/ModalTesting.Core/Models/SharedModalRefinement.cs": "85e30177a3fadf3004a97d351e9fc9ab3faec57205496b92b8216ff49631003c"
+  },
+  "limits": [
+    "VF optional; not automatic default replacement",
+    "Equal weights; prior H1-weighted study is not a performance claim for this release",
+    "No stable accepted 27/29 Hz modal pair established on the recorded data",
+    "Refinement keeps mode count fixed; expanded attempt remains unadoptable for this record"
+  ]
+}

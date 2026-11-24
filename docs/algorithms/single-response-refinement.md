@@ -1,5 +1,7 @@
 # 单响应局部参数精修（0.52）
 
+0.66 增加有条件的扩大频率搜索，保留独立算法标识与旧结果校验，见 [VF 与精修范围说明](vector-fitting.md)。下文 v1 与历史验证结论保留。
+
 算法标识 `siso-variable-projection-log-poles-h1-diagonal-v1`，派生复核 `single-refinement-fixed-union-window-review-v1`。单响应和共享响应共用变量投影计算、权重构造和残差计算，不复制或伪造第二个响应。共同模态的算法标识及原判断保持。
 
 ## 计算和依据

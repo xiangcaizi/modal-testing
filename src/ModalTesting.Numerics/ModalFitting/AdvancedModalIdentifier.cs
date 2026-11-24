@@ -14,6 +14,8 @@ public static partial class AdvancedModalIdentifier
     public static AdvancedModalResult Scan(FrequencyResponse input, ModalScanOptions options,
         CancellationToken token = default, IProgress<int>? progress = null)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.Method == ModalIdentificationMethod.VectorFitting) return VectorFittingIdentifier.Scan(input, options, token, progress);
         var band = AdvancedModalResult.SelectBand(input, options);
         return new(input, options, ScanOrders([band], options, token, progress));
     }
@@ -108,7 +110,7 @@ public static partial class AdvancedModalIdentifier
         return scans;
     }
 
-    private static ModalPole[] Match(int order, List<(double F, double Z)> values, ModalPole[] previous, ModalScanOptions options)
+    internal static ModalPole[] Match(int order, List<(double F, double Z)> values, ModalPole[] previous, ModalScanOptions options)
     {
         // One-to-one matching prevents two nearby poles borrowing stability from the same predecessor.
         var edges = values.SelectMany((v, i) => previous.Select(p => new

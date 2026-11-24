@@ -33,7 +33,7 @@ public sealed class ModalAnalysisVersion
     public string InputIdentity { get; }
     public AdvancedModalResult? Single => Snapshot.SelectedMeasurement.Data.AdvancedModal;
     public bool IsSingle => Single is not null;
-    public string Method => Single is { } single ? "单响应 LSCF" + (single.Refinement is { } refined ? " + " + (refined.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "普通精修") + (single.RefinementAdopted ? "（已采用）" : "（未采用）") : "") : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
+    public string Method => Single is { } single ? "单响应 " + single.Options.MethodLabel + (single.Refinement is { } refined ? " + " + (refined.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "普通精修") + (single.RefinementAdopted ? "（已采用）" : "（未采用）") : "") : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
         ? "共享 LSCF + " + (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "等通道精修") : "共享极点 LSCF";
     public double MinimumHz => Single?.Options.MinimumHz ?? Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
     public double MaximumHz => Single?.Options.MaximumHz ?? Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;

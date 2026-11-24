@@ -1,4 +1,6 @@
-# FRF / CSV 结果导出（0.65.0）
+# FRF / CSV 结果导出（0.66.0）
+
+0.66：单响应高级结果的 `algorithm` 记录当前导出实际算法（LSCF、VF 或精修）；采用状态字段附加 `identification_algorithm`，即使导出精修参数也保留候选识别方法。VF 扫描的 `effective_rank` 留空，追加 `vf_iterations/vf_best_iteration/vf_relocation_rank/vf_residue_rank/vf_rational_relative_error/vf_flipped_roots`。有理模型误差不是过滤后模态重构误差，不据此自动采用。
 
 0.65 增加 `AdvancedModes / CurrentParameters`：CSV 每个当前采用模态一行。结果表和该导出使用同一参数集合；`result_origin` 区分 `original-reconstruction` 与 `adopted-refinement`，不因仅计算了精修而自动采用。
 
@@ -12,7 +14,7 @@
 
 0.53 单响应高级识别的完整扫描和原参数 CSV 增加 `candidate_*` 质量字段，包含实际已应用策略、来源、逐阶/局部误差、噪声比、分辨率/覆盖、推荐连续次数、留数/残余项及固定门槛。草稿不改变导出；旧扫描未评估值留空。单响应不输出响应间 MAC，精修后 `review_*` 与候选复核分开。详见[单响应候选算法](../algorithms/single-candidate-review.md)。
 
-实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 31，普通导出使用选中频响项；共同模态使用所有参与项；命名版本导出使用保存的历史快照。
+实现位于 `Storage/Exports/ResultExport.cs` 和 `ResultExportWriter.cs`。输入是不可变 `ModalProject` 快照，导出不修改工程，不重新拟合、不重算谱、不推断模态质量/刚度参数。当前工程格式为 33，普通导出使用选中频响项；共同模态使用所有参与项；命名版本导出使用保存的历史快照。
 
 ## 来源和内容
 

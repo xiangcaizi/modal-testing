@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.63.0；写入工程格式版本：32，支持读取版本 1—32。
+应用版本：0.66.0；写入工程格式版本：33，支持读取版本 1—33。
+
+v33：单响应扫描 Options 增加可选 method（缺省 Lscf，VectorFitting 对应独立算法标识）；VF 每阶保存 vectorFitting 数值诊断，不能伪装为 LSCF 或省略诊断。新增扩大频率搜索的精修算法标识，频率允许相对初值 ±20%，仍受相邻初值中点和频段约束；旧 v1 保持 ±5%。方法与精修保留于命名版本，重开不重新识别。旧版本号不能携带这些新结果。
 
 0.63 新增可选 `workbench.liveImpact`：`enabled`、`targetCount`、`segmentLength`、`threshold`、`preTrigger`、`tailLimit`、`preLimit`。除 enabled 外均为最多 128 字符、不含控制字符的参数草稿；允许保留未完成输入，开始采集前解析并验证。默认未编辑设置可省略该字段，低于 v32 的工程拒绝携带非空 liveImpact。实时候选决定与自动 H1 使用既有 frequencyDrafts 结构，重开不启动硬件或重新计算。旧工程另存升级，信号原始格式不变。
 

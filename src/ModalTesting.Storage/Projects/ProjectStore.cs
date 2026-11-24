@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 32;
+    public const int FormatVersion = 33;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -175,6 +175,9 @@ public sealed partial class ProjectStore
         if (document.Version < 12 && document.SignalSetup is { } setup && (setup.Channels.Count != 2 || setup.Channels.Any(c => c.InputChannel is not null)))
             throw new FormatException("旧版工程不能包含可变通道或物理输入绑定。");
         ValidateMeasurements(document);
+        if (document.Version < 33 && (document.Measurements ?? []).Concat(document.AnalysisVersions?.SelectMany(v => v?.Measurements ?? []) ?? [])
+            .Any(m => m?.AdvancedModal is { } a && (a.Options?.Method == ModalIdentificationMethod.VectorFitting || a.Refinement?.Algorithm == SharedModalRefinement.SingleExpandedAlgorithm)))
+            throw new FormatException("VF 和扩大频率搜索的精修结果需要工程格式版本 33。");
         if (document.Version < 17 && (document.SignalSetup?.Channels.Any(c => c.Input is not null) == true ||
             document.Measurements?.Any(m => m.SignalTransfer?.Source.Header.Configuration?.Setup.Channels.Any(c => c.Input is not null) == true ||
                 m.SignalTransfer?.Source.Header.Channels.Any(c => c.ExcitationAmps != 0) == true) == true))
