@@ -12,6 +12,9 @@ public sealed partial class ResultExportWriter
         await TextEntry("model.json", JsonSerializer.Serialize(model.Metadata, new JsonSerializerOptions { WriteIndented = true }));
         await CsvEntry("parameters.csv", model.RealFit is null ? ResultExport.DynamicsParameterHeaders : ResultExport.RealModalParameterHeaders, ResultExport.DynamicsParameterRows(model));
         await CsvEntry("frf.csv", ResultExport.DynamicsCurveHeaders, ResultExport.DynamicsCurveRows(model));
+        var parameterHeaders = model.RealFit is null ? ResultExport.DynamicsParameterHeaders : ResultExport.RealModalParameterHeaders;
+        await CsvEntry("模态参数.csv", DynamicsTableText.Headers(parameterHeaders, model), DynamicsTableText.Rows(parameterHeaders, ResultExport.DynamicsParameterRows(model)));
+        await CsvEntry("频响曲线.csv", DynamicsTableText.Headers(ResultExport.DynamicsCurveHeaders, model), DynamicsTableText.Rows(ResultExport.DynamicsCurveHeaders, ResultExport.DynamicsCurveRows(model)));
         foreach (var name in new[] { "README.txt", "reconstruct.py", "reconstruct_model.m" })
         {
             token.ThrowIfCancellationRequested();

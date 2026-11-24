@@ -13,8 +13,10 @@ public sealed partial class ResultExport
             throw new ArgumentException("动力学导出使用已保存的高级识别结果、SI 单位和完整拟合频段；参数/曲线为 CSV，模型包为 ZIP。");
         var model = new DynamicsModelExport(project.SelectedMeasurement, request.ResultSelection);
         var parameters = request.Content != ExportContent.DynamicsComparison;
-        return new(request, parameters ? model.RealFit is null ? DynamicsParameterHeaders : RealModalParameterHeaders : DynamicsCurveHeaders,
-            () => parameters ? DynamicsParameterRows(model) : DynamicsCurveRows(model), null, FrfUnit.MetresPerNewton,
+        var englishHeaders = parameters ? model.RealFit is null ? DynamicsParameterHeaders : RealModalParameterHeaders : DynamicsCurveHeaders;
+        var chinese = request.TableLanguage == DynamicsTableLanguage.Chinese;
+        return new(request, chinese ? DynamicsTableText.Headers(englishHeaders, model) : englishHeaders,
+            () => chinese ? DynamicsTableText.Rows(englishHeaders, parameters ? DynamicsParameterRows(model) : DynamicsCurveRows(model)) : parameters ? DynamicsParameterRows(model) : DynamicsCurveRows(model), null, FrfUnit.MetresPerNewton,
             model.RealFit is { } fit ? "实模态动力学参数 · "+(fit.NeedsReview?"需复核":"当前拟合条件满足") : model.Selection == DynamicsResultSelection.Original ? "原识别结果" : model.AdoptionEligible == true ? "本次精修结果 · 满足采用条件" : "本次精修结果 · 需复核") { Dynamics = model };
     }
     internal static readonly string[] DynamicsParameterHeaders = ["mode_number", "frequency_hz", "damping_ratio", "pole_real_per_s", "pole_imaginary_per_s",

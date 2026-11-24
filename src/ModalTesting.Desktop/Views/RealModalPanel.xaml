@@ -15,7 +15,9 @@
      <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="46"/>
      <DataGridTextColumn Header="频率&#10;Hz" Binding="{Binding FrequencyHz,StringFormat=G6}" Width="*" MinWidth="80"/>
      <DataGridTextColumn Header="阻尼比&#10;%" Binding="{Binding DampingPercent,StringFormat=G5}" Width="*" MinWidth="70"/>
-     <DataGridTextColumn Header="质量 m&#10;kg" Binding="{Binding MassKg,StringFormat=G6}" Width="*" MinWidth="80"/>
+     <DataGridTextColumn Header="质量 m&#10;kg" Binding="{Binding MassKg,StringFormat=G6,TargetNullValue=未确定}" Width="*" MinWidth="100">
+      <DataGridTextColumn.HeaderTemplate><DataTemplate><TextBlock Text="{Binding DataContext.RealModalMassHeader,RelativeSource={RelativeSource AncestorType=DataGrid}}"/></DataTemplate></DataGridTextColumn.HeaderTemplate>
+     </DataGridTextColumn>
      <DataGridTextColumn Header="阻尼 c&#10;N·s/m" Binding="{Binding DampingNsPerM,StringFormat=G6}" Width="*" MinWidth="90"/>
      <DataGridTextColumn Header="刚度 k&#10;N/m" Binding="{Binding StiffnessNPerM,StringFormat=G6}" Width="*" MinWidth="90"/>
      <DataGridTextColumn Header="响应&#10;参与系数" Binding="{Binding ResponseGain,StringFormat=G6}" Width="*" MinWidth="90"/>

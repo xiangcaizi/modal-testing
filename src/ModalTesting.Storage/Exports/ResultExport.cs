@@ -11,8 +11,10 @@ namespace ModalTesting.Storage.Exports;
 public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes }
 public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison, CurrentParameters, DynamicsParameters, DynamicsComparison, DynamicsPackage }
 public enum ExportFormat { Frf, Csv, Zip }
+public enum DynamicsTableLanguage { English, Chinese }
 public sealed record ResultExportRequest(ExportSource Source, ExportContent Content, ExportFormat Format,
-    FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null, DynamicsResultSelection ResultSelection = DynamicsResultSelection.Original);
+    FrfUnit? Unit = null, double? MinimumHz = null, double? MaximumHz = null, DynamicsResultSelection ResultSelection = DynamicsResultSelection.Original,
+    DynamicsTableLanguage TableLanguage = DynamicsTableLanguage.English);
 
 /// <summary>A prepared immutable project snapshot; no computation or UI state is changed by export.</summary>
 public sealed partial class ResultExport
@@ -33,11 +35,11 @@ public sealed partial class ResultExport
     public static ResultExport Prepare(ModalProject project, ResultExportRequest request)
     {
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
-        if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format))
+        if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format) || !Enum.IsDefined(request.TableLanguage))
             throw new ArgumentException("未知的导出来源、内容或格式。");
         if (request.Content is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage)
             return PrepareDynamics(project, request);
-        if (request.Format == ExportFormat.Zip || request.ResultSelection != DynamicsResultSelection.Original)
+        if (request.Format == ExportFormat.Zip || request.ResultSelection != DynamicsResultSelection.Original || request.TableLanguage != DynamicsTableLanguage.English)
             throw new ArgumentException("模型包和显式结果选择仅用于动力学导出。");
         if (request.Content == ExportContent.CurrentParameters && request.Source != ExportSource.AdvancedModes)
             throw new ArgumentException("当前采用参数仅适用于单响应高级识别结果。");

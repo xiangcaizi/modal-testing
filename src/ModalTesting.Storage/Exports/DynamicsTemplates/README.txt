@@ -1,5 +1,10 @@
 动力学模型包 · modal-dynamics-v1
 
+中文查看：打开“模态参数.csv”和“频响曲线.csv”。列名、方向和状态为中文，数值与英文表一致。
+程序读取：parameters.csv、frf.csv、model.json 的英文接口保持兼容，附带示例继续读取这些文件。
+质量列为空时请看“质量参数说明”：复数精修并不自动成为实模态质量—阻尼—刚度模型。
+实模态表明确区分“归一化质量”和“测点等效质量”，不得把归一化 m=1 kg 当作测得的质量。
+
 实模态结果（result_origin=real-modal）
   parameters.csv 直接给出频率、阻尼比、质量 m、阻尼系数 c、刚度 k、输入/响应参与系数。
   必须读取 normalization 或 model.json 的 real_modal.basis：

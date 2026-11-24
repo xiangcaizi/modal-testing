@@ -78,4 +78,20 @@ public sealed class RealModalWorkflowTests : IDisposable
         Assert.False(await vm.OpenProjectAsync(PathOf("invalid.mtproj")));Assert.Same(before,vm.AdvancedModal);
     }
     public void Dispose()=>Directory.Delete(directory,true);
+
+    [Theory][InlineData(true)][InlineData(false)]
+    public async Task CurrentExportUsesRealModelAndChineseTableDistinguishesNormalization(bool transfer)
+    {
+        var vm=await Prepare(transfer);vm.SelectedRealModalBasisKind=transfer?RealModalBasis.TransferUnitMass:RealModalBasis.DrivingPoint;
+        await vm.FitRealModalAsync();Assert.False(vm.HasError,vm.ErrorMessage);Assert.True(await vm.SaveProjectAsync(PathOf("saved.mtproj")));
+        Assert.True(await vm.OpenProjectAsync(PathOf("saved.mtproj")));vm.ExportAnalysisCommand.Execute(null);
+        Assert.Equal(DynamicsResultSelection.RealModal,vm.SelectedDynamicsResult.Kind);Assert.False(vm.EnglishDynamicsTable);
+        Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);Assert.True(await vm.ExportResultsAsync(PathOf("参数.csv")),vm.ErrorMessage);
+        var row=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("参数.csv")))[0];
+        Assert.Equal("实模态动力学结果",row["结果来源"]);Assert.Contains(transfer?"单位质量归一化":"同点同向",row["参数归一化方式"]);
+        Assert.Equal(transfer?1:2,row.Number(transfer?"归一化质量 m (kg)":"测点等效质量 m (kg)"),6);
+        vm.OpenRealModalFromExportCommand.Execute(null);Assert.Equal(2,vm.SelectedTab);Assert.True(vm.IsAdvancedAnalysis);Assert.True(vm.ConsumeRealModalNavigationRequest());
+        Assert.False(vm.IsDirty);Assert.True(vm.PrepareDynamicsExport(false));Assert.Equal(DynamicsResultSelection.Original,vm.SelectedDynamicsResult.Kind);
+        Assert.True(vm.PrepareCurrentDynamicsExport());Assert.Equal(DynamicsResultSelection.RealModal,vm.SelectedDynamicsResult.Kind);
+    }
 }

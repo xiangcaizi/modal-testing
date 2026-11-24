@@ -37,7 +37,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/current-measurement.md') -Destination (Join-Path $docPath 'user-guide/current-measurement.md')
-    foreach ($doc in @('user-guide/real-modal-dynamics.md', 'algorithms/real-modal-dynamics.md', 'user-guide/dynamics-export.md', 'formats/dynamics-model.md')) {
+    foreach ($doc in @('requirements/dynamics-export-localization.md', 'user-guide/real-modal-dynamics.md', 'algorithms/real-modal-dynamics.md', 'user-guide/dynamics-export.md', 'formats/dynamics-model.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-analysis-versions.md') -Destination (Join-Path $docPath 'user-guide/single-analysis-versions.md')

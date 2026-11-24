@@ -64,7 +64,7 @@ internal static partial class PackageVerification
             Check(await model.ExportResultsAsync(dynamicsPath),model.ErrorMessage);
             using(var package=System.IO.Compression.ZipFile.OpenRead(dynamicsPath))
             {
-                Check(package.Entries.Count==6 && package.GetEntry("reconstruct.py") is not null && package.GetEntry("reconstruct_model.m") is not null,"Dynamics templates missing from portable package.");
+                Check(package.Entries.Count==8 && package.GetEntry("模态参数.csv") is not null && package.GetEntry("频响曲线.csv") is not null && package.GetEntry("reconstruct.py") is not null && package.GetEntry("reconstruct_model.m") is not null,"Dynamics tables/templates missing from portable package.");
                 using var metadata=System.Text.Json.JsonDocument.Parse(package.GetEntry("model.json")!.Open());
                 Check(metadata.RootElement.GetProperty("result_origin").GetString()=="refinement","Dynamics package exported the wrong result.");
             }

@@ -29,6 +29,8 @@ internal static partial class Program
             if(selection==DynamicsResultSelection.RealModal && project.SelectedMeasurement.Data.AdvancedModal?.RealModal is null) continue;
             var export=ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsPackage,ExportFormat.Zip,ResultSelection:selection));
             var path=Path.Combine(output,selection+".zip");await new ResultExportWriter().WriteFileAsync(path,export);
+            var chinese=ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsParameters,ExportFormat.Csv,ResultSelection:selection,TableLanguage:DynamicsTableLanguage.Chinese));
+            await new ResultExportWriter().WriteFileAsync(Path.Combine(output,selection+"-中文参数.csv"),chinese);
             var model=export.Dynamics!;
             var difference=model.Fitted.Max(s=>(s.Value-model.ResponseAt(s.FrequencyHz)).Magnitude);
             Require(difference<=model.Fitted.Max(s=>s.Magnitude)*1e-10+1e-30,"Export coefficients do not reconstruct the saved curve");

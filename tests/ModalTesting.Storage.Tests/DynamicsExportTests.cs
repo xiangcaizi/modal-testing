@@ -79,7 +79,7 @@ public sealed class DynamicsExportTests : IDisposable
         var path=Path.Combine(directory,"model.zip");var writer=new ResultExportWriter();await writer.WriteFileAsync(path,export);
         using(var zip=ZipFile.OpenRead(path))
         {
-            Assert.Equal(new[]{"README.txt","frf.csv","model.json","parameters.csv","reconstruct.py","reconstruct_model.m"}.Order(StringComparer.Ordinal),zip.Entries.Select(e=>e.FullName).Order(StringComparer.Ordinal));
+            Assert.Equal(new[]{"README.txt","frf.csv","model.json","parameters.csv","reconstruct.py","reconstruct_model.m","模态参数.csv","频响曲线.csv"}.Order(StringComparer.Ordinal),zip.Entries.Select(e=>e.FullName).Order(StringComparer.Ordinal));
             using var json=JsonDocument.Parse(zip.GetEntry("model.json")!.Open());var root=json.RootElement;
             Assert.Equal("modal-dynamics-v1",root.GetProperty("schema").GetString());Assert.Equal("original-identification",root.GetProperty("result_origin").GetString());
             Assert.Equal("PositiveX",root.GetProperty("excitation").GetProperty("direction").GetString());
@@ -96,4 +96,28 @@ public sealed class DynamicsExportTests : IDisposable
         Assert.Throws<ArgumentException>(()=>ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsParameters,ExportFormat.Csv,ResultSelection:(DynamicsResultSelection)99)));
     }
     public void Dispose()=>Directory.Delete(directory,true);
+
+    [Theory][InlineData("direct")][InlineData("cross")][InlineData("complex")]
+    public async Task ChineseTablesPreserveNumbersExplainMissingMassAndRetainMachinePackage(string kind)
+    {
+        var project=Fixture(kind);
+        var csv=ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsParameters,ExportFormat.Csv,TableLanguage:DynamicsTableLanguage.Chinese));
+        var path=Path.Combine(directory,"中文.csv");await new ResultExportWriter().WriteFileAsync(path,csv);
+        Assert.True((await File.ReadAllBytesAsync(path)).Take(3).SequenceEqual(new byte[]{0xef,0xbb,0xbf}));
+        var row=Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(path)));
+        Assert.Equal(40,row.Number("固有频率 (Hz)"));Assert.Equal(.03,row.Number("阻尼比 (无量纲)"));
+        Assert.Equal("原识别结果",row["结果来源"]);Assert.Equal("正 X",row["响应方向"]);
+        if(kind=="direct") Assert.Equal(2,row.Number("测点等效质量 (kg)"),12);
+        else { Assert.Equal("",row["测点等效质量 (kg)"]);Assert.Contains(kind=="cross"?"同点同向":"复数留数",row["质量参数说明"]); }
+        var packagePath=Path.Combine(directory,"双语.zip");
+        await new ResultExportWriter().WriteFileAsync(packagePath,ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsPackage,ExportFormat.Zip)));
+        using var zip=ZipFile.OpenRead(packagePath);
+        using var chineseReader=new StreamReader(zip.GetEntry("模态参数.csv")!.Open());using var englishReader=new StreamReader(zip.GetEntry("parameters.csv")!.Open());
+        var chinese=Assert.Single(ExportCsv.Read(await chineseReader.ReadToEndAsync()));var english=Assert.Single(ExportCsv.Read(await englishReader.ReadToEndAsync()));
+        Assert.Equal(english.Number("frequency_hz"),chinese.Number("固有频率 (Hz)"));
+        Assert.Equal(english["effective_mass_kg"],chinese["测点等效质量 (kg)"]);
+        using var curvesReader=new StreamReader(zip.GetEntry("频响曲线.csv")!.Open());
+        var curves=ExportCsv.Read(await curvesReader.ReadToEndAsync());Assert.Equal(csv.Dynamics!.Fitted[0].Value.Real,curves[0].Number("模型频响实部 (m/N)"));
+        Assert.Equal(csv.Dynamics.Measured[0].FrequencyHz,curves[0].Number("频率 (Hz)"));
+    }
 }

@@ -272,7 +272,7 @@
                 </Expander>
             </StackPanel>
                 <StackPanel x:Name="CurrentParametersPanel" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
-                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出参数…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
+                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="识别／复数精修参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
                     <TextBlock Text="{Binding CurrentModalParameterSummary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                     <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
                         <DataGrid.Columns><DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="48"/><DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="*"/><DataGridTextColumn Header="阻尼 (%)" Binding="{Binding DampingPercent, StringFormat=G6}" Width="*"/><DataGridTextColumn Header="来源阶次" Binding="{Binding SourceOrder}" Width="84"/></DataGrid.Columns>

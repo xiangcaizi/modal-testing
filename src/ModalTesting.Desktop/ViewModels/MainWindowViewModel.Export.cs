@@ -78,7 +78,7 @@ public sealed partial class MainWindowViewModel
             if (advanced.Selected.Count > 0) ExportContents = showExportDiagnostics ? [..DynamicsContents, ..ExportContents] : DynamicsContents;
             if (!ReferenceEquals(advanced, exportIdentity))
             {
-                dynamicsResult = advanced.RefinementAdopted ? RefinedDynamics : OriginalDynamics;
+                dynamicsResult = advanced.RealModal is not null ? RealDynamics : advanced.RefinementAdopted ? RefinedDynamics : OriginalDynamics;
                 exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.DynamicsParameters));
             }
         }
@@ -115,7 +115,8 @@ public sealed partial class MainWindowViewModel
             low = minimum; high = maximum;
         }
         return ResultExport.Prepare(CaptureProject(), new(exportSource.Kind, exportContent.Kind, exportFormat.Kind, CanChooseExportUnit ? exportUnit : null, low, high,
-            IsDynamicsExport ? dynamicsResult.Kind : DynamicsResultSelection.Original));
+            IsDynamicsExport ? dynamicsResult.Kind : DynamicsResultSelection.Original,
+            IsDynamicsExport && !EnglishDynamicsTable ? DynamicsTableLanguage.Chinese : DynamicsTableLanguage.English));
     }
     public bool ValidateExportSelection()
     {

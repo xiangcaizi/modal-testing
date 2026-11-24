@@ -55,7 +55,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
-        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("refinement", row["result_origin"]));
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), row => Assert.Equal("复数精修结果", row["结果来源"]));
         Assert.Equal(DynamicsResultSelection.Refinement, vm.SelectedDynamicsResult.Kind);
         vm.AnalysisVersionName = "已采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var after = vm.VersionA!;
         Assert.False(before.Single!.RefinementAdopted); Assert.True(after.Single!.RefinementAdopted);
@@ -113,7 +113,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title == "精修（未采用）");
         vm.ExportSingleRefinementCommand.Execute(null);
         var csv = Path.Combine(directory, "review.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
-        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("refinement", r["result_origin"]); Assert.Equal("needs-review", r["review_status"]); });
+        Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("复数精修结果", r["结果来源"]); Assert.Equal("需复核", r["复核状态"]); });
         Assert.False(vm.AdvancedModal!.RefinementAdopted);
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
     }

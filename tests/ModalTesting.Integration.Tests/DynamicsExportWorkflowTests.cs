@@ -25,6 +25,11 @@ public sealed class DynamicsExportWorkflowTests : IDisposable
         Assert.NotNull(refined);Assert.False(original.CanAdoptRefinement);
         Assert.True(await vm.SaveProjectAsync(projectPath));Assert.False(vm.IsDirty);
         vm.ExportSingleRefinementCommand.Execute(null);
+        Assert.False(vm.EnglishDynamicsTable);
+        var chinesePath=Path.Combine(directory,"精修参数.csv");Assert.True(await vm.ExportResultsAsync(chinesePath),vm.ErrorMessage);
+        var chineseRow=Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(chinesePath)));
+        Assert.Equal("复数精修结果",chineseRow["结果来源"]);Assert.Equal("需复核",chineseRow["复核状态"]);
+        vm.EnglishDynamicsTable=true;
         Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);
         Assert.Equal(DynamicsResultSelection.Refinement,vm.SelectedDynamicsResult.Kind);
         Assert.Equal(3,vm.ExportContents.Count);Assert.Contains("可导出",vm.DynamicsExportStatus);

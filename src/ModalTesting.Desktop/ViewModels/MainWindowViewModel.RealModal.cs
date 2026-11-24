@@ -27,14 +27,29 @@ public sealed partial class MainWindowViewModel
         (fit.Data.Basis!=realModalBasis.Kind || fit.Data.ForcePolarity!=(realModalReverseForce?-1:1)?" · 设置已改，重新计算后生效":"");
     public string RealModalInterpretation => AdvancedModal?.RealModal?.Interpretation ?? "";
     public string RealModalVisibleConvention => AdvancedModal?.RealModal?.Interpretation ?? RealModalConvention;
+    public string RealModalMassHeader => AdvancedModal?.RealModal?.Data.Basis == RealModalBasis.DrivingPoint ? "测点等效质量\nkg" : "归一化质量\nkg";
     public string RealModalDetails => AdvancedModal?.RealModal is not { } fit ? "" :
         string.Join("；",fit.ReviewReasons)+$"\n{fit.Data.Iterations} 次迭代；未加权复数最小二乘，U/L 为整条模型的残余项。结果复核来自同一批数据。";
     public PlotModel? RealModalPlot { get; private set; }
     public RelayCommand FitRealModalCommand { get; private set; } = null!;
     public RelayCommand ExportRealModalCommand { get; private set; } = null!;
+    public RelayCommand OpenRealModalFromExportCommand { get; private set; } = null!;
+    public bool RealModalNavigationRequested { get; private set; }
+    public bool ConsumeRealModalNavigationRequest()
+    {
+        var requested = RealModalNavigationRequested;
+        RealModalNavigationRequested = false;
+        return requested;
+    }
     private void InitializeRealModal()
     {
         FitRealModalCommand=new(()=>_ = FitRealModalAsync(),()=>CanRefineSingle);
+        OpenRealModalFromExportCommand = new(() =>
+        {
+            RealModalNavigationRequested = true;
+            ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced, updateDraft: false);
+            Changed(nameof(RealModalNavigationRequested));
+        }, () => !IsBusy && HasAdvancedReconstruction);
         ExportRealModalCommand=new(()=>
         {
             if(!PrepareDynamicsExport(false,true)) return;
@@ -68,9 +83,9 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifyRealModal()
     {
-        foreach(var name in new[]{nameof(HasRealModal),nameof(RealModalParameters),nameof(RealModalState),nameof(RealModalConvention),nameof(RealModalInterpretation),nameof(RealModalVisibleConvention),nameof(RealModalDetails)}) Changed(name);
+        foreach(var name in new[]{nameof(HasRealModal),nameof(RealModalParameters),nameof(RealModalState),nameof(RealModalConvention),nameof(RealModalInterpretation),nameof(RealModalVisibleConvention),nameof(RealModalMassHeader),nameof(RealModalDetails)}) Changed(name);
         Changed(nameof(SelectedRealModalBasisKind));
-        FitRealModalCommand?.Refresh();ExportRealModalCommand?.Refresh();RebuildRealModalPlot();
+        FitRealModalCommand?.Refresh();ExportRealModalCommand?.Refresh();OpenRealModalFromExportCommand?.Refresh();RebuildRealModalPlot();
     }
     private void RebuildRealModalPlot()
     {

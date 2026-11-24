@@ -20,8 +20,10 @@ public partial class ModalAnalysisView : UserControl
         {
             Observe(DataContext as MainWindowViewModel);
             ResultsScroll.ScrollToTop();
+            FollowRealModalRequest();
         };
         Unloaded += (_, _) => Observe(null);
+        IsVisibleChanged += (_, _) => { if (IsVisible) FollowRealModalRequest(); };
     }
 
     private void Observe(MainWindowViewModel? model)
@@ -34,9 +36,18 @@ public partial class ModalAnalysisView : UserControl
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
             or nameof(MainWindowViewModel.SelectedMeasurement))
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
+    }
+    private void FollowRealModalRequest()
+    {
+        if (IsLoaded && IsVisible && observedModel?.ConsumeRealModalNavigationRequest() == true)
+        {
+            RealDynamicsPanel.IsExpanded = true;
+            ScrollToSection(RealDynamicsPanel);
+        }
     }
 
     private Point? poleDown;

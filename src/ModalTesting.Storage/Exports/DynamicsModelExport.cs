@@ -101,6 +101,8 @@ public sealed class DynamicsModelExport
     public IReadOnlyList<Mode> Modes { get; }
     public IReadOnlyList<FrfSample> Measured { get; }
     public IReadOnlyList<FrfSample> Fitted { get; }
+    public string PhysicalParameterUnavailableReason => string.Join("；", Modes.Where(m => m.EffectiveMassKg is null)
+        .Select(m => DynamicsTableText.PhysicalReason(m.PhysicalParameterStatus)).Distinct());
 
     public Complex ResponseAt(double frequencyHz)
     {

@@ -62,10 +62,21 @@ internal static partial class Program
             Require(vm.IsDynamicsExport && vm.SelectedDynamicsResult.Kind == DynamicsResultSelection.Refinement, "Refinement export did not select refinement");
             await Render("export-refinement-small",760,600);
             var exportView=Descendants(root).OfType<ExportView>().Single();
+            Require(((TextBlock)exportView.FindName("MassNotice")).Text.Contains("等效质量"),"Mass availability is not visible in export header");
             var resultSelector=(ComboBox)exportView.FindName("DynamicsResultSelector");
             Require(((ComboBox)exportView.FindName("Contents")).SelectedItem is ExportContentOption { Kind: ExportContent.DynamicsParameters },"Export content appears blank or selects a different result");
             Require(resultSelector.IsVisible && resultSelector.IsEnabled && resultSelector.Items.Count==2, "Explicit result selector missing");
             Require(((Button)exportView.FindName("SaveExportButton")).IsEnabled,"Review-required export was blocked");
+            Require(((CheckBox)exportView.FindName("EnglishTableToggle")).IsChecked==false,"Chinese table is not the default");
+            Require(((Button)exportView.FindName("OpenDynamicsParameters")).IsVisible,"Missing real modal navigation action");
+            vm.OpenRealModalFromExportCommand.Execute(null);await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            view=Descendants(root).OfType<ModalAnalysisView>().Single();
+            Require(vm.SelectedTab==2 && ((Expander)view.FindName("RealDynamicsPanel")).IsExpanded,"Export could not open real modal parameters");
+            await Render("real-modal-from-export",760,600,(FrameworkElement)view.FindName("RealDynamicsPanel"));
+            vm.ExportSingleRefinementCommand.Execute(null);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            exportView=Descendants(root).OfType<ExportView>().Single();
+            resultSelector=(ComboBox)exportView.FindName("DynamicsResultSelector");
             var saveButton=(Button)exportView.FindName("SaveExportButton");
             Require(saveButton.TransformToAncestor(root).Transform(new Point(0,saveButton.ActualHeight)).Y <= root.ActualHeight,"Export action below the viewport");
             vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.DynamicsPackage);
@@ -77,6 +88,7 @@ internal static partial class Program
             Require(await vm.ExportResultsAsync(Path.Combine(output,"original-model.zip")),vm.ErrorMessage);
             await Render("export-original-small",760,600);
             vm.SelectedTab=2;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);view=Descendants(root).OfType<ModalAnalysisView>().Single();
             vm.AnalysisMinimum="-";Require(vm.SingleScanPending && !vm.RefineSingleEqualCommand.CanExecute(null),"Stale settings not guarded");await Render("pending-settings",900,680);
             vm.AnalysisMinimum = "20";
             vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.VectorFitting);
@@ -104,6 +116,8 @@ internal static partial class Program
             Require(await vm.ExportResultsAsync(Path.Combine(output,"real-model.zip")),vm.ErrorMessage);await Render("real-export-small",760,600);
             Require(await vm.SaveProjectAsync(realProject),vm.ErrorMessage);Require(await vm.OpenProjectAsync(realProject),vm.ErrorMessage);
             Require(vm.HasRealModal && vm.SelectedRealModalBasisKind==RealModalBasis.TransferUnitMass,"Real modal fit did not reopen");
+            vm.ExportAnalysisCommand.Execute(null);Require(vm.SelectedDynamicsResult.Kind==DynamicsResultSelection.RealModal,"Top export lost existing real modal parameters");
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"实模态参数.csv")),vm.ErrorMessage);
             var directProject=Path.Combine(output,"direct-source.mtproj");
             await new ProjectStore().SaveFileAsync(directProject,RealModalFixture.Project(RealModalFixture.Create(transfer:false,polarity:-1),drivingPoint:true));
             Require(await vm.OpenProjectAsync(directProject),vm.ErrorMessage);
