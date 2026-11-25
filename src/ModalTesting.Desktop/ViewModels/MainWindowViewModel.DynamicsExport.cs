@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
     private bool showExportDiagnostics;
     private bool englishDynamicsTable;
     public bool EnglishDynamicsTable { get => englishDynamicsTable; set { if (!IsBusy && Set(ref englishDynamicsTable, value)) Changed(nameof(ExportSummary)); } }
-    public bool ShowDynamicsTableLanguage => IsDynamicsExport && exportContent.Kind != ExportContent.DynamicsPackage;
+    public bool ShowDynamicsTableLanguage => (IsDynamicsExport || IsMatrixDynamicsExport) && exportContent.Kind != ExportContent.DynamicsPackage;
     public IReadOnlyList<DynamicsResultOption> DynamicsResults => new[] { OriginalDynamics, RefinedDynamics, RealDynamics }
         .Where(r=>r.Kind==DynamicsResultSelection.Original || r.Kind==DynamicsResultSelection.Refinement && HasSingleRefinement || r.Kind==DynamicsResultSelection.RealModal && HasRealModal).ToArray();
     public DynamicsResultOption SelectedDynamicsResult
@@ -30,7 +30,7 @@ public sealed partial class MainWindowViewModel
     public bool CanShowExportDiagnostics => exportSource?.Kind == ExportSource.AdvancedModes && HasAdvancedReconstruction;
     public bool IsDynamicsExport => exportSource?.Kind == ExportSource.AdvancedModes &&
         exportContent.Kind is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage;
-    public bool ShowStandardExportOptions => !IsDynamicsExport;
+    public bool ShowStandardExportOptions => !IsDynamicsExport && !IsMatrixDynamicsExport;
     private DynamicsModelExport? SelectedDynamicsModel => IsDynamicsExport && CurrentMeasurement is not null && AdvancedModal is { Selected.Count: > 0 } &&
         (dynamicsResult.Kind == DynamicsResultSelection.Original || dynamicsResult.Kind==DynamicsResultSelection.Refinement && AdvancedModal.Refinement is not null || dynamicsResult.Kind==DynamicsResultSelection.RealModal && HasRealModal)
         ? new(CaptureProject().SelectedMeasurement, dynamicsResult.Kind) : null;
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifyDynamicsExport()
     {
-        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport),
+        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport), nameof(IsMatrixDynamicsExport),
             nameof(ShowStandardExportOptions), nameof(ShowDynamicsTableLanguage), nameof(DynamicsMassNotice), nameof(DynamicsExportStatus), nameof(DynamicsExportReview), nameof(ExportSummary), nameof(SuggestedExportName) }) Changed(name);
     }
     public bool PrepareDynamicsExport(bool refined, bool package = false)

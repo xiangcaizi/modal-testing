@@ -6,6 +6,15 @@ namespace ModalTesting.Desktop.Views;
 public partial class PolyreferencePanel : UserControl
 {
     public PolyreferencePanel() => InitializeComponent();
+    private void MatrixDynamicsOpened(object sender, RoutedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource,MatrixDynamicsSection)) return;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (MatrixDynamicsSection.IsExpanded && MatrixDynamicsSection.IsVisible)
+                MatrixDynamicsSection.BringIntoView(new Rect(0,0,MatrixDynamicsSection.ActualWidth,Math.Min(320,MatrixDynamicsSection.ActualHeight)));
+        }));
+    }
     private Point? down;
     private Point? curveDown;
     private object? curveSender;

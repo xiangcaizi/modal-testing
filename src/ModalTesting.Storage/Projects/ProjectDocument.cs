@@ -71,7 +71,7 @@ internal sealed record SharedOrderEstimateDocument(int Order, string? Failure, A
 internal sealed record CmifDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed, string InputFingerprint, double[][] SingularValues);
 internal sealed record ComplexDocument(double Real, double Imaginary);
 internal sealed record PolyreferenceDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed,
-    string InputFingerprint, PolyreferenceScanOptions Options, double ReferenceSingularRatio, PolyreferenceOrderDocument[] Orders, PolyreferenceFitDocument? Reconstruction);
+    string InputFingerprint, PolyreferenceScanOptions Options, double ReferenceSingularRatio, PolyreferenceOrderDocument[] Orders, PolyreferenceFitDocument? Reconstruction, MatrixRealModalData? RealModal = null);
 internal sealed record PolyreferenceOrderDocument(int Degree, int CompanionDimension, int EffectiveRank, double? EquationRelativeError, string? Failure, PolyreferencePoleDocument[] Poles);
 internal sealed record PolyreferencePoleDocument(int Degree, int Index, double FrequencyHz, double DampingRatio, ComplexDocument[] Participation, double EigenpairResidual, bool RepeatedCluster,
     int? PreviousIndex, double? FrequencyChange, double? DampingChange, double? ParticipationMac, int StableTransitions);

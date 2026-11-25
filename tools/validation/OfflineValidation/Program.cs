@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--matrix-dynamics"))
+                { await ValidateMatrixDynamics(); app.Shutdown(0); return; }
                 if (args.Contains("--dynamics-export"))
                 { await ValidateDynamicsExport(args.ElementAtOrDefault(Array.IndexOf(args,"--dynamics-export")+1) ?? throw new ArgumentException("Pass a saved project path."),args.Contains("--fit-real")); app.Shutdown(0); return; }
                 if (args.Contains("--measurement-workflow"))

@@ -16,7 +16,7 @@ public sealed partial class ProjectStore
                 o.Poles.Select(p => new PolyreferencePoleDocument(p.Degree, p.Index, p.FrequencyHz, p.DampingRatio, p.Participation.Select(ComplexDocument).ToArray(),
                     p.EigenpairResidual, p.RepeatedCluster, p.PreviousIndex, p.FrequencyChange, p.DampingChange, p.ParticipationMac, p.StableTransitions)).ToArray())).ToArray(),
             fit is null ? null : new(fit.Selected.Select(p => p.Key).ToArray(), fit.Components.Select(v => v.Select(ComplexDocument).ToArray()).ToArray(),
-                fit.UpperResiduals.ToArray(), fit.LowerResiduals.ToArray()));
+                fit.UpperResiduals.ToArray(), fit.LowerResiduals.ToArray()), result.RealModal?.Data);
     }
     private static PolyreferenceAnalysis? FromDocument(PolyreferenceDocument? d, Measurement[] items)
     {
@@ -32,11 +32,15 @@ public sealed partial class ProjectStore
         var scan = new PolyreferenceModalResult(input, d.Options, d.Orders.Select(o => new PolyreferenceOrderResult(o.Degree, o.CompanionDimension, o.EffectiveRank, o.EquationRelativeError, o.Failure,
             o.Poles.Select(p => new PolyreferencePole(p.Degree, p.Index, p.FrequencyHz, p.DampingRatio, p.Participation.Select(z => new Complex(z.Real, z.Imaginary)).ToArray(),
                 p.EigenpairResidual, p.RepeatedCluster, p.PreviousIndex, p.FrequencyChange, p.DampingChange, p.ParticipationMac, p.StableTransitions)).ToArray())), d.ReferenceSingularRatio);
-        if (d.Reconstruction is not { } f) return new(scan);
+        if (d.Reconstruction is not { } f)
+        {
+            if (d.RealModal is not null) throw new FormatException("耦合动力学缺少共同模态重构。");
+            return new(scan);
+        }
         if (f.SelectedKeys is null || f.Components is null || f.Components.Any(v => v is null || v.Any(z => z is null)) || f.UpperResiduals is null || f.LowerResiduals is null)
             throw new FormatException("多参考重构记录不完整。");
         var selected = PolyreferenceReconstruction.ValidateSelection(scan, f.SelectedKeys);
         var fit = new PolyreferenceReconstruction(scan, selected, f.Components.Select(v => v.Select(z => new Complex(z.Real, z.Imaginary))), f.UpperResiduals, f.LowerResiduals);
-        return new(scan, fit);
+        return new(scan, fit, d.RealModal);
     }
 }

@@ -150,6 +150,7 @@ public sealed partial class MainWindowViewModel
     private void InitializePolyreference()
     {
         InitializePolyGroups();
+        InitializeMatrixDynamics();
         ResetPolyZoomCommand = new(() => { PolyStabilityPlot?.ResetAllAxes(); PolyStabilityPlot?.InvalidatePlot(false); }, () => PolyStabilityPlot is not null);
         FocusPolyPoleCommand = new(() =>
         {
@@ -234,6 +235,7 @@ public sealed partial class MainWindowViewModel
         }
         if (result is not null && restoreSettings)
         {
+            matrixDynamicsExpanded = result.RealModal is not null;
             usePolyreference = true; sharedSource = MultiSources[0];
             var input = result.Scan.Input; var options = result.Scan.Options;
             sharedMinimum = input.MinimumHz.ToString("G17", CultureInfo.InvariantCulture); sharedMaximum = input.MaximumHz.ToString("G17", CultureInfo.InvariantCulture);
@@ -256,7 +258,7 @@ public sealed partial class MainWindowViewModel
         polyMode = PolyModes.FirstOrDefault(p => p.Key == polyMode?.Key) ?? PolyModes.FirstOrDefault();
         foreach (var n in new[] { nameof(Polyreference), nameof(PolyCandidates), nameof(PolyCandidate), nameof(PolyCandidateDetail), nameof(PolyCells), nameof(PolyCell), nameof(PolyModes), nameof(PolyMode), nameof(PolyShapeRows), nameof(PolySummary), nameof(PolyEvidence), nameof(PolyLowDegree), nameof(PolyHighDegree), nameof(PolyFrequencyTolerance), nameof(PolyDampingTolerance), nameof(PolyMac), nameof(PolyTransitions), nameof(SharedMinimum), nameof(SharedMaximum), nameof(SharedSource), nameof(MatrixConditionsConfirmed) }) Changed(n);
         PolyStabilityPlot = null;
-        NotifyCommonMethod(); RefreshMatrixPreview(); RebuildPolyStability(); RebuildPolyFit(); RefreshPolyreferenceCommands(); RefreshExportState();
+        NotifyCommonMethod(); RefreshMatrixPreview(); RebuildPolyStability(); RebuildPolyFit(); RefreshPolyreferenceCommands(); RefreshMatrixDynamics(); RefreshExportState();
     }
     private void PolySelectionChanged() { RefreshPolyreferenceCommands(); RebuildPolyStability(); }
     private void RefreshPolyreferenceCommands()
@@ -270,6 +272,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { PolyInputError = e.Message; }
         Changed(nameof(PolyInputError)); ResetPolyZoomCommand?.Refresh(); FocusPolyPoleCommand?.Refresh();
         SelectPolyGroupCommand?.Refresh();
+        OpenMatrixDynamicsCommand?.Refresh(); FitMatrixDynamicsCommand?.Refresh(); ExportMatrixDynamicsCommand?.Refresh();
         ScanPolyCommand?.Refresh(); SuggestPolyCommand?.Refresh(); ReconstructPolyCommand?.Refresh(); ClearPolyCommand?.Refresh(); ExportPolyCommand?.Refresh(); CancelPolyCommand?.Refresh();
         Changed(nameof(PolySettingsChanged)); Changed(nameof(PolySettingsStatus)); Changed(nameof(PolySelectionSummary));
     }
@@ -341,6 +344,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(actual); if (result.Reconstruction is not null) plot.Series.Add(fitted); plot.Legends.Add(new Legend()); residual.Series.Add(delta);
             PolyFitPlot = plot; PolyResidualPlot = result.Reconstruction is null ? null : residual;
         }
-        UpdatePolyCursor(); Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot));
+        UpdatePolyCursor(); Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot)); RebuildMatrixDynamicsPlot();
     }
 }

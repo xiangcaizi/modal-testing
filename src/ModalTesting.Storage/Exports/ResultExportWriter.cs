@@ -18,7 +18,10 @@ public sealed partial class ResultExportWriter
             await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
             {
                 if (export.Request.Format == ExportFormat.Zip)
-                    await WriteDynamicsArchive(stream, export.Dynamics ?? throw new ArgumentException("模型包缺少动力学结果。"), token);
+                {
+                    if (export.MatrixDynamics is { } matrix) await WriteMatrixDynamicsArchive(stream, matrix, token);
+                    else await WriteDynamicsArchive(stream, export.Dynamics ?? throw new ArgumentException("模型包缺少动力学结果。"), token);
+                }
                 else await using (var writer = new StreamWriter(stream, new UTF8Encoding(export.Request.Format == ExportFormat.Csv, true), 65536, leaveOpen: true) { NewLine = "\r\n" })
                 {
                     var row = 0;
@@ -35,7 +38,8 @@ public sealed partial class ResultExportWriter
                     }
                     else
                     {
-                        await writer.WriteLineAsync(string.Join(",", export.Headers).AsMemory(), token);
+                        var headers = export.MatrixDynamics is null ? export.Headers : export.Headers.Select(Cell);
+                        await writer.WriteLineAsync(string.Join(",", headers).AsMemory(), token);
                         foreach (var values in export.Rows())
                         {
                             token.ThrowIfCancellationRequested();

@@ -12,5 +12,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Exports/DynamicsTemplates/*" LogicalName="ModalTesting.Dynamics.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Exports/MatrixDynamicsTemplates/*" LogicalName="ModalTesting.MatrixDynamics.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

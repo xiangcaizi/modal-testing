@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-25",
+  "application_version": "0.70.0",
+  "project_format_version": 35,
+  "algorithm": "matrix-real-modal-rank-one-lm-v1",
+  "scope": "Complete reciprocal real-mode square FRF matrices, 1-3 measured DOFs, 1-8 resolved simple modes; no experimental accuracy certification.",
+  "fixture": {
+    "generation": "Independent dimensional phi_i*phi_j/(m*s^2+c*s+k), signed cross responses, symmetric high/low frequency residuals",
+    "frequencies_hz": [27.25, 29.75, 45, 62, 82, 106, 132, 162],
+    "reference_masses_kg": [2, 3.5, 1.3, 4, 2.5, 1.8, 3, 2.2],
+    "eight_mode_matrix_relative_error": 5.65738484129587e-14,
+    "frequency_points_per_cell": 1201,
+    "two_dof_complex_samples": 4804,
+    "numerics_cases": 8,
+    "numerics_coverage": ["1 DOF", "2 DOFs", "3 DOFs / 8 modes", "signed axes", "close modes", "raw FRF through pLSCF and joint reconstruction", "noise and nonreciprocity", "cancellation / mismatched coordinates"]
+  },
+  "release_tests": {
+    "command": "dotnet test ModalTesting.sln --configuration Release --no-restore --verbosity minimal --logger trx;LogFilePrefix=matrix-dynamics --results-directory artifacts/test-results/matrix-dynamics-release",
+    "core": 208,
+    "acquisition": 101,
+    "storage": 404,
+    "numerics": 327,
+    "integration": 411,
+    "total": 1451,
+    "failed": 0,
+    "skipped": 0,
+    "new_integration_cases": 13
+  },
+  "wpf_validation": {
+    "command": "dotnet run --project tools/validation/OfflineValidation --no-restore -- --matrix-dynamics",
+    "artifact_directory": "artifacts/validation/matrix-dynamics/20261125-023255",
+    "sizes": [[760, 600], [1200, 820]],
+    "hardware_calls": 0,
+    "binding_errors": 0,
+    "saved_result_reopened": true,
+    "cross_phase_rendered": true
+  },
+  "external_reconstruction": {
+    "package": "artifacts/validation/matrix-dynamics/20261125-022527/model.zip",
+    "sha256": "532E2F08193994C99D87F4EFBACEBC567BC4674335F61922FD50F7DE2B7D3EE4",
+    "python_standard_library": { "samples": 4804, "maximum_error_m_per_n": 6.20581e-18 },
+    "matlab_R2022b": { "samples": 4804, "maximum_error_m_per_n": 6.20581e-18 },
+    "state_space_verified_with": ["MATLAB matrix solve", "Python NumPy matrix solve"],
+    "states": 16,
+    "inputs": 2,
+    "outputs": 2,
+    "state_space_frequency_points": 1201,
+    "state_space_maximum_error_m_per_n": 6.048254640604146e-18,
+    "state_space_note": "Compared C*(sI-A)^(-1)*B+D plus the same frequency-band residual matrices against the exported modal FRFs. Residuals are not states."
+  }
+}

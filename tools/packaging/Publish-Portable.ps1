@@ -37,6 +37,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/current-measurement.md') -Destination (Join-Path $docPath 'user-guide/current-measurement.md')
+    foreach ($doc in @('user-guide/matrix-dynamics.md', 'algorithms/matrix-dynamics.md', 'formats/matrix-dynamics-model.md')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
+    }
     foreach ($doc in @('requirements/dynamics-export-localization.md', 'user-guide/real-modal-dynamics.md', 'algorithms/real-modal-dynamics.md', 'user-guide/dynamics-export.md', 'formats/dynamics-model.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
@@ -48,7 +51,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/$doc.md") -Destination (Join-Path $docPath "algorithms/$doc.md")
     }
     $evidencePath = Join-Path $docPath 'algorithms/evidence'; New-Item -ItemType Directory -Path $evidencePath -Force | Out-Null
-    foreach ($evidence in @('real-modal-dynamics-20261124.json', 'vector-fitting-integration-20261124.json', 'repeatability-study-20261123.json', 'single-policy-audit-20261123.json', 'weak-mode-study-20261123.json', 'iterated-scan-study-20261120.json', 'weighted-scan-study-20261120.json')) {
+    foreach ($evidence in @('matrix-dynamics-20261125.json', 'real-modal-dynamics-20261124.json', 'vector-fitting-integration-20261124.json', 'repeatability-study-20261123.json', 'single-policy-audit-20261123.json', 'weak-mode-study-20261123.json', 'iterated-scan-study-20261120.json', 'weighted-scan-study-20261120.json')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/algorithms/evidence/$evidence") -Destination (Join-Path $evidencePath $evidence)
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/single-scan-diagnostics.md') -Destination (Join-Path $docPath 'user-guide/single-scan-diagnostics.md')

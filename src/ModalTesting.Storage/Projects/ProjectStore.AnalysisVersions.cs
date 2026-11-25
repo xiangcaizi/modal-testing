@@ -43,7 +43,12 @@ public sealed partial class ProjectStore
         if (shared is not null) shared = shared with { InputFingerprint = new AdvancedSharedModalInput(
             shared.MeasurementIds.Select(id => items.Single(m => m.Definition.Id == id)), shared.Options, true).Fingerprint };
         var poly = ToDocument(version.Snapshot.Polyreference);
-        if (poly is not null) poly = poly with { InputFingerprint = new FrfMatrixInput(items, poly.MinimumHz, poly.MaximumHz, true).Fingerprint };
+        if (poly is not null)
+        {
+            var fingerprint = new FrfMatrixInput(items, poly.MinimumHz, poly.MaximumHz, true).Fingerprint;
+            poly = poly with { InputFingerprint = fingerprint,
+                RealModal = poly.RealModal is { } real ? real with { SourceFingerprint = fingerprint } : null };
+        }
         return new(items, items[0].Definition.Id, advancedSharedModal: FromDocument(shared, items), polyreference: FromDocument(poly, items));
     }
 }

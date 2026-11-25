@@ -157,12 +157,14 @@ public sealed class PolyreferenceReconstruction
 
 public sealed class PolyreferenceAnalysis
 {
-    public PolyreferenceAnalysis(PolyreferenceModalResult scan, PolyreferenceReconstruction? reconstruction = null)
+    public PolyreferenceAnalysis(PolyreferenceModalResult scan, PolyreferenceReconstruction? reconstruction = null, MatrixRealModalData? realModal = null)
     {
         ArgumentNullException.ThrowIfNull(scan);
         if (reconstruction is not null && !ReferenceEquals(scan, reconstruction.Scan)) throw new ArgumentException("多参考重构必须对应同一份扫描。");
         Scan = scan; Reconstruction = reconstruction;
+        RealModal = realModal is null ? null : new MatrixRealModalFit(reconstruction ?? throw new ArgumentException("耦合动力学需要共同模态重构。"), realModal);
     }
     public PolyreferenceModalResult Scan { get; }
     public PolyreferenceReconstruction? Reconstruction { get; }
+    public MatrixRealModalFit? RealModal { get; }
 }

@@ -8,7 +8,7 @@ using ModalTesting.Core.Units;
 
 namespace ModalTesting.Storage.Exports;
 
-public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes }
+public enum ExportSource { ImportedFrf, ImpactH1, ImportedFit, ImpactFit, JointFit, SharedModes, SignalH1, AdvancedModes, AdvancedSharedModes, Cmif, PolyreferenceModes, MatrixDynamics }
 public enum ExportContent { Curve, Comparison, Parameters, Stability, Shapes, ModePairs, RefinementParameters, RefinementComparison, CurrentParameters, DynamicsParameters, DynamicsComparison, DynamicsPackage }
 public enum ExportFormat { Frf, Csv, Zip }
 public enum DynamicsTableLanguage { English, Chinese }
@@ -37,6 +37,7 @@ public sealed partial class ResultExport
         ArgumentNullException.ThrowIfNull(project); ArgumentNullException.ThrowIfNull(request);
         if (!Enum.IsDefined(request.Source) || !Enum.IsDefined(request.Content) || !Enum.IsDefined(request.Format) || !Enum.IsDefined(request.TableLanguage))
             throw new ArgumentException("未知的导出来源、内容或格式。");
+        if (request.Source == ExportSource.MatrixDynamics) return PrepareMatrixDynamics(project, request);
         if (request.Content is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage)
             return PrepareDynamics(project, request);
         if (request.Format == ExportFormat.Zip || request.ResultSelection != DynamicsResultSelection.Original || request.TableLanguage != DynamicsTableLanguage.English)
