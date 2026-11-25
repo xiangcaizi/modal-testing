@@ -1,6 +1,8 @@
 # 实施文档
 
-0.72.0：[实模态搜索范围与连续精修](user-guide/real-modal-search-bounds.md)。用户定义逐阶边界，固定参数，独立停止原因，工程 v37。
+0.73.0：[统一精修设置](user-guide/refinement-settings.md)。修复展开闪退，复数与实模态均可设置边界和单独移除，工程 v38。
+
+历史 0.72.0：[实模态搜索范围与连续精修](user-guide/real-modal-search-bounds.md)。用户定义逐阶边界，固定参数，独立停止原因，工程 v37。
 
 历史 0.71.0：[单条频响的参数与导出](user-guide/single-frf-parameters.md)。统一当前结果，带符号等效 m/c/k，中文 CSV，工程 v36。
 

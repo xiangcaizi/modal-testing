@@ -41,6 +41,11 @@ internal static partial class Program
                 ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             ((TabItem)view.FindName("RealDynamicsPanel")).IsSelected=true;
             await Render("fit-settings-small",760,600,(FrameworkElement)view.FindName("RefinementWorkspace"));
+            var realPanel=Descendants(root).OfType<RealModalPanel>().Single();
+            var details=Descendants(realPanel).OfType<Expander>().Single(e=>Equals(e.Header,"上次计算的范围与停止原因"));
+            details.IsExpanded=true;root.UpdateLayout();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await Render("applied-bounds-expanded",760,600,details);
+            details.IsExpanded=false;
             vm.RealModalBoundRows[1].MaximumDampingPercent="100";
             Require(!vm.FitRealModalCommand.CanExecute(null),"Invalid bound remained runnable");
             await Render("invalid-bound-small",760,600,(FrameworkElement)Descendants(root).OfType<RealModalPanel>().Single().FindName("RunBlocker"));
@@ -62,6 +67,16 @@ internal static partial class Program
             vm.SelectedExportContentKind=ExportContent.DynamicsComparison;Require(await vm.ExportResultsAsync(Path.Combine(output,"频响曲线.csv")),vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(path),vm.ErrorMessage);Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);
             Require(vm.AdvancedModal!.CurrentResult==SingleModalResultKind.RealModal && !vm.IsDirty,"Current choice not restored");
+            vm.SelectedTab=2;vm.ComplexMaximumDampingPercent="40";vm.ApplyComplexDefaults();
+            vm.ComplexBoundRows[0].MinimumHz="27.25";vm.ComplexBoundRows[0].MaximumHz="27.25";
+            await vm.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Require(!vm.HasError,vm.ErrorMessage);
+            ((TabItem)view.FindName("SingleRefinementPanel")).IsSelected=true;
+            await Render("complex-settings-small",760,600,(FrameworkElement)view.FindName("RefinementWorkspace"));
+            await Render("complex-settings-wide",1200,820,(FrameworkElement)view.FindName("RefinementWorkspace"));
+            var complexDetails=(Expander)view.FindName("ComplexAppliedDetails");complexDetails.IsExpanded=true;
+            await Render("complex-details-expanded",1200,820,complexDetails);complexDetails.IsExpanded=false;
+            vm.ClearRealModalCommand.Execute(null);Require(!vm.HasRealModal && vm.HasSingleRefinement,"Real removal damaged complex result");
+            vm.ClearSingleRefinementCommand.Execute(null);Require(!vm.HasSingleRefinement && vm.HasAdvancedReconstruction,"Complex removal damaged reconstruction");
             vm.SelectSingleModalResult(SingleModalResultKind.Original);vm.SelectedTab=2;
             await Render("complex-parameter-reason-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
@@ -72,7 +87,12 @@ internal static partial class Program
         async Task Render(string name,int width,int height,FrameworkElement? target=null)
         {
             window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();target?.BringIntoView(new Rect(0,0,target.ActualWidth,32));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+            if(target is not null)
+            {
+                var scroll=(ScrollViewer)Descendants(root).OfType<ModalAnalysisView>().Single().FindName("ResultsScroll");
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset+target.TransformToAncestor(scroll).Transform(new Point()).Y);
+            }
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(root);
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));var file=Path.Combine(output,name+".png");

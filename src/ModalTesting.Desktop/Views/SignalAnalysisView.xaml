@@ -143,7 +143,7 @@
                         <oxy:PlotView x:Name="BackgroundSpectrum" Model="{Binding BackgroundPlot}" Height="260" Margin="0,0,0,12" AutomationProperties.Name="原始电压功率谱密度对比，当前实线，基线虚线" />
                         <Expander x:Name="BackgroundConditions" Header="比较条件与参数差异" Margin="0,0,0,16">
                             <ItemsControl ItemsSource="{Binding BackgroundChecks}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,8,0,4">
-                                <TextBlock TextWrapping="Wrap"><Run Text="{Binding Name}" /><Run Text=" · " /><Run Text="{Binding Status}" /></TextBlock>
+                                <TextBlock TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" /></TextBlock>
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Description}" />
                             </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                         </Expander>

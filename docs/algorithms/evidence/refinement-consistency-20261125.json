@@ -1,0 +1,116 @@
+{
+  "release": "0.73.0",
+  "project_format": 38,
+  "date": "2026-11-25",
+  "algorithm": "siso-variable-projection-user-bounds-v3",
+  "crash": {
+    "observed_local_times": [
+      "2026-11-25 19:03:58",
+      "2026-11-25 19:05:48"
+    ],
+    "source": "Windows Application log, .NET Runtime",
+    "cause": "Lazy expander template used TwoWay Run.Text binding for readonly RealModalBoundary.Summary.",
+    "before_fix": "OfflineValidation --single-frf reproduced XamlParseException/InvalidOperationException when expanding details.",
+    "fix": "Explicit OneWay bindings for readonly Run.Text values."
+  },
+  "tests": [
+    {
+      "path": "artifacts/test-results/refinement-consistency-final/refinement-consistency-final_net10.0_20261125192419.trx",
+      "total": 208,
+      "passed": 208,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "path": "artifacts/test-results/refinement-consistency-final/refinement-consistency-final_net10.0_20261125192424.trx",
+      "total": 404,
+      "passed": 404,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "path": "artifacts/test-results/refinement-consistency-final/refinement-consistency-final_net10.0_20261125192425.trx",
+      "total": 101,
+      "passed": 101,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "path": "artifacts/test-results/refinement-consistency-final/refinement-consistency-final_net10.0_20261125192445.trx",
+      "total": 349,
+      "passed": 349,
+      "failed": 0,
+      "notExecuted": 0
+    },
+    {
+      "path": "artifacts/test-results/refinement-consistency-final/refinement-consistency-final_net10.0_20261125192527.trx",
+      "total": 429,
+      "passed": 429,
+      "failed": 0,
+      "notExecuted": 0
+    }
+  ],
+  "total_passed": 1491,
+  "final_input_layout_check": {
+    "path": "artifacts/test-results/refinement-ui-final/refinement-ui-final.trx",
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "notExecuted": 0
+  },
+  "ui_validation": {
+    "directory": "artifacts/validation/single-frf/20261125-112731",
+    "hardware_calls": 0,
+    "binding_errors": [],
+    "reopened": true,
+    "viewports": [
+      [
+        760,
+        600
+      ],
+      [
+        1200,
+        820
+      ]
+    ],
+    "screenshots": 12,
+    "checks": [
+      "Both real and complex calculated-detail expanders expanded/collapsed repeatedly.",
+      "Actual input TextBoxes edit each models own bounds.",
+      "DataGrid rows do not clip TextBox controls.",
+      "Explicit fixed frequency and invalid damping bounds.",
+      "Continue from previous fit.",
+      "Remove each refinement while retaining original reconstruction and the other result.",
+      "Other models uncalculated bounds and options survive removal."
+    ]
+  },
+  "numerical_checks": {
+    "fixture": "Independent 1/(m*s^2+c*s+k) plus residuals, 40 Hz, damping ratio 0.28, mass 2 kg.",
+    "narrow_damping_cap": 0.199,
+    "continued_damping_cap": 0.5,
+    "recovered_damping_tolerance": 1e-06,
+    "relative_complex_error_max": 1e-07,
+    "checks": [
+      "Boundary status is independent of solver stop reason.",
+      "All fixed parameters: zero nonlinear iterations; solve linear residues.",
+      "One fixed coordinate does not block free coordinates.",
+      "Overlapping user bounds are authoritative; no hidden midpoint clipping.",
+      "Original seed values preserved before projection into applied bounds.",
+      "Cancellation preserves baseline."
+    ]
+  },
+  "persistence_checks": [
+    "Complex applied bounds, seeds, objective error, weighting and stop round trip in format 38.",
+    "Named versions retain their calculated settings.",
+    "Chinese parameter CSV includes both refinement types applied bounds and objective labels.",
+    "Legacy algorithms load without refitting; version 30 fixture uses genuine legacy data.",
+    "Version downgrade, missing seeds/settings, malformed bounds and invalid stop rejected without replacing open project."
+  ],
+  "limitations": [
+    "Uncalculated settings are transient; saved/exported results retain the last calculated settings.",
+    "The underdamped model requires 0 < damping ratio < 1.",
+    "Widening bounds alone does not prove physical correctness of a measured mode.",
+    "This change concerns single-FRF complex/real refinements; matrix/shared refinement algorithms are unchanged."
+  ],
+  "portable_validation": "Publish-Portable.ps1 checks expanded details and removal before compression and after extraction. Release proof is generated in artifacts/packages/ModalTesting-0.73.0-win-x64.validation.json."
+}

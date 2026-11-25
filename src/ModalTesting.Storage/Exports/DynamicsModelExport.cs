@@ -8,6 +8,14 @@ public enum DynamicsResultSelection { Original, Refinement, RealModal }
 /// <summary>A point/direction-specific receptance model, independent of the adopted-result switch.</summary>
 public sealed class DynamicsModelExport
 {
+    public SharedModalRefinement? ComplexFit {get;}
+    public IReadOnlyList<RealModalBounds> AppliedBounds=>RealFit?.Bounds??ComplexFit?.Bounds??[];
+    public IReadOnlyList<RealModalBoundary> Boundaries=>RealFit?.Boundaries??ComplexFit?.Boundaries??[];
+    public string? SolverStop=>RealFit?.StopDescription??ComplexFit?.StopDescription;
+    public int? SolverIterations=>RealFit?.Data.Iterations??ComplexFit?.Data.Iterations;
+    public string? SeedSource=>RealFit?.Data.SeedSource??(ComplexFit is not { } c?null:c.Data.SearchSettings?.SeedSource==ComplexModalSeedSource.PreviousComplex?"previous-complex":"original");
+    public double? InitialObjectiveError=>RealFit?.Data.InitialRelativeError??ComplexFit?.Data.InitialWeightedError;
+    public string? SearchObjective=>RealFit is not null?"普通复数最小二乘":ComplexFit is not { } c?null:c.Data.Weighting==SharedRefinementWeighting.H1OutputNoise?"H1 噪声加权最小二乘":"普通复数最小二乘";
     public const string Schema = "modal-dynamics-v1";
     public sealed record Mode(int Number, double FrequencyHz, double DampingRatio, double PoleRealPerSecond,
         double PoleImaginaryPerSecond, double ResidueRealMPerNs, double ResidueImaginaryMPerNs,
@@ -20,6 +28,7 @@ public sealed class DynamicsModelExport
         if (result.Selected.Count == 0) throw new ArgumentException("请先选择模态并完成重构。");
         var refinement = selection == DynamicsResultSelection.Refinement
             ? result.Refinement ?? throw new ArgumentException("当前测量尚无精修结果。") : null;
+        ComplexFit=refinement;
         RealFit = selection == DynamicsResultSelection.RealModal ? result.RealModal ?? throw new ArgumentException("当前测量尚无实模态结果。") : null;
         Definition = measurement.Definition;
         EquivalentParameters = SingleFrfParameters.Calculate(result, Definition, selection switch
@@ -130,6 +139,7 @@ public sealed class DynamicsModelExport
         relative_complex_error = RelativeComplexError, adopted = Adopted, adoption_eligible = AdoptionEligible,
         review_status = ReviewStatus, review_reason = ReviewReason, review_details = ReviewDetails, refinement_stop = Stop,
         physical_parameter_policy = RealFit?.Interpretation ?? "Only collocated, same signed direction, positive real-mode coefficient; relative real-residue tolerance 1e-8. Otherwise null, never zero. Effective point-normalized values, not structural mass.",
+        complex_refinement = ComplexFit is not { } complex ? null : new {algorithm=complex.Data.Algorithm,search_settings=complex.Data.SearchSettings,seeds=complex.Data.Seeds,initial_objective_error=complex.Data.InitialWeightedError,weighting=complex.Data.Weighting.ToString(),stop=complex.Data.Stop.ToString(),applied_bounds=complex.Bounds,boundary_states=complex.Boundaries,initialization_notes=complex.InitializationNotes},
         real_modal = RealFit is not { } real ? null : new { basis=real.Data.Basis.ToString(), interpretation=real.Interpretation,
             equation="m*qdd + c*qd + k*q = input_gain*F; x = sum(response_gain*q) + residual_response; use raw U,L above once",
             force_polarity=real.Data.ForcePolarity, seed_source=real.Data.SeedSource, iterations=real.Data.Iterations,

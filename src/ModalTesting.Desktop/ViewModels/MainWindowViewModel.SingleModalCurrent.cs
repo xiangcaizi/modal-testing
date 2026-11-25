@@ -45,8 +45,18 @@ public sealed partial class MainWindowViewModel
     }
     public string CurrentEquivalentDetail => SelectedEquivalentParameter is not { } p ? "" :
         $"模态 {p.Number} · {p.Interpretation} · {p.Status}\n贡献系数 a：{(p.ContributionPerKg is { } a ? a.ToString("G8")+" 1/kg" : "不适用")}；留数：{p.ResidueReal:G8} + j({p.ResidueImaginary:G8}) m/(N·s)"+CurrentEquivalentBounds;
-    private string CurrentEquivalentBounds => AdvancedModal is {CurrentResult:SingleModalResultKind.RealModal,RealModal:{ } fit} && SelectedEquivalentParameter is { } p ?
-        $"\n{fit.Boundaries[p.Number-1].Summary}；实际范围：频率 {fit.Boundaries[p.Number-1].FrequencyRange}，阻尼 {fit.Boundaries[p.Number-1].DampingRange}\n{fit.StopDescription} · {fit.Data.Iterations} 次迭代" : "";
+    private string CurrentEquivalentBounds
+    {
+        get
+        {
+            if(SelectedEquivalentParameter is not { } p||AdvancedModal is not { } r)return "";
+            var bounds=r.CurrentResult==SingleModalResultKind.RealModal?r.RealModal?.Boundaries:r.CurrentResult==SingleModalResultKind.ComplexRefinement?r.Refinement?.Boundaries:null;
+            if(bounds?.ElementAtOrDefault(p.Number-1) is not { } bound)return "";
+            var stop=r.CurrentResult==SingleModalResultKind.RealModal?r.RealModal!.StopDescription:r.Refinement!.StopDescription;
+            var iterations=r.CurrentResult==SingleModalResultKind.RealModal?r.RealModal!.Data.Iterations:r.Refinement!.Data.Iterations;
+            return $"\n{bound.Summary}；实际范围：频率 {bound.FrequencyRange}，阻尼 {bound.DampingRange}\n{stop} · {iterations} 次迭代";
+        }
+    }
     public string CurrentFitReview => AdvancedModal is not { } r ? "" : r.CurrentResult switch
     {
         SingleModalResultKind.RealModal => "实模态精修 · "+(r.RealModal!.NeedsReview ? "需复核，可保存导出" : "当前拟合条件满足")+

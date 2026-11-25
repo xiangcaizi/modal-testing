@@ -9,7 +9,7 @@ internal static class DynamicsTableText
     {
         ["search_frequency_min_hz"]="搜索频率下限 (Hz)", ["search_frequency_max_hz"]="搜索频率上限 (Hz)",
         ["search_damping_min_ratio"]="搜索阻尼下限 (无量纲)", ["search_damping_max_ratio"]="搜索阻尼上限 (无量纲)",
-        ["parameter_bound_status"]="逐阶边界状态", ["solver_stop"]="求解停止原因", ["solver_iterations"]="迭代次数", ["seed_source"]="精修初值来源", ["initial_relative_complex_error"]="本次初值复数误差 (比例)",
+        ["parameter_bound_status"]="逐阶边界状态", ["solver_stop"]="求解停止原因", ["solver_iterations"]="迭代次数", ["seed_source"]="精修初值来源", ["initial_relative_complex_error"]="本次初值目标误差 (比例)", ["search_objective"]="精修目标",
         ["contribution_per_kg"] = "带符号贡献系数 a (1/kg)", ["equivalent_mass_kg"] = "等效质量 m (kg)",
         ["equivalent_damping_n_s_per_m"] = "等效阻尼 c (N·s/m)", ["equivalent_stiffness_n_per_m"] = "等效刚度 k (N/m)", ["conversion_status"] = "换算状态",
         ["mode_number"] = "模态序号", ["frequency_hz"] = "固有频率 (Hz)", ["damping_ratio"] = "阻尼比 (无量纲)",
@@ -45,7 +45,7 @@ internal static class DynamicsTableText
 
     private static string Translate(string column, string value) => column switch
     {
-        "seed_source" => value switch {"original"=>"原重构","refinement"=>"复数精修","real-modal"=>"上次实模态精修",_=>value},
+        "seed_source" => value switch {"original"=>"原重构","refinement"=>"复数精修","real-modal"=>"上次实模态精修","previous-complex"=>"上次复数精修",_=>value},
         "physical_parameter_status" => PhysicalReason(value),
         "result_origin" => value switch { "original-identification" => "原识别结果", "refinement" => "复数精修结果", "real-modal" => "实模态动力学结果", _ => value },
         "review_status" => value switch { "not-evaluated" => "未评估", "needs-review" => "需复核", "eligible-for-adoption" => "满足复数精修采用条件", "same-data-fit-satisfied" => "当前同批数据拟合条件满足", _ => value },

@@ -146,7 +146,11 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
     {
         var vm = await Prepare(); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
         Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(ProjectPath));
+        var legacy=SharedModalRefiner.RefineSingle(vm.AdvancedModal!,vm.CaptureProject().SelectedMeasurement.Data.SignalTransfer,SharedRefinementWeighting.H1OutputNoise,true).Refinement!.Data;
         var node = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; node["version"] = 30; RemoveCurrentResult(node);
+        var options=new JsonSerializerOptions(JsonSerializerDefaults.Web);options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        node["measurements"]![0]!["advancedModal"]!["refinement"]=JsonSerializer.SerializeToNode(legacy,options);
+        node["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!["refinement"]=JsonSerializer.SerializeToNode(legacy,options);
         node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
         node["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
         await File.WriteAllTextAsync(ProjectPath, node.ToJsonString()); var bytes = await File.ReadAllBytesAsync(ProjectPath);

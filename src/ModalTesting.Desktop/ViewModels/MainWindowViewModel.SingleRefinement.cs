@@ -20,7 +20,7 @@ public sealed partial class MainWindowViewModel
     public string SingleAdoptionDetail => AdvancedModal?.Refinement is { } r ? string.Join("；",r.Review.Poles.Select(p=>p.Reason).Distinct()) : "尚未计算精修。";
     public string SingleRefinementState => AdvancedModal?.Refinement is null ? "未精修" :
         SingleScanPending || SingleSelectionPending ? "设置已修改，请重新计算" :
-        AdvancedModal.CanAdoptRefinement ? "复数精修完成" : "复数精修完成 · 需复核，可保存导出";
+        (AdvancedModal.CanAdoptRefinement ? "复数精修完成" : "复数精修完成 · 需复核，可保存导出")+(ComplexSettingsPending?" · 设置待计算，保存/导出沿用上次结果":"");
     public string SingleRefinementBlocker => AdvancedModal is { Refinement: not null, CanAdoptRefinement: false } r
         ? string.Join("；", r.Refinement.Review.Poles.Where(p => p.Status == RefinementReviewStatus.NeedsReview)
             .SelectMany(p => p.Reason.Split('；')).Distinct().Take(3)) : "";
@@ -65,19 +65,13 @@ public sealed partial class MainWindowViewModel
     private bool CanRefineSingle => !IsBusy && HasAdvancedReconstruction && AdvancedModal!.Selected.Count <= 8 && !SingleSelectionPending && !SingleScanPending;
     private void InitializeSingleRefinement()
     {
-        InitializeRealModal();
+        InitializeRealModal();InitializeComplexSearch();
         AdoptSingleRefinementCommand = new(() => SetSingleRefinementAdoption(true), () => CanChangeSingleAdoption && AdvancedModal is { RefinementAdopted: false, CanAdoptRefinement: true });
         UseSingleReconstructionCommand = new(() => SetSingleRefinementAdoption(false), () => CanChangeSingleAdoption && AdvancedModal?.RefinementAdopted == true);
-        RefineSingleEqualCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineSingle);
-        RefineSingleNoiseCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise), () => CanRefineSingle && SingleNoiseConfirmed && singleNoiseUnavailable.Length == 0);
+        RefineSingleEqualCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineSingle && ComplexSearchError.Length==0);
+        RefineSingleNoiseCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise), () => CanRefineSingle && ComplexSearchError.Length==0 && SingleNoiseConfirmed && singleNoiseUnavailable.Length == 0);
         CancelSingleAnalysisCommand = new(CancelAdvanced, () => IsBusy && advancedCancellation is not null);
-        ClearSingleRefinementCommand = new(() =>
-        {
-            var r = AdvancedModal!; RestoreAdvanced(new(r.Input, r.Options, r.Orders, r.Selected, r.UpperResidual, r.LowerResidual,
-                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data, realModal: r.RealModal?.Data,
-                currentResult: r.CurrentResult == SingleModalResultKind.RealModal ? SingleModalResultKind.RealModal : SingleModalResultKind.Original));
-            RefreshAnalysisState(); MarkProjectChanged();
-        }, () => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending);
+        ClearSingleRefinementCommand = new(ClearComplexRefinement,()=>!IsBusy&&HasSingleRefinement&&!SingleSelectionPending&&!SingleScanPending);
         ExportSingleRefinementCommand = new(() =>
         {
             PrepareDynamicsExport(refined: true);
@@ -104,9 +98,9 @@ public sealed partial class MainWindowViewModel
         try
         {
             IsBusy = true; ErrorMessage = ""; RefreshSingleRefinementCommands();
-            var transfer = CurrentSignalTransfer; var confirmed = SingleNoiseConfirmed;
+            var transfer = CurrentSignalTransfer; var confirmed = SingleNoiseConfirmed;var settings=ReadComplexSearch();
             var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：第 {i} 次迭代，可取消…"; });
-            var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress), cancel.Token);
+            var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress,settings), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result.WithCurrentResult(SingleModalResultKind.ComplexRefinement, transfer)); RefreshAnalysisState(); MarkProjectChanged();
             StatusText = SingleRefinementState; RequestSingleModalResults();
         }
@@ -125,7 +119,7 @@ public sealed partial class MainWindowViewModel
         SingleReviewRows = AdvancedModal?.Refinement?.Review.Poles.Select(p => new RefinementReviewRow(p)).ToArray() ?? [];
         singleReviewSelection = SingleReviewRows.FirstOrDefault(p => p.Evidence.PoleKey == key) ?? SingleReviewRows.FirstOrDefault();
         foreach (var name in new[] { nameof(SingleNoiseConfirmed), nameof(SingleNoiseEvidence), nameof(SingleRefinementSummary), nameof(SingleRefinementRows), nameof(SingleReviewRows), nameof(SingleReviewSelection) }) Changed(name);
-        RefreshSingleReview();
+        RestoreComplexSearch();RefreshSingleReview();
     }
     private void RefreshSingleRefinementCommands()
     {
@@ -138,7 +132,7 @@ public sealed partial class MainWindowViewModel
         NotifySingleCandidateList();
         NotifySingleDiagnostics();
         NotifyRealModal();
-        NotifySingleModalCurrent();
+        NotifySingleModalCurrent();NotifyComplexSearch();
     }
     private void RefreshSingleReview()
     {

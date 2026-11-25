@@ -15,12 +15,12 @@ public static class SharedModalRefiner
         return new(baseline.Input, baseline.Channels, baseline.Consistency, data);
     }
     public static AdvancedModalResult RefineSingle(AdvancedModalResult baseline, ModalTesting.Core.Signals.SignalTransferInput? transfer,
-        SharedRefinementWeighting weighting, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
+        SharedRefinementWeighting weighting, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null, ComplexModalSearchSettings? searchSettings = null)
     {
-        var data = RefineData(new ModalRefinementInput(baseline, transfer), baseline, weighting, assumptionsConfirmed, token, progress);
+        var data = RefineData(new ModalRefinementInput(baseline, transfer), baseline, weighting, assumptionsConfirmed, token, progress, searchSettings:searchSettings);
         // A frequency boundary is a search limitation, not convergence. Retry once with a wider,
         // still ordered interval; keep the original attempt unless the same objective improves.
-        if (data.Stop == SharedRefinementStop.Boundary && data.Poles.Where((p, i) =>
+        if (searchSettings is null && data.Stop == SharedRefinementStop.Boundary && data.Poles.Where((p, i) =>
                 Math.Abs(Math.Abs(p.FrequencyHz / baseline.SelectedPoles[i].FrequencyHz - 1) - .05) < 1e-7).Any())
         {
             var input = new ModalRefinementInput(baseline, transfer);
@@ -36,10 +36,17 @@ public static class SharedModalRefiner
         return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data, realModal: baseline.RealModal?.Data);
     }
     private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
-        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05)
+        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05, ComplexModalSearchSettings? searchSettings = null)
     {
         token.ThrowIfCancellationRequested();
-        var initial = baseline.SelectedPoles;
+        if(searchSettings is not null)
+        {
+            if(!input.IsSingleResponse)throw new ArgumentException("自定义逐阶范围仅用于单条频响精修。");
+            searchSettings.Validate(baseline.Selected.Select(p=>p.PoleKey).ToArray());
+            searchSettings=searchSettings with {Bounds=Array.AsReadOnly(searchSettings.Bounds.ToArray())};
+        }
+        var initial = ComplexModalSearchSettings.Seeds(baseline,searchSettings?.SeedSource??ComplexModalSeedSource.Original);
+        if(initial.Any(s=>!double.IsFinite(s.FrequencyHz)||s.FrequencyHz<=0||!double.IsFinite(s.DampingRatio)||s.DampingRatio<=0||s.DampingRatio>=1))throw new ArgumentException("初值频率须为正，阻尼比须在 0 与 1 之间。");
         if (initial.Count is < 1 or > 8 || (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000)
             throw new ArgumentException("先提交 1—8 个极点的重构；精修首版最多处理 4 万个复数频点。");
         if (weighting == SharedRefinementWeighting.H1OutputNoise && !assumptionsConfirmed)
@@ -54,22 +61,34 @@ public static class SharedModalRefiner
             low[2 * j] = Math.Log(Math.Max(Math.Max(f * (1 - frequencyFraction), input.Options.MinimumHz * (1 + 1e-9)), j == 0 ? 0 : (initial[j - 1].FrequencyHz + f) / 2));
             high[2 * j] = Math.Log(Math.Min(Math.Min(f * (1 + frequencyFraction), input.Options.MaximumHz * (1 - 1e-9)), j == initial.Count - 1 ? double.MaxValue : (initial[j + 1].FrequencyHz + f) / 2));
             low[2 * j + 1] = Math.Log(.0001); high[2 * j + 1] = Math.Log(.199);
+            if(searchSettings is { } settings)
+            {
+                var b=settings.Bounds[j];low[2*j]=Math.Log(b.MinimumFrequencyHz);high[2*j]=Math.Log(b.MaximumFrequencyHz);
+                low[2*j+1]=Math.Log(b.MinimumDampingRatio);high[2*j+1]=Math.Log(b.MaximumDampingRatio);
+                x[2*j]=Math.Clamp(x[2*j],low[2*j],high[2*j]);x[2*j+1]=Math.Clamp(x[2*j+1],low[2*j+1],high[2*j+1]);
+            }
             if (x[2 * j + 1] < low[2 * j + 1] || x[2 * j + 1] > high[2 * j + 1]) throw new ArgumentException("初始阻尼超出精修范围 0.01%—19.9%。");
         }
         var scale = input.Channels.Max(c => c.Samples.Max(s => s.Magnitude));
         var best = Evaluate(x); var lambda = .001; var iterations = 0; var stop = SharedRefinementStop.IterationLimit;
+        var initialWeightedError=best.Residual.L2Norm()/Math.Sqrt(input.Channels.Select((c,i)=>c.Samples.Select((h,k)=>Math.Pow(h.Magnitude/scale*weights.Multipliers[i][k],2)).Sum()).Sum());
+        if(Enumerable.Range(0,dimension).All(j=>low[j]==high[j]))stop=SharedRefinementStop.Converged;
         var expanded = frequencyFraction > .05;
-        for (var iteration = 0; iteration < (expanded ? SharedModalRefinement.MaximumExpandedIterations : SharedModalRefinement.MaximumIterations); iteration++)
+        for (var iteration = 0; iteration < (searchSettings is not null ? SharedModalRefinement.MaximumBoundedIterations : expanded ? SharedModalRefinement.MaximumExpandedIterations : SharedModalRefinement.MaximumIterations) && stop!=SharedRefinementStop.Converged; iteration++)
         {
             token.ThrowIfCancellationRequested(); iterations = iteration + 1; progress?.Report(iterations);
             var jacobian = Matrix<double>.Build.Dense(best.Residual.Count, dimension);
             for (var j = 0; j < dimension; j++)
             {
+                if(low[j]==high[j])continue;
                 var plus = x.Clone(); var minus = x.Clone();
                 plus[j] = Math.Min(high[j], x[j] + 1e-5); minus[j] = Math.Max(low[j], x[j] - 1e-5);
                 jacobian.SetColumn(j, (Evaluate(plus).Residual - Evaluate(minus).Residual) / (plus[j] - minus[j]));
             }
             var gradient = jacobian.TransposeThisAndMultiply(best.Residual);
+            if(searchSettings is not null)for(var j=0;j<dimension;j++)
+                if(low[j]==high[j]||x[j]<=low[j]+1e-12&&gradient[j]>0||x[j]>=high[j]-1e-12&&gradient[j]<0)
+                {gradient[j]=0;jacobian.SetColumn(j,Vector<double>.Build.Dense(best.Residual.Count));}
             if (gradient.InfinityNorm() < 1e-10 * Math.Max(1, best.Residual.L2Norm())) { stop = SharedRefinementStop.Converged; break; }
             var norms = Enumerable.Range(0, dimension).Select(j => Math.Max(jacobian.Column(j).L2Norm(), 1e-12)).ToArray();
             var accepted = false;
@@ -101,16 +120,16 @@ public static class SharedModalRefiner
                 lambda *= 10;
             }
             if (!accepted) { stop = SharedRefinementStop.NoProgress; break; }
-            if (stop == SharedRefinementStop.Converged) break;
+            if (stop is SharedRefinementStop.Converged or SharedRefinementStop.NoProgress) break;
         }
-        if (Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
+        if (searchSettings is null && Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
         token.ThrowIfCancellationRequested();
-        return new SharedRefinementData(input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null);
+        return new SharedRefinementData(searchSettings is not null ? SharedModalRefinement.SingleBoundedAlgorithm : input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null,searchSettings,searchSettings is null?null:initial.ToArray(),searchSettings is null?null:initialWeightedError);
 
         Evaluation Evaluate(Vector<double> parameters)
         {
             token.ThrowIfCancellationRequested();
-            var poles = initial.Select((p, j) => new RefinedModalPole(p.Key, Math.Exp(parameters[2 * j]), Math.Exp(parameters[2 * j + 1]))).ToArray();
+            var poles = initial.Select((p, j) => new RefinedModalPole(p.PoleKey, searchSettings is { } fs?Math.Clamp(Math.Exp(parameters[2*j]),fs.Bounds[j].MinimumFrequencyHz,fs.Bounds[j].MaximumFrequencyHz):Math.Exp(parameters[2*j]),searchSettings is { } zs?Math.Clamp(Math.Exp(parameters[2*j+1]),zs.Bounds[j].MinimumDampingRatio,zs.Bounds[j].MaximumDampingRatio):Math.Exp(parameters[2*j+1]))).ToArray();
             var n = input.Channels[0].Samples.Count; var columns = dimension + 2;
             var basis = Matrix<double>.Build.Dense(2 * n, columns);
             for (var k = 0; k < n; k++)

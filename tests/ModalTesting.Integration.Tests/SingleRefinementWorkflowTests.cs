@@ -34,7 +34,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         vm.ShowExportDiagnostics=true;vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.RefinementParameters);
         var exportPath=Path.Combine(directory,"parameters.csv");Assert.True(await vm.ExportResultsAsync(exportPath),vm.ErrorMessage);
         var rows=ExportCsv.Read(await File.ReadAllTextAsync(exportPath));Assert.Equal(result.Selected.Count,rows.Count);
-        Assert.All(rows,r=>{Assert.Equal(SharedModalRefinement.SingleAlgorithm,r["algorithm"]);Assert.Equal("1",r["review_required_responses"]);Assert.Equal("same-data-not-independent-validation",r["review_scope"]);});
+        Assert.All(rows,r=>{Assert.Equal(SharedModalRefinement.SingleBoundedAlgorithm,r["algorithm"]);Assert.Equal("1",r["review_required_responses"]);Assert.Equal("same-data-not-independent-validation",r["review_scope"]);});
         Assert.Equal(result.Refinement.Review.Poles[0].Channels[0].AfterResidualToNoise!.Value,rows[0].Number("review_after_residual_to_noise"));
         vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.RefinementComparison);
         Assert.True(await vm.ExportResultsAsync(Path.Combine(directory,"curves.csv")),vm.ErrorMessage);

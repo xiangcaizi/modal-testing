@@ -81,6 +81,7 @@ public sealed class SharedRefinementReview
             var issues=new List<string>();
             if(!covered) issues.Add("前后共振窗口的两侧覆盖不足");
             if(indices.Length<SharedCandidateReview.MinimumFrequencyRows || !beforeResolved || !afterResolved) issues.Add("局部频点或共振带宽分辨率不足");
+            if(refinement.Data.SearchSettings is not null && refinement.Boundaries[j].TouchesBoundary) issues.Add(refinement.Boundaries[j].Summary);
             if(refinement.Data.Stop!=SharedRefinementStop.Converged) issues.Add("精修未满足正常收敛条件，请查看停止原因");
             if(channels.Any(c=>c.ResidualIncreased)) issues.Add("部分响应局部残差增加");
             if(refinement.RelativeErrors.Any(e=>e>OverallErrorLimit)) issues.Add($"部分响应精修后整段误差超过 {100*OverallErrorLimit:G}%");

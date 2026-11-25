@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel
         (fit.Data.InitialRelativeError is { } before?$"本次初值误差 {100*before:G5}% → {100*fit.RelativeError:G5}%\n":"")+
         string.Join("；",fit.InitializationNotes.Concat(fit.ReviewReasons))+"\n未加权复数最小二乘；U/L 为整条模型残余项。";
     public PlotModel? RealModalPlot { get; private set; }
+    public RelayCommand ClearRealModalCommand {get;private set;}=null!;
     public RelayCommand FitRealModalCommand { get; private set; } = null!;
     public RelayCommand ExportRealModalCommand { get; private set; } = null!;
     public RelayCommand OpenRealModalFromExportCommand { get; private set; } = null!;
@@ -48,6 +49,7 @@ public sealed partial class MainWindowViewModel
     }
     private void InitializeRealModal()
     {
+        ClearRealModalCommand=new(ClearRealRefinement,()=>!IsBusy&&HasRealModal&&!SingleSelectionPending&&!SingleScanPending);
         FitRealModalCommand=new(()=>_ = FitRealModalAsync(),()=>CanRefineSingle && RealModalSearchError.Length==0);
         ApplyRealModalDefaultsCommand=new(ApplyRealModalDefaults,()=>!IsBusy && HasAdvancedReconstruction);
         OpenRealModalFromExportCommand = new(() =>
@@ -97,7 +99,7 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(SelectedRealModalBasisKind));
         NotifyRealSearch();Changed(nameof(RealModalAppliedBounds));
         Changed(nameof(RealModalNonnegative));Changed(nameof(RealEquivalentParameters));
-        FitRealModalCommand?.Refresh();ExportRealModalCommand?.Refresh();OpenRealModalFromExportCommand?.Refresh();RebuildRealModalPlot();
+        ClearRealModalCommand?.Refresh();FitRealModalCommand?.Refresh();ExportRealModalCommand?.Refresh();OpenRealModalFromExportCommand?.Refresh();RebuildRealModalPlot();
     }
     private void RebuildRealModalPlot()
     {

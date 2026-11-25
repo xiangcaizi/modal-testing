@@ -1,5 +1,7 @@
 模态测试 · Windows 64 位免安装版
 
+0.73：修复展开精修详情闪退；两种精修都有逐阶边界输入框、固定参数、继续计算和移除操作。工程 v38，使用说明见 docs/user-guide/refinement-settings.md。
+
 0.72：实模态精修可设置逐阶频率/阻尼范围、固定参数，并从上次实模态结果继续。计算后自动显示参数；停止原因与触界分开，范围随中文参数 CSV 和工程 v37 保留。操作见 docs/user-guide/real-modal-search-bounds.md。
 
 0.71：模态分析统一“当前结果”，曲线、表格与导出同步。实模态精修默认拟合带符号贡献；等效 m/c/k 由贡献直接换算，跨点标为传递等效参数。缺失原因逐阶显示。常规导出只有中文参数 CSV 和频响 CSV，移除 MATLAB/Python 包入口。工程 v36，旧工程另存升级。详见 docs/user-guide/single-frf-parameters.md。

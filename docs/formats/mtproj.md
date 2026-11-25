@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.72.0；写入工程格式版本：37，支持读取版本 1—37。
+应用版本：0.73.0；写入工程格式版本：38，支持读取版本 1—38。
+
+v38：`advancedModal.refinement` 新算法 `siso-variable-projection-user-bounds-v3` 必须携带 `searchSettings`（seedSource: Original/PreviousComplex、frequencyPercent、minimumDampingRatio、maximumDampingRatio、bounds）、`seeds`（poleKey/frequencyHz/dampingRatio）、`initialWeightedError`。范围字段和固定参数规则同 v37 实模态；频率为正，阻尼严格在 (0,1)，已计算参数须在保存范围内。初始误差为投影并重解留数后的本次加权目标；stop 不允许用 Boundary 替代停止原因。工作测量与命名版本均校验；低于 v38 或旧算法不能伪带这些字段。删除一种精修不会移除另一种模型的已保存来源记录。
 
 v37：单条频响 `advancedModal.realModal` 增加算法 `real-modal-bounded-variable-projection-v2`、`searchSettings` 和 `initialRelativeError`。settings 保存 seedSource（Original / ComplexRefinement / PreviousRealModal）、frequencyPercent、minimumDampingRatio、maximumDampingRatio 和逐阶 bounds（poleKey、minimumFrequencyHz、maximumFrequencyHz、minimumDampingRatio、maximumDampingRatio）。范围允许上下限相等表示固定，实际模式必须在对应范围内；阻尼严格在 (0,1)。种子记录投影前初值，seedSource 字符串为 original/refinement/real-modal。新结果 stop 不得用 Boundary，逐阶触界由结果与应用范围重建。新算法必须有有效设置和初始误差，旧 v1 不能伪带这些字段。工作结果和命名版本均检查版本，低于 v37 不接受新字段/算法。派生触界列表与 m/c/k 不写入工程。未计算草稿不保存。
 

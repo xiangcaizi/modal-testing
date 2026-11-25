@@ -191,27 +191,30 @@
                 <TabControl Style="{StaticResource WorkspaceTabs}" x:Name="RefinementWorkspace" Margin="0,0,0,12" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}">
                 <TabItem x:Name="SingleRefinementPanel" Header="复数模型">
                     <StackPanel Margin="0,10,0,0">
-                        <TextBlock x:Name="SingleRefinementStateText" Text="{Binding SingleRefinementState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock x:Name="SingleAdoptionStatusText" Text="{Binding SingleAdoptionStatus}" Visibility="Collapsed" />
-                        <WrapPanel Visibility="Collapsed">
-                            <Button x:Name="AdoptSingleRefinementButton" Content="采用精修" Command="{Binding AdoptSingleRefinementCommand}" Margin="0,0,8,8" />
-                            <Button x:Name="UseSingleReconstructionButton" Content="恢复使用原重构" Command="{Binding UseSingleReconstructionCommand}" Margin="0,0,8,8" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding SingleRefinementBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" />
-                        <TextBlock Text="{Binding SingleRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <Expander Header="查看复核依据" Margin="0,0,0,8"><TextBlock Text="{Binding SingleAdoptionDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
-
-                        <WrapPanel>
-                            <Button Content="普通精修" Command="{Binding RefineSingleEqualCommand}" Margin="0,0,8,8" />
-                            <Button Content="H1 加权精修" Command="{Binding RefineSingleNoiseCommand}" Margin="0,0,8,8" />
-                            <Button Content="导出精修…" Command="{Binding ExportSingleRefinementCommand}" Margin="0,0,8,8" />
-                        </WrapPanel>
+                        <local:ComplexModalSettingsPanel/>
                         <Expander Header="H1 噪声依据与适用条件" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">
                             <TextBlock Text="{Binding SingleNoiseEvidence}" TextWrapping="Wrap" Margin="0,0,0,8" />
                             <CheckBox IsChecked="{Binding SingleNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="已核对：参考噪声可忽略、输出噪声与输入不相关；连续记录近似平稳，或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
                         </StackPanel></Expander>
-                        <TextBlock Text="{Binding SingleFitRunBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" />
-                        <Expander Header="本次变化与局部复核"><StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="{Binding ComplexRunBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button x:Name="FitComplexButton" Content="开始精修" Command="{Binding FitComplexModalCommand}" Margin="0,0,8,8"/>
+                            <Button Content="导出精修…" Command="{Binding ExportSingleRefinementCommand}" Margin="0,0,8,8"/>
+                            <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,8,8"/>
+                            <Button x:Name="RemoveComplexButton" Content="移除本类精修" Command="{Binding ClearSingleRefinementCommand}" Margin="0,0,0,8"/>
+                        </WrapPanel>
+                        <TextBlock Text="结果与诊断" Style="{StaticResource SectionTitle}" Margin="0,6,0,8"/>
+                        <TextBlock x:Name="SingleRefinementStateText" Text="{Binding SingleRefinementState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock x:Name="SingleAdoptionStatusText" Text="{Binding SingleAdoptionStatus}" Visibility="Collapsed"/>
+                        <WrapPanel Visibility="Collapsed"><Button x:Name="AdoptSingleRefinementButton" Command="{Binding AdoptSingleRefinementCommand}"/><Button x:Name="UseSingleReconstructionButton" Command="{Binding UseSingleReconstructionCommand}"/></WrapPanel>
+                        <Expander x:Name="ComplexAppliedDetails" Header="上次计算的范围与停止原因" Margin="0,0,0,8" Visibility="{Binding HasSingleRefinement, Converter={StaticResource VisibleWhen}}"><StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="{Binding ComplexCalculationDetails}" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding ComplexAppliedBounds}"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,6,0,0">
+                                <TextBlock TextWrapping="Wrap"><Run Text="模态 "/><Run Text="{Binding Number, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Summary, Mode=OneWay}"/></TextBlock>
+                                <TextBlock TextWrapping="Wrap"><Run Text="频率 "/><Run Text="{Binding FrequencyRange, Mode=OneWay}"/><Run Text="；阻尼 "/><Run Text="{Binding DampingRange, Mode=OneWay}"/></TextBlock>
+                            </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                        </StackPanel></Expander>
+                        <Expander x:Name="ComplexReviewDetails" Header="本次变化与局部复核"><StackPanel Margin="0,8,0,0">
                         <DataGrid x:Name="SingleRefinementParameters" ItemsSource="{Binding SingleRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="200" HeadersVisibility="Column" Margin="0,0,0,8">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="原 Hz" Binding="{Binding BeforeHz, StringFormat=G7}" Width="*" MinWidth="85" />
@@ -225,7 +228,7 @@
                         <TextBlock Text="{Binding SingleReviewSummary}" TextWrapping="Wrap" Margin="0,0,0,8" /><Expander Header="完整复核依据与门槛" Margin="0,0,0,8"><TextBlock Text="{Binding SingleReviewDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
                         <oxy:PlotView x:Name="SingleReviewPlotView" Model="{Binding SingleReviewPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="280" Visibility="{Binding HasSingleRefinement, Converter={StaticResource VisibleWhen}}" />
                         </StackPanel></Expander>
-                        <Button Content="移除精修，保留原重构" Command="{Binding ClearSingleRefinementCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+
                     </StackPanel>
                 </TabItem>
                 <TabItem x:Name="RealDynamicsPanel" Header="实模态模型"><local:RealModalPanel Margin="0,10,0,0"/></TabItem>

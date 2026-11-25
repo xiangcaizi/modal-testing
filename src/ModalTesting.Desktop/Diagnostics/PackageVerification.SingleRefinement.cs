@@ -1,4 +1,8 @@
 using System.Numerics;
+using System.Windows;
+using System.Windows.Controls;
+using ModalTesting.Desktop.Views;
+using System.Windows.Threading;
 using System.IO;
 using ModalTesting.Core.Models;
 using ModalTesting.Core.Units;
@@ -81,6 +85,21 @@ internal static partial class PackageVerification
             Check(await model.ExportResultsAsync(Path.Combine(directory,"real-modal.csv")),model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasRealModal && model.AdvancedModal!.Refinement is not null,"Real and complex modal results did not survive save/reopen.");
+            var view=new ModalAnalysisView {DataContext=model};
+            try
+            {
+                foreach(var real in new[]{true,false,true})
+                {
+                    ((TabItem)view.FindName(real?"RealDynamicsPanel":"SingleRefinementPanel")).IsSelected=true;
+                    view.Measure(new Size(1000,750));view.Arrange(new Rect(0,0,1000,750));view.UpdateLayout();
+                    var details=real?(Expander)Descendants(view).OfType<RealModalPanel>().Single().FindName("AppliedDetails"):(Expander)view.FindName("ComplexAppliedDetails");
+                    details.IsExpanded=true;view.UpdateLayout();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);details.IsExpanded=false;view.UpdateLayout();
+                }
+                var complex=System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal!.Refinement!.Data);
+                model.ClearRealModalCommand.Execute(null);Check(!model.HasRealModal && System.Text.Json.JsonSerializer.Serialize(model.AdvancedModal!.Refinement!.Data)==complex,"Removing real refinement affected complex result.");
+                model.ClearSingleRefinementCommand.Execute(null);Check(!model.HasSingleRefinement && model.HasAdvancedReconstruction,"Removing complex refinement removed reconstruction.");
+            }
+            finally{view.DataContext=null;}
         }
         finally { model.DisposeSignals(); }
     }

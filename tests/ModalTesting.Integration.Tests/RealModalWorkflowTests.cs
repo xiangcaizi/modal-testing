@@ -10,7 +10,7 @@ using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
-public sealed class RealModalWorkflowTests : IDisposable
+public sealed partial class RealModalWorkflowTests : IDisposable
 {
     private readonly string directory=Directory.CreateTempSubdirectory("real-modal-").FullName;
     private string PathOf(string name)=>Path.Combine(directory,name);
