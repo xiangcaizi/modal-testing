@@ -282,6 +282,9 @@
                 <StackPanel x:Name="CurrentParametersPanel" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
                     <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
                     <WrapPanel Margin="0,0,0,8"><TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding SingleModalResults}" SelectedItem="{Binding SelectedSingleModalResult}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="当前模态结果" Margin="0,0,12,0"/><TextBlock Text="{Binding CurrentFitReview}" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
+                    <TextBlock Text="{Binding CurrentBoundaryWarning}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                     <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentEquivalentParameters}" SelectedItem="{Binding SelectedEquivalentParameter}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="52"/>

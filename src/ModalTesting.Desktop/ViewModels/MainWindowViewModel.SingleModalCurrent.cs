@@ -59,13 +59,35 @@ public sealed partial class MainWindowViewModel
     }
     public string CurrentFitReview => AdvancedModal is not { } r ? "" : r.CurrentResult switch
     {
-        SingleModalResultKind.RealModal => "实模态精修 · "+(r.RealModal!.NeedsReview ? "需复核，可保存导出" : "当前拟合条件满足")+
-            (r.RealModal.Boundaries.Count(b=>b.TouchesBoundary) is var count && count>0?$" · {count} 阶触及边界（选行查看）":""),
+        SingleModalResultKind.RealModal => "实模态精修 · "+(r.RealModal!.NeedsReview ? "需复核，可保存导出" : "当前拟合条件满足"),
         SingleModalResultKind.ComplexRefinement => r.CanAdoptRefinement ? "复数精修 · 当前拟合条件满足" : "复数精修 · 需复核，可保存导出",
         _ => "原重构 · 固定极点的线性拟合"
     };
+    public string CurrentBoundaryWarning
+    {
+        get
+        {
+            if(AdvancedModal is not { } r)return "";
+            var bounds=r.CurrentResult switch
+            {
+                SingleModalResultKind.RealModal=>r.RealModal?.Boundaries,
+                SingleModalResultKind.ComplexRefinement=>r.Refinement?.Boundaries,
+                _=>null
+            };
+            return string.Join("；",(bounds??[]).Where(b=>b.TouchesBoundary).Select(b=>
+                $"第 {b.Number} 阶："+string.Join("，",new[]{
+                    Describe("频率",b.FrequencyState,b.FrequencyHz,"Hz"),
+                    Describe("阻尼",b.DampingState,100*b.DampingRatio,"%")}.Where(s=>s.Length>0))));
+        }
+    }
+    private static string Describe(string parameter,ModalBoundState state,double value,string unit)=>state switch
+    {
+        ModalBoundState.Lower=>$"{parameter}达到下限 {value:G7} {unit}",
+        ModalBoundState.Upper=>$"{parameter}达到上限 {value:G7} {unit}",
+        _=>""
+    };
     private void NotifySingleModalCurrent()
     {
-        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview) }) Changed(name);
+        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview),nameof(CurrentBoundaryWarning) }) Changed(name);
     }
 }
