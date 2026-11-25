@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModel
     private MeasurementChoice? selectedMeasurement;
     private bool refreshingMeasurements;
     private sealed record MeasurementDrafts(MeasurementSetup Metadata, AcquisitionSetup Acquisition,
-        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve);
+        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve, RefinementDrafts Refinements);
     private readonly Dictionary<Guid, MeasurementDrafts> measurementDrafts = [];
     public IReadOnlyList<MeasurementChoice> Measurements { get; private set; } = [];
     public MeasurementChoice? SelectedMeasurement
@@ -80,7 +80,7 @@ public sealed partial class MainWindowViewModel
         measurements[measurements.FindIndex(m => m.Definition.Id == d.Id)] = new(d, CaptureMeasurementData());
         measurementDrafts[d.Id] = new(MeasurementSetup, Setup,
             analysisDrafts.ToDictionary(p => p.Key, p => new AnalysisDraft(p.Value.Minimum, p.Value.Maximum) { Seeds = p.Value.Seeds }),
-            analysisSource, analysisMethod, analysisCurve);
+            analysisSource, analysisMethod, analysisCurve, CaptureRefinementDrafts());
     }
     public bool AddMeasurement()
     {
@@ -150,6 +150,7 @@ public sealed partial class MainWindowViewModel
                 foreach (var p in draft.Analysis) analysisDrafts[p.Key] = p.Value;
                 analysisSource = draft.Source; analysisMethod = draft.Method; analysisCurve = draft.Curve;
                 NotifyAnalysisDraft(); Changed(nameof(AnalysisCurve)); RefreshAnalysisInput(); RefreshAnalysisState();
+                RestoreRefinementDrafts(draft.Refinements);
             }
             Changed(nameof(MeasurementSetup)); Changed(nameof(Setup)); ErrorMessage = ""; RefreshProjectState();
         }
@@ -168,6 +169,7 @@ public sealed partial class MainWindowViewModel
             var index = measurements.FindIndex(m => m.Definition.Id == current.Id);
             measurements[index] = new(definition, measurements[index].Data);
             RefreshMeasurements(current.Id); MarkProjectChanged(); ErrorMessage = "";
+            NotifySingleModalCurrent();Changed(nameof(RealEquivalentParameters));Changed(nameof(RealModalInterpretation));
             StatusText = "已保存测点信息。方向仅记录测量约定，不翻转曲线；采集记录中的原始通道信息保持原样。"; return true;
         }
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)

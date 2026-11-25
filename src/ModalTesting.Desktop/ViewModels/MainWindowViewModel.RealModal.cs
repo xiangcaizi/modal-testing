@@ -70,6 +70,7 @@ public sealed partial class MainWindowViewModel
         if(!CanRefineSingle || AdvancedModal is not { } baseline) return;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);advancedCancellation=cancel;
         var basis=realModalBasis.Kind;var polarity=realModalReverseForce?-1:1;
+        var drafts=CaptureRefinementDrafts();
         try
         {
             IsBusy=true;ErrorMessage="";NotifyRealModal();
@@ -79,6 +80,7 @@ public sealed partial class MainWindowViewModel
             cancel.Token.ThrowIfCancellationRequested();
             RestoreAdvanced(new(baseline.Input,baseline.Options,baseline.Orders,baseline.Selected,baseline.UpperResidual,baseline.LowerResidual,
                 baseline.Refinement?.Data,CurrentSignalTransfer,baseline.CandidateReview?.Data,baseline.RefinementAdopted,fit.Data,SingleModalResultKind.RealModal));
+            RestoreRefinementDrafts(drafts,restoreReal:false);
             RefreshAnalysisState();MarkProjectChanged();StatusText=RealModalState;RequestSingleModalResults();
         }
         catch(OperationCanceledException) { StatusText="已取消，已有结果保留。"; }
