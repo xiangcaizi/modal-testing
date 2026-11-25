@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel
     });
     public string SingleVersionSaveTarget => !HasAdvancedScan ? "当前显示的方法没有可保留的单响应高级结果；历史版本仍可查看。" :
         $"当前工作结果：{CurrentMeasurement!.Name} · 单响应 {AdvancedModal!.Options.MethodLabel} · 已计算 {AdvancedModal!.Options.MinimumHz:G7}—{AdvancedModal.Options.MaximumHz:G7} Hz / 阶次 {AdvancedModal.Options.MinimumOrder}—{AdvancedModal.Options.MaximumOrder}" +
-        " · 当前使用" + AdvancedModal.ResultOrigin + (AdvancedModal.Refinement is not null && !AdvancedModal.RefinementAdopted ? "（精修未采用）" : "") + "。保留完整计算与采用状态。";
+        " · 当前使用" + AdvancedModal.ResultOrigin + "。保留完整计算与当前结果选择。";
     public string SharedVersionSaveTarget => UsePolyreference && Polyreference is { } p ? $"当前工作结果：矩阵 pLSCF · {p.Scan.Input.MinimumHz:G7}—{p.Scan.Input.MaximumHz:G7} Hz。" :
         !UsePolyreference && UseSharedAdvanced && AdvancedSharedModal is { } s ? $"当前工作结果：共享 LSCF · {s.Input.Options.MinimumHz:G7}—{s.Input.Options.MaximumHz:G7} Hz。" : "当前显示的方法没有可保留的高级共同结果；历史版本仍可查看。";
     private void AddAnalysisVersion(ModalAnalysisVersion version)

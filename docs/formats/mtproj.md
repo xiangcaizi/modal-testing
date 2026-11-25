@@ -2,7 +2,11 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.69.0；写入工程格式版本：34，支持读取版本 1—34。0.69 的导出语言与导航不新增工程字段。
+应用版本：0.71.0；写入工程格式版本：36，支持读取版本 1—36。
+
+v36：`advancedModal.currentResult`（Original / ComplexRefinement / RealModal）记录当前显示与导出的结果，工作测量和命名版本均保留。缺省按旧 `refinementAdopted` 恢复；不因存在 realModal 自动选择它。选择的数据缺失、枚举无效或低于 v36 的文件携带此字段均拒绝。计算成功后显式选择新结果，质量评估不作为选择门槛；旧采用标记只为兼容保留。派生等效 m/c/k 不序列化、不在加载时重新拟合。
+
+v35：顶层与命名版本的 `polyreference.realModal` 保存矩阵实模态拟合，见[矩阵模型格式](matrix-dynamics-model.md)。
 
 v34：`advancedModal.realModal` 可选，保存实模态拟合的 algorithm、sourceFingerprint、minimumHz/maximumHz、basis（TransferUnitMass=0 / DrivingPoint=1）、forcePolarity（±1）、seedSource、seeds、modes、upperResidual/lowerResidual、iterations、stop。种子包含 poleKey/frequencyHz/dampingRatio，模态包含 poleKey/frequencyHz/dampingRatio/staticCompliance。m/c/k、参与系数、曲线和复核依据从保存数据重建，不运行优化；不接受额外写入的质量字段。工作结果及命名版本都支持此字段，低于 v34 时拒绝非空值。旧工程另存升级。算法与归一化见[实模态动力学拟合](../algorithms/real-modal-dynamics.md)。
 

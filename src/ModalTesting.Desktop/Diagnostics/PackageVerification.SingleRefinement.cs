@@ -39,7 +39,7 @@ internal static partial class PackageVerification
             Check(!model.SingleSelectionPending,"Default representative restoration changed selection.");
             await model.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);Check(model.HasSingleRefinement,model.ErrorMessage);
             Check(!model.AdvancedModal!.RefinementAdopted, "New refinement was automatically adopted.");
-            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.DynamicsParameters && model.SelectedDynamicsResult.Kind==Storage.Exports.DynamicsResultSelection.Original, "Unadopted refinement became default export.");
+            model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.DynamicsParameters && model.SelectedDynamicsResult.Kind==Storage.Exports.DynamicsResultSelection.Refinement, "Current refinement and default export disagree.");
             Check(model.SetSingleRefinementAdoption(true),model.ErrorMessage);
             model.ExportAnalysisCommand.Execute(null);Check(model.SelectedExportContent.Kind==Storage.Exports.ExportContent.DynamicsParameters && model.SelectedDynamicsResult.Kind==Storage.Exports.DynamicsResultSelection.Refinement, "Adopted refinement did not become default export.");
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);model.NewProject();Check(await model.OpenProjectAsync(path),model.ErrorMessage);
@@ -59,9 +59,9 @@ internal static partial class PackageVerification
             Check(model.SelectedTab==2 && model.HasSingleRefinement && !model.SingleScanPending,"Single version copy did not restore applied settings.");
             Check(model.SingleReviewRows.All(p=>p.Evidence.Status!=RefinementReviewStatus.ConditionalFit),"Imported FRF invented statistical noise evidence.");
             model.ExportSingleRefinementCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement.csv")),model.ErrorMessage);
-            model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.DynamicsPackage);
+            Check(model.ExportContents.All(c=>c.Kind!=Storage.Exports.ExportContent.DynamicsPackage),"Developer package exposed in normal UI.");
             var dynamicsPath=Path.Combine(directory,"single-dynamics.zip");
-            Check(await model.ExportResultsAsync(dynamicsPath),model.ErrorMessage);
+            await new Storage.Exports.ResultExportWriter().WriteFileAsync(dynamicsPath, Storage.Exports.ResultExport.Prepare(model.CaptureProject(),new(Storage.Exports.ExportSource.AdvancedModes,Storage.Exports.ExportContent.DynamicsPackage,Storage.Exports.ExportFormat.Zip,ResultSelection:Storage.Exports.DynamicsResultSelection.Refinement)));
             using(var package=System.IO.Compression.ZipFile.OpenRead(dynamicsPath))
             {
                 Check(package.Entries.Count==8 && package.GetEntry("模态参数.csv") is not null && package.GetEntry("频响曲线.csv") is not null && package.GetEntry("reconstruct.py") is not null && package.GetEntry("reconstruct_model.m") is not null,"Dynamics tables/templates missing from portable package.");
@@ -74,7 +74,7 @@ internal static partial class PackageVerification
             await model.FitRealModalAsync();Check(model.HasRealModal,model.ErrorMessage);
             Check(model.RealModalParameters.All(p=>p.MassKg==1),"Transfer model silently claimed identified modal mass.");
             model.ExportRealModalCommand.Execute(null);
-            Check(await model.ExportResultsAsync(Path.Combine(directory,"real-modal.zip")),model.ErrorMessage);
+            Check(await model.ExportResultsAsync(Path.Combine(directory,"real-modal.csv")),model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);
             Check(model.HasRealModal && model.AdvancedModal!.Refinement is not null,"Real and complex modal results did not survive save/reopen.");
         }

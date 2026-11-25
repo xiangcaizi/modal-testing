@@ -54,7 +54,7 @@ public sealed class DynamicsExportTests : IDisposable
         var path=Path.Combine(directory,"params.csv");await new ResultExportWriter().WriteFileAsync(path,result);
         var row=Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(path)));
         Assert.Equal(.03,row.Number("damping_ratio"));Assert.Equal("original-identification",row["result_origin"]);
-        Assert.Equal("available",row["physical_parameter_status"]);Assert.Equal(2,row.Number("effective_mass_kg"),12);
+        Assert.Equal("可换算",row["conversion_status"]);Assert.Equal(2,row.Number("equivalent_mass_kg"),12);
     }
     [Theory]
     [InlineData("cross","point-or-direction-not-driving-point")]
@@ -70,7 +70,9 @@ public sealed class DynamicsExportTests : IDisposable
         Assert.Null(m.EffectiveMassKg);Assert.Null(m.EffectiveStiffnessNPerM);Assert.Null(m.EffectiveDampingNsPerM);Assert.Equal(status,m.PhysicalParameterStatus);
         Assert.All(d.Fitted,s=>Assert.InRange((s.Value-d.ResponseAt(s.FrequencyHz)).Magnitude,0,1e-18));
         var path=Path.Combine(directory,"params.csv");await new ResultExportWriter().WriteFileAsync(path,export);
-        Assert.Equal("",Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(path)))["effective_mass_kg"]);
+        var row=Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(path)));
+        if(kind=="complex") { Assert.Equal("",row["equivalent_mass_kg"]);Assert.Contains("复数留数",row["conversion_status"]); }
+        else Assert.Equal(kind=="negative"?-2:2,row.Number("equivalent_mass_kg"),12);
     }
     [Fact]
     public async Task PackageIsSelfContainedAndAtomicAndIncludesOnlyTheChosenModel()
@@ -107,8 +109,9 @@ public sealed class DynamicsExportTests : IDisposable
         var row=Assert.Single(ExportCsv.Read(await File.ReadAllTextAsync(path)));
         Assert.Equal(40,row.Number("固有频率 (Hz)"));Assert.Equal(.03,row.Number("阻尼比 (无量纲)"));
         Assert.Equal("原识别结果",row["结果来源"]);Assert.Equal("正 X",row["响应方向"]);
-        if(kind=="direct") Assert.Equal(2,row.Number("测点等效质量 (kg)"),12);
-        else { Assert.Equal("",row["测点等效质量 (kg)"]);Assert.Contains(kind=="cross"?"同点同向":"复数留数",row["质量参数说明"]); }
+        if(kind!="complex") Assert.Equal(2,row.Number("等效质量 m (kg)"),12);
+        else { Assert.Equal("",row["等效质量 m (kg)"]);Assert.Contains("复数留数",row["换算状态"]); }
+        if(kind=="cross") Assert.Contains("传递",row["参数含义"]);
         var packagePath=Path.Combine(directory,"双语.zip");
         await new ResultExportWriter().WriteFileAsync(packagePath,ResultExport.Prepare(project,new(ExportSource.AdvancedModes,ExportContent.DynamicsPackage,ExportFormat.Zip)));
         using var zip=ZipFile.OpenRead(packagePath);

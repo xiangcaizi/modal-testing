@@ -89,12 +89,12 @@ public sealed partial class ProjectStore
         return new(data.Frf, data.Fit, data.View, data.Acquisition, data.SpectralOptions, data.Spectra, data.SpectralFit, data.MultiMode, transfer, advanced);
     }
     private static AdvancedModalDocument? ToDocument(AdvancedModalResult? result) => result is null ? null : new(
-        result.AlgorithmId, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual, result.Refinement?.Data, result.CandidateReview?.Data, result.RefinementAdopted, result.RealModal?.Data);
+        result.AlgorithmId, result.SourceFingerprint, result.Options, result.Orders.ToArray(), result.Selected.ToArray(), result.UpperResidual, result.LowerResidual, result.Refinement?.Data, result.CandidateReview?.Data, result.RefinementAdopted, result.RealModal?.Data, result.CurrentResult);
     private static AdvancedModalResult RestoreAdvanced(AdvancedModalDocument d, FrequencyResponse? input, ModalTesting.Core.Signals.SignalTransferInput? transfer)
     {
         if (input is null || d.Options is null || d.Algorithm != d.Options.AlgorithmId || d.Orders is null || d.Residues is null)
             throw new FormatException("高级识别算法或输入不完整。");
-        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual, d.Refinement, transfer, d.CandidateReview, d.RefinementAdopted, d.RealModal);
+        var result = new AdvancedModalResult(input, d.Options, d.Orders, d.Residues, d.UpperResidual, d.LowerResidual, d.Refinement, transfer, d.CandidateReview, d.RefinementAdopted, d.RealModal, d.CurrentResult);
         if (result.SourceFingerprint != d.SourceFingerprint) throw new FormatException("高级识别来源校验不一致。");
         return result;
     }

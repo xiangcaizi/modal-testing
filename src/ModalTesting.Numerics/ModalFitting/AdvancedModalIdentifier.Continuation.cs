@@ -30,7 +30,7 @@ public static partial class AdvancedModalIdentifier
         token.ThrowIfCancellationRequested();
         var prior = baseline.CandidateReview!.Data;
         var result = new AdvancedModalResult(baseline.Input, scanned.Options, scanned.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual,
-            baseline.Refinement?.Data, transfer, prior with { Estimates = [..prior.Estimates, estimate] }, baseline.RefinementAdopted, baseline.RealModal?.Data);
+            baseline.Refinement?.Data, transfer, prior with { Estimates = [..prior.Estimates, estimate] }, baseline.RefinementAdopted, baseline.RealModal?.Data, baseline.CurrentResult);
         token.ThrowIfCancellationRequested(); return result;
     }
 }

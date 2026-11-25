@@ -35,7 +35,8 @@ internal static partial class Program
             vm.PolyCell=vm.PolyCells[1];vm.PolyCurve="相位";
             await Render("cross-phase-small",760,600,(FrameworkElement)panel.FindName("MatrixFitPlot"));
             vm.ExportMatrixDynamicsCommand.Execute(null);await Render("export-small",760,600);
-            var zip=Path.Combine(output,"model.zip");Require(await vm.ExportResultsAsync(zip),vm.ErrorMessage);
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"参数.csv")),vm.ErrorMessage);
+            var zip=Path.Combine(output,"model.zip");await new ModalTesting.Storage.Exports.ResultExportWriter().WriteFileAsync(zip,ModalTesting.Storage.Exports.ResultExport.Prepare(vm.CaptureProject(),new(ModalTesting.Storage.Exports.ExportSource.MatrixDynamics,ModalTesting.Storage.Exports.ExportContent.DynamicsPackage,ModalTesting.Storage.Exports.ExportFormat.Zip)));
             ZipFile.ExtractToDirectory(zip,Path.Combine(output,"model"));
             Require(await vm.SaveProjectAsync(path),vm.ErrorMessage);Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);
             Require(vm.MatrixDynamicsModes.Count==8&&!vm.IsDirty,"Saved model not restored");

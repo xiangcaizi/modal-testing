@@ -6,7 +6,7 @@ public sealed partial class ResultExport
 {
     private static readonly string[] SingleAdoptionHeaders = ["refinement_available", "refinement_adopted", "default_result_origin", "refinement_adoption_eligible", "refinement_adoption_reason", "identification_algorithm"];
     private static object?[] SingleAdoptionValues(AdvancedModalResult r) => [r.Refinement is not null, r.RefinementAdopted,
-        r.RefinementAdopted ? "adopted-refinement" : r.Selected.Count == 0 ? "scan-only" : "original-reconstruction", r.CanAdoptRefinement, r.RefinementAdoptionReason, r.AlgorithmId];
+        r.CurrentResult == SingleModalResultKind.RealModal ? "real-modal" : r.CurrentResult == SingleModalResultKind.ComplexRefinement ? "adopted-refinement" : r.Selected.Count == 0 ? "scan-only" : "original-reconstruction", r.CanAdoptRefinement, r.RefinementAdoptionReason, r.AlgorithmId];
     private static ResultExport PrepareSingleRefinement(AdvancedModalResult baseline, MeasurementDefinition definition, ResultExportRequest request)
     {
         if (request.Format != ExportFormat.Csv || request.MinimumHz is not null || request.MaximumHz is not null || request.Unit is not null && request.Unit != FrfUnit.MetresPerNewton)

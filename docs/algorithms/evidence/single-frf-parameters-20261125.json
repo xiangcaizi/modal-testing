@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-25",
+  "application_version": "0.71.0",
+  "project_format_version": 36,
+  "scope": "Single-FRF current-result selection, algebraic signed equivalents and Chinese CSV; no experimental accuracy certification.",
+  "equations": [
+    "H(s)=sum(a/(s^2+2*zeta*omega*s+omega^2))+U+L/s^2",
+    "m=1/a; c=2*zeta*omega/a; k=omega^2/a"
+  ],
+  "independent_fixture": {
+    "frequencies_hz": [
+      27.25,
+      29.75
+    ],
+    "physical_masses_kg": [
+      2,
+      3.5
+    ],
+    "transfer_gains": [
+      0.7,
+      -1.2
+    ],
+    "expected_transfer_equivalent_masses_kg": [
+      2.857142857142857,
+      -2.916666666666667
+    ],
+    "validated_polarities": [
+      1,
+      -1
+    ]
+  },
+  "tests": [
+    {
+      "assembly": "E:\\Code\\Modal Testing Software\\tests\\ModalTesting.Core.Tests\\bin\\Release\\net10.0\\ModalTesting.Core.Tests.dll",
+      "passed": 208,
+      "failed": 0,
+      "total": 208
+    },
+    {
+      "assembly": "E:\\Code\\Modal Testing Software\\tests\\ModalTesting.Acquisition.Tests\\bin\\Release\\net10.0\\ModalTesting.Acquisition.Tests.dll",
+      "passed": 101,
+      "failed": 0,
+      "total": 101
+    },
+    {
+      "assembly": "E:\\Code\\Modal Testing Software\\tests\\ModalTesting.Storage.Tests\\bin\\Release\\net10.0\\ModalTesting.Storage.Tests.dll",
+      "passed": 404,
+      "failed": 0,
+      "total": 404
+    },
+    {
+      "assembly": "E:\\Code\\Modal Testing Software\\tests\\ModalTesting.Numerics.Tests\\bin\\Release\\net10.0\\ModalTesting.Numerics.Tests.dll",
+      "passed": 333,
+      "failed": 0,
+      "total": 333
+    },
+    {
+      "assembly": "E:\\Code\\Modal Testing Software\\tests\\ModalTesting.Integration.Tests\\bin\\Release\\net10.0-windows\\ModalTesting.Integration.Tests.dll",
+      "passed": 413,
+      "failed": 0,
+      "total": 413
+    }
+  ],
+  "total_passed": 1459,
+  "wpf": {
+    "path": "artifacts/validation/single-frf/20261125-083413",
+    "sizes": [
+      [
+        760,
+        600
+      ],
+      [
+        1200,
+        820
+      ]
+    ],
+    "binding_errors": [],
+    "hardware_calls": 0,
+    "reopened": true,
+    "parameters": [
+      {
+        "Number": 1,
+        "FrequencyHz": 27.25,
+        "DampingRatio": 0.012000000000000179,
+        "ResidueReal": 0,
+        "ResidueImaginary": -0.0010221695636685832,
+        "ContributionPerKg": 0.35000000000000264,
+        "MassKg": 2.8571428571428354,
+        "DampingNsPerM": 11.740580545415654,
+        "StiffnessNPerM": 83757.69277810125,
+        "Interpretation": "带符号传递等效参数",
+        "Status": "可换算",
+        "DampingPercent": 1.200000000000018
+      },
+      {
+        "Number": 2,
+        "FrequencyHz": 29.75,
+        "DampingRatio": 0.01800000000000016,
+        "ResidueReal": 0,
+        "ResidueImaginary": 0.0009172479181349108,
+        "ContributionPerKg": -0.3428571428571446,
+        "MassKg": -2.916666666666652,
+        "DampingNsPerM": -19.627100103302308,
+        "StiffnessNPerM": -101910.86202778957,
+        "Interpretation": "带符号传递等效参数",
+        "Status": "可换算",
+        "DampingPercent": 1.8000000000000163
+      }
+    ]
+  },
+  "matrix_export_regression": "artifacts/validation/matrix-dynamics/20261125-083430",
+  "compatibility": [
+    "v35 without currentResult restores legacy adopted state",
+    "v36 selection and all scientific results round-trip including named versions",
+    "unknown or unavailable current result rejected",
+    "old developer ZIP normalization schema retained; normal UI exposes only CSV"
+  ],
+  "limitations": [
+    "General complex residues do not imply finite real oscillator m/c/k",
+    "Signed transfer equivalents cannot be assembled into global physical mass matrices",
+    "Current-result selection does not certify modal quality",
+    "Near-zero contributions can have highly sensitive equivalent parameters"
+  ]
+}

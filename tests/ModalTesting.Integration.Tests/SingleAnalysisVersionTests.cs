@@ -179,7 +179,7 @@ public sealed class SingleAnalysisVersionTests : IDisposable
         var json = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; var versions = json["analysisVersions"]!.AsArray(); var v = versions[0]!; var scan = v["measurements"]![0]!["advancedModal"]!;
         switch (kind)
         {
-            case "version": json["version"] = 29; break;
+            case "version": json["version"] = 29; RemoveCurrentResult(json); break;
             case "id": v["singleMeasurementId"] = Guid.NewGuid(); break;
             case "missingAdvanced": v["measurements"]![0]!.AsObject().Remove("advancedModal"); break;
             case "missingSingleId": v.AsObject().Remove("singleMeasurementId"); break;
@@ -196,9 +196,14 @@ public sealed class SingleAnalysisVersionTests : IDisposable
     public async Task Version29ReopensWithoutHistoryAndRequiresSaveAs()
     {
         var vm = await Prepare(); Assert.True(await vm.SaveProjectAsync(ProjectPath)); var json = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;
-        json["version"] = 29; json.AsObject().Remove("analysisVersions"); await File.WriteAllTextAsync(ProjectPath, json.ToJsonString()); var original = await File.ReadAllBytesAsync(ProjectPath);
+        json["version"] = 29; RemoveCurrentResult(json); json.AsObject().Remove("analysisVersions"); await File.WriteAllTextAsync(ProjectPath, json.ToJsonString()); var original = await File.ReadAllBytesAsync(ProjectPath);
         Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage); Assert.True(vm.ProjectRequiresSaveAs); Assert.Empty(vm.AnalysisVersions); Assert.NotNull(vm.AdvancedModal!.CandidateReview);
         Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(Path.Combine(directory, "upgrade.mtproj")), vm.ErrorMessage); Assert.Equal(original, await File.ReadAllBytesAsync(ProjectPath));
     }
     public void Dispose() => Directory.Delete(directory, true);
+    private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
+    {
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
+    }
 }

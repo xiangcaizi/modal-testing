@@ -1,0 +1,67 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using ModalTesting.Core.Models;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Storage.Exports;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+
+internal static partial class Program
+{
+    private static async Task ValidateSingleFrf()
+    {
+        var output=Path.GetFullPath("artifacts/validation/single-frf/"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));Directory.CreateDirectory(output);
+        var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
+        var hardware=new UnifiedNoHardware();var vm=new MainWindowViewModel(hardware);
+        var window=new MainWindow(vm);PrepareOffscreen(window);var root=(FrameworkElement)window.Content;var images=new List<string>();
+        try
+        {
+            window.Show();var path=Path.Combine(output,"signed-transfer.mtproj");
+            await new ProjectStore().SaveFileAsync(path,RealModalFixture.Project(RealModalFixture.Create(true)));
+            Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);vm.SelectedTab=2;
+            await vm.FitRealModalAsync();Require(vm.AdvancedModal!.CurrentResult==SingleModalResultKind.RealModal,vm.ErrorMessage);
+            Require(vm.CurrentEquivalentParameters[0].MassKg>0 && vm.CurrentEquivalentParameters[1].MassKg<0,"Signed equivalents missing");
+            var view=Descendants(root).OfType<ModalAnalysisView>().Single();
+            if(((FrameworkElement)view.FindName("SettingsCard")).Visibility==Visibility.Visible)
+                ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ((Expander)view.FindName("RealDynamicsPanel")).IsExpanded=true;
+            await Render("fit-settings-small",760,600,(FrameworkElement)view.FindName("RealDynamicsPanel"));
+            await Render("parameters-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
+            await Render("parameters-wide",1200,820,(FrameworkElement)view.FindName("CurrentParametersPanel"));
+            vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);vm.ShowSingleRefinementComparison=true;
+            await Render("phase-small",760,600,(FrameworkElement)view.FindName("ResultPlot"));
+            ((Button)view.FindName("ExportCurrentParameters")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Require(vm.SelectedDynamicsResult.Kind==DynamicsResultSelection.RealModal,"Table export changed result");
+            Require(vm.ExportContents.Count==2 && vm.ExportContents.All(c=>c.Kind!=ExportContent.DynamicsPackage),"Unexpected package UI");
+            Require(await vm.ExportResultsAsync(Path.Combine(output,"模态参数.csv")),vm.ErrorMessage);
+            await Render("export-small",760,600);
+            vm.SelectedExportContentKind=ExportContent.DynamicsComparison;Require(await vm.ExportResultsAsync(Path.Combine(output,"频响曲线.csv")),vm.ErrorMessage);
+            Require(await vm.SaveProjectAsync(path),vm.ErrorMessage);Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);
+            Require(vm.AdvancedModal!.CurrentResult==SingleModalResultKind.RealModal && !vm.IsDirty,"Current choice not restored");
+            vm.SelectSingleModalResult(SingleModalResultKind.Original);vm.SelectedTab=2;
+            await Render("complex-parameter-reason-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
+            Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Parameters=vm.RealEquivalentParameters,Screenshots=images,Reopened=true},new JsonSerializerOptions {WriteIndented=true}));
+            Console.WriteLine("Single FRF validation passed: "+output);
+        }
+        finally {window.DataContext=null;vm.DisposeSignals();window.Close();PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);PresentationTraceSources.DataBindingSource.Switch.Level=old;}
+        async Task Render(string name,int width,int height,FrameworkElement? target=null)
+        {
+            window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();target?.BringIntoView();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+            var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(root);
+            var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));var file=Path.Combine(output,name+".png");
+            using var stream=File.Create(file);encoder.Save(stream);images.Add(file);
+        }
+    }
+}

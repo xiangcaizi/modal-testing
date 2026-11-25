@@ -33,17 +33,15 @@ public sealed class ModalAnalysisVersion
     public string InputIdentity { get; }
     public AdvancedModalResult? Single => Snapshot.SelectedMeasurement.Data.AdvancedModal;
     public bool IsSingle => Single is not null;
-    public string Method => Single is { } single ? "单响应 " + single.Options.MethodLabel + (single.Refinement is { } refined ? " + " + (refined.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "普通精修") + (single.RefinementAdopted ? "（已采用）" : "（未采用）") : "") : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
+    public string Method => Single is { } single ? "单响应 " + single.Options.MethodLabel + " · " + single.ResultOrigin : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
         ? "共享 LSCF + " + (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "等通道精修") : "共享极点 LSCF";
     public double MinimumHz => Single?.Options.MinimumHz ?? Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
     public double MaximumHz => Single?.Options.MaximumHz ?? Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;
-    public IReadOnlyList<VersionMode> Modes => Single is { } single ? single.AdoptedRefinement is { } refined
-        ? refined.Data.Poles.Select(p=>new VersionMode(p.OriginalKey,p.FrequencyHz,p.DampingRatio)).ToArray()
-        : single.SelectedPoles.Select(p=>new VersionMode(p.Key,p.FrequencyHz,p.DampingRatio)).ToArray() : Snapshot.Polyreference is { } p
+    public IReadOnlyList<VersionMode> Modes => Single is { } single ? single.CurrentParameters.Select(p=>new VersionMode(p.PoleKey,p.FrequencyHz,p.DampingRatio)).ToArray() : Snapshot.Polyreference is { } p
         ? p.Reconstruction?.Selected.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray() ?? []
         : Snapshot.AdvancedSharedModal!.Refinement is { } r ? r.Data.Poles.Select(m => new VersionMode(m.OriginalKey, m.FrequencyHz, m.DampingRatio)).ToArray()
         : Snapshot.AdvancedSharedModal.Scan.SelectedPoles.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();
-    public IReadOnlyDictionary<Guid, double?> Errors => Single is { } single ? new Dictionary<Guid,double?> { [Snapshot.SelectedMeasurement.Definition.Id] = single.AdoptedRefinement?.RelativeErrors[0] ?? single.RelativeError } : Snapshot.Polyreference is { } p
+    public IReadOnlyDictionary<Guid, double?> Errors => Single is { } single ? new Dictionary<Guid,double?> { [Snapshot.SelectedMeasurement.Definition.Id] = single.CurrentRelativeError } : Snapshot.Polyreference is { } p
         ? p.Scan.Input.Measurements.Select((m, i) => (m.Definition.Id, Error: p.Reconstruction?.RelativeErrors[i])).ToDictionary(v => v.Id, v => v.Error)
         : Snapshot.AdvancedSharedModal!.Input.Channels.Select((c, i) => (c.Definition.Id, Error: (double?)Snapshot.AdvancedSharedModal.Refinement?.RelativeErrors[i] ?? Snapshot.AdvancedSharedModal.Channels[i].RelativeError)).ToDictionary(v => v.Id, v => v.Error);
     public ModalAnalysisVersion Rename(string name) => new(Id, name, CreatedUtc, Snapshot.Measurements, Snapshot.Polyreference, Snapshot.AdvancedSharedModal, IsSingle ? Snapshot.SelectedMeasurement.Definition.Id : null);

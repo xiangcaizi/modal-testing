@@ -47,8 +47,8 @@ public sealed class VectorFittingWorkflowTests : IDisposable
         await vm.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);
         Assert.True(vm.HasSingleRefinement, vm.ErrorMessage);
         Assert.True(vm.AdvancedModal.CanAdoptRefinement, vm.SingleAdoptionDetail);
-        Assert.Contains("可采用", vm.SingleRefinementState); Assert.True(vm.SetSingleRefinementAdoption(true));
-        Assert.Equal("已采用精修", vm.SingleRefinementState);
+        Assert.Contains("完成", vm.SingleRefinementState); Assert.True(vm.SetSingleRefinementAdoption(true));
+        Assert.Contains("完成", vm.SingleRefinementState);
         vm.AnalysisVersionName = "VF 参数"; Assert.True(vm.SaveSingleAnalysisVersion());
         Assert.Contains("VF", vm.VersionA!.Method);
         vm.SelectedExportSource = vm.ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);

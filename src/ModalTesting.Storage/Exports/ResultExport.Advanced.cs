@@ -12,16 +12,16 @@ public sealed partial class ResultExport
             if (request.Format != ExportFormat.Csv || request.MinimumHz is not null || request.MaximumHz is not null || request.Unit is not null || result.Selected.Count == 0)
                 throw new ArgumentException("当前采用参数使用 CSV 和列名固定单位，请先计算模态。");
             var definition = project.SelectedMeasurement.Definition;
-            var refined = result.AdoptedRefinement;
+            var refined = result.CurrentResult == SingleModalResultKind.ComplexRefinement ? result.Refinement : null;
             string[] headers = ["schema", "measurement_id", "measurement_name", "input_source", "input_fingerprint", "result_origin", "algorithm",
                 "minimum_hz", "maximum_hz", "mode_number", "pole_key", "source_order", "frequency_hz", "damping_ratio", "damping_percent",
                 "residue_real_m_per_n_s", "residue_imaginary_m_per_n_s", "upper_residual_m_per_n", "lower_residual_m_per_n_s2", "relative_error", ..SingleAdoptionHeaders];
             return new(request, headers, () => result.CurrentParameters.Select(p => (object?[])[Schema, definition.Id.ToString(), definition.Name,
-                result.Input.Source, result.SourceFingerprint, result.RefinementAdopted ? "adopted-refinement" : "original-reconstruction",
-                refined?.Data.Algorithm ?? result.AlgorithmId, result.Options.MinimumHz, result.Options.MaximumHz,
+                result.Input.Source, result.SourceFingerprint, result.CurrentResult == SingleModalResultKind.RealModal ? "real-modal" : refined is not null ? "adopted-refinement" : "original-reconstruction",
+                result.CurrentResult == SingleModalResultKind.RealModal ? RealModalFit.Algorithm : refined?.Data.Algorithm ?? result.AlgorithmId, result.Options.MinimumHz, result.Options.MaximumHz,
                 p.Number, p.PoleKey, p.SourceOrder, p.FrequencyHz, p.DampingRatio, p.DampingPercent, p.ResidueReal, p.ResidueImaginary,
-                refined?.Data.Channels[0].UpperResidual ?? result.UpperResidual, refined?.Data.Channels[0].LowerResidual ?? result.LowerResidual,
-                refined?.RelativeErrors[0] ?? result.RelativeError, ..SingleAdoptionValues(result)]), null, FrfUnit.MetresPerNewton, "当前采用的模态参数 · " + result.ResultOrigin);
+                result.CurrentUpperResidual, result.CurrentLowerResidual,
+                result.CurrentRelativeError, ..SingleAdoptionValues(result)]), null, FrfUnit.MetresPerNewton, "当前模态参数 · " + result.ResultOrigin);
         }
         if (request.Content is ExportContent.RefinementParameters or ExportContent.RefinementComparison) return PrepareSingleRefinement(result, project.SelectedMeasurement.Definition, request);
         return PrepareAdvancedRows(result, project.SelectedMeasurement.Definition, request, result.AlgorithmId, $"当前为单输入单响应 {result.Options.MethodLabel}。" + string.Join("\n",project.SelectedMeasurement.Data.SignalTransfer?.Spectrum.Warnings ?? []));

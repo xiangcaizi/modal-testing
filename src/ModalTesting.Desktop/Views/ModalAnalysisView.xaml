@@ -103,7 +103,7 @@
                                 <Button Content="计算所选模态" Command="{Binding ReconstructAdvancedCommand}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="ViewComputedCurves" Content="查看结果" Click="ShowComputedCurves" IsEnabled="{Binding HasAdvancedReconstruction}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="SingleRefinementNavigation" Content="复数精修" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
-                                <Button x:Name="RealModalNavigation" Content="动力学参数" Click="ShowRealModal" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
+                                <Button x:Name="RealModalNavigation" Content="实模态精修" Click="ShowRealModal" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
                                 <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhen}}" Padding="8,4" Margin="0,0,6,4" />
                             </WrapPanel>
                         </StackPanel>
@@ -191,13 +191,13 @@
                     <StackPanel Margin="0,10,0,0">
                         <TextBlock x:Name="SingleRefinementStateText" Text="{Binding SingleRefinementState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
                         <TextBlock x:Name="SingleAdoptionStatusText" Text="{Binding SingleAdoptionStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <WrapPanel>
+                        <WrapPanel Visibility="Collapsed">
                             <Button x:Name="AdoptSingleRefinementButton" Content="采用精修" Command="{Binding AdoptSingleRefinementCommand}" Margin="0,0,8,8" />
                             <Button x:Name="UseSingleReconstructionButton" Content="恢复使用原重构" Command="{Binding UseSingleReconstructionCommand}" Margin="0,0,8,8" />
                         </WrapPanel>
                         <TextBlock Text="{Binding SingleRefinementBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" />
                         <TextBlock Text="{Binding SingleRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <Expander Header="查看完整采用依据" Margin="0,0,0,8"><TextBlock Text="{Binding SingleAdoptionDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
+                        <Expander Header="查看复核依据" Margin="0,0,0,8"><TextBlock Text="{Binding SingleAdoptionDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>
 
                         <WrapPanel>
                             <Button Content="普通精修" Command="{Binding RefineSingleEqualCommand}" Margin="0,0,8,8" />
@@ -224,7 +224,7 @@
                         <Button Content="移除精修，保留原重构" Command="{Binding ClearSingleRefinementCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
                     </StackPanel>
                 </Expander>
-                <Expander x:Name="RealDynamicsPanel" Header="实模态 · 质量、阻尼、刚度" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,10,0,12"><local:RealModalPanel Margin="0,10,0,0"/></Expander>
+                <Expander x:Name="RealDynamicsPanel" Header="实模态精修" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,10,0,12"><local:RealModalPanel Margin="0,10,0,0"/></Expander>
                 <Expander Header="各阶次诊断与质量限制" Margin="0,10,0,12"><TextBlock Text="{Binding AdvancedDiagnostics}" Style="{StaticResource Description}" Margin="0,8,0,0"/></Expander>
             </StackPanel>
             <StackPanel x:Name="ResultPanel" Visibility="{Binding HasLocalAnalysisResult, Converter={StaticResource VisibleWhen}}">
@@ -272,15 +272,22 @@
                 </Expander>
             </StackPanel>
                 <StackPanel x:Name="CurrentParametersPanel" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
-                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="识别／复数精修参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
-                    <TextBlock Text="{Binding CurrentModalParameterSummary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
-                        <DataGrid.Columns><DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="48"/><DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="*"/><DataGridTextColumn Header="阻尼 (%)" Binding="{Binding DampingPercent, StringFormat=G6}" Width="*"/><DataGridTextColumn Header="来源阶次" Binding="{Binding SourceOrder}" Width="84"/></DataGrid.Columns>
+                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
+                    <WrapPanel Margin="0,0,0,8"><TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding SingleModalResults}" SelectedItem="{Binding SelectedSingleModalResult}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="当前模态结果" Margin="0,0,12,0"/><TextBlock Text="{Binding CurrentFitReview}" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
+                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentEquivalentParameters}" SelectedItem="{Binding SelectedEquivalentParameter}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="52"/>
+                            <DataGridTextColumn Header="频率&#10;Hz" Binding="{Binding FrequencyHz, StringFormat=G7}" Width="*" MinWidth="72"/>
+                            <DataGridTextColumn Header="阻尼比&#10;%" Binding="{Binding DampingPercent, StringFormat=G5}" Width="*" MinWidth="66"/>
+                            <DataGridTextColumn Header="等效质量&#10;kg" Binding="{Binding MassKg, StringFormat=G6, TargetNullValue=见说明}" Width="*" MinWidth="84"/>
+                            <DataGridTextColumn Header="等效阻尼&#10;N·s/m" Binding="{Binding DampingNsPerM, StringFormat=G6, TargetNullValue=见说明}" Width="*" MinWidth="84"/>
+                            <DataGridTextColumn Header="等效刚度&#10;N/m" Binding="{Binding StiffnessNPerM, StringFormat=G6, TargetNullValue=见说明}" Width="*" MinWidth="84"/>
+                        </DataGrid.Columns>
                     </DataGrid>
-                    <Expander Header="复留数" Margin="0,8,0,0"><DataGrid ItemsSource="{Binding CurrentModalParameters}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210"><DataGrid.Columns><DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="48"/><DataGridTextColumn Header="实部 (m/N/s)" Binding="{Binding ResidueReal, StringFormat=G7}" Width="*"/><DataGridTextColumn Header="虚部 (m/N/s)" Binding="{Binding ResidueImaginary, StringFormat=G7}" Width="*"/></DataGrid.Columns></DataGrid></Expander>
+                    <TextBlock Text="{Binding CurrentEquivalentDetail}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding HasAnyReconstruction, Converter={StaticResource VisibleWhen}}">
-                <CheckBox x:Name="RefinementComparisonToggle" Content="显示本次精修前后对比" IsChecked="{Binding ShowSingleRefinementComparison}" Visibility="{Binding HasSingleRefinement, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8"/>
+                <CheckBox x:Name="RefinementComparisonToggle" Content="叠加原重构曲线" IsChecked="{Binding ShowSingleRefinementComparison}" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8"/>
 
                 <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="360" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />
                 <oxy:PlotView x:Name="ResidualPlot" Model="{Binding AnalysisResidualPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="260" Margin="0,0,0,16" AutomationProperties.Name="拟合残差" />

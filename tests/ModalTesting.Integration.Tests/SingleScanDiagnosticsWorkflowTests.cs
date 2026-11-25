@@ -66,9 +66,14 @@ public sealed class SingleScanDiagnosticsWorkflowTests : IDisposable
     public async Task Version30From054PreservesHistoryAndRequiresSaveAsForAdoptionFormat()
     {
         var vm = await Prepare(); Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(PathName));
-        var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; json["applicationVersion"] = "0.54.0"; json["version"] = 30;
+        var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(PathName))!; json["applicationVersion"] = "0.54.0"; json["version"] = 30; RemoveCurrentResult(json);
         await File.WriteAllTextAsync(PathName, json.ToJsonString()); Assert.True(await vm.OpenProjectAsync(PathName), vm.ErrorMessage); Assert.True(vm.ProjectRequiresSaveAs);
         Assert.Single(vm.AnalysisVersions); Assert.False(vm.IsDirty); Assert.False(vm.VersionA!.Single!.RefinementAdopted);
     }
     public void Dispose() => Directory.Delete(directory, true);
+    private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
+    {
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
+    }
 }

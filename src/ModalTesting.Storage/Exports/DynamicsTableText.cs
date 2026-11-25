@@ -7,6 +7,8 @@ internal static class DynamicsTableText
 {
     private static readonly IReadOnlyDictionary<string, string> ColumnNames = new Dictionary<string, string>
     {
+        ["contribution_per_kg"] = "带符号贡献系数 a (1/kg)", ["equivalent_mass_kg"] = "等效质量 m (kg)",
+        ["equivalent_damping_n_s_per_m"] = "等效阻尼 c (N·s/m)", ["equivalent_stiffness_n_per_m"] = "等效刚度 k (N/m)", ["conversion_status"] = "换算状态",
         ["mode_number"] = "模态序号", ["frequency_hz"] = "固有频率 (Hz)", ["damping_ratio"] = "阻尼比 (无量纲)",
         ["pole_real_per_s"] = "极点实部 (1/s)", ["pole_imaginary_per_s"] = "极点虚部 (1/s)",
         ["residue_real_m_per_n_s"] = "留数实部 (m/(N·s))", ["residue_imaginary_m_per_n_s"] = "留数虚部 (m/(N·s))",

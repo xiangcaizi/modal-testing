@@ -29,7 +29,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         var result=vm.AdvancedModal!;Assert.NotNull(result.Refinement);
         vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
         vm.ShowSingleRefinementComparison=true;
-        var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="精修（未采用）"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
+        var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="复数精修"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
         vm.ExportSingleRefinementCommand.Execute(null);Assert.Equal(DynamicsResultSelection.Refinement,vm.SelectedDynamicsResult.Kind);
         vm.ShowExportDiagnostics=true;vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.RefinementParameters);
         var exportPath=Path.Combine(directory,"parameters.csv");Assert.True(await vm.ExportResultsAsync(exportPath),vm.ErrorMessage);
@@ -70,7 +70,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
     public async Task Version27WithoutSingleRefinementOpensAndRequiresSaveAs()
     {
         var vm=await Prepare();Assert.True(await vm.SaveProjectAsync(ProjectPath),vm.ErrorMessage);
-        var node=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;node["version"]=27;node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("candidateReview");
+        var node=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;node["version"]=27; RemoveCurrentResult(node);node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("candidateReview");
         await File.WriteAllTextAsync(ProjectPath,node.ToJsonString());var original=await File.ReadAllBytesAsync(ProjectPath);
         Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);Assert.True(vm.ProjectRequiresSaveAs);
         Assert.True(vm.HasAdvancedReconstruction);Assert.Null(vm.AdvancedModal!.Refinement);
@@ -78,4 +78,9 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         Assert.Equal(original,await File.ReadAllBytesAsync(ProjectPath));
     }
     public void Dispose()=>Directory.Delete(directory,true);
+    private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
+    {
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
+    }
 }

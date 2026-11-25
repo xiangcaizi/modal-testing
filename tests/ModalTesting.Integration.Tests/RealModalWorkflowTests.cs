@@ -30,21 +30,16 @@ public sealed class RealModalWorkflowTests : IDisposable
         Assert.True(await vm.SaveProjectAsync(PathOf("fitted.mtproj")));Assert.True(await vm.OpenProjectAsync(PathOf("fitted.mtproj")));
         Assert.Equal(serialized,JsonSerializer.Serialize(vm.AdvancedModal!.RealModal!.Data));Assert.False(vm.IsDirty);
         vm.ExportRealModalCommand.Execute(null);Assert.Equal(DynamicsResultSelection.RealModal,vm.SelectedDynamicsResult.Kind);
-        Assert.Equal(ExportContent.DynamicsPackage,vm.SelectedExportContent.Kind);Assert.Contains("归一化",vm.ExportSummary);
-        Assert.True(await vm.ExportResultsAsync(PathOf("model.zip")),vm.ErrorMessage);Assert.False(vm.IsDirty);
-        using(var zip=ZipFile.OpenRead(PathOf("model.zip")))
-        using(var reader=new StreamReader(zip.GetEntry("parameters.csv")!.Open()))
-        using(var json=JsonDocument.Parse(zip.GetEntry("model.json")!.Open()))
-        {
-            var csv=ExportCsv.Read(await reader.ReadToEndAsync());Assert.Equal(2,csv.Count);
-            Assert.All(csv,r=>{Assert.Equal("TransferUnitMass",r["normalization"]);Assert.Equal(1,r.Number("mass_kg"));});
-            Assert.True(csv[1].Number("response_gain")<0);
-            Assert.Equal("响应点",csv[0]["response_point"]);Assert.Equal("敲击点",csv[0]["excitation_point"]);
-            Assert.Equal(15,csv[0].Number("minimum_hz"));Assert.Equal(60,csv[0].Number("maximum_hz"));
-            Assert.Equal("real-modal",json.RootElement.GetProperty("result_origin").GetString());
-            Assert.Equal("TransferUnitMass",json.RootElement.GetProperty("real_modal").GetProperty("basis").GetString());
-            Assert.Equal(JsonValueKind.Null,json.RootElement.GetProperty("modes")[0].GetProperty("effective_mass_kg").ValueKind);
-        }
+        Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);
+        Assert.DoesNotContain(vm.ExportContents,c=>c.Kind==ExportContent.DynamicsPackage);
+        Assert.Equal(SingleModalResultKind.RealModal,vm.AdvancedModal!.CurrentResult);
+        Assert.True(await vm.ExportResultsAsync(PathOf("参数.csv")),vm.ErrorMessage);Assert.False(vm.IsDirty);
+        var rows=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("参数.csv")));
+        Assert.Equal(2/.7,rows[0].Number("等效质量 m (kg)"),5);
+        Assert.Equal(-3.5/1.2,rows[1].Number("等效质量 m (kg)"),5);
+        Assert.Contains("传递",rows[1]["参数含义"]);
+        Assert.Equal(vm.CurrentEquivalentParameters[1].MassKg,rows[1].Number("等效质量 m (kg)"));
+        Assert.Equal(vm.AdvancedModal.RealModal.Samples,vm.AdvancedModal.CurrentSamples);
         var model=ResultExport.Prepare(vm.CaptureProject(),new(ExportSource.AdvancedModes,ExportContent.DynamicsParameters,ExportFormat.Csv,ResultSelection:DynamicsResultSelection.RealModal)).Dynamics!;
         Assert.All(model.Fitted,s=>Assert.InRange((model.ResponseAt(s.FrequencyHz)-s.Value).Magnitude,0,1e-17));
         vm.AnalysisVersionName="实模态归一化结果";Assert.True(vm.SaveSingleAnalysisVersion());
@@ -61,9 +56,11 @@ public sealed class RealModalWorkflowTests : IDisposable
         Assert.InRange(vm.RealModalParameters[0].MassKg!.Value,1.999,2.001);Assert.Equal(-1,vm.RealModalParameters[0].InputGain);
         var fit=vm.AdvancedModal!.RealModal;await vm.FitRealModalAsync(new(true));Assert.Same(fit,vm.AdvancedModal.RealModal);
         vm.RealModalReverseForce=false;await vm.FitRealModalAsync();Assert.True(vm.AdvancedModal.RealModal!.NeedsReview);
-        vm.ExportRealModalCommand.Execute(null);Assert.True(await vm.ExportResultsAsync(PathOf("review.zip")),vm.ErrorMessage);
-        using var zip=ZipFile.OpenRead(PathOf("review.zip"));using var json=JsonDocument.Parse(zip.GetEntry("model.json")!.Open());
-        Assert.Equal("needs-review",json.RootElement.GetProperty("review_status").GetString());Assert.False(vm.AdvancedModal.RefinementAdopted);
+        vm.ExportRealModalCommand.Execute(null);Assert.True(await vm.ExportResultsAsync(PathOf("review.csv")),vm.ErrorMessage);
+        var row=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("review.csv")))[0];Assert.Equal("需复核",row["复核状态"]);
+        Assert.Equal(SingleModalResultKind.RealModal,vm.AdvancedModal.CurrentResult);
+        Assert.Contains(vm.CurrentEquivalentParameters,p=>p.MassKg is null && p.Status.Contains("贡献为零"));
+
     }
     [Theory][InlineData("version")][InlineData("fingerprint")][InlineData("basis")][InlineData("mass-forgery")]
     public async Task InvalidRealModelStateIsRejectedWithoutReplacingOpenProject(string change)
@@ -79,6 +76,41 @@ public sealed class RealModalWorkflowTests : IDisposable
     }
     public void Dispose()=>Directory.Delete(directory,true);
 
+    [Fact]
+    public async Task CurrentSelectionPreservesPendingEditsAndSurvivesNamedVersionAndProjectRoundTrip()
+    {
+        var vm=await Prepare();await vm.FitRealModalAsync();var real=vm.AdvancedModal!.RealModal!.Data;
+        await vm.RefineSingleAsync(SharedRefinementWeighting.EqualChannel);
+        Assert.Equal(SingleModalResultKind.ComplexRefinement,vm.AdvancedModal!.CurrentResult);
+        Assert.True(vm.SelectSingleModalResult(SingleModalResultKind.RealModal));
+        vm.RealModalNonnegative=true;vm.AdvancedHighOrder="10";var row=vm.AdvancedRows.First(r=>r.Included);row.Included=false;
+        Assert.True(vm.SelectSingleModalResult(SingleModalResultKind.Original));
+        Assert.Equal("10",vm.AdvancedHighOrder);Assert.True(vm.RealModalNonnegative);Assert.False(row.Included);Assert.True(vm.SingleSelectionPending);
+        Assert.Equal(JsonSerializer.Serialize(real),JsonSerializer.Serialize(vm.AdvancedModal!.RealModal!.Data));
+        Assert.True(vm.SelectSingleModalResult(SingleModalResultKind.RealModal));
+        vm.AdvancedHighOrder="8";row.Included=true;vm.AnalysisVersionName="当前实模态";Assert.True(vm.SaveSingleAnalysisVersion());
+        Assert.Equal(vm.CurrentModalParameters.Select(p=>p.FrequencyHz),vm.VersionA!.Modes.Select(p=>p.FrequencyHz));
+        Assert.True(await vm.SaveProjectAsync(PathOf("current.mtproj")));Assert.True(await vm.OpenProjectAsync(PathOf("current.mtproj")));
+        Assert.Equal(SingleModalResultKind.RealModal,vm.AdvancedModal!.CurrentResult);
+        Assert.Equal(SingleModalResultKind.RealModal,vm.VersionA!.Single!.CurrentResult);
+        Assert.True(vm.SelectSingleModalResult(SingleModalResultKind.Original));
+        var prior=vm.AdvancedModal;await vm.FitRealModalAsync(new(true));Assert.Same(prior,vm.AdvancedModal);
+    }
+
+    [Fact]
+    public async Task LegacyProjectKeepsItsPreviousChoiceAndInvalidCurrentChoiceCannotLoad()
+    {
+        var vm=await Prepare();await vm.FitRealModalAsync();Assert.True(await vm.SaveProjectAsync(PathOf("v36.mtproj")));
+        var root=JsonNode.Parse(await File.ReadAllTextAsync(PathOf("v36.mtproj")))!;
+        root["version"]=35;root["measurements"]![0]!["advancedModal"]!.AsObject().Remove("currentResult");
+        await File.WriteAllTextAsync(PathOf("v35.mtproj"),root.ToJsonString());
+        Assert.True(await vm.OpenProjectAsync(PathOf("v35.mtproj")),vm.ErrorMessage);Assert.True(vm.ProjectRequiresSaveAs);
+        Assert.Equal(SingleModalResultKind.Original,vm.AdvancedModal!.CurrentResult);Assert.True(vm.HasRealModal);
+        root["version"]=36;root["measurements"]![0]!["advancedModal"]!["currentResult"]="ComplexRefinement";
+        await File.WriteAllTextAsync(PathOf("invalid-current.mtproj"),root.ToJsonString());var prior=vm.AdvancedModal;
+        Assert.False(await vm.OpenProjectAsync(PathOf("invalid-current.mtproj")));Assert.Same(prior,vm.AdvancedModal);
+    }
+
     [Theory][InlineData(true)][InlineData(false)]
     public async Task CurrentExportUsesRealModelAndChineseTableDistinguishesNormalization(bool transfer)
     {
@@ -88,10 +120,13 @@ public sealed class RealModalWorkflowTests : IDisposable
         Assert.Equal(DynamicsResultSelection.RealModal,vm.SelectedDynamicsResult.Kind);Assert.False(vm.EnglishDynamicsTable);
         Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);Assert.True(await vm.ExportResultsAsync(PathOf("参数.csv")),vm.ErrorMessage);
         var row=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("参数.csv")))[0];
-        Assert.Equal("实模态动力学结果",row["结果来源"]);Assert.Contains(transfer?"单位质量归一化":"同点同向",row["参数归一化方式"]);
-        Assert.Equal(transfer?1:2,row.Number(transfer?"归一化质量 m (kg)":"测点等效质量 m (kg)"),6);
+        Assert.Equal("实模态动力学结果",row["结果来源"]);Assert.Contains(transfer?"传递":"测点",row["参数含义"]);
+        Assert.Equal(transfer?2/.7:2,row.Number("等效质量 m (kg)"),6);
         vm.OpenRealModalFromExportCommand.Execute(null);Assert.Equal(2,vm.SelectedTab);Assert.True(vm.IsAdvancedAnalysis);Assert.True(vm.ConsumeRealModalNavigationRequest());
         Assert.False(vm.IsDirty);Assert.True(vm.PrepareDynamicsExport(false));Assert.Equal(DynamicsResultSelection.Original,vm.SelectedDynamicsResult.Kind);
+        Assert.True(vm.PrepareCurrentDynamicsExport());Assert.Equal(DynamicsResultSelection.Original,vm.SelectedDynamicsResult.Kind);
+        Assert.Equal(SingleModalResultKind.Original,vm.AdvancedModal!.CurrentResult);
+        Assert.True(vm.SelectSingleModalResult(SingleModalResultKind.RealModal));
         Assert.True(vm.PrepareCurrentDynamicsExport());Assert.Equal(DynamicsResultSelection.RealModal,vm.SelectedDynamicsResult.Kind);
     }
 }

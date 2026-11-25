@@ -21,7 +21,7 @@ public sealed partial class ModalVersionComparison
     {
         if (!SingleCurvesAvailable) throw new ArgumentException(SingleCurveStatus);
         var a=A.Single!;var b=B.Single!;
-        Complex? Value(AdvancedModalResult r,double f)=>f>=r.Band[0].FrequencyHz && f<=r.Band[^1].FrequencyHz ? r.AdoptedRefinement?.ResponseAt(0,f) ?? r.ResponseAt(f) : null;
+        Complex? Value(AdvancedModalResult r,double f)=>f>=r.Band[0].FrequencyHz && f<=r.Band[^1].FrequencyHz ? r.CurrentResponseAt(f) : null;
         return a.Input.Samples.Where(s=>s.FrequencyHz>=Math.Min(a.Band[0].FrequencyHz,b.Band[0].FrequencyHz) && s.FrequencyHz<=Math.Max(a.Band[^1].FrequencyHz,b.Band[^1].FrequencyHz))
             .Select(s=>new VersionCurveSample(s.FrequencyHz,s.Value,Value(a,s.FrequencyHz),Value(b,s.FrequencyHz))).ToArray();
     }

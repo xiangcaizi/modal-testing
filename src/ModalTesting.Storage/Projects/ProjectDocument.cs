@@ -51,7 +51,7 @@ internal sealed record MeasurementDocument(Guid Id, string Name, MeasurementPoin
     SpectralDocument? Spectral, SpectralFitDocument? SpectralFit, MultiModeDocument? MultiMode, SignalTransferDocument? SignalTransfer = null,
     AdvancedModalDocument? AdvancedModal = null);
 internal sealed record AdvancedModalDocument(string Algorithm, string SourceFingerprint, ModalScanOptions Options,
-    ModalOrderResult[] Orders, ModalResidue[] Residues, double UpperResidual, double LowerResidual, SharedRefinementData? Refinement = null, SingleCandidateReviewData? CandidateReview = null, bool RefinementAdopted = false, RealModalFitData? RealModal = null);
+    ModalOrderResult[] Orders, ModalResidue[] Residues, double UpperResidual, double LowerResidual, SharedRefinementData? Refinement = null, SingleCandidateReviewData? CandidateReview = null, bool RefinementAdopted = false, RealModalFitData? RealModal = null, SingleModalResultKind? CurrentResult = null);
 
 internal sealed record SignalTransferDocument(string Algorithm, string Conversion, string Fingerprint,
     ModalTesting.Core.Signals.SignalTransferSource Source, SpectralDensityDocument[] Densities, double MinimumHz, double MaximumHz);

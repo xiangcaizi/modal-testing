@@ -13,14 +13,14 @@ public sealed partial class MainWindowViewModel
     private bool singleNoiseConfirmed;
     private string singleNoiseUnavailable = "先提交重构。";
     private RefinementReviewRow? singleReviewSelection;
-    private bool showSingleRefinementComparison = true;
+    private bool showSingleRefinementComparison;
     public bool ShowSingleRefinementComparison { get => showSingleRefinementComparison; set { if (!IsBusy && Set(ref showSingleRefinementComparison, value)) RefreshAnalysisState(); } }
     public string SingleAdoptionStatus => AdvancedModal is not { } r ? "尚无计算结果。" :
         $"当前使用：{r.ResultOrigin}。" + (r.Refinement is not null && !r.CanAdoptRefinement ? "精修需复核。" : "");
-    public string SingleAdoptionDetail => AdvancedModal?.RefinementAdoptionReason ?? "尚未计算精修。";
+    public string SingleAdoptionDetail => AdvancedModal?.Refinement is { } r ? string.Join("；",r.Review.Poles.Select(p=>p.Reason).Distinct()) : "尚未计算精修。";
     public string SingleRefinementState => AdvancedModal?.Refinement is null ? "未精修" :
         SingleScanPending || SingleSelectionPending ? "设置已修改，请重新计算" :
-        AdvancedModal.RefinementAdopted ? "已采用精修" : AdvancedModal.CanAdoptRefinement ? "精修完成 · 可采用" : "精修完成 · 暂不可采用";
+        AdvancedModal.CanAdoptRefinement ? "复数精修完成" : "复数精修完成 · 需复核，可保存导出";
     public string SingleRefinementBlocker => AdvancedModal is { Refinement: not null, CanAdoptRefinement: false } r
         ? string.Join("；", r.Refinement.Review.Poles.Where(p => p.Status == RefinementReviewStatus.NeedsReview)
             .SelectMany(p => p.Reason.Split('；')).Distinct().Take(3)) : "";
@@ -37,7 +37,7 @@ public sealed partial class MainWindowViewModel
         SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
         (AdvancedModal.Selected.Count==0 ? $"已选择 {AdvancedRows.Count(r => r.Included)} 个候选，可以计算模态参数。" : "选择有修改，点击“计算所选模态”更新结果。") :
         AdvancedModal.Selected.Count == 0 ? (AdvancedModalIdentifier.Suggest(AdvancedModal).Count == 0 ? "未找到满足推荐条件的候选。可展开识别详情查看原因。" : "候选已就绪，选择后计算模态参数。") :
-        HasSingleRefinement ? "当前参数：" + AdvancedModal.ResultOrigin + (AdvancedModal.RefinementAdopted ? "。" : AdvancedModal.CanAdoptRefinement ? " · 精修可采用。" : " · 精修暂不可采用。") : "模态参数已计算，可精修、保存或导出。";
+        AdvancedModal.ResultOrigin + $" · {AdvancedModal.Selected.Count} 个模态";
     public string SingleRefinementSummary => AdvancedModal?.Refinement is not { } r ?
         "先计算所选模态，再选择普通精修或 H1 加权精修。" :
         $"{(r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声加权" : "普通最小二乘")} · {r.Data.Iterations} 次迭代 · " +
@@ -73,7 +73,8 @@ public sealed partial class MainWindowViewModel
         ClearSingleRefinementCommand = new(() =>
         {
             var r = AdvancedModal!; RestoreAdvanced(new(r.Input, r.Options, r.Orders, r.Selected, r.UpperResidual, r.LowerResidual,
-                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data, realModal: r.RealModal?.Data));
+                transfer: CurrentSignalTransfer, candidateReview: r.CandidateReview?.Data, realModal: r.RealModal?.Data,
+                currentResult: r.CurrentResult == SingleModalResultKind.RealModal ? SingleModalResultKind.RealModal : SingleModalResultKind.Original));
             RefreshAnalysisState(); MarkProjectChanged();
         }, () => !IsBusy && HasSingleRefinement && !SingleSelectionPending && !SingleScanPending);
         ExportSingleRefinementCommand = new(() =>
@@ -105,8 +106,8 @@ public sealed partial class MainWindowViewModel
             var transfer = CurrentSignalTransfer; var confirmed = SingleNoiseConfirmed;
             var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：第 {i} 次迭代，可取消…"; });
             var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); RefreshAnalysisState(); MarkProjectChanged();
-            StatusText = SingleRefinementState + (result.CanAdoptRefinement ? "，点击“采用精修”更新当前参数。" : "，原因显示在采用按钮下方。");
+            cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result.WithCurrentResult(SingleModalResultKind.ComplexRefinement, transfer)); RefreshAnalysisState(); MarkProjectChanged();
+            StatusText = SingleRefinementState;
         }
         catch (OperationCanceledException) { StatusText = "已取消，原扫描、重构及已有精修保留。"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or ArithmeticException) { ErrorMessage = "无法精修：" + e.Message; }
@@ -135,6 +136,7 @@ public sealed partial class MainWindowViewModel
         NotifySingleCandidateList();
         NotifySingleDiagnostics();
         NotifyRealModal();
+        NotifySingleModalCurrent();
     }
     private void RefreshSingleReview()
     {
@@ -170,9 +172,9 @@ public sealed partial class MainWindowViewModel
         if (!HasAdvancedReconstruction || AdvancedModal is not { } baseline) return;
         if (AnalysisResultPlot?.Series.OfType<LineSeries>().FirstOrDefault(s => s.Title == "拟合") is { } active) { active.Title = baseline.ResultOrigin; active.LineStyle = LineStyle.Solid; }
         if (AnalysisResidualPlot?.Series.OfType<LineSeries>().FirstOrDefault() is { } activeResidual) activeResidual.Title = baseline.ResultOrigin + "残差";
-        if (!ShowSingleRefinementComparison || baseline.Refinement is not { } refined) return;
-        var name = baseline.RefinementAdopted ? "原重构（供比较）" : "精修（未采用）";
-        var samples = baseline.RefinementAdopted ? baseline.Samples : refined.Samples[0];
+        if (!ShowSingleRefinementComparison || baseline.CurrentResult == SingleModalResultKind.Original) return;
+        var name = "原重构（供比较）";
+        var samples = baseline.Samples;
         var line = new LineSeries { Title = name, Color = OxyColor.Parse("#276B48"), LineStyle = LineStyle.Dash, StrokeThickness = 1.8 };
         var residual = new LineSeries { Title = name + "残差", Color = OxyColor.Parse("#276B48"), LineStyle = LineStyle.Dash };
         for (var k = 0; k < samples.Count; k++)

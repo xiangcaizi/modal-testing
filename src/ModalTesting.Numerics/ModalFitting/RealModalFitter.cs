@@ -9,14 +9,16 @@ namespace ModalTesting.Numerics.ModalFitting;
 public static class RealModalFitter
 {
     public static RealModalFit Fit(AdvancedModalResult baseline, RealModalBasis basis, int forcePolarity = 1,
-        CancellationToken token = default, IProgress<int>? progress = null)
+        CancellationToken token = default, IProgress<int>? progress = null, bool? useRefinementSeed = null)
     {
         token.ThrowIfCancellationRequested();
         if (!Enum.IsDefined(basis) || forcePolarity is not (1 or -1) || baseline.Selected.Count is < 1 or > 8)
             throw new ArgumentException("实模态拟合需要 1—8 个已选模态及明确的模型约定。");
+        if (useRefinementSeed == true && baseline.Refinement is null) throw new ArgumentException("尚无复数精修初值。");
+        var seedRefinement = useRefinementSeed == false ? null : baseline.Refinement;
         var seeds = baseline.SelectedPoles.Select((p,i)=>new RealModalSeed(p.Key,
-            baseline.Refinement?.Data.Poles[i].FrequencyHz ?? p.FrequencyHz,
-            Math.Clamp(baseline.Refinement?.Data.Poles[i].DampingRatio ?? p.DampingRatio,.0001,.199))).ToArray();
+            seedRefinement?.Data.Poles[i].FrequencyHz ?? p.FrequencyHz,
+            Math.Clamp(seedRefinement?.Data.Poles[i].DampingRatio ?? p.DampingRatio,.0001,.199))).ToArray();
         if (seeds.Zip(seeds.Skip(1),(a,b)=>a.FrequencyHz<b.FrequencyHz).Any(ok=>!ok)) throw new ArgumentException("请按频率递增选择不同模态。");
         var n=baseline.Band.Count;var count=seeds.Length;var dimension=2*count;var scale=baseline.Band.Max(p=>p.Magnitude);
         if (!double.IsFinite(scale) || scale <= 0) throw new ArgumentException("实模态需要非零、有限的频响输入。");
@@ -67,7 +69,7 @@ public static class RealModalFitter
         token.ThrowIfCancellationRequested();
         var modes=seeds.Select((s,i)=>new RealModalMode(s.PoleKey,Math.Exp(x[2*i]),Math.Clamp(Math.Exp(x[2*i+1]),.0001,.199),best.Coefficients[i]*scale)).ToArray();
         return new(baseline,new(RealModalFit.Algorithm,baseline.SourceFingerprint,baseline.Options.MinimumHz,baseline.Options.MaximumHz,basis,forcePolarity,
-            baseline.Refinement is null?"original":"refinement",seeds,modes,best.Coefficients[^2]*scale,best.Coefficients[^1]*scale,iterations,stop));
+            seedRefinement is null?"original":"refinement",seeds,modes,best.Coefficients[^2]*scale,best.Coefficients[^1]*scale,iterations,stop));
 
         Evaluation Evaluate(Vector<double> parameters)
         {

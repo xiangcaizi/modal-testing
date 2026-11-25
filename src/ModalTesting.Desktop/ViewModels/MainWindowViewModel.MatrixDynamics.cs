@@ -57,7 +57,7 @@ public sealed partial class MainWindowViewModel
         ExportMatrixDynamicsCommand=new(()=>
         {
             SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.MatrixDynamics);
-            SelectedExportContent=ExportContents.Single(c=>c.Kind==ExportContent.DynamicsPackage);
+            SelectedExportContent=ExportContents.Single(c=>c.Kind==ExportContent.DynamicsParameters);
             SelectedTab=6;
         },()=>!IsBusy && MatrixDynamics is not null);
     }

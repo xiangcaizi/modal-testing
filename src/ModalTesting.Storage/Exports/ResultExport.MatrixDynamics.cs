@@ -26,8 +26,8 @@ public sealed partial class ResultExport
         chinese?"每阶最强测量自由度为 +1":"strongest-measured-dof-positive-v1",chinese?(model.NeedsReview?"需复核，可导出":"当前拟合条件满足"):(model.NeedsReview?"needs-review":"fit-criteria-met"),
         string.Join("；",model.ReviewReasons),p.Number,p.FrequencyHz,p.DampingRatio,p.ReferenceIndex,p.Reference,p.MassKg,p.DampingNsPerM,p.StiffnessNPerM,..p.Shape.Cast<object?>()]);
     internal static string[] MatrixCurveHeaders(bool chinese) => chinese
-        ? ["响应索引（从零）","激励索引（从零）","响应自由度","激励自由度","频率 Hz","实测实部 m/N","实测虚部 m/N","拟合实部 m/N","拟合虚部 m/N","实测幅值 m/N","实测相位 °","拟合幅值 m/N","拟合相位 °","残差幅值 m/N"]
-        : ["response_index","excitation_index","response_dof","excitation_dof","frequency_hz","measured_real","measured_imaginary","fitted_real","fitted_imaginary","measured_magnitude","measured_phase_deg","fitted_magnitude","fitted_phase_deg","residual_magnitude"];
+        ? ["响应索引（从零）","激励索引（从零）","响应自由度","激励自由度","频率 Hz","实测实部 m/N","实测虚部 m/N","拟合实部 m/N","拟合虚部 m/N","实测幅值 m/N","实测相位 °","拟合幅值 m/N","拟合相位 °","残差幅值 m/N","高频残余项 m/N","低频残余项 m/(N·s²)"]
+        : ["response_index","excitation_index","response_dof","excitation_dof","frequency_hz","measured_real","measured_imaginary","fitted_real","fitted_imaginary","measured_magnitude","measured_phase_deg","fitted_magnitude","fitted_phase_deg","residual_magnitude","upper_residual_m_per_n","lower_residual_m_per_n_s2"];
     internal static IEnumerable<object?[]> MatrixCurveRows(MatrixRealModalFit model)
     {
         var dofs=model.Input.Layout.Rows.Count;
@@ -36,7 +36,7 @@ public sealed partial class ResultExport
             var h=model.Input.Values[c][k];var fit=model.Samples[c][k];
             yield return [c/dofs,c%dofs,model.Input.Layout.Rows[c/dofs].Label,model.Input.Layout.Columns[c%dofs].Label,
                 model.Input.Frequencies[k],h.Real,h.Imaginary,fit.Real,fit.Imaginary,h.Magnitude,h.Magnitude==0?null:h.Phase*180/Math.PI,
-                fit.Magnitude,fit.Magnitude==0?null:fit.Phase*180/Math.PI,(h-fit).Magnitude];
+                fit.Magnitude,fit.Magnitude==0?null:fit.Phase*180/Math.PI,(h-fit).Magnitude,model.Data.UpperResiduals[c],model.Data.LowerResiduals[c]];
         }
     }
     internal static object MatrixMetadata(MatrixRealModalFit fit) => new

@@ -80,7 +80,7 @@ public partial class ModalAnalysisView : UserControl
     private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(CurrentParametersPanel);
     private void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)
     {
-        if (observedModel is { } model) model.PrepareDynamicsExport(model.AdvancedModal?.RefinementAdopted == true);
+        if (observedModel is { } model) model.PrepareCurrentDynamicsExport();
     }
     private void ShowPolicyComparison(object sender, RoutedEventArgs e)
     {

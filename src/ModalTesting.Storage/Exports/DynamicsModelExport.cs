@@ -22,6 +22,8 @@ public sealed class DynamicsModelExport
             ? result.Refinement ?? throw new ArgumentException("当前测量尚无精修结果。") : null;
         RealFit = selection == DynamicsResultSelection.RealModal ? result.RealModal ?? throw new ArgumentException("当前测量尚无实模态结果。") : null;
         Definition = measurement.Definition;
+        EquivalentParameters = SingleFrfParameters.Calculate(result, Definition, selection switch
+        { DynamicsResultSelection.RealModal => SingleModalResultKind.RealModal, DynamicsResultSelection.Refinement => SingleModalResultKind.ComplexRefinement, _ => SingleModalResultKind.Original });
         Selection = selection;
         ResultOrigin = RealFit is not null ? "real-modal" : refinement is null ? "original-identification" : "refinement";
         Algorithm = RealFit?.Data.Algorithm ?? refinement?.Data.Algorithm ?? result.AlgorithmId;
@@ -35,7 +37,7 @@ public sealed class DynamicsModelExport
         Adopted = RealFit is null && (refinement is null ? !result.RefinementAdopted : result.RefinementAdopted);
         AdoptionEligible = refinement is null ? null : result.CanAdoptRefinement;
         ReviewStatus = RealFit is { } real ? real.NeedsReview ? "needs-review" : "same-data-fit-satisfied" : refinement is null ? "not-evaluated" : result.CanAdoptRefinement ? "eligible-for-adoption" : "needs-review";
-        ReviewReason = RealFit is { } rf ? (rf.ReviewReasons.Count == 0 ? "" : string.Join("；",rf.ReviewReasons)+"。")+rf.Interpretation : refinement is null ? "原识别结果；不据此声称通过精修复核或物理验证。" : result.RefinementAdoptionReason;
+        ReviewReason = RealFit is { } rf ? string.Join("；",rf.ReviewReasons) : refinement is null ? "原重构；未进行精修复核。" : string.Join("；",refinement.Review.Poles.Select(p=>p.Reason).Distinct());
         ReviewDetails = RealFit?.ReviewReasons ?? refinement?.Review.Poles.Select(p => p.Reason).Distinct().ToArray() ?? [];
         Stop = RealFit?.Data.Stop.ToString() ?? refinement?.Data.Stop.ToString();
         Measured = result.Band;
@@ -80,6 +82,7 @@ public sealed class DynamicsModelExport
         return a.XMetres is null || b.XMetres is null || (a.XMetres == b.XMetres && a.YMetres == b.YMetres && a.ZMetres == b.ZMetres);
     }
     public MeasurementDefinition Definition { get; }
+    public IReadOnlyList<SingleFrfParameter> EquivalentParameters { get; }
     public RealModalFit? RealFit { get; }
     public DynamicsResultSelection Selection { get; }
     public string ResultOrigin { get; }

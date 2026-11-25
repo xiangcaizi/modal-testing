@@ -121,7 +121,7 @@ public sealed class SingleCandidateWorkflowTests:IDisposable
     public async Task Version28RetainsLegacySelectionUntilExplicitReviewAndRequiresSaveAs()
     {
         var vm=await Prepare();vm.SuggestAdvancedCommand.Execute(null);await vm.ReconstructAdvancedAsync();Assert.True(await vm.SaveProjectAsync(FilePath),vm.ErrorMessage);
-        var node=JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;node["version"]=28;node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("candidateReview");
+        var node=JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!;node["version"]=28; RemoveCurrentResult(node);node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("candidateReview");
         await File.WriteAllTextAsync(FilePath,node.ToJsonString());var original=await File.ReadAllBytesAsync(FilePath);
         Assert.True(await vm.OpenProjectAsync(FilePath),vm.ErrorMessage);Assert.True(vm.ProjectRequiresSaveAs);Assert.Null(vm.AdvancedModal!.CandidateReview);
         var selection=vm.AdvancedModal.Selected.ToArray();Assert.Contains("旧扫描",vm.SingleCandidatePolicySummary);
@@ -143,4 +143,9 @@ public sealed class SingleCandidateWorkflowTests:IDisposable
         Assert.False(await vm.OpenProjectAsync(bad));Assert.Same(before,vm.AdvancedModal);
     }
     public void Dispose()=>Directory.Delete(directory,true);
+    private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
+    {
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
+    }
 }

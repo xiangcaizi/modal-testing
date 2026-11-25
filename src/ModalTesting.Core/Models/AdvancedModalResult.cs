@@ -7,6 +7,7 @@ using ModalTesting.Core.Units;
 namespace ModalTesting.Core.Models;
 
 public enum ModalIdentificationMethod { Lscf, VectorFitting }
+public enum SingleModalResultKind { Original, ComplexRefinement, RealModal }
 
 public sealed record ModalScanOptions(double MinimumHz, double MaximumHz, int MinimumOrder = 4, int MaximumOrder = 24,
     double FrequencyTolerance = .01, double DampingTolerance = .10, int StableTransitions = 2)
@@ -50,7 +51,7 @@ public sealed class AdvancedModalResult
     public const string VectorFittingAlgorithm = "classical-vf-equal-eight-lsfd-v1";
     public string AlgorithmId => Options.AlgorithmId;
     public AdvancedModalResult(FrequencyResponse input, ModalScanOptions options, IEnumerable<ModalOrderResult> orders,
-        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null, SingleCandidateReviewData? candidateReview = null, bool refinementAdopted = false, RealModalFitData? realModal = null)
+        IEnumerable<ModalResidue>? residues = null, double upperResidual = 0, double lowerResidual = 0, SharedRefinementData? refinement = null, Signals.SignalTransferInput? transfer = null, SingleCandidateReviewData? candidateReview = null, bool refinementAdopted = false, RealModalFitData? realModal = null, SingleModalResultKind? currentResult = null)
     {
         Input = input; Options = options; Band = SelectBand(input, options);
         var scans = orders?.ToArray() ?? throw new ArgumentNullException(nameof(orders));
@@ -115,6 +116,10 @@ public sealed class AdvancedModalResult
         if (refinementAdopted && !CanAdoptRefinement) throw new ArgumentException("精修尚未满足采用条件：" + RefinementAdoptionReason);
         RefinementAdopted = refinementAdopted;
         RealModal = realModal is null ? null : new RealModalFit(this, realModal);
+        CurrentResult = currentResult ?? (refinementAdopted ? SingleModalResultKind.ComplexRefinement : SingleModalResultKind.Original);
+        if (!Enum.IsDefined(CurrentResult) || CurrentResult == SingleModalResultKind.ComplexRefinement && Refinement is null ||
+            CurrentResult == SingleModalResultKind.RealModal && RealModal is null)
+            throw new ArgumentException("当前结果对应的计算数据不存在。");
     }
     private static double Squared(Complex z) => z.Real * z.Real + z.Imaginary * z.Imaginary;
     public static FrfSample[] SelectBand(FrequencyResponse input, ModalScanOptions options)
@@ -145,10 +150,25 @@ public sealed class AdvancedModalResult
     public bool CanAdoptRefinement => Refinement is { Data.Stop: SharedRefinementStop.Converged } r &&
         r.Review.Poles.All(p => p.Status != RefinementReviewStatus.NeedsReview);
     public SharedModalRefinement? AdoptedRefinement => RefinementAdopted ? Refinement : null;
-    public string ResultOrigin => RefinementAdopted ? "已采用精修" : Selected.Count == 0 ? "仅扫描" : "原重构";
-    public IReadOnlyList<CurrentModalParameter> CurrentParameters => Selected.Select((r, i) =>
+    public SingleModalResultKind CurrentResult { get; }
+    public string ResultOrigin => CurrentResult switch { SingleModalResultKind.RealModal => "实模态精修", SingleModalResultKind.ComplexRefinement => "复数精修", _ => Selected.Count == 0 ? "仅扫描" : "原重构" };
+    public IReadOnlyList<FrfSample> CurrentSamples => CurrentResult switch { SingleModalResultKind.RealModal => RealModal!.Samples, SingleModalResultKind.ComplexRefinement => Refinement!.Samples[0], _ => Samples };
+    public double? CurrentRelativeError => CurrentResult switch { SingleModalResultKind.RealModal => RealModal!.RelativeError, SingleModalResultKind.ComplexRefinement => Refinement!.RelativeErrors[0], _ => RelativeError };
+    public double CurrentUpperResidual => CurrentResult switch { SingleModalResultKind.RealModal => RealModal!.Data.ForcePolarity * RealModal.Data.UpperResidual, SingleModalResultKind.ComplexRefinement => Refinement!.Data.Channels[0].UpperResidual, _ => UpperResidual };
+    public double CurrentLowerResidual => CurrentResult switch { SingleModalResultKind.RealModal => RealModal!.Data.ForcePolarity * RealModal.Data.LowerResidual, SingleModalResultKind.ComplexRefinement => Refinement!.Data.Channels[0].LowerResidual, _ => LowerResidual };
+    public Complex CurrentResponseAt(double hz) => CurrentResult switch { SingleModalResultKind.RealModal => RealModal!.ResponseAt(hz), SingleModalResultKind.ComplexRefinement => Refinement!.ResponseAt(0,hz), _ => ResponseAt(hz) };
+    public AdvancedModalResult WithCurrentResult(SingleModalResultKind kind, Signals.SignalTransferInput? transfer) =>
+        new(Input, Options, Orders, Selected, UpperResidual, LowerResidual, Refinement?.Data, transfer, CandidateReview?.Data, RefinementAdopted, RealModal?.Data, kind);
+    public IReadOnlyList<CurrentModalParameter> CurrentParameters => ParametersFor(CurrentResult);
+    public IReadOnlyList<CurrentModalParameter> ParametersFor(SingleModalResultKind kind) => Selected.Select((r, i) =>
     {
-        var refined = AdoptedRefinement;
+        if (kind == SingleModalResultKind.RealModal)
+        {
+            var m = RealModal!.Data.Modes[i]; var w = 2 * Math.PI * m.FrequencyHz; var wd = w * Math.Sqrt(1 - m.DampingRatio * m.DampingRatio);
+            return new CurrentModalParameter(i + 1, r.PoleKey, SelectedPoles[i].Order, m.FrequencyHz, m.DampingRatio, 0,
+                -RealModal.Data.ForcePolarity * m.StaticCompliance * w * w / (2 * wd));
+        }
+        var refined = kind == SingleModalResultKind.ComplexRefinement ? Refinement : null;
         return new CurrentModalParameter(i + 1, r.PoleKey, SelectedPoles[i].Order,
             refined?.Data.Poles[i].FrequencyHz ?? SelectedPoles[i].FrequencyHz,
             refined?.Data.Poles[i].DampingRatio ?? SelectedPoles[i].DampingRatio,

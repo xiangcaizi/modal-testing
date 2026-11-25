@@ -1,5 +1,7 @@
 # 实模态动力学拟合 v1
 
+> 0.71 起常规界面使用[单条频响当前结果与等效参数](../user-guide/single-frf-parameters.md)。下文保留旧归一化/采用 API 与模型包格式说明；新 CSV 与当前选择不再使用这些旧 UI 规则。
+
 应用 0.68.0，算法标识 `real-modal-variable-projection-v1`。用于单响应 LSCF/VF 已重构的 1—8 个模态，输入为 SI 位移/力复数 FRF；独立于复数精修的采用状态。
 
 ## 模型与可辨识性

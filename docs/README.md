@@ -1,6 +1,8 @@
 # 实施文档
 
-0.70.0：[耦合动力学操作](user-guide/matrix-dynamics.md)、[矩阵实模态算法与验证](algorithms/matrix-dynamics.md)、[模型包字段](formats/matrix-dynamics-model.md)。完整频响方阵联合求解，输出 m/c/k 与参与矩阵，工程 v35。
+0.71.0：[单条频响的参数与导出](user-guide/single-frf-parameters.md)。统一当前结果，带符号等效 m/c/k，中文 CSV，工程 v36。
+
+历史 0.70.0：[耦合动力学操作](user-guide/matrix-dynamics.md)、[矩阵实模态算法与验证](algorithms/matrix-dynamics.md)、[模型包字段](formats/matrix-dynamics-model.md)。完整频响方阵联合求解，输出 m/c/k 与参与矩阵，工程 v35。
 
 0.56.0：[候选跨阶对照与代表选择](user-guide/single-representatives.md)、[120 例不同结构验证](algorithms/single-representatives.md)及[验收](requirements/single-representatives.md)。修复同链重复勾选，默认规则保留，工程仍为 v30。
 

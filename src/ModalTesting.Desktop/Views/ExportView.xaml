@@ -26,7 +26,7 @@
                 </Border>
                 <DockPanel Margin="0,0,0,14" Visibility="{Binding IsDynamicsExport, Converter={StaticResource VisibleWhen}}">
                     <TextBlock Text="结果" Width="60" VerticalAlignment="Center" />
-                    <Button x:Name="OpenDynamicsParameters" DockPanel.Dock="Right" Content="动力学参数…" Command="{Binding OpenRealModalFromExportCommand}" Margin="12,0,0,0" />
+                    <Button x:Name="OpenDynamicsParameters" DockPanel.Dock="Right" Content="实模态精修…" Command="{Binding OpenRealModalFromExportCommand}" Margin="12,0,0,0" />
                     <ComboBox x:Name="DynamicsResultSelector" ItemsSource="{Binding DynamicsResults}" SelectedItem="{Binding SelectedDynamicsResult}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出哪一套结果" />
                 </DockPanel>
                 <DockPanel Margin="0,0,0,14">
@@ -34,7 +34,7 @@
                     <ComboBox x:Name="Contents" ItemsSource="{Binding ExportContents}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedExportContentKind}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="260" AutomationProperties.Name="导出内容" />
                 </DockPanel>
                 <CheckBox x:Name="ExportDiagnosticsToggle" Content="显示诊断导出" IsChecked="{Binding ShowExportDiagnostics}" Visibility="{Binding CanShowExportDiagnostics, Converter={StaticResource VisibleWhen}}" Margin="60,0,0,14" />
-                <CheckBox x:Name="EnglishTableToggle" Content="英文表头与状态（兼容已有脚本）" IsChecked="{Binding EnglishDynamicsTable}" Visibility="{Binding ShowDynamicsTableLanguage, Converter={StaticResource VisibleWhen}}" Margin="60,0,0,14" />
+                <CheckBox x:Name="EnglishTableToggle" Content="英文列名" IsChecked="{Binding EnglishDynamicsTable}" Visibility="{Binding ShowDynamicsTableLanguage, Converter={StaticResource VisibleWhen}}" Margin="60,0,0,14" />
                 <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowStandardExportOptions, Converter={StaticResource VisibleWhen}}">
                     <TextBlock Text="格式" VerticalAlignment="Center" Margin="0,0,10,8" />
                     <ComboBox ItemsSource="{Binding ExportFormats}" SelectedItem="{Binding SelectedExportFormat}" DisplayMemberPath="Label" Width="160" Margin="0,0,20,8" AutomationProperties.Name="导出格式" />

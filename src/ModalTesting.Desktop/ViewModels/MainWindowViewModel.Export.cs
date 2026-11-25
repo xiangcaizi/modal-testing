@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     public string ExportMinimum { get => exportMinimum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMinimum, value); } }
     public string ExportMaximum { get => exportMaximum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMaximum, value); } }
     public bool CanGenerateReport => CanExport && exportSource?.Kind is not (ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics);
-    public string ReportAvailability => IsMatrixDynamicsExport ? "耦合动力学可导出 CSV 或 MATLAB/Python 模型包；尚不提供 PDF 报告。" : exportSource?.Kind == ExportSource.Cmif ? "CMIF 可导出奇异值、平方及矩阵来源 CSV；尚不提供 PDF 报告。" : exportSource?.Kind is ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes ? "高级识别支持下方 CSV 导出：扫描、参数、复数重构与残差；共享结果还可导出相对复分量。PDF 报告暂未接入此来源。" : "报告包含来源、参数、质量提示及图表，可预览并导出 PDF、PNG 或图表包。";
+    public string ReportAvailability => IsMatrixDynamicsExport ? "耦合动力学可导出参数及频响 CSV；尚不提供 PDF 报告。" : exportSource?.Kind == ExportSource.Cmif ? "CMIF 可导出奇异值、平方及矩阵来源 CSV；尚不提供 PDF 报告。" : exportSource?.Kind is ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes ? "高级识别支持下方 CSV 导出：扫描、参数、复数重构与残差；共享结果还可导出相对复分量。PDF 报告暂未接入此来源。" : "报告包含来源、参数、质量提示及图表，可预览并导出 PDF、PNG 或图表包。";
     public bool CanExport => !IsBusy && exportSource is not null;
     public bool CanEditExportRange => exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
     public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
@@ -78,7 +78,7 @@ public sealed partial class MainWindowViewModel
             if (advanced.Selected.Count > 0) ExportContents = showExportDiagnostics ? [..DynamicsContents, ..ExportContents] : DynamicsContents;
             if (!ReferenceEquals(advanced, exportIdentity))
             {
-                dynamicsResult = advanced.RealModal is not null ? RealDynamics : advanced.RefinementAdopted ? RefinedDynamics : OriginalDynamics;
+                dynamicsResult = ResultOption(advanced.CurrentResult);
                 exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.DynamicsParameters));
             }
         }
@@ -129,8 +129,9 @@ public sealed partial class MainWindowViewModel
     {
         if (IsBusy || !HasAdvancedReconstruction) return false;
         SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.AdvancedModes);
-        ShowExportDiagnostics = true;
-        SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.CurrentParameters);
+        ShowExportDiagnostics = false;
+        SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.DynamicsParameters);
+        SelectedDynamicsResult = ResultOption(AdvancedModal!.CurrentResult);
         return ValidateExportSelection();
     }
     public Task<bool> ExportCurrentModalParametersAsync(string path, bool overwrite = false, CancellationToken token = default) =>

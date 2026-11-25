@@ -34,10 +34,12 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
         Assert.NotNull(vm.VersionA!.Snapshot.Polyreference!.RealModal);
         Assert.True(vm.LoadAnalysisVersion(),vm.ErrorMessage);Assert.Equal(serialized,JsonSerializer.Serialize(vm.MatrixDynamics.Data));
         vm.ExportMatrixDynamicsCommand.Execute(null);
-        Assert.Equal(ExportSource.MatrixDynamics,vm.SelectedExportSource!.Kind);Assert.Equal(ExportContent.DynamicsPackage,vm.SelectedExportContent.Kind);
-        Assert.False(vm.ShowDynamicsTableLanguage);Assert.False(vm.ShowStandardExportOptions);Assert.False(vm.CanGenerateReport);
+        Assert.Equal(ExportSource.MatrixDynamics,vm.SelectedExportSource!.Kind);Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);
+        Assert.True(vm.ShowDynamicsTableLanguage);Assert.False(vm.ShowStandardExportOptions);Assert.False(vm.CanGenerateReport);
         Assert.False(vm.CanChooseExportUnit);Assert.False(vm.CanEditExportRange);Assert.False(vm.IsDynamicsExport);
-        Assert.True(await vm.ExportResultsAsync(PathOf("model.zip")),vm.ErrorMessage);
+        Assert.True(await vm.ExportResultsAsync(PathOf("screen.csv")),vm.ErrorMessage);
+        Assert.DoesNotContain(vm.ExportContents,c=>c.Kind==ExportContent.DynamicsPackage);
+        await new ResultExportWriter().WriteFileAsync(PathOf("model.zip"),ResultExport.Prepare(vm.CaptureProject(),new(ExportSource.MatrixDynamics,ExportContent.DynamicsPackage,ExportFormat.Zip)));
         using(var zip=ZipFile.OpenRead(PathOf("model.zip")))
         {
             Assert.Equal(8,zip.Entries.Count);
@@ -69,7 +71,8 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
     {
         var vm=await Prepare(nonreciprocal:true);Assert.True(vm.MatrixDynamics!.NeedsReview);
         vm.ExportMatrixDynamicsCommand.Execute(null);Assert.Contains("需复核",vm.ExportSummary);
-        Assert.True(await vm.ExportResultsAsync(PathOf("review.zip")),vm.ErrorMessage);
+        Assert.True(await vm.ExportResultsAsync(PathOf("review.csv")),vm.ErrorMessage);
+        await new ResultExportWriter().WriteFileAsync(PathOf("review.zip"),ResultExport.Prepare(vm.CaptureProject(),new(ExportSource.MatrixDynamics,ExportContent.DynamicsPackage,ExportFormat.Zip)));
         using var zip=ZipFile.OpenRead(PathOf("review.zip"));using var json=JsonDocument.Parse(zip.GetEntry("model.json")!.Open());
         Assert.Equal("needs-review",json.RootElement.GetProperty("review_status").GetString());
     }

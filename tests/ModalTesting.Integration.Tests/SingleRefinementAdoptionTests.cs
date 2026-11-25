@@ -36,6 +36,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         await vm.ReconstructAdvancedAsync(); vm.SingleNoiseConfirmed = !imported;
         await vm.RefineSingleAsync(imported ? SharedRefinementWeighting.EqualChannel : SharedRefinementWeighting.H1OutputNoise);
         Assert.False(vm.HasError, vm.ErrorMessage); Assert.True(vm.HasSingleRefinement);
+        vm.SelectSingleModalResult(SingleModalResultKind.Original);
         return vm;
     }
     [Fact]
@@ -43,15 +44,15 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
     {
         var vm = await Prepare(); var original = vm.AdvancedModal!; var refined = original.Refinement!;
         Assert.True(original.CanAdoptRefinement, original.RefinementAdoptionReason);
-        Assert.False(original.RefinementAdopted); Assert.True(vm.ShowSingleRefinementComparison);
-        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title!.Contains("精修"));
+        Assert.False(original.RefinementAdopted); Assert.False(vm.ShowSingleRefinementComparison);
+        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title=="原重构");
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         vm.AnalysisVersionName = "未采用"; Assert.True(vm.SaveSingleAnalysisVersion()); var before = vm.VersionA!;
         vm.SingleCandidateNoiseConfirmed = true; vm.SingleNoiseConfirmed = false;
         Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
         Assert.True(vm.SingleCandidatePolicyPending); Assert.True(vm.SingleCandidateNoiseConfirmed); Assert.False(vm.SingleNoiseConfirmed);
         Assert.True(vm.IsDirty); Assert.True(vm.UseSingleReconstructionCommand.CanExecute(null));
-        var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "已采用精修"));
+        var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "复数精修"));
         Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
@@ -85,6 +86,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         async Task Check(bool adopted)
         {
             var tab = vm.SelectedTab;
+            vm.EnglishDynamicsTable=true;
             var path = Path.Combine(directory, $"current-{Guid.NewGuid():N}.csv");
             Assert.True(await vm.ExportCurrentModalParametersAsync(path), vm.ErrorMessage); Assert.Equal(tab, vm.SelectedTab);
             var rows = ExportCsv.Read(await File.ReadAllTextAsync(path));
@@ -96,9 +98,9 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
                 Assert.Equal(adopted ? refined.Data.Poles[i].DampingRatio : original.SelectedPoles[i].DampingRatio, table.DampingRatio);
                 Assert.Equal(adopted ? refined.Data.Channels[0].Residues[i].Real : original.Selected[i].Real, table.ResidueReal);
                 Assert.Equal(adopted ? refined.Data.Channels[0].Residues[i].Imaginary : original.Selected[i].Imaginary, table.ResidueImaginary);
-                Assert.Equal(table.FrequencyHz, csv.Number("frequency_hz")); Assert.Equal(table.DampingPercent, csv.Number("damping_percent"));
+                Assert.Equal(table.FrequencyHz, csv.Number("frequency_hz")); Assert.Equal(table.DampingPercent, 100*csv.Number("damping_ratio"));
                 Assert.Equal(table.ResidueReal, csv.Number("residue_real_m_per_n_s")); Assert.Equal(table.ResidueImaginary, csv.Number("residue_imaginary_m_per_n_s"));
-                Assert.Equal(adopted ? "adopted-refinement" : "original-reconstruction", csv["result_origin"]);
+                Assert.Equal(adopted ? "refinement" : "original-identification", csv["result_origin"]);
             }
         }
     }
@@ -110,7 +112,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.False(vm.SetSingleRefinementAdoption(true)); Assert.Same(original, vm.AdvancedModal);
         Assert.Throws<ArgumentException>(() => original.WithRefinementAdoption(true, vm.CaptureProject().SelectedMeasurement.Data.SignalTransfer));
         vm.ShowSingleRefinementComparison = true;
-        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title == "精修（未采用）");
+        Assert.Contains(vm.AnalysisResultPlot!.Series, s => s.Title == "原重构");
         vm.ExportSingleRefinementCommand.Execute(null);
         var csv = Path.Combine(directory, "review.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);
         Assert.All(ExportCsv.Read(await File.ReadAllTextAsync(csv)), r => { Assert.Equal("复数精修结果", r["结果来源"]); Assert.Equal("需复核", r["复核状态"]); });
@@ -144,7 +146,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
     {
         var vm = await Prepare(); Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
         Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(ProjectPath));
-        var node = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; node["version"] = 30;
+        var node = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; node["version"] = 30; RemoveCurrentResult(node);
         node["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
         node["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!.AsObject().Remove("refinementAdopted");
         await File.WriteAllTextAsync(ProjectPath, node.ToJsonString()); var bytes = await File.ReadAllBytesAsync(ProjectPath);
@@ -166,7 +168,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         var current = json["measurements"]![0]!["advancedModal"]!;
         var history = json["analysisVersions"]![0]!["measurements"]![0]!["advancedModal"]!;
         var target = snapshot ? history : current;
-        if (corruption == "legacy") { json["version"] = 30; (snapshot ? current : history)["refinementAdopted"] = false; }
+        if (corruption == "legacy") { json["version"] = 30; RemoveCurrentResult(json); (snapshot ? current : history)["refinementAdopted"] = false; }
         else if (corruption == "missing") target["refinement"] = null;
         else target["refinement"]!["stop"] = "Boundary";
         var bad = Path.Combine(directory, "bad.mtproj"); await File.WriteAllTextAsync(bad, json.ToJsonString());
@@ -174,4 +176,9 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.False(await vm.OpenProjectAsync(bad)); Assert.Same(original, vm.AdvancedModal); Assert.Same(version, vm.VersionA); Assert.False(vm.IsDirty);
     }
     public void Dispose() => Directory.Delete(directory, true);
+    private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
+    {
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
+    }
 }
