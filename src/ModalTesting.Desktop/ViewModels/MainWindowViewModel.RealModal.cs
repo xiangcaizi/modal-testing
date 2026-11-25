@@ -14,8 +14,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<RealModalBasisOption> RealModalBases { get; } = [new(RealModalBasis.TransferUnitMass,"传递频响 · 单位质量归一化"),new(RealModalBasis.DrivingPoint,"同点同向 · 测点等效参数")];
     private RealModalBasisOption realModalBasis = new(RealModalBasis.TransferUnitMass,"传递频响 · 单位质量归一化");
     private bool realModalReverseForce;
-    private bool realModalUseRefinementSeed;
-    public bool RealModalUseRefinementSeed { get => realModalUseRefinementSeed; set { if (!IsBusy && (!value || HasSingleRefinement)) Set(ref realModalUseRefinementSeed,value); } }
+    public bool RealModalUseRefinementSeed { get => realSeedSource==RealModalSeedSource.ComplexRefinement; set => SelectedRealModalSeedSource=RealSeedOptions.Single(o=>o.Kind==(value?RealModalSeedSource.ComplexRefinement:RealModalSeedSource.Original)); }
     public bool RealModalNonnegative { get => realModalBasis.Kind == RealModalBasis.DrivingPoint; set => SelectedRealModalBasisKind = value ? RealModalBasis.DrivingPoint : RealModalBasis.TransferUnitMass; }
     public RealModalBasisOption SelectedRealModalBasis { get => realModalBasis; set { if(!IsBusy && value is not null && RealModalBases.Contains(value) && Set(ref realModalBasis,value)) NotifyRealModal(); } }
     public RealModalBasis SelectedRealModalBasisKind { get=>realModalBasis.Kind; set { if(RealModalBases.FirstOrDefault(b=>b.Kind==value) is { } option) SelectedRealModalBasis=option; } }
@@ -28,12 +27,14 @@ public sealed partial class MainWindowViewModel
         : "拟合时限制方向修正后的贡献非负；零贡献不能换算有限质量。";
     public string RealModalState => AdvancedModal?.RealModal is not { } fit ? "使用已选模态作为初值，拟合频响实部与虚部。" :
         $"实模态已计算 · 复数误差 {100*fit.RelativeError:G4}%"+(fit.NeedsReview?" · 需复核，可导出":" · 当前拟合条件满足")+
-        (fit.Data.Basis!=realModalBasis.Kind || fit.Data.ForcePolarity!=(realModalReverseForce?-1:1)?" · 设置已改，重新计算后生效":"");
+        (RealModalSettingsPending?" · 设置待计算，保存/导出沿用上次结果":"");
     public string RealModalInterpretation => CurrentMeasurement is { } d ? SingleFrfParameters.Relationship(d) : "测量关系未确认";
     public string RealModalVisibleConvention => RealModalConvention;
     public string RealModalMassHeader => "等效质量\nkg";
     public string RealModalDetails => AdvancedModal?.RealModal is not { } fit ? "" :
-        string.Join("；",fit.ReviewReasons)+$"\n{fit.Data.Iterations} 次迭代；未加权复数最小二乘，U/L 为整条模型的残余项。结果复核来自同一批数据。";
+        $"{fit.StopDescription} · {fit.Data.Iterations} 次迭代\n"+
+        (fit.Data.InitialRelativeError is { } before?$"本次初值误差 {100*before:G5}% → {100*fit.RelativeError:G5}%\n":"")+
+        string.Join("；",fit.InitializationNotes.Concat(fit.ReviewReasons))+"\n未加权复数最小二乘；U/L 为整条模型残余项。";
     public PlotModel? RealModalPlot { get; private set; }
     public RelayCommand FitRealModalCommand { get; private set; } = null!;
     public RelayCommand ExportRealModalCommand { get; private set; } = null!;
@@ -47,7 +48,8 @@ public sealed partial class MainWindowViewModel
     }
     private void InitializeRealModal()
     {
-        FitRealModalCommand=new(()=>_ = FitRealModalAsync(),()=>CanRefineSingle);
+        FitRealModalCommand=new(()=>_ = FitRealModalAsync(),()=>CanRefineSingle && RealModalSearchError.Length==0);
+        ApplyRealModalDefaultsCommand=new(ApplyRealModalDefaults,()=>!IsBusy && HasAdvancedReconstruction);
         OpenRealModalFromExportCommand = new(() =>
         {
             RealModalNavigationRequested = true;
@@ -70,12 +72,12 @@ public sealed partial class MainWindowViewModel
         {
             IsBusy=true;ErrorMessage="";NotifyRealModal();
             var progress=new Progress<int>(i=>{if(ReferenceEquals(advancedCancellation,cancel)) StatusText=$"实模态动力学拟合：第 {i} 次迭代…";});
-            var useRefinementSeed=realModalUseRefinementSeed;
-            var fit=await Task.Run(()=>RealModalFitter.Fit(baseline,basis,polarity,cancel.Token,progress,useRefinementSeed),cancel.Token);
+            var settings=ReadRealSearch();
+            var fit=await Task.Run(()=>RealModalFitter.Fit(baseline,basis,polarity,cancel.Token,progress,searchSettings:settings),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             RestoreAdvanced(new(baseline.Input,baseline.Options,baseline.Orders,baseline.Selected,baseline.UpperResidual,baseline.LowerResidual,
                 baseline.Refinement?.Data,CurrentSignalTransfer,baseline.CandidateReview?.Data,baseline.RefinementAdopted,fit.Data,SingleModalResultKind.RealModal));
-            RefreshAnalysisState();MarkProjectChanged();StatusText=RealModalState;
+            RefreshAnalysisState();MarkProjectChanged();StatusText=RealModalState;RequestSingleModalResults();
         }
         catch(OperationCanceledException) { StatusText="已取消，已有结果保留。"; }
         catch(Exception e) when(e is ArgumentException or InvalidOperationException or ArithmeticException) { ErrorMessage="无法计算实模态："+e.Message; }
@@ -85,7 +87,7 @@ public sealed partial class MainWindowViewModel
     {
         var data=AdvancedModal?.RealModal?.Data;
         realModalBasis=RealModalBases.Single(o=>o.Kind==(data?.Basis??RealModalBasis.TransferUnitMass));realModalReverseForce=data?.ForcePolarity==-1;
-        realModalUseRefinementSeed=data?.SeedSource=="refinement" && HasSingleRefinement;
+        RestoreRealSearch();
         Changed(nameof(RealModalUseRefinementSeed));
         Changed(nameof(SelectedRealModalBasis));Changed(nameof(RealModalReverseForce));NotifyRealModal();
     }
@@ -93,6 +95,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach(var name in new[]{nameof(HasRealModal),nameof(RealModalParameters),nameof(RealModalState),nameof(RealModalConvention),nameof(RealModalInterpretation),nameof(RealModalVisibleConvention),nameof(RealModalMassHeader),nameof(RealModalDetails)}) Changed(name);
         Changed(nameof(SelectedRealModalBasisKind));
+        NotifyRealSearch();Changed(nameof(RealModalAppliedBounds));
         Changed(nameof(RealModalNonnegative));Changed(nameof(RealEquivalentParameters));
         FitRealModalCommand?.Refresh();ExportRealModalCommand?.Refresh();OpenRealModalFromExportCommand?.Refresh();RebuildRealModalPlot();
     }

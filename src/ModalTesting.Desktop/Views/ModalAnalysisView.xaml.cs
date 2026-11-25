@@ -21,9 +21,10 @@ public partial class ModalAnalysisView : UserControl
             Observe(DataContext as MainWindowViewModel);
             ResultsScroll.ScrollToTop();
             FollowRealModalRequest();
+            FollowResultsRequest();
         };
         Unloaded += (_, _) => Observe(null);
-        IsVisibleChanged += (_, _) => { if (IsVisible) FollowRealModalRequest(); };
+        IsVisibleChanged += (_, _) => { if (IsVisible) { FollowRealModalRequest(); FollowResultsRequest(); } };
     }
 
     private void Observe(MainWindowViewModel? model)
@@ -36,6 +37,7 @@ public partial class ModalAnalysisView : UserControl
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if(e.PropertyName==nameof(MainWindowViewModel.SingleModalResultsRequested)) FollowResultsRequest();
         if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
             or nameof(MainWindowViewModel.SelectedMeasurement))
@@ -45,9 +47,14 @@ public partial class ModalAnalysisView : UserControl
     {
         if (IsLoaded && IsVisible && observedModel?.ConsumeRealModalNavigationRequest() == true)
         {
-            RealDynamicsPanel.IsExpanded = true;
-            ScrollToSection(RealDynamicsPanel);
+            RealDynamicsPanel.IsSelected = true;
+            ScrollToSection(RefinementWorkspace);
         }
+    }
+
+    private void FollowResultsRequest()
+    {
+        if(IsLoaded && IsVisible && observedModel?.ConsumeSingleModalResultsRequest()==true) ScrollToSection(CurrentParametersPanel);
     }
 
     private Point? poleDown;
@@ -75,7 +82,7 @@ public partial class ModalAnalysisView : UserControl
         }));
     }
     private void ShowSingleCandidates(object sender, RoutedEventArgs e) { CandidateListPanel.IsExpanded = true; ScrollToSection(AdvancedPoles); }
-    private void ShowRealModal(object sender, RoutedEventArgs e) { RealDynamicsPanel.IsExpanded = true; ScrollToSection(RealDynamicsPanel); }
+    private void ShowRealModal(object sender, RoutedEventArgs e) { RealDynamicsPanel.IsSelected = true; ScrollToSection(RefinementWorkspace); }
     private void ShowStability(object sender, RoutedEventArgs e) => ScrollToSection(StabilityPlot);
     private void ShowComputedCurves(object sender, RoutedEventArgs e) => ScrollToSection(CurrentParametersPanel);
     private void ExportCurrentParameters_Click(object sender, RoutedEventArgs e)
@@ -129,8 +136,8 @@ public partial class ModalAnalysisView : UserControl
     }
     private void ShowSingleRefinement(object sender, RoutedEventArgs e)
     {
-        SingleRefinementPanel.IsExpanded = true; SingleRefinementPanel.UpdateLayout();
-        ScrollToSection(SingleRefinementPanel);
+        SingleRefinementPanel.IsSelected = true; SingleRefinementPanel.UpdateLayout();
+        ScrollToSection(RefinementWorkspace);
     }
     private void Fit_Click(object sender, RoutedEventArgs e) => ResultsScroll.ScrollToTop();
 

@@ -61,6 +61,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ClearSingleRefinementCommand { get; private set; } = null!;
     public RelayCommand ExportSingleRefinementCommand { get; private set; } = null!;
     public RelayCommand CancelSingleAnalysisCommand { get; private set; } = null!;
+    public string SingleFitRunBlocker => IsBusy?"正在计算，可取消。":SingleScanPending?"识别设置已修改，请重新扫描。":SingleSelectionPending?"模态选择已修改，请先计算所选模态。":!HasAdvancedReconstruction?"先选择并计算模态。":AdvancedModal!.Selected.Count>8?"精修支持 1—8 个模态，请调整选择。":"";
     private bool CanRefineSingle => !IsBusy && HasAdvancedReconstruction && AdvancedModal!.Selected.Count <= 8 && !SingleSelectionPending && !SingleScanPending;
     private void InitializeSingleRefinement()
     {
@@ -107,7 +108,7 @@ public sealed partial class MainWindowViewModel
             var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：第 {i} 次迭代，可取消…"; });
             var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result.WithCurrentResult(SingleModalResultKind.ComplexRefinement, transfer)); RefreshAnalysisState(); MarkProjectChanged();
-            StatusText = SingleRefinementState;
+            StatusText = SingleRefinementState; RequestSingleModalResults();
         }
         catch (OperationCanceledException) { StatusText = "已取消，原扫描、重构及已有精修保留。"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or ArithmeticException) { ErrorMessage = "无法精修：" + e.Message; }
@@ -129,6 +130,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSingleRefinementCommands()
     {
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);
+        Changed(nameof(SingleFitRunBlocker));
         Changed(nameof(SingleRefinementState)); Changed(nameof(SingleRefinementBlocker));
         Changed(nameof(CurrentModalParameterSummary));
         AdoptSingleRefinementCommand?.Refresh(); UseSingleReconstructionCommand?.Refresh();

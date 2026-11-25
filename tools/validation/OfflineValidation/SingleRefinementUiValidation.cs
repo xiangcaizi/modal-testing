@@ -37,7 +37,7 @@ internal static partial class Program
             Require(vm.HasSingleRefinement,vm.ErrorMessage);
             await Render("advanced-wide",1200,820); await Render("advanced-compact",900,680); await Render("advanced-small",760,600);
             var view=Descendants(root).OfType<ModalAnalysisView>().Single(); ((Expander)view.FindName("CandidateListPanel")).IsExpanded=true; ((FrameworkElement)view.FindName("AdvancedPoles")).BringIntoView(); await Render("candidates-small",760,600);
-            var panel=(Expander)view.FindName("SingleRefinementPanel");panel.IsExpanded=true;panel.UpdateLayout();
+            var panel=(TabItem)view.FindName("SingleRefinementPanel");panel.IsSelected=true;panel.UpdateLayout();
             ((Button)view.FindName("SingleRefinementNavigation")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("refinement-small",760,600);
             Require(vm.AdvancedModal!.CurrentResult==SingleModalResultKind.ComplexRefinement,"Calculated refinement not selected");
             vm.ShowSingleRefinementComparison=true;
@@ -51,7 +51,7 @@ internal static partial class Program
             foreach (var row in vm.AdvancedRows.Where(r => r.Included).Skip(1)) row.Included = false;
             await vm.ReconstructAdvancedAsync(); vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
             Require(!vm.AdoptSingleRefinementCommand.CanExecute(null) && vm.SingleAdoptionStatus.Contains("需复核"), "Incomplete model could be adopted");
-            panel.IsExpanded = true; await Render("review-required-small",760,600,(FrameworkElement)view.FindName("SingleAdoptionStatusText"));
+            panel.IsSelected = true; await Render("review-required-small",760,600,(FrameworkElement)view.FindName("SingleRefinementStateText"));
             vm.ExportSingleRefinementCommand.Execute(null);
             Require(vm.IsDynamicsExport && vm.SelectedDynamicsResult.Kind == DynamicsResultSelection.Refinement, "Refinement export did not select refinement");
             await Render("export-refinement-small",760,600);
@@ -65,7 +65,7 @@ internal static partial class Program
             Require(((Button)exportView.FindName("OpenDynamicsParameters")).IsVisible,"Missing real modal navigation action");
             vm.OpenRealModalFromExportCommand.Execute(null);await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             view=Descendants(root).OfType<ModalAnalysisView>().Single();
-            Require(vm.SelectedTab==2 && ((Expander)view.FindName("RealDynamicsPanel")).IsExpanded,"Export could not open real modal parameters");
+            Require(vm.SelectedTab==2 && ((TabItem)view.FindName("RealDynamicsPanel")).IsSelected,"Export could not open real modal parameters");
             await Render("real-modal-from-export",760,600,(FrameworkElement)view.FindName("RealDynamicsPanel"));
             vm.ExportSingleRefinementCommand.Execute(null);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

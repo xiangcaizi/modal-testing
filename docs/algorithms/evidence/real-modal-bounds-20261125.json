@@ -1,0 +1,91 @@
+{
+  "release": "0.72.0",
+  "project_format": 37,
+  "algorithm": "real-modal-bounded-variable-projection-v2",
+  "date": "2026-11-25",
+  "tests": [
+    {
+      "path": "artifacts/test-results/real-modal-bounds/real-modal-bounds_net10.0_20261125171053.trx",
+      "total": 208,
+      "passed": 208,
+      "failed": 0
+    },
+    {
+      "path": "artifacts/test-results/real-modal-bounds/real-modal-bounds_net10.0_20261125171059.trx",
+      "total": 101,
+      "passed": 101,
+      "failed": 0
+    },
+    {
+      "path": "artifacts/test-results/real-modal-bounds/real-modal-bounds_net10.0_20261125171100.trx",
+      "total": 404,
+      "passed": 404,
+      "failed": 0
+    },
+    {
+      "path": "artifacts/test-results/real-modal-bounds/real-modal-bounds_net10.0_20261125171111.trx",
+      "total": 342,
+      "passed": 342,
+      "failed": 0
+    },
+    {
+      "path": "artifacts/test-results/real-modal-bounds/real-modal-bounds_net10.0_20261125171144.trx",
+      "total": 420,
+      "passed": 420,
+      "failed": 0
+    }
+  ],
+  "total_passed": 1475,
+  "ui_validation": {
+    "directory": "artifacts/validation/single-frf/20261125-092046",
+    "hardware_calls": 0,
+    "binding_errors": [],
+    "viewports": [
+      [
+        760,
+        600
+      ],
+      [
+        1200,
+        820
+      ]
+    ],
+    "checks": [
+      "calculation scrolls to current parameters",
+      "fixed frequency",
+      "editable per-mode damping bounds",
+      "invalid damping upper bound disables fit",
+      "continue from prior real modal result",
+      "current-result export uses applied bounds",
+      "save/reopen does not refit"
+    ]
+  },
+  "numerical_checks": {
+    "fixture": "independent m*s^2+c*s+k, 40 Hz, damping ratio 0.28, mass 2 kg",
+    "narrow_damping_cap": 0.199,
+    "widened_damping_cap": 0.5,
+    "recovered_damping_tolerance": 1e-06,
+    "relative_complex_error_max": 1e-07,
+    "coverage": [
+      "active-bound status independent of stop reason",
+      "overlapping frequency ranges remain as specified",
+      "all fixed: zero nonlinear iterations, linear coefficients solved",
+      "one fixed parameter permits free directions",
+      "out-of-range seeds recorded before projection",
+      "v1 bounds reconstructed with original neighbour limits"
+    ]
+  },
+  "persistence_checks": [
+    "applied bounds and seed source round trip",
+    "named versions preserve v2 settings",
+    "old versions cannot claim v2 data",
+    "malformed ranges/missing settings/overloaded stop rejected without replacing open project",
+    "legacy v1 loaded without refit"
+  ],
+  "limitations": [
+    "No claim that widening bounds identifies the physical damping of a real recording.",
+    "Uncalculated settings are transient; saved/exported results retain their applied settings.",
+    "The underdamped model requires 0 < damping ratio < 1.",
+    "Complex refinement and matrix refinement keep their own existing constraints."
+  ]
+}

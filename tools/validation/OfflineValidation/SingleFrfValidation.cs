@@ -28,13 +28,28 @@ internal static partial class Program
             window.Show();var path=Path.Combine(output,"signed-transfer.mtproj");
             await new ProjectStore().SaveFileAsync(path,RealModalFixture.Project(RealModalFixture.Create(true)));
             Require(await vm.OpenProjectAsync(path),vm.ErrorMessage);vm.SelectedTab=2;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            vm.RealMaximumDampingPercent="35";vm.ApplyRealModalDefaults();
+            vm.RealModalBoundRows[0].MinimumHz="27.25";vm.RealModalBoundRows[0].MaximumHz="27.25";
             await vm.FitRealModalAsync();Require(vm.AdvancedModal!.CurrentResult==SingleModalResultKind.RealModal,vm.ErrorMessage);
             Require(vm.CurrentEquivalentParameters[0].MassKg>0 && vm.CurrentEquivalentParameters[1].MassKg<0,"Signed equivalents missing");
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             var view=Descendants(root).OfType<ModalAnalysisView>().Single();
+            var current=(FrameworkElement)view.FindName("CurrentParametersPanel");
+            Require(current.TransformToAncestor(root).Transform(new Point()).Y>=0 && current.TransformToAncestor(root).Transform(new Point()).Y<root.ActualHeight,"Result did not scroll into view after calculation");
             if(((FrameworkElement)view.FindName("SettingsCard")).Visibility==Visibility.Visible)
                 ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            ((Expander)view.FindName("RealDynamicsPanel")).IsExpanded=true;
-            await Render("fit-settings-small",760,600,(FrameworkElement)view.FindName("RealDynamicsPanel"));
+            ((TabItem)view.FindName("RealDynamicsPanel")).IsSelected=true;
+            await Render("fit-settings-small",760,600,(FrameworkElement)view.FindName("RefinementWorkspace"));
+            vm.RealModalBoundRows[1].MaximumDampingPercent="100";
+            Require(!vm.FitRealModalCommand.CanExecute(null),"Invalid bound remained runnable");
+            await Render("invalid-bound-small",760,600,(FrameworkElement)Descendants(root).OfType<RealModalPanel>().Single().FindName("RunBlocker"));
+            vm.RealModalBoundRows[1].MaximumDampingPercent="45";
+            vm.SelectedRealModalSeedSource=vm.RealModalSeedSources.Single(s=>s.Kind==RealModalSeedSource.PreviousRealModal);
+            var before=vm.AdvancedModal.RealModal!;
+            await vm.FitRealModalAsync();Require(!vm.HasError,vm.ErrorMessage);
+            Require(vm.AdvancedModal.RealModal!.Data.SeedSource=="real-modal" && vm.AdvancedModal.RealModal.RelativeError<=before.RelativeError+1e-12,"Continuation lost its starting result");
+            await Render("continuation-wide",1200,820,(FrameworkElement)view.FindName("RefinementWorkspace"));
             await Render("parameters-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             await Render("parameters-wide",1200,820,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);vm.ShowSingleRefinementComparison=true;
@@ -57,7 +72,7 @@ internal static partial class Program
         async Task Render(string name,int width,int height,FrameworkElement? target=null)
         {
             window.Width=width;window.Height=height;root.Measure(new Size(width,height));root.Arrange(new Rect(0,0,width,height));root.UpdateLayout();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();target?.BringIntoView();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();target?.BringIntoView(new Rect(0,0,target.ActualWidth,32));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
             var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bitmap.Render(root);
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));var file=Path.Combine(output,name+".png");

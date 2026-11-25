@@ -73,6 +73,10 @@ internal static partial class PackageVerification
             Check(await model.ExportResultsAsync(Path.Combine(directory,"single-refinement-curves.csv")),model.ErrorMessage);
             await model.FitRealModalAsync();Check(model.HasRealModal,model.ErrorMessage);
             Check(model.RealModalParameters.All(p=>p.MassKg==1),"Transfer model silently claimed identified modal mass.");
+            Check(model.AdvancedModal!.RealModal!.Data.SearchSettings is not null,"Portable build lost search settings.");
+            model.SelectedRealModalSeedSource=model.RealModalSeedSources.Single(s=>s.Kind==Core.Models.RealModalSeedSource.PreviousRealModal);
+            model.RealMaximumDampingPercent="40";model.ApplyRealModalDefaults();
+            await model.FitRealModalAsync();Check(model.AdvancedModal!.RealModal!.Data.SeedSource=="real-modal",model.ErrorMessage);
             model.ExportRealModalCommand.Execute(null);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"real-modal.csv")),model.ErrorMessage);
             Check(await model.SaveProjectAsync(path),model.ErrorMessage);Check(await model.OpenProjectAsync(path),model.ErrorMessage);

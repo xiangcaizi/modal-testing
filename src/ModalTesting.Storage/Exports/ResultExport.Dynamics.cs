@@ -25,13 +25,16 @@ public sealed partial class ResultExport
         "equivalent_mass_kg", "equivalent_damping_n_s_per_m", "equivalent_stiffness_n_per_m", "interpretation", "conversion_status",
         "pole_real_per_s", "pole_imaginary_per_s", "residue_real_m_per_n_s", "residue_imaginary_m_per_n_s",
         "model_upper_residual_m_per_n", "model_lower_residual_m_per_n_s2", "result_origin", "review_status", "relative_complex_error",
-        "measurement_id", "measurement_name", "response_point", "response_direction", "excitation_point", "excitation_direction", "minimum_hz", "maximum_hz", "review_reason"];
+        "measurement_id", "measurement_name", "response_point", "response_direction", "excitation_point", "excitation_direction", "minimum_hz", "maximum_hz", "review_reason",
+        "search_frequency_min_hz", "search_frequency_max_hz", "search_damping_min_ratio", "search_damping_max_ratio", "parameter_bound_status", "solver_stop", "solver_iterations", "seed_source", "initial_relative_complex_error"];
     private static IEnumerable<object?[]> SingleFrfParameterRows(DynamicsModelExport d) => d.EquivalentParameters.Select((p,i) => (object?[])
         [p.Number,p.FrequencyHz,p.DampingRatio,p.ContributionPerKg,p.MassKg,p.DampingNsPerM,p.StiffnessNPerM,p.Interpretation,p.Status,
         d.Modes[i].PoleRealPerSecond,d.Modes[i].PoleImaginaryPerSecond,p.ResidueReal,p.ResidueImaginary,
         d.UpperResidualMPerN,d.LowerResidualMPerNs2,d.ResultOrigin,d.ReviewStatus,d.RelativeComplexError,
         d.Definition.Id.ToString("D"),d.Definition.Name,d.Definition.Response.Code,d.Definition.Response.Direction.ToString(),
-        d.Definition.Excitation.Code,d.Definition.Excitation.Direction.ToString(),d.MinimumHz,d.MaximumHz,d.ReviewReason]);
+        d.Definition.Excitation.Code,d.Definition.Excitation.Direction.ToString(),d.MinimumHz,d.MaximumHz,d.ReviewReason,
+        d.RealFit?.Bounds[i].MinimumFrequencyHz,d.RealFit?.Bounds[i].MaximumFrequencyHz,d.RealFit?.Bounds[i].MinimumDampingRatio,d.RealFit?.Bounds[i].MaximumDampingRatio,
+        d.RealFit?.Boundaries[i].Summary,d.RealFit?.StopDescription,d.RealFit?.Data.Iterations,d.RealFit?.Data.SeedSource,d.RealFit?.Data.InitialRelativeError]);
     internal static readonly string[] DynamicsParameterHeaders = ["mode_number", "frequency_hz", "damping_ratio", "pole_real_per_s", "pole_imaginary_per_s",
         "residue_real_m_per_n_s", "residue_imaginary_m_per_n_s", "model_upper_residual_m_per_n", "model_lower_residual_m_per_n_s2",
         "effective_mass_kg", "effective_stiffness_n_per_m", "effective_damping_n_s_per_m", "physical_parameter_status",

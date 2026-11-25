@@ -1,6 +1,8 @@
 # 实施文档
 
-0.71.0：[单条频响的参数与导出](user-guide/single-frf-parameters.md)。统一当前结果，带符号等效 m/c/k，中文 CSV，工程 v36。
+0.72.0：[实模态搜索范围与连续精修](user-guide/real-modal-search-bounds.md)。用户定义逐阶边界，固定参数，独立停止原因，工程 v37。
+
+历史 0.71.0：[单条频响的参数与导出](user-guide/single-frf-parameters.md)。统一当前结果，带符号等效 m/c/k，中文 CSV，工程 v36。
 
 历史 0.70.0：[耦合动力学操作](user-guide/matrix-dynamics.md)、[矩阵实模态算法与验证](algorithms/matrix-dynamics.md)、[模型包字段](formats/matrix-dynamics-model.md)。完整频响方阵联合求解，输出 m/c/k 与参与矩阵，工程 v35。
 

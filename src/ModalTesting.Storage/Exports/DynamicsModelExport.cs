@@ -133,6 +133,8 @@ public sealed class DynamicsModelExport
         real_modal = RealFit is not { } real ? null : new { basis=real.Data.Basis.ToString(), interpretation=real.Interpretation,
             equation="m*qdd + c*qd + k*q = input_gain*F; x = sum(response_gain*q) + residual_response; use raw U,L above once",
             force_polarity=real.Data.ForcePolarity, seed_source=real.Data.SeedSource, iterations=real.Data.Iterations,
+            algorithm=real.Data.Algorithm, stop=real.Data.Stop.ToString(), stop_description=real.StopDescription, initial_relative_error=real.Data.InitialRelativeError,
+            search_settings=real.Data.SearchSettings, applied_bounds=real.Bounds, boundary_states=real.Boundaries, seeds=real.Data.Seeds, initialization_notes=real.InitializationNotes,
             parameters=real.Parameters.Select(p=>new { number=p.Number,frequency_hz=p.FrequencyHz,damping_ratio=p.DampingRatio,static_compliance_m_per_n=p.StaticCompliance,mass_kg=p.MassKg,
                 damping_n_s_per_m=p.DampingNsPerM,stiffness_n_per_m=p.StiffnessNPerM,input_gain=p.InputGain,response_gain=p.ResponseGain }).ToArray() },
         modes = Modes.Select(m => new { number = m.Number, frequency_hz = m.FrequencyHz, damping_ratio = m.DampingRatio,

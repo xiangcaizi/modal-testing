@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.71.0；写入工程格式版本：36，支持读取版本 1—36。
+应用版本：0.72.0；写入工程格式版本：37，支持读取版本 1—37。
+
+v37：单条频响 `advancedModal.realModal` 增加算法 `real-modal-bounded-variable-projection-v2`、`searchSettings` 和 `initialRelativeError`。settings 保存 seedSource（Original / ComplexRefinement / PreviousRealModal）、frequencyPercent、minimumDampingRatio、maximumDampingRatio 和逐阶 bounds（poleKey、minimumFrequencyHz、maximumFrequencyHz、minimumDampingRatio、maximumDampingRatio）。范围允许上下限相等表示固定，实际模式必须在对应范围内；阻尼严格在 (0,1)。种子记录投影前初值，seedSource 字符串为 original/refinement/real-modal。新结果 stop 不得用 Boundary，逐阶触界由结果与应用范围重建。新算法必须有有效设置和初始误差，旧 v1 不能伪带这些字段。工作结果和命名版本均检查版本，低于 v37 不接受新字段/算法。派生触界列表与 m/c/k 不写入工程。未计算草稿不保存。
 
 v36：`advancedModal.currentResult`（Original / ComplexRefinement / RealModal）记录当前显示与导出的结果，工作测量和命名版本均保留。缺省按旧 `refinementAdopted` 恢复；不因存在 realModal 自动选择它。选择的数据缺失、枚举无效或低于 v36 的文件携带此字段均拒绝。计算成功后显式选择新结果，质量评估不作为选择门槛；旧采用标记只为兼容保留。派生等效 m/c/k 不序列化、不在加载时重新拟合。
 

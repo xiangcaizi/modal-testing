@@ -126,7 +126,7 @@ public sealed partial class MainWindowViewModel
             IsBusy = true; ErrorMessage = "";
             var result = await Task.Run(()=>AdvancedModalIdentifier.Reconstruct(scan,keys,cancellation.Token),cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); MarkProjectChanged(); RefreshAnalysisState();
-            StatusText = "已按所选极点重构，结果及残差绑定扫描时的频段。请保存工程。";
+            StatusText = "已计算所选模态。"; RequestSingleModalResults();
         }
         catch (OperationCanceledException) { StatusText = "已取消重构，原结果保持不变。"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { ErrorMessage = "无法重构：" + e.Message; }

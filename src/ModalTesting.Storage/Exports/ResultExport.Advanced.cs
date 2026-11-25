@@ -18,7 +18,7 @@ public sealed partial class ResultExport
                 "residue_real_m_per_n_s", "residue_imaginary_m_per_n_s", "upper_residual_m_per_n", "lower_residual_m_per_n_s2", "relative_error", ..SingleAdoptionHeaders];
             return new(request, headers, () => result.CurrentParameters.Select(p => (object?[])[Schema, definition.Id.ToString(), definition.Name,
                 result.Input.Source, result.SourceFingerprint, result.CurrentResult == SingleModalResultKind.RealModal ? "real-modal" : refined is not null ? "adopted-refinement" : "original-reconstruction",
-                result.CurrentResult == SingleModalResultKind.RealModal ? RealModalFit.Algorithm : refined?.Data.Algorithm ?? result.AlgorithmId, result.Options.MinimumHz, result.Options.MaximumHz,
+                result.CurrentResult == SingleModalResultKind.RealModal ? result.RealModal!.Data.Algorithm : refined?.Data.Algorithm ?? result.AlgorithmId, result.Options.MinimumHz, result.Options.MaximumHz,
                 p.Number, p.PoleKey, p.SourceOrder, p.FrequencyHz, p.DampingRatio, p.DampingPercent, p.ResidueReal, p.ResidueImaginary,
                 result.CurrentUpperResidual, result.CurrentLowerResidual,
                 result.CurrentRelativeError, ..SingleAdoptionValues(result)]), null, FrfUnit.MetresPerNewton, "当前模态参数 · " + result.ResultOrigin);
