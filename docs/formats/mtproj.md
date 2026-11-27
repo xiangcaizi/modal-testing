@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.73.0；写入工程格式版本：38，支持读取版本 1—38。
+应用版本：0.74.0；写入工程格式版本：39，支持读取版本 1—39。
+
+v39：`advancedSharedModal.currentResult` 和 `polyreference.currentResult` 保留当前结果（Original=0 / ComplexRefinement=1 / RealModal=2）。共享极点仅允许 0/1，多参考仅允许 0/2；所选精修必须存在，扫描未重构时只能为 0。缺省按旧工程原重构解释，不自动采用已有精修，不运行拟合。命名版本同样保留选择。多个共同方法共存时，`workbench.commonMethod`（局部=0 / 共享极点=1 / 矩阵=2）记录当前方法；缺省按旧恢复逻辑读取，恢复方法后同步该方法已应用频段。低于 v39 的文件不允许携带非空选择；旧工程另存升级。
 
 v38：`advancedModal.refinement` 新算法 `siso-variable-projection-user-bounds-v3` 必须携带 `searchSettings`（seedSource: Original/PreviousComplex、frequencyPercent、minimumDampingRatio、maximumDampingRatio、bounds）、`seeds`（poleKey/frequencyHz/dampingRatio）、`initialWeightedError`。范围字段和固定参数规则同 v37 实模态；频率为正，阻尼严格在 (0,1)，已计算参数须在保存范围内。初始误差为投影并重解留数后的本次加权目标；stop 不允许用 Boundary 替代停止原因。工作测量与命名版本均校验；低于 v38 或旧算法不能伪带这些字段。删除一种精修不会移除另一种模型的已保存来源记录。
 

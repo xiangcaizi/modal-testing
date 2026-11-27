@@ -78,7 +78,7 @@ public sealed partial class MainWindowViewModel
         ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
         ClearSharedAdvancedCommand = new(()=>{RestoreSharedAdvanced(null);MarkProjectChanged();},()=>!IsBusy && AdvancedSharedModal is not null);
         ExportSharedAdvancedCommand = new(()=>
-        { SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.AdvancedSharedModes); SelectedExportContent=ExportContents.Single(c=>c.Kind==ExportContent.Stability); SelectedTab=6; },()=>!IsBusy && AdvancedSharedModal is not null);
+        { SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.AdvancedSharedModes); ShowExportDiagnostics=false; SelectedExportContent=ExportContents.First(); SelectedTab=6; },()=>!IsBusy && AdvancedSharedModal is not null);
         SharedInputRangeCommand = new(UseSharedInputRange,()=>!IsBusy && SharedSelections.Any(s=>s.IsSelected));
     }
     private void UseSharedInputRange()
@@ -119,7 +119,7 @@ public sealed partial class MainWindowViewModel
         {
             IsBusy=true;ErrorMessage="";StatusText="正在按共同极点重构各响应…";
             var result=await Task.Run(()=>AdvancedModalIdentifier.ReconstructShared(scan,keys,cancel.Token),cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested();RestoreSharedAdvanced(result);MarkProjectChanged();StatusText="逐响应重构完成，请复核误差、复留数及相对复分量，并保存工程。";
+            cancel.Token.ThrowIfCancellationRequested();RestoreSharedAdvanced(result);CommonWorkflowStep=2;MarkProjectChanged();StatusText="逐响应重构完成，请复核误差、复留数及相对复分量，并保存工程。";
         }
         catch(OperationCanceledException){StatusText="已取消共同重构，原结果保留。";}
         catch(Exception e) when(e is ArgumentException or InvalidOperationException){ErrorMessage="无法共同重构："+e.Message;}
@@ -147,7 +147,7 @@ public sealed partial class MainWindowViewModel
         SharedAdvancedStabilityPlot=result is null ? null : CreateAdvancedStabilityPlot(result.Scan);
         foreach(var name in new[]{nameof(AdvancedSharedModal),nameof(UseSharedAdvanced),nameof(UseSharedLocal),nameof(SharedSources),nameof(SharedReferenceConfirmed),nameof(SharedMinimum),nameof(SharedMaximum),nameof(SharedLowOrder),nameof(SharedHighOrder),nameof(SharedAdvancedRows),nameof(SharedAdvancedPoints),nameof(SharedAdvancedModes),nameof(SharedAdvancedChannels),nameof(SharedAdvancedPoint),nameof(SharedAdvancedMode),nameof(SharedAdvancedStabilityPlot),nameof(SharedAdvancedSummary),nameof(SharedAdvancedEvidence)}) Changed(name);
         RefreshSharedConsistencyView();
-        RefreshSharedSelections(reset:true);RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshExportState();
+        RefreshSharedSelections(reset:true);RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshCommonCurrent();RefreshExportState();
     }
     private void RefreshSharedAdvancedCommands()
     {
@@ -161,7 +161,7 @@ public sealed partial class MainWindowViewModel
         }
         Changed(nameof(SharedAdvancedSelection));
         NotifySharedCandidateList();
-        RefreshSharedRefinementCommands();
+        RefreshSharedRefinementCommands(); RefreshCommonCommands();
         AssessSharedConsistencyCommand?.Refresh();ScanSharedAdvancedCommand?.Refresh();SuggestSharedAdvancedCommand?.Refresh();ReconstructSharedAdvancedCommand?.Refresh();ClearSharedAdvancedCommand?.Refresh();ExportSharedAdvancedCommand?.Refresh();SharedInputRangeCommand?.Refresh();
     }
     private void InvalidateAdvancedSharedIfChanged()

@@ -66,7 +66,7 @@ public sealed record AdvancedComplexShape(string PoleKey, Guid AnchorMeasurement
 public sealed class AdvancedSharedModalResult
 {
     public const string Algorithm = "simo-lscf-equal-channel-lsfd-v1";
-    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null, SharedRefinementData? refinement = null)
+    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null, SharedRefinementData? refinement = null, CommonModalResultKind currentResult = CommonModalResultKind.Original)
     {
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(channels);
         var results = channels.ToArray();
@@ -100,7 +100,12 @@ public sealed class AdvancedSharedModalResult
         }
         Shapes = shapes.AsReadOnly();
         Refinement = refinement is null ? null : new SharedModalRefinement(input, Channels, refinement);
+        if (currentResult != CommonModalResultKind.Original && (currentResult != CommonModalResultKind.ComplexRefinement || Refinement is null))
+            throw new ArgumentException("所选共同模态结果不存在。");
+        CurrentResult = currentResult;
     }
+    public CommonModalResultKind CurrentResult { get; }
+    public AdvancedSharedModalResult WithCurrentResult(CommonModalResultKind kind) => new(Input, Channels, Consistency, Refinement?.Data, kind);
     public SharedModalRefinement? Refinement { get; }
     public SharedModalConsistency? Consistency { get; }
     public AdvancedSharedModalInput Input { get; }

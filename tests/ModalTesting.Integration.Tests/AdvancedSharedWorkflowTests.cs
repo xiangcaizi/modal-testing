@@ -32,7 +32,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
         vm.ExportSharedAdvancedCommand.Execute(null);Assert.Equal(ExportSource.AdvancedSharedModes,vm.SelectedExportSource!.Kind);Assert.False(vm.CanGenerateReport);
         foreach(var content in new[]{ExportContent.Stability,ExportContent.Parameters,ExportContent.Comparison,ExportContent.Shapes,ExportContent.ModePairs})
         {
-            vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==content);var path=Path.Combine(directory,content+".csv");
+            vm.ShowExportDiagnostics=true;vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==content);var path=Path.Combine(directory,content+".csv");
             Assert.True(await vm.ExportResultsAsync(path),vm.ErrorMessage);var csv=await File.ReadAllTextAsync(path);
             Assert.Contains("group_fingerprint",csv);Assert.Contains(AdvancedSharedModalResult.Algorithm,csv);
             Assert.Contains(result.Input.Fingerprint,csv);Assert.Contains("P3",csv);
@@ -64,7 +64,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
     public async Task LegacyScanNeedsExplicitAssessmentAndCancelledAssessmentPreservesIt()
     {
         var vm=await Scan();Assert.True(await vm.SaveProjectAsync(ProjectPath));var json=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;
-        json["version"]=21;json["advancedSharedModal"]!.AsObject().Remove("consistency");await File.WriteAllTextAsync(ProjectPath,json.ToJsonString());
+        json["version"]=21;json["advancedSharedModal"]!.AsObject().Remove("currentResult");json["advancedSharedModal"]!.AsObject().Remove("consistency");await File.WriteAllTextAsync(ProjectPath,json.ToJsonString());
         var legacyBytes=await File.ReadAllBytesAsync(ProjectPath);var legacy=new MainWindowViewModel();Assert.True(await legacy.OpenProjectAsync(ProjectPath),legacy.ErrorMessage);
         Assert.Null(legacy.AdvancedSharedModal!.Consistency);Assert.False(legacy.SuggestSharedAdvancedCommand.CanExecute(null));
         var before=legacy.AdvancedSharedModal;await legacy.AssessSharedConsistencyAsync(new CancellationToken(true));Assert.Same(before,legacy.AdvancedSharedModal);Assert.False(legacy.IsDirty);

@@ -31,7 +31,7 @@ internal static partial class Program
             await vm.ScanSharedAdvancedAsync();Require(vm.AdvancedSharedModal?.Consistency?.Review is not null,vm.ErrorMessage);
             vm.SharedCandidateNoiseConfirmed=true;await vm.AssessSharedConsistencyAsync();vm.SuggestSharedAdvancedCommand.Execute(null);
             var checkedKeys=vm.SharedAdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();Require(checkedKeys.Length>0,vm.ErrorMessage);
-            vm.SelectedTab=7;await Render("overview",1200,820);
+            vm.SelectedTab=7;vm.CommonWorkflowStep=1;await Render("overview",1200,820);
             var view=Descendants(root).OfType<AdvancedSharedPanel>().Single();
             var criteria=(Expander)view.FindName("CandidateCriteria");criteria.IsExpanded=true;await Render("criteria",1200,820,criteria);criteria.IsExpanded=false;
             vm.SharedCandidateFilter="待复核";Require(vm.FilteredSharedAdvancedRows.Count>0,"No review candidates");

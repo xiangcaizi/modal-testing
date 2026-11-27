@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
     private bool showExportDiagnostics;
     private bool englishDynamicsTable;
     public bool EnglishDynamicsTable { get => englishDynamicsTable; set { if (!IsBusy && Set(ref englishDynamicsTable, value)) Changed(nameof(ExportSummary)); } }
-    public bool ShowDynamicsTableLanguage => (IsDynamicsExport || IsMatrixDynamicsExport) && exportContent.Kind != ExportContent.DynamicsPackage;
+    public bool ShowDynamicsTableLanguage => (IsDynamicsExport || IsMatrixDynamicsExport || IsCommonCurrentExport) && exportContent.Kind != ExportContent.DynamicsPackage;
     public IReadOnlyList<DynamicsResultOption> DynamicsResults => new[] { OriginalDynamics, RefinedDynamics, RealDynamics }
         .Where(r=>r.Kind==DynamicsResultSelection.Original || r.Kind==DynamicsResultSelection.Refinement && HasSingleRefinement || r.Kind==DynamicsResultSelection.RealModal && HasRealModal).ToArray();
     public DynamicsResultOption SelectedDynamicsResult
@@ -36,7 +36,7 @@ public sealed partial class MainWindowViewModel
         get => showExportDiagnostics;
         set { if (!IsBusy && Set(ref showExportDiagnostics, value)) RefreshExportState(); }
     }
-    public bool CanShowExportDiagnostics => exportSource?.Kind == ExportSource.AdvancedModes && HasAdvancedReconstruction;
+    public bool CanShowExportDiagnostics => exportSource?.Kind == ExportSource.AdvancedModes && HasAdvancedReconstruction || exportSource?.Kind is ExportSource.AdvancedSharedModes or ExportSource.PolyreferenceModes && CommonExportSnapshot is not null;
     public bool IsDynamicsExport => exportSource?.Kind == ExportSource.AdvancedModes &&
         exportContent.Kind is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage;
     public bool ShowStandardExportOptions => !IsDynamicsExport && !IsMatrixDynamicsExport;
@@ -61,7 +61,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifyDynamicsExport()
     {
-        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport), nameof(IsMatrixDynamicsExport),
+        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport), nameof(IsMatrixDynamicsExport), nameof(IsCommonCurrentExport), nameof(CommonExportResults), nameof(SelectedCommonExportResult),
             nameof(ShowStandardExportOptions), nameof(ShowDynamicsTableLanguage), nameof(DynamicsMassNotice), nameof(DynamicsExportStatus), nameof(DynamicsExportReview), nameof(ExportSummary), nameof(SuggestedExportName) }) Changed(name);
     }
     public bool PrepareDynamicsExport(bool refined, bool package = false)

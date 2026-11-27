@@ -123,7 +123,7 @@ public sealed class AnalysisVersionWorkflowTests : IDisposable
     public async Task V24LoadsWithoutHistoryAndRequiresSaveAs()
     {
         var vm = await Create(); Assert.True(await vm.SaveProjectAsync(FilePath));
-        var json = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!; json["version"] = 24; json.AsObject().Remove("analysisVersions");
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!; json["version"] = 24; json["polyreference"]?.AsObject().Remove("currentResult"); json["advancedSharedModal"]?.AsObject().Remove("currentResult"); json.AsObject().Remove("analysisVersions");
         var old = Path.Combine(directory, "v24.mtproj"); await File.WriteAllTextAsync(old, json.ToJsonString()); var bytes = await File.ReadAllBytesAsync(old);
         Assert.True(await vm.OpenProjectAsync(old), vm.ErrorMessage); Assert.Empty(vm.AnalysisVersions); Assert.True(vm.ProjectRequiresSaveAs); Assert.NotNull(vm.Polyreference);
         Assert.True(await vm.SaveProjectAsync(Path.Combine(directory, "upgrade.mtproj"))); Assert.Equal(bytes, await File.ReadAllBytesAsync(old));

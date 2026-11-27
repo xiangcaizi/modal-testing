@@ -1,0 +1,71 @@
+{
+  "version": "0.74.0",
+  "date": "2026-11-27",
+  "projectFormat": 39,
+  "status": "passed",
+  "scope": "Common modal current result, workflow pages, Chinese CSV, save/reopen including multiple methods; no solver changes or hardware run",
+  "suiteReports": [
+    {
+      "report": "artifacts/test-results/common-current/release-074_net10.0_20261127144512.trx",
+      "total": 208,
+      "passed": 208,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-current/release-074_net10.0_20261127144517.trx",
+      "total": 101,
+      "passed": 101,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-current/release-074_net10.0_20261127144518.trx",
+      "total": 404,
+      "passed": 404,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-current/release-074_net10.0_20261127144546.trx",
+      "total": 349,
+      "passed": 349,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-current/release-074_net10.0_20261127144608.trx",
+      "total": 447,
+      "passed": 447,
+      "failed": 0
+    }
+  ],
+  "distinctTestsPassed": 1509,
+  "ui": [
+    {
+      "report": "artifacts/validation/common-current/20261127-064830/report.json",
+      "hardwareCalls": 0,
+      "bindingErrors": [],
+      "screenshots": 28
+    },
+    {
+      "report": "artifacts/validation/polyreference-ui/20261126-014021/report.json",
+      "hardwareCalls": 0,
+      "bindingErrors": [],
+      "screenshots": 12
+    },
+    {
+      "report": "artifacts/validation/shared-refinement-ui/20261126-014051/report.json",
+      "hardwareCalls": 0,
+      "bindingErrors": [],
+      "screenshots": 9
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261126-014050/report.json",
+      "hardwareCalls": 0,
+      "bindingErrors": [],
+      "screenshots": 12
+    }
+  ],
+  "notIncluded": [
+    "Common per-mode custom bounds and continuation",
+    "Additional identification algorithms",
+    "Hardware acceptance"
+  ]
+}

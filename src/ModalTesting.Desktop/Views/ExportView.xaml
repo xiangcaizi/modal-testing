@@ -29,6 +29,10 @@
                     <Button x:Name="OpenDynamicsParameters" DockPanel.Dock="Right" Content="实模态精修…" Command="{Binding OpenRealModalFromExportCommand}" Margin="12,0,0,0" />
                     <ComboBox x:Name="DynamicsResultSelector" ItemsSource="{Binding DynamicsResults}" SelectedItem="{Binding SelectedDynamicsResult}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出哪一套结果" />
                 </DockPanel>
+                <DockPanel Margin="0,0,0,14" Visibility="{Binding IsCommonCurrentExport, Converter={StaticResource VisibleWhen}}">
+                    <TextBlock Text="当前结果" Width="80" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding CommonExportResults}" SelectedItem="{Binding SelectedCommonExportResult}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出共同模态当前结果" />
+                </DockPanel>
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock Text="内容" Width="60" VerticalAlignment="Center" />
                     <ComboBox x:Name="Contents" ItemsSource="{Binding ExportContents}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedExportContentKind}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="260" AutomationProperties.Name="导出内容" />

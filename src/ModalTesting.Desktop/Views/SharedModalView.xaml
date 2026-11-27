@@ -1,51 +1,120 @@
-<UserControl x:Class="ModalTesting.Desktop.Views.SharedModalView"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:ModalTesting.Desktop.Views" xmlns:oxy="http://oxyplot.org/wpf">
- <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></UserControl.Resources>
- <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-  <StackPanel Margin="28,16">
-   <TextBlock Text="多测点共同模态" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,10" />
-   <TextBlock Text="选择频响项与频段，再选择识别方法。矩阵 pLSCF 支持多个激励参考；CMIF 提供辅助观察。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
-   <WrapPanel Margin="0,0,0,12"><TextBlock Text="识别方法" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" /></WrapPanel>
-   <local:AnalysisVersionsPanel Visibility="Collapsed" />
-   <StackPanel IsEnabled="{Binding CanImport}">
-    <DataGrid x:Name="PointSelection" RowHeight="40" ItemsSource="{Binding SharedSelections}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="180" HeadersVisibility="Column" Margin="0,0,0,8">
-     <DataGrid.Columns>
-      <DataGridTemplateColumn Header="参与" Width="55"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="20" MinHeight="20" Margin="0" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-      <DataGridTextColumn Header="频响项" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
-      <DataGridTextColumn Header="激励 → 响应" Binding="{Binding Detail}" IsReadOnly="True" Width="3*" />
-     </DataGrid.Columns>
-    </DataGrid>
-    <WrapPanel><Button Content="全选频响项" Command="{Binding SelectAllSharedCommand}" Padding="10,5" Margin="0,0,12,8" /><TextBlock Text="{Binding SharedSelectionSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
-    <WrapPanel Margin="0,4,0,0">
-     <TextBlock Text="输入" VerticalAlignment="Center" Margin="0,0,8,8" /><ComboBox ItemsSource="{Binding SharedSources}" SelectedItem="{Binding SharedSource}" DisplayMemberPath="Label" Width="220" Margin="0,0,18,8" />
-     <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMinimum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
-     <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" /><TextBox Text="{Binding SharedMaximum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
-    </WrapPanel>
-    <DockPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,10"><TextBlock Text="初始频率（2—4 阶，逗号分隔）" VerticalAlignment="Center" Margin="0,0,12,0" /><TextBox Text="{Binding SharedSeeds, UpdateSourceTrigger=PropertyChanged}" Padding="5" MaxWidth="450" HorizontalAlignment="Left" MinWidth="220" /></DockPanel>
-    <WrapPanel><Button Content="使用所选项共同频率范围" Command="{Binding SharedInputRangeCommand}" Margin="0,0,12,8" /><TextBlock Text="仅为初始候选范围，请复核激励、相干和共振覆盖后选频。" TextWrapping="Wrap" Margin="0,0,0,8" /></WrapPanel>
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:ModalTesting.Desktop.Views" xmlns:oxy="http://oxyplot.org/wpf" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ModalTesting.Desktop.Views.SharedModalView">
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="BoolVisibility" /></ResourceDictionary></UserControl.Resources>
+ <Grid Margin="24,16">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto" />
+   <RowDefinition Height="Auto" />
+   <RowDefinition Height="*" />
+  </Grid.RowDefinitions>
+  <WrapPanel>
+   <TextBlock Text="共同模态分析" FontSize="24" FontWeight="SemiBold" Margin="0,0,24,12" />
+   <WrapPanel Margin="0,0,0,12">
+    <TextBlock Text="识别方法" VerticalAlignment="Center" Margin="0,0,12,8" />
+    <ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" />
+   </WrapPanel>
+  </WrapPanel>
+  <TabControl Grid.Row="1" SelectedIndex="{Binding CommonWorkflowStep}" Height="45" Margin="0,0,0,12" x:Name="WorkflowTabs" AutomationProperties.Name="共同模态操作步骤">
+   <TabItem Header="输入与频段" Style="{StaticResource WorkspaceTabItem}" />
+   <TabItem Header="识别与选模态" Style="{StaticResource WorkspaceTabItem}" />
+   <TabItem Header="结果与精修" Style="{StaticResource WorkspaceTabItem}" />
+  </TabControl>
+  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <StackPanel>
+    <StackPanel Visibility="{Binding ShowCommonInput, Converter={StaticResource BoolVisibility}}">
+     <StackPanel IsEnabled="{Binding CanImport}">
+      <DataGrid x:Name="PointSelection" RowHeight="40" ItemsSource="{Binding SharedSelections}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="180" HeadersVisibility="Column" Margin="0,0,0,8">
+       <DataGrid.Columns>
+        <DataGridTemplateColumn Header="参与" Width="55">
+         <DataGridTemplateColumn.CellTemplate>
+          <DataTemplate>
+           <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="20" MinHeight="20" Margin="0" />
+          </DataTemplate>
+         </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+        <DataGridTextColumn Header="频响项" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
+        <DataGridTextColumn Header="激励 → 响应" Binding="{Binding Detail}" IsReadOnly="True" Width="3*" />
+       </DataGrid.Columns>
+      </DataGrid>
+      <WrapPanel>
+       <Button Content="全选频响项" Command="{Binding SelectAllSharedCommand}" Padding="10,5" Margin="0,0,12,8" />
+       <TextBlock Text="{Binding SharedSelectionSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" />
+      </WrapPanel>
+      <WrapPanel Margin="0,4,0,0">
+       <TextBlock Text="输入" VerticalAlignment="Center" Margin="0,0,8,8" />
+       <ComboBox ItemsSource="{Binding SharedSources}" SelectedItem="{Binding SharedSource}" DisplayMemberPath="Label" Width="220" Margin="0,0,18,8" />
+       <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
+       <TextBox Text="{Binding SharedMinimum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
+       <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,8,8" />
+       <TextBox Text="{Binding SharedMaximum, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5" Margin="0,0,16,8" />
+      </WrapPanel>
+      <DockPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,10">
+       <TextBlock Text="初始频率（2—4 阶，逗号分隔）" VerticalAlignment="Center" Margin="0,0,12,0" />
+       <TextBox Text="{Binding SharedSeeds, UpdateSourceTrigger=PropertyChanged}" Padding="5" MaxWidth="450" HorizontalAlignment="Left" MinWidth="220" />
+      </DockPanel>
+      <WrapPanel>
+       <Button Content="使用所选项共同频率范围" Command="{Binding SharedInputRangeCommand}" Margin="0,0,12,8" />
+       <TextBlock Text="仅为初始候选范围，请复核激励、相干和共振覆盖后选频。" TextWrapping="Wrap" Margin="0,0,0,8" />
+      </WrapPanel>
+     </StackPanel>
+     <local:FrfMatrixPanel />
+     <StackPanel IsEnabled="{Binding CanImport}" Visibility="{Binding ShowSingleReferenceMethods, Converter={StaticResource BoolVisibility}}">
+      <CheckBox x:Name="ReferenceConfirmation" IsChecked="{Binding SharedReferenceConfirmed}" Margin="0,0,0,12">
+       <TextBlock Text="已确认：结构状态和固定激励参考相同，各点标定、相位及正负方向约定一致。" TextWrapping="Wrap" />
+      </CheckBox>
+     </StackPanel>
+     <Button Content="进入识别与选模态" Command="{Binding CommonIdentifyCommand}" HorizontalAlignment="Left" Margin="0,8,0,12" />
+    </StackPanel>
+    <StackPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}">
+     <WrapPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
+      <Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" />
+      <Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Padding="14,8" Margin="0,0,10,10" />
+      <Button Content="导出共同结果…" Command="{Binding ExportSharedCommand}" Padding="14,8" Margin="0,0,0,10" />
+     </WrapPanel>
+    </StackPanel>
+    <local:CommonCurrentPanel Visibility="{Binding ShowCommonCurrent, Converter={StaticResource BoolVisibility}}" />
+    <local:AdvancedSharedPanel Visibility="{Binding ShowSharedAdvanced, Converter={StaticResource BoolVisibility}}" />
+    <local:PolyreferencePanel Visibility="{Binding UsePolyreference, Converter={StaticResource BoolVisibility}}" />
+    <StackPanel Visibility="{Binding ShowCommonLocalResults, Converter={StaticResource BoolVisibility}}">
+     <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="14" Margin="0,8,0,12">
+      <StackPanel>
+       <TextBlock Text="{Binding SharedSummary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+       <TextBlock Text="{Binding SharedQuality}" TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,0" />
+      </StackPanel>
+     </Border>
+     <DataGrid ItemsSource="{Binding SharedModes}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="150" Margin="0,0,0,12">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="阶次" Binding="{Binding Number}" Width="*" />
+       <DataGridTextColumn Header="共同频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="2*" />
+       <DataGridTextColumn Header="共同阻尼 %" Binding="{Binding DampingPercent, StringFormat=G6}" Width="2*" />
+      </DataGrid.Columns>
+     </DataGrid>
+     <WrapPanel>
+      <TextBlock Text="查看阶次" VerticalAlignment="Center" Margin="0,0,12,8" />
+      <ComboBox x:Name="ModeSelector" ItemsSource="{Binding SharedModes}" SelectedItem="{Binding SelectedSharedMode}" DisplayMemberPath="Label" Width="250" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" />
+     </WrapPanel>
+     <TextBlock Text="{Binding SharedShapeNote}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,8" />
+     <oxy:PlotView x:Name="ShapePlot" Model="{Binding SharedShapePlot}" Height="270" Margin="0,0,0,12" />
+     <DataGrid ItemsSource="{Binding SharedShapeRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="230" Margin="0,0,0,18">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="测点 / 方向" Binding="{Binding Direction}" Width="*" />
+       <DataGridTextColumn Header="X (m)" Binding="{Binding XMetres, StringFormat=G5}" Width="*" />
+       <DataGridTextColumn Header="Y (m)" Binding="{Binding YMetres, StringFormat=G5}" Width="*" />
+       <DataGridTextColumn Header="Z (m)" Binding="{Binding ZMetres, StringFormat=G5}" Width="*" />
+       <DataGridTextColumn Header="拟合系数 m/N" Binding="{Binding Coefficient, StringFormat=G6}" Width="1.5*" />
+       <DataGridTextColumn Header="相对分量" Binding="{Binding RelativeComponent, StringFormat=G6}" Width="*" />
+       <DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent, StringFormat=G5}" Width="*" />
+      </DataGrid.Columns>
+     </DataGrid>
+     <WrapPanel>
+      <TextBlock Text="逐点重构" VerticalAlignment="Center" Margin="0,0,12,8" />
+      <ComboBox x:Name="PointSelector" ItemsSource="{Binding SharedPoints}" SelectedItem="{Binding SelectedSharedPoint}" DisplayMemberPath="Name" Width="250" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" />
+     </WrapPanel>
+     <oxy:PlotView Model="{Binding SharedFitPlot}" Height="270" Margin="0,0,0,10" />
+     <oxy:PlotView Model="{Binding SharedResidualPlot}" Height="190" />
+     <TextBlock Text="振型仅表示已选同轴测点的相对实分量；不是质量归一化振型，不自动补点或生成结构连线。复数重构误差用于复核，不能证明测量参考正确。" TextWrapping="Wrap" Foreground="#566278" Margin="0,16,0,10" />
+    </StackPanel>
+    <local:AnalysisVersionsPanel Visibility="Collapsed" />
    </StackPanel>
-   <local:FrfMatrixPanel />
-   <StackPanel IsEnabled="{Binding CanImport}" Visibility="{Binding ShowSingleReferenceMethods, Converter={StaticResource BoolVisibility}}">
-    <TextBlock Text="单参考共同识别" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,10" />
-    <CheckBox x:Name="ReferenceConfirmation" IsChecked="{Binding SharedReferenceConfirmed}" Margin="0,0,0,12"><TextBlock Text="已确认：结构状态和固定激励参考相同，各点标定、相位及正负方向约定一致。" TextWrapping="Wrap" /></CheckBox>
-    <WrapPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}"><Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" /><Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Padding="14,8" Margin="0,0,10,10" /><Button Content="导出共同结果…" Command="{Binding ExportSharedCommand}" Padding="14,8" Margin="0,0,0,10" /></WrapPanel>
-   </StackPanel>
-   <local:AdvancedSharedPanel Visibility="{Binding ShowSharedAdvanced, Converter={StaticResource BoolVisibility}}" />
-   <local:PolyreferencePanel Visibility="{Binding UsePolyreference, Converter={StaticResource BoolVisibility}}" />
-   <StackPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}">
-   <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="14" Margin="0,8,0,12"><StackPanel><TextBlock Text="{Binding SharedSummary}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding SharedQuality}" TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,0" /></StackPanel></Border>
-   <DataGrid ItemsSource="{Binding SharedModes}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="150" Margin="0,0,0,12"><DataGrid.Columns><DataGridTextColumn Header="阶次" Binding="{Binding Number}" Width="*" /><DataGridTextColumn Header="共同频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="2*" /><DataGridTextColumn Header="共同阻尼 %" Binding="{Binding DampingPercent, StringFormat=G6}" Width="2*" /></DataGrid.Columns></DataGrid>
-   <WrapPanel><TextBlock Text="查看阶次" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding SharedModes}" SelectedItem="{Binding SelectedSharedMode}" DisplayMemberPath="Label" Width="250" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" /></WrapPanel>
-   <TextBlock Text="{Binding SharedShapeNote}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,8" />
-   <oxy:PlotView x:Name="ShapePlot" Model="{Binding SharedShapePlot}" Height="270" Margin="0,0,0,12" />
-   <DataGrid ItemsSource="{Binding SharedShapeRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="230" Margin="0,0,0,18"><DataGrid.Columns>
-    <DataGridTextColumn Header="测点 / 方向" Binding="{Binding Direction}" Width="*" /><DataGridTextColumn Header="X (m)" Binding="{Binding XMetres, StringFormat=G5}" Width="*" /><DataGridTextColumn Header="Y (m)" Binding="{Binding YMetres, StringFormat=G5}" Width="*" /><DataGridTextColumn Header="Z (m)" Binding="{Binding ZMetres, StringFormat=G5}" Width="*" /><DataGridTextColumn Header="拟合系数 m/N" Binding="{Binding Coefficient, StringFormat=G6}" Width="1.5*" /><DataGridTextColumn Header="相对分量" Binding="{Binding RelativeComponent, StringFormat=G6}" Width="*" /><DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent, StringFormat=G5}" Width="*" />
-   </DataGrid.Columns></DataGrid>
-   <WrapPanel><TextBlock Text="逐点重构" VerticalAlignment="Center" Margin="0,0,12,8" /><ComboBox x:Name="PointSelector" ItemsSource="{Binding SharedPoints}" SelectedItem="{Binding SelectedSharedPoint}" DisplayMemberPath="Name" Width="250" Margin="0,0,0,8" IsEnabled="{Binding CanImport}" /></WrapPanel>
-   <oxy:PlotView Model="{Binding SharedFitPlot}" Height="270" Margin="0,0,0,10" /><oxy:PlotView Model="{Binding SharedResidualPlot}" Height="190" />
-   <TextBlock Text="振型仅表示已选同轴测点的相对实分量；不是质量归一化振型，不自动补点或生成结构连线。复数重构误差用于复核，不能证明测量参考正确。" TextWrapping="Wrap" Foreground="#566278" Margin="0,16,0,10" />
-   </StackPanel>
-  </StackPanel>
- </ScrollViewer>
+  </ScrollViewer>
+ </Grid>
 </UserControl>

@@ -91,7 +91,7 @@ public sealed partial class MainWindowViewModel
             var snapshot = CaptureProject(); var ids = SharedSelections.Where(p => p.IsSelected).Select(p => p.Id).ToHashSet();
             var input = new SharedModalInput(snapshot.Measurements.Where(m => ids.Contains(m.Definition.Id)), SharedSource.Kind, low, high, seeds, sharedReferenceConfirmed);
             var result = await new SharedModeFitter().FitAsync(input, cancel.Token); cancel.Token.ThrowIfCancellationRequested();
-            SharedModal = result; RefreshSharedResult(); MarkProjectChanged(); SelectedTab = 7;
+            SharedModal = result; RefreshSharedResult(); MarkProjectChanged(); CommonWorkflowStep = 2; SelectedTab = 7;
             StatusText = "共同拟合完成，频率/阻尼由所有选中测点共同确定；请复核相对振型与逐点重构。";
         }
         catch (OperationCanceledException) { StatusText = "已取消共同拟合，已有有效结果保留。"; }

@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel
             usePolyreference = value.Id == 2; useSharedAdvanced = value.Id == 1;
             if (value.Id != 0) SharedSource = MultiSources[0];
             NotifyCommonMethod(); RefreshSharedCommands();
+            if (HasMultipleCommonMethods) MarkWorkbenchChanged();
         }
     }
     public bool UsePolyreference => usePolyreference;
@@ -50,7 +51,7 @@ public sealed partial class MainWindowViewModel
     private void NotifyCommonMethod()
     {
         foreach (var n in new[] { nameof(CommonMethod), nameof(UsePolyreference), nameof(UseSharedAdvanced), nameof(UseSharedLocal), nameof(ShowSharedAdvanced), nameof(ShowSingleReferenceMethods), nameof(SharedSources), nameof(MatrixSectionExpanded) }) Changed(n);
-        RefreshAnalysisVersions();
+        RefreshAnalysisVersions(); RefreshCommonCurrent();
     }
     public string PolyLowDegree { get => polyLowDegree; set { if (!IsBusy && Set(ref polyLowDegree, value)) RefreshPolyreferenceCommands(); } }
     public string PolyHighDegree { get => polyHighDegree; set { if (!IsBusy && Set(ref polyHighDegree, value)) RefreshPolyreferenceCommands(); } }
@@ -163,7 +164,7 @@ public sealed partial class MainWindowViewModel
         SuggestPolyCommand = new(SuggestPolyreference, () => !IsBusy && Polyreference is not null);
         ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && Polyreference is not null && PolyCandidates.Any(r => r.Included));
         ClearPolyCommand = new(() => { RestorePolyreference(null); MarkProjectChanged(); }, () => !IsBusy && Polyreference is not null);
-        ExportPolyCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.PolyreferenceModes); SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.Stability); SelectedTab = 6; }, () => !IsBusy && Polyreference is not null);
+        ExportPolyCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.PolyreferenceModes); ShowExportDiagnostics=false; SelectedExportContent = ExportContents.First(); SelectedTab = 6; }, () => !IsBusy && Polyreference is not null);
         CancelPolyCommand = new(CancelSharedModal, () => IsBusy && sharedCancellation is not null);
     }
     private PolyreferenceScanOptions ParsePolyOptions() => new(int.Parse(PolyLowDegree, CultureInfo.InvariantCulture), int.Parse(PolyHighDegree, CultureInfo.InvariantCulture),
@@ -182,7 +183,7 @@ public sealed partial class MainWindowViewModel
             IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描多参考矩阵…";
             var result = await PolyreferenceModalIdentifier.ScanAsync(input, options, cancel.Token, new Progress<int>(degree =>
             { if (ReferenceEquals(sharedCancellation, cancel)) StatusText = $"多参考扫描：多项式次数 {degree}/{options.MaximumDegree}…"; }));
-            cancel.Token.ThrowIfCancellationRequested(); RestorePolyreference(new(result)); MarkProjectChanged();
+            cancel.Token.ThrowIfCancellationRequested(); RestorePolyreference(new(result)); CommonWorkflowStep=1; MarkProjectChanged();
             StatusText = "多参考扫描完成；请选择候选并重构，Ctrl+S 保存扫描。";
         }
         catch (OperationCanceledException) { StatusText = "已取消多参考扫描，原结果保留。"; }
@@ -198,7 +199,7 @@ public sealed partial class MainWindowViewModel
         {
             IsBusy = true; ErrorMessage = ""; StatusText = "正在联合重构矩阵频响…";
             var fit = await Task.Run(() => PolyreferenceReconstructor.Reconstruct(result.Scan, keys, cancel.Token), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested(); RestorePolyreference(new(result.Scan, fit), restoreSettings: false); MarkProjectChanged();
+            cancel.Token.ThrowIfCancellationRequested(); RestorePolyreference(new(result.Scan, fit), restoreSettings: false); CommonWorkflowStep=2; MarkProjectChanged();
             StatusText = "多参考重构完成；请复核各组合误差并保存工程。";
         }
         catch (OperationCanceledException) { StatusText = "已取消重构，原结果保留。"; }
@@ -260,9 +261,10 @@ public sealed partial class MainWindowViewModel
         PolyStabilityPlot = null;
         NotifyCommonMethod(); RefreshMatrixPreview(); RebuildPolyStability(); RebuildPolyFit(); RefreshPolyreferenceCommands(); RefreshMatrixDynamics(); RefreshExportState();
     }
-    private void PolySelectionChanged() { RefreshPolyreferenceCommands(); RebuildPolyStability(); }
+    private void PolySelectionChanged() { RefreshPolyreferenceCommands(); RefreshMatrixDynamics(); RebuildPolyStability(); }
     private void RefreshPolyreferenceCommands()
     {
+        RefreshCommonCommands();
         try
         {
             var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();

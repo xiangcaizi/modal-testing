@@ -43,6 +43,7 @@ internal static partial class PackageVerification
             Check(model.AdvancedSharedModal.Scan.Selected.Count==3 && model.AdvancedSharedModal.Refinement is not null,"Review changed committed reconstruction/refinement.");
             model.SharedCandidateNoiseConfirmed=false;await model.AssessSharedConsistencyAsync();
             model.ExportSharedAdvancedCommand.Execute(null);Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-advanced.csv")),model.ErrorMessage);
+            model.ShowExportDiagnostics=true;
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.ModePairs);
             Check(await model.ExportResultsAsync(Path.Combine(directory,"shared-mode-pairs.csv")),model.ErrorMessage);
             model.SelectedExportContent=model.ExportContents.Single(c=>c.Kind==Storage.Exports.ExportContent.RefinementComparison);

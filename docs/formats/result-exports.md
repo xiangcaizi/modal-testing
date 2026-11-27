@@ -1,5 +1,7 @@
 # FRF / CSV 结果导出（0.66.0）
 
+0.74：共同模态常规导出使用当前结果快照，提供中文／英文 CSV：共同参数、全部频响实测／拟合／残差、逐频响极点留数与残余项、相对／参与分量。耦合实模态参数同时包含每阶参考自由度和所有参与分量。共享单参考曲线保留测量方向；多参考矩阵按正坐标输出，表内注明。诊断导出保留旧格式，并明确原扫描／精修前后含义。
+
 0.67：新增 `AdvancedModes / DynamicsParameters、DynamicsComparison、DynamicsPackage`，显式 `ResultSelection=Original/Refinement`，CSV 或 ZIP；详见[动力学模型包](dynamics-model.md)。旧格式保持不变，收进诊断导出。
 
 0.66：单响应高级结果的 `algorithm` 记录当前导出实际算法（LSCF、VF 或精修）；采用状态字段附加 `identification_algorithm`，即使导出精修参数也保留候选识别方法。VF 扫描的 `effective_rank` 留空，追加 `vf_iterations/vf_best_iteration/vf_relocation_rank/vf_residue_rank/vf_rational_relative_error/vf_flipped_roots`。有理模型误差不是过滤后模态重构误差，不据此自动采用。

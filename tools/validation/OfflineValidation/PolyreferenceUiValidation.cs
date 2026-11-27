@@ -37,7 +37,7 @@ internal static partial class Program
             await Render("scan-small", 760, 600, (FrameworkElement)view.FindName("ResultState"));
             vm.SuggestPolyCommand.Execute(null); Require(vm.PolyCandidates.Count(r => r.Included) == 2, "Close modes not selected separately");
             await vm.ReconstructPolyreferenceAsync(); Require(vm.PolyModes.Count == 2, vm.ErrorMessage);
-            await Render("stability-wide", 1200, 820, (FrameworkElement)view.FindName("StabilityPlot"));
+            vm.CommonWorkflowStep=1; await Render("stability-wide", 1200, 820, (FrameworkElement)view.FindName("StabilityPlot"));
             await Render("stability-small", 760, 600, (FrameworkElement)view.FindName("StabilityPlot"));
             var plot = (OxyPlot.Wpf.PlotView)view.FindName("StabilityPlot"); var p = vm.PolyModes.Last();
             var x = plot.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Bottom); var y = plot.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Left);
@@ -63,7 +63,7 @@ internal static partial class Program
             Require(vm.PolyModes.Count == 2 && !vm.PolySettingsChanged && !vm.IsDirty && vm.SelectedTab == 7, "Saved fit not restored");
             Require(vm.AnalysisVersions.Count == 2, "Named versions not restored");
             vm.SharedMaximum = "250"; Require(vm.PolySettingsChanged, "Draft mismatch hidden");
-            await Render("changed-settings-small", 760, 600, (FrameworkElement)view.FindName("ResultState"));
+            vm.CommonWorkflowStep=1; await Render("changed-settings-small", 760, 600, (FrameworkElement)view.FindName("ResultState"));
             var repeated = PolyreferenceFixture.ThreeReferences(middleSpacing: 0); var groupPath = Path.Combine(output, "groups.mtproj");
             await new ProjectStore().SaveFileAsync(groupPath, new ModalProject(repeated.Measurements, repeated.Measurements[0].Definition.Id));
             Require(await vm.OpenProjectAsync(groupPath), vm.ErrorMessage); vm.SelectedTab = 7; vm.CommonMethod = vm.CommonMethods[2];
@@ -73,7 +73,7 @@ internal static partial class Program
             await vm.ReconstructPolyreferenceAsync(); Require(vm.PolyModes.Count == 4, vm.ErrorMessage);
             vm.PolyGroup = vm.PolyGroups.Last(g => g.Members.All(k => vm.PolyModes.Any(p => p.Key == k)));
             ((Expander)view.FindName("GroupSection")).IsExpanded = true;
-            await Render("groups-wide", 1200, 820, (FrameworkElement)view.FindName("GroupSection"));
+            vm.CommonWorkflowStep=1; await Render("groups-wide", 1200, 820, (FrameworkElement)view.FindName("GroupSection"));
             await Render("groups-small", 760, 600, (FrameworkElement)view.FindName("GroupTable"));
             await Render("group-evidence-small", 760, 600, (FrameworkElement)view.FindName("GroupDetail"));
             var groupCount = vm.PolyGroups.Count; Require(await vm.SaveProjectAsync(groupPath), vm.ErrorMessage); Require(await vm.OpenProjectAsync(groupPath), vm.ErrorMessage);

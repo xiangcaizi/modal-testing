@@ -193,6 +193,7 @@ public sealed partial class MainWindowViewModel
             }
             RefreshCmifDraftState();
             RestorePolyreference(project.Polyreference);
+            CommonWorkflowStep = HasCommonCurrent || HasSharedModal ? 2 : 0;
             RestoreAnalysisVersions(project.AnalysisVersions);
             RestoreStructure(project.Structure);
             RestoreSignalSetup(project.SignalSetup);

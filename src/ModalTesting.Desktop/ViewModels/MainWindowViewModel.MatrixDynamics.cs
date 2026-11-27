@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if(IsBusy || Polyreference?.Reconstruction is not { } fit) return false;
+            if(IsBusy || CommonSelectionPending || Polyreference?.Reconstruction is not { } fit) return false;
             try { MatrixRealModalFit.ValidateInput(fit); return true; } catch(ArgumentException) { return false; }
         }
     }
@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task FitMatrixDynamicsAsync(CancellationToken token=default)
     {
-        if(IsBusy || Polyreference is not { Reconstruction: { } baseline } result) return;
+        if(IsBusy || CommonSelectionPending || Polyreference is not { Reconstruction: { } baseline } result) return;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);sharedCancellation=cancel;
         try
         {
@@ -71,7 +71,7 @@ public sealed partial class MainWindowViewModel
             var progress=new Progress<int>(i=> { if(ReferenceEquals(sharedCancellation,cancel)) StatusText=$"耦合动力学拟合：迭代 {i}/{MatrixRealModalFit.MaximumIterations}…"; });
             var fit=await Task.Run(()=>MatrixRealModalFitter.Fit(baseline,cancel.Token,progress),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
-            RestorePolyreference(new(result.Scan,baseline,fit.Data),restoreSettings:false);MatrixDynamicsExpanded=true;
+            RestorePolyreference(new(result.Scan,baseline,fit.Data,CommonModalResultKind.RealModal),restoreSettings:false);MatrixDynamicsExpanded=true;CommonWorkflowStep=2;
             MarkProjectChanged();StatusText=MatrixDynamicsSummary;
         }
         catch(OperationCanceledException) { StatusText="已取消耦合动力学拟合，原结果保留。"; }

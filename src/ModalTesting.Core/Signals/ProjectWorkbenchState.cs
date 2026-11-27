@@ -78,9 +78,9 @@ public sealed class ProjectWorkbenchState
 {
     public ProjectWorkbenchState(bool modalWorkflow, int page, int frequencySource, Guid? frequencyRecordId,
         IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews, SignalBackgroundState? background = null,
-        LiveImpactCaptureDraft? liveImpact = null)
+        LiveImpactCaptureDraft? liveImpact = null, int? commonMethod = null)
     {
-        if (page is < 0 or > 10 || frequencySource is < 0 or > 3 || frequencyDrafts is null || signalViews is null ||
+        if (commonMethod is < 0 or > 2 || page is < 0 or > 10 || frequencySource is < 0 or > 3 || frequencyDrafts is null || signalViews is null ||
             frequencyDrafts.Count > ProjectSignals.MaximumRecords || signalViews.Count > ProjectSignals.MaximumRecords ||
             frequencyDrafts.Any(d => d is null) || signalViews.Any(v => v is null) ||
             frequencyDrafts.Select(d => d.Header.Id).Distinct().Count() != frequencyDrafts.Count ||
@@ -92,7 +92,9 @@ public sealed class ProjectWorkbenchState
         FrequencyDrafts = Array.AsReadOnly(frequencyDrafts.ToArray()); SignalViews = Array.AsReadOnly(signalViews.ToArray());
         Background = background;
         liveImpact?.Validate(); LiveImpact = liveImpact;
+        CommonMethod = commonMethod;
     }
+    public int? CommonMethod { get; }
     public bool ModalWorkflow { get; }
     public int Page { get; }
     public int FrequencySource { get; }

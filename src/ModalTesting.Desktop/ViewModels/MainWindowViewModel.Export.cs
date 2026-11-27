@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel
     public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
     public string ExportExtension => exportFormat.Kind switch { ExportFormat.Frf => ".frf", ExportFormat.Zip => ".zip", _ => ".csv" };
     public string SuggestedExportName => IsMatrixDynamicsExport ? $"coupled-dynamics-{exportContent.Kind}{ExportExtension}" : IsDynamicsExport ? $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{dynamicsResult.Kind}-{exportContent.Kind}{ExportExtension}" : exportSource?.Kind == ExportSource.SharedModes ? $"shared-modal-{exportContent.Kind}{ExportExtension}" : $"modal-{CurrentMeasurement?.Id.ToString("N")[..8]}-{exportSource?.Kind}-{exportContent.Kind}{ExportExtension}";
-    public string ExportSummary => IsMatrixDynamicsExport ? MatrixDynamicsExportSummary : exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
+    public string ExportSummary => IsCommonCurrentExport ? CommonExportSummary : IsMatrixDynamicsExport ? MatrixDynamicsExportSummary : exportSource is null ? "尚无可导出的数据。请导入 FRF，或完成频响/拟合计算。" :
         IsDynamicsExport ? DynamicsExportSummary : $"{(exportSource.Kind == ExportSource.PolyreferenceModes ? PolySummary : exportSource.Kind == ExportSource.Cmif ? CmifSummary : exportSource.Kind == ExportSource.AdvancedSharedModes ? SharedAdvancedSummary : exportSource.Kind == ExportSource.SharedModes ? SharedSummary : MeasurementSummary)}\n{exportSource.Label} · {exportContent.Label} · {(CanChooseExportUnit ? exportUnit.Symbol : "参数按 SI、百分数及列名单位输出")}\n" +
         (exportSource.Kind is ExportSource.ImportedFrf or ExportSource.SignalH1 ? CurrentFrfOrigin + "\n" : "") +
         (exportSource.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Refinement is not null ? "已有独立精修结果：请选择“精修前后参数”或“精修曲线与权重”；其余内容仍对应原扫描及重构。\n" : "") +
@@ -83,6 +83,8 @@ public sealed partial class MainWindowViewModel
             }
         }
         if (IsMatrixDynamicsExport) ExportContents = DynamicsContents;
+        if (exportSource?.Kind is ExportSource.AdvancedSharedModes or ExportSource.PolyreferenceModes && CommonExportSnapshot is not null)
+            ExportContents = ShowExportDiagnostics ? [..CommonExportContents, ..ExportContents] : CommonExportContents;
         if (!ExportContents.Contains(exportContent)) exportContent = ExportContents.FirstOrDefault(c => c.Kind == exportContent.Kind) ?? ExportContents[0];
         ExportFormats = exportContent.Kind == ExportContent.DynamicsPackage ? [new(ExportFormat.Zip, "ZIP 模型包")] : exportContent.Kind == ExportContent.Curve && exportSource?.Kind != ExportSource.Cmif ? AllExportFormats : [AllExportFormats[0]];
         if (!ExportFormats.Contains(exportFormat)) exportFormat = ExportFormats[0];
@@ -117,7 +119,7 @@ public sealed partial class MainWindowViewModel
         }
         return ResultExport.Prepare(CaptureProject(), new(exportSource.Kind, exportContent.Kind, exportFormat.Kind, CanChooseExportUnit ? exportUnit : null, low, high,
             IsDynamicsExport ? dynamicsResult.Kind : DynamicsResultSelection.Original,
-            (IsDynamicsExport || IsMatrixDynamicsExport) && !EnglishDynamicsTable ? DynamicsTableLanguage.Chinese : DynamicsTableLanguage.English));
+            (IsDynamicsExport || IsMatrixDynamicsExport || IsCommonCurrentExport) && !EnglishDynamicsTable ? DynamicsTableLanguage.Chinese : DynamicsTableLanguage.English));
     }
     public bool ValidateExportSelection()
     {

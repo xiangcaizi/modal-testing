@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--common-current"))
+                { await ValidateCommonCurrent(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))
                 { await ValidateSingleFrf(); app.Shutdown(0); return; }
                 if (args.Contains("--matrix-dynamics"))

@@ -62,7 +62,7 @@ internal sealed record SharedModalDocument(string Algorithm, string Normalizatio
 internal sealed record SharedPoleDocument(double FrequencyHz, double DampingRatio);
 internal sealed record SharedChannelDocument(Guid MeasurementId, double[] Coefficients, double BackgroundReal, double BackgroundImaginary);
 
-internal sealed record AdvancedSharedModalDocument(string Algorithm, bool ReferenceConfirmed, Guid[] MeasurementIds, string InputFingerprint, ModalScanOptions Options, ModalOrderResult[] Orders, AdvancedSharedChannelDocument[] Channels, SharedConsistencyDocument? Consistency = null, SharedRefinementData? Refinement = null);
+internal sealed record AdvancedSharedModalDocument(string Algorithm, bool ReferenceConfirmed, Guid[] MeasurementIds, string InputFingerprint, ModalScanOptions Options, ModalOrderResult[] Orders, AdvancedSharedChannelDocument[] Channels, SharedConsistencyDocument? Consistency = null, SharedRefinementData? Refinement = null, CommonModalResultKind? CurrentResult = null);
 internal sealed record AdvancedSharedChannelDocument(Guid MeasurementId, ModalResidue[] Residues, double UpperResidual, double LowerResidual);
 
 internal sealed record SharedConsistencyDocument(string Algorithm, SharedConsistencyOptions Options, SharedOrderEstimateDocument[] Estimates);
@@ -71,7 +71,7 @@ internal sealed record SharedOrderEstimateDocument(int Order, string? Failure, A
 internal sealed record CmifDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed, string InputFingerprint, double[][] SingularValues);
 internal sealed record ComplexDocument(double Real, double Imaginary);
 internal sealed record PolyreferenceDocument(string Algorithm, Guid[] MeasurementIds, double MinimumHz, double MaximumHz, bool ConditionsConfirmed,
-    string InputFingerprint, PolyreferenceScanOptions Options, double ReferenceSingularRatio, PolyreferenceOrderDocument[] Orders, PolyreferenceFitDocument? Reconstruction, MatrixRealModalData? RealModal = null);
+    string InputFingerprint, PolyreferenceScanOptions Options, double ReferenceSingularRatio, PolyreferenceOrderDocument[] Orders, PolyreferenceFitDocument? Reconstruction, MatrixRealModalData? RealModal = null, CommonModalResultKind? CurrentResult = null);
 internal sealed record PolyreferenceOrderDocument(int Degree, int CompanionDimension, int EffectiveRank, double? EquationRelativeError, string? Failure, PolyreferencePoleDocument[] Poles);
 internal sealed record PolyreferencePoleDocument(int Degree, int Index, double FrequencyHz, double DampingRatio, ComplexDocument[] Participation, double EigenpairResidual, bool RepeatedCluster,
     int? PreviousIndex, double? FrequencyChange, double? DampingChange, double? ParticipationMac, int StableTransitions);

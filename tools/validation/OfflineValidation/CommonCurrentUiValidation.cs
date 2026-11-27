@@ -1,0 +1,89 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using ModalTesting.Core.Models;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Numerics.ModalFitting;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+
+internal static partial class Program
+{
+    private static async Task ValidateCommonCurrent()
+    {
+        var output = Path.GetFullPath("artifacts/validation/common-current/" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")); Directory.CreateDirectory(output);
+        var errors = new BindingErrors(); var old = PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(errors); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        var hardware = new UnifiedNoHardware(); var vm = new MainWindowViewModel(hardware);
+        var window = new MainWindow(vm); PrepareOffscreen(window); var root = (FrameworkElement)window.Content; var images = new List<string>();
+        try
+        {
+            window.Show();
+            var sharedItems = NoisySharedFixture.Create();
+            var scan = AdvancedModalIdentifier.ScanShared(new(sharedItems, new(40, 300, 4, 20), true));
+            var baseline = AdvancedModalIdentifier.ReconstructShared(scan, NoisySharedFixture.Frequencies.Select(f => scan.Scan.Poles.MinBy(p => Math.Abs(p.FrequencyHz - f))!.Key));
+            var shared = SharedModalRefiner.Refine(baseline, SharedRefinementWeighting.EqualChannel).WithCurrentResult(CommonModalResultKind.ComplexRefinement);
+            var sharedPath = Path.Combine(output, "shared.mtproj"); await new ProjectStore().SaveFileAsync(sharedPath, new(sharedItems, sharedItems[0].Definition.Id, advancedSharedModal: shared));
+            foreach (var matrix in new[] { false, true })
+            {
+                var path = sharedPath;
+                if (matrix) { path = Path.Combine(output, "matrix.mtproj"); await new ProjectStore().SaveFileAsync(path, MatrixDynamicsFixture.Project(MatrixDynamicsFixture.Create(8, signed: true))); }
+                Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); vm.SelectedTab = 7;
+                if (matrix) await vm.FitMatrixDynamicsAsync();
+                Require(vm.HasCommonCurrent, vm.ErrorMessage);
+                var prefix = matrix ? "matrix" : "shared";
+                await Render(prefix + "-entry", 1200, 820);
+                var panel = Descendants(root).OfType<CommonCurrentPanel>().Single();
+                var tabs = (TabControl)panel.FindName("ResultTabs"); var selector = (ComboBox)panel.FindName("ResultSelector");
+                foreach (var (width, height) in new[] { (1200, 820), (960, 700), (760, 600) })
+                {
+                    vm.CommonWorkflowStep = 2; tabs.SelectedIndex = 0;
+                    await Render(prefix + "-parameters-" + width, width, height, panel);
+                    Require(selector.ActualWidth > 100 && selector.IsVisible, "Current result selector unavailable");
+                    var parameters = (DataGrid)panel.FindName("Parameters"); Require(parameters.Items.Count == vm.CommonModes.Count, "Parameter table stale");
+                    tabs.SelectedIndex = 1; vm.CommonCurve = "相位";
+                    await Render(prefix + "-phase-" + width, width, height, (FrameworkElement)panel.FindName("FitPlot"));
+                    Require(((ComboBox)panel.FindName("ChannelSelector")).SelectedValue is Guid id && id == vm.CommonChannelId, "FRF selector lost the current channel");
+                    Require(((FrameworkElement)panel.FindName("FitPlot")).ActualWidth > 350, "Common FRF plot too narrow");
+                    tabs.SelectedIndex = 2; await Render(prefix + "-components-" + width, width, height, panel);
+                    Require(((ComboBox)panel.FindName("ModeSelector")).SelectedValue is string key && key == vm.CommonModeKey, "Mode selector lost the current mode");
+                }
+                selector.SelectedItem = vm.CommonResults.First(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(vm.CommonCurrent!.Kind == CommonModalResultKind.Original, "Selector did not change model");
+                selector.SelectedItem = vm.CommonResults.Last(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(vm.CommonCurrent.Kind != CommonModalResultKind.Original, "Refinement not selectable");
+                tabs.SelectedIndex = 0;
+                foreach (var expander in Descendants(panel).OfType<Expander>()) expander.IsExpanded = true;
+                await Render(prefix + "-details", 960, 700, panel);
+                var selected = vm.SelectedCommonResult.Kind; Require(await vm.SaveProjectAsync(path), vm.ErrorMessage);
+                Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); Require(selected == vm.SelectedCommonResult.Kind && !vm.IsDirty, "Selected result not restored");
+                vm.SelectedTab = 7; vm.CommonWorkflowStep = 0; await Render(prefix + "-input", 960, 700);
+                vm.CommonWorkflowStep = 1; await Render(prefix + "-identify", 960, 700);
+                vm.CommonWorkflowStep = 2; Require(vm.PrepareCommonExport(), "Export not available");
+                await Render(prefix + "-export", 760, 600);
+                Require(await vm.ExportResultsAsync(Path.Combine(output, prefix + "-参数.csv")), vm.ErrorMessage);
+            }
+            Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
+            await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("Common current UI passed: " + output);
+        }
+        finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
+        async Task Render(string name, int width, int height, FrameworkElement? target = null)
+        {
+            window.Width = width; window.Height = height; root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            if (target is CommonCurrentPanel) target.BringIntoView(new Rect(0, 0, target.ActualWidth, Math.Min(250, target.ActualHeight))); else target?.BringIntoView();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32); image.Render(root);
+            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image)); var file = Path.Combine(output, name + ".png");
+            using var stream = File.Create(file); encoder.Save(stream); images.Add(file);
+        }
+    }
+}

@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand CancelSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ClearSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ExportSharedRefinementCommand { get; private set; } = null!;
-    private bool CanRefineShared => !IsBusy && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
+    private bool CanRefineShared => !IsBusy && !CommonSelectionPending && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
     private void InitializeSharedRefinement()
     {
         RefineSharedEqualCommand = new(() => _ = RefineSharedAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineShared);
@@ -46,12 +46,12 @@ public sealed partial class MainWindowViewModel
         ExportSharedRefinementCommand = new(() =>
         {
             SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.AdvancedSharedModes);
-            SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.RefinementParameters); SelectedTab = 6;
+            ShowExportDiagnostics = true; SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.RefinementParameters); SelectedTab = 6;
         }, () => !IsBusy && AdvancedSharedModal?.Refinement is not null);
     }
     public async Task RefineSharedAsync(SharedRefinementWeighting weighting, CancellationToken token = default)
     {
-        if (IsBusy || AdvancedSharedModal is not { } baseline) return;
+        if (IsBusy || CommonSelectionPending || AdvancedSharedModal is not { } baseline) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
         try
         {
@@ -59,7 +59,7 @@ public sealed partial class MainWindowViewModel
             var confirmed = SharedNoiseAssumptionsConfirmed;
             var progress = new Progress<int>(i => { if (ReferenceEquals(sharedCancellation, cancel)) StatusText = $"参数精修：迭代 {i}/{SharedModalRefinement.MaximumIterations}，可取消…"; });
             var result = await Task.Run(() => SharedModalRefiner.Refine(baseline, weighting, confirmed, cancel.Token, progress), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested(); RestoreSharedAdvanced(result); MarkProjectChanged(); StatusText = "精修完成。请复核前后参数及曲线，按 Ctrl+S 保存。";
+            cancel.Token.ThrowIfCancellationRequested(); RestoreSharedAdvanced(result.WithCurrentResult(CommonModalResultKind.ComplexRefinement)); CommonWorkflowStep=2; MarkProjectChanged(); StatusText = "精修完成。请复核前后参数及曲线，按 Ctrl+S 保存。";
         }
         catch (OperationCanceledException) { StatusText = "已取消精修，原分析和已有精修结果保留。"; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or ArithmeticException) { ErrorMessage = "无法精修：" + e.Message; }

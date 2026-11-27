@@ -70,7 +70,7 @@ public sealed class SharedCandidateReviewWorkflowTests : IDisposable
     {
         var items = NoisySharedFixture.Create(.01); var scan = AdvancedModalIdentifier.ScanShared(new(items, new(20,400,4,20), true), consistencyOptions: new());
         await new ProjectStore().SaveFileAsync(FilePath, new(items,items[0].Definition.Id,advancedSharedModal:scan));
-        var json = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!; json["version"] = 26; await File.WriteAllTextAsync(FilePath,json.ToJsonString());
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(FilePath))!; json["version"] = 26; json["advancedSharedModal"]!.AsObject().Remove("currentResult"); await File.WriteAllTextAsync(FilePath,json.ToJsonString());
         var original = await File.ReadAllBytesAsync(FilePath);
         var vm = new MainWindowViewModel(); Assert.True(await vm.OpenProjectAsync(FilePath),vm.ErrorMessage);
         Assert.Null(vm.AdvancedSharedModal!.Consistency!.Review); Assert.Contains("旧规则",vm.SharedConsistencySummary); Assert.True(vm.ProjectRequiresSaveAs);

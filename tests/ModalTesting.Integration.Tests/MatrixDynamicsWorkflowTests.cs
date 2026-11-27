@@ -121,7 +121,7 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
         Assert.Equal(old,await File.ReadAllBytesAsync(PathOf("keep.zip")));Assert.Empty(Directory.GetFiles(directory,"*.tmp"));
         Assert.Throws<ArgumentException>(()=>ResultExport.Prepare(project,new(ExportSource.MatrixDynamics,ExportContent.DynamicsParameters,ExportFormat.Csv,MinimumHz:20)));
         await new ProjectStore().SaveFileAsync(PathOf("old.mtproj"),MatrixDynamicsFixture.Project(MatrixDynamicsFixture.Create()));
-        var json=JsonNode.Parse(await File.ReadAllTextAsync(PathOf("old.mtproj")))!;json["version"]=34;
+        var json=JsonNode.Parse(await File.ReadAllTextAsync(PathOf("old.mtproj")))!;json["version"]=34;json["polyreference"]!.AsObject().Remove("currentResult");
         await File.WriteAllTextAsync(PathOf("old.mtproj"),json.ToJsonString());Assert.True(await vm.OpenProjectAsync(PathOf("old.mtproj")),vm.ErrorMessage);
         Assert.Null(vm.MatrixDynamics);Assert.True(vm.ProjectRequiresSaveAs);
     }

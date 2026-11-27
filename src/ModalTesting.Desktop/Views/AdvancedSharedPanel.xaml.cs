@@ -8,7 +8,7 @@ public partial class AdvancedSharedPanel : UserControl
     private void ShowRefinementReview(object sender,System.Windows.RoutedEventArgs e)
     {
         if(DataContext is not ModalTesting.Desktop.ViewModels.MainWindowViewModel vm || vm.RefinementReviewPoles.FirstOrDefault(p=>p.Evidence.PoleKey==vm.SharedCandidate?.Pole.Key) is not { } row)return;
-        vm.RefinementReviewPole=row;
+        vm.CommonWorkflowStep=2; vm.RefinementReviewPole=row;
         RefinementQuality.IsExpanded=true;RefinementQuality.UpdateLayout();RefinementQuality.BringIntoView();
     }
     private System.Windows.Point? curveDown;

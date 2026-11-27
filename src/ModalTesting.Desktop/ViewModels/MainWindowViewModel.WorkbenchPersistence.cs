@@ -90,7 +90,8 @@ public sealed partial class MainWindowViewModel
         RememberSignalPlots();
         var drafts = frequencyDrafts.Values.Select(editor => editor.CaptureDraft(ProjectSignalRecords.Single(r => r.Value.Record.Id == editor.Header.Id).Value.Record.Samples)).ToArray();
         return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray(), backgroundState,
-            liveImpactDraft == new LiveImpactCaptureDraft() ? null : liveImpactDraft);
+            liveImpactDraft == new LiveImpactCaptureDraft() ? null : liveImpactDraft,
+            HasMultipleCommonMethods ? CommonMethod.Id : null);
     }
     private void ClearWorkbenchDrafts()
     {
@@ -115,6 +116,15 @@ public sealed partial class MainWindowViewModel
         var wasRestoring = restoringWorkbench; restoringWorkbench = true;
         try
         {
+            if (state.CommonMethod is { } method)
+            {
+                usePolyreference = method == 2; useSharedAdvanced = method == 1;
+                if (method == 1) RestoreSharedAdvanced(AdvancedSharedModal);
+                else if (method == 2) RestorePolyreference(Polyreference);
+                else RestoreSharedModal(SharedModal);
+                NotifyCommonMethod();
+                CommonWorkflowStep = HasCommonCurrent || UseSharedLocal && HasSharedModal ? 2 : 0;
+            }
             transferDraft = state.FrequencyRecordId is { } id ? frequencyDrafts.GetValueOrDefault(id) : null;
             transferRecordTitle = ProjectSignalRecords.FirstOrDefault(r => r.Value.Record.Id == transferDraft?.Header.Id)?.Value.Name ?? "原始记录待定位";
             frequencySource = (FrequencySourceKind)state.FrequencySource;

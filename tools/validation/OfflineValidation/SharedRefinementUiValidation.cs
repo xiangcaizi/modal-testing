@@ -46,7 +46,7 @@ internal static partial class Program
             await Render("quality-wide",1200,820,(FrameworkElement)view.FindName("RefinementReviewTable"));
             await Render("quality-small",760,600,(FrameworkElement)view.FindName("RefinementReviewTable"));
             await Render("local-review-small",760,600,(FrameworkElement)view.FindName("RefinementReviewPlotView"));
-            vm.SharedCurve = "相位"; vm.SetSharedCursor(145); await Render("refined-phase-small", 760, 600, (FrameworkElement)view.FindName("FitPlot"));
+            var current=Descendants(root).OfType<CommonCurrentPanel>().Single(); ((System.Windows.Controls.TabControl)current.FindName("ResultTabs")).SelectedIndex=1; vm.CommonCurve="相位"; await Render("refined-phase-small",760,600,(FrameworkElement)current.FindName("FitPlot"));
             vm.AnalysisVersionName = "噪声加权精修"; Require(vm.SaveAnalysisVersion(), vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(path), vm.ErrorMessage); Require(await vm.OpenProjectAsync(path), vm.ErrorMessage);
             Require(vm.AdvancedSharedModal?.Refinement is not null && vm.AnalysisVersions[0].Snapshot.AdvancedSharedModal?.Refinement is not null, "Refinement did not reopen");
@@ -58,6 +58,7 @@ internal static partial class Program
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = oldLevel; }
         async Task Render(string name, int width, int height, FrameworkElement? target = null)
         {
+            vm.CommonWorkflowStep=target?.Name=="Candidates"?1:2;
             window.Width = width; window.Height = height; root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); target?.BringIntoView(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
             var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32); bitmap.Render(root);

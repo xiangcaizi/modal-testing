@@ -1,17 +1,28 @@
-<UserControl x:Class="ModalTesting.Desktop.Views.FrfMatrixPanel"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
- <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></UserControl.Resources>
- <Expander x:Name="MatrixSection" Header="频响矩阵与 CMIF · 支持多参考" IsExpanded="{Binding MatrixSectionExpanded, Mode=OneWay}" Margin="0,8,0,16">
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:oxy="http://oxyplot.org/wpf" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ModalTesting.Desktop.Views.FrfMatrixPanel">
+ <UserControl.Resources>
+  <BooleanToVisibilityConverter x:Key="BoolVisibility" />
+ </UserControl.Resources>
+ <Expander x:Name="MatrixSection" Header="输入组织 · 响应 × 激励" IsExpanded="{Binding MatrixSectionExpanded, Mode=OneWay}" Margin="0,8,0,16">
   <StackPanel Margin="8,12">
-   <TextBlock Text="行是响应点，列是激励点；使用上方勾选项与频段。缺失或重复组合须先处理。CMIF 不执行多参考模态拟合。" TextWrapping="Wrap" Margin="0,0,0,10" />
+   <TextBlock Text="行是响应自由度，列是激励自由度；检查缺失和重复组合。" TextWrapping="Wrap" Margin="0,0,0,10" />
    <DataGrid x:Name="MatrixGrid" ItemsSource="{Binding MatrixPreview}" AutoGenerateColumns="True" AutoGeneratingColumn="MatrixColumn" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="False" EnableRowVirtualization="True" EnableColumnVirtualization="True" FrozenColumnCount="1" ColumnWidth="160" MaxHeight="240" HeadersVisibility="Column" />
    <TextBlock Text="{Binding MatrixInspection}" TextWrapping="Wrap" Margin="0,10" />
-   <CheckBox IsChecked="{Binding MatrixConditionsConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,10"><TextBlock Text="已确认：结构状态、标定、相位与方向约定一致；每条频响来自单独激励或已正确分离的输入。" TextWrapping="Wrap" /></CheckBox>
-   <WrapPanel><Button Content="计算 CMIF" Command="{Binding CalculateCmifCommand}" Margin="0,0,10,8" /><Button Content="导出 CMIF…" Command="{Binding ExportCmifCommand}" Margin="0,0,10,8" /><Button Content="清除 CMIF" Command="{Binding ClearCmifCommand}" Margin="0,0,0,8" /></WrapPanel>
-   <TextBlock x:Name="MatrixResultState" Text="{Binding CmifSettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
-   <TextBlock Text="{Binding CmifSummary}" TextWrapping="Wrap" Margin="0,0,0,10" />
-   <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,10" />
-   <oxy:PlotView x:Name="MatrixPlot" Model="{Binding CmifPlot}" Height="300" Visibility="{Binding HasCmif, Converter={StaticResource BoolVisibility}}" />
+   <CheckBox IsChecked="{Binding MatrixConditionsConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,10">
+    <TextBlock Text="已确认：结构状态、标定、相位与方向约定一致；每条频响来自单独激励或已正确分离的输入。" TextWrapping="Wrap" />
+   </CheckBox>
+   <Expander Header="CMIF 辅助观察" Margin="0,10,0,0">
+    <StackPanel Margin="8">
+     <WrapPanel>
+      <Button Content="计算 CMIF" Command="{Binding CalculateCmifCommand}" Margin="0,0,10,8" />
+      <Button Content="导出 CMIF…" Command="{Binding ExportCmifCommand}" Margin="0,0,10,8" />
+      <Button Content="清除 CMIF" Command="{Binding ClearCmifCommand}" Margin="0,0,0,8" />
+     </WrapPanel>
+     <TextBlock x:Name="MatrixResultState" Text="{Binding CmifSettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
+     <TextBlock Text="{Binding CmifSummary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+     <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,10" />
+     <oxy:PlotView x:Name="MatrixPlot" Model="{Binding CmifPlot}" Height="300" Visibility="{Binding HasCmif, Converter={StaticResource BoolVisibility}}" />
+    </StackPanel>
+   </Expander>
   </StackPanel>
  </Expander>
 </UserControl>

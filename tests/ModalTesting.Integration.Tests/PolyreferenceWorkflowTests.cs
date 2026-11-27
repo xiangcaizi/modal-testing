@@ -77,7 +77,7 @@ public sealed class PolyreferenceWorkflowTests : IDisposable
 
         async Task CheckExport(ExportContent content)
         {
-            vm.ExportPolyCommand.Execute(null); vm.SelectedExportContent = vm.ExportContents.Single(c => c.Kind == content);
+            vm.ExportPolyCommand.Execute(null); vm.ShowExportDiagnostics=true; vm.SelectedExportContent = vm.ExportContents.Single(c => c.Kind == content);
             var path = Path.Combine(directory, content + "-" + Guid.NewGuid() + ".csv"); Assert.True(await vm.ExportResultsAsync(path), vm.ErrorMessage);
             var rows = ExportCsv.Read(await File.ReadAllTextAsync(path)); Assert.NotEmpty(rows);
             Assert.All(rows, r => { Assert.Equal(scan.Input.Fingerprint, r["input_fingerprint"]); Assert.Equal("300", r["maximum_hz"]); Assert.Contains("重复簇", r["warning"]); });
