@@ -29,7 +29,8 @@ internal static partial class Program
             var sharedItems = NoisySharedFixture.Create();
             var scan = AdvancedModalIdentifier.ScanShared(new(sharedItems, new(40, 300, 4, 20), true));
             var baseline = AdvancedModalIdentifier.ReconstructShared(scan, NoisySharedFixture.Frequencies.Select(f => scan.Scan.Poles.MinBy(p => Math.Abs(p.FrequencyHz - f))!.Key));
-            var shared = SharedModalRefiner.Refine(baseline, SharedRefinementWeighting.EqualChannel).WithCurrentResult(CommonModalResultKind.ComplexRefinement);
+            var bounds=baseline.Scan.SelectedPoles.Select(p=>new RealModalBounds(p.Key,p.FrequencyHz*.8,p.FrequencyHz*1.2,.0001,.199)).ToArray();
+            var shared = SharedModalRefiner.Refine(baseline, SharedRefinementWeighting.EqualChannel,searchSettings:new(ComplexModalSeedSource.Original,20,.0001,.199,bounds)).WithCurrentResult(CommonModalResultKind.ComplexRefinement);
             var sharedPath = Path.Combine(output, "shared.mtproj"); await new ProjectStore().SaveFileAsync(sharedPath, new(sharedItems, sharedItems[0].Definition.Id, advancedSharedModal: shared));
             foreach (var matrix in new[] { false, true })
             {
@@ -62,6 +63,25 @@ internal static partial class Program
                 tabs.SelectedIndex = 0;
                 foreach (var expander in Descendants(panel).OfType<Expander>()) expander.IsExpanded = true;
                 await Render(prefix + "-details", 960, 700, panel);
+                if(matrix) vm.MatrixDynamicsExpanded=true;
+                else ((Expander)Descendants(root).OfType<AdvancedSharedPanel>().Single().FindName("RefinementPanel")).IsExpanded=true;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+                var editor=matrix?vm.MatrixSearch:vm.SharedSearch;
+                var searchPanel=Descendants(root).OfType<CommonSearchPanel>().Single(p=>ReferenceEquals(p.DataContext,editor));
+                var grid=(DataGrid)searchPanel.FindName("Bounds");
+                Require(grid.IsEnabled && grid.Items.Count==vm.CommonModes.Count,"Editable search ranges unavailable");
+                foreach(var (width,height) in new[]{(1200,820),(960,700),(760,600)})
+                    await Render(prefix+"-bounds-"+width,width,height,searchPanel);
+                // Commit through the WPF cell editor, not directly to the view model.
+                grid.SelectedItem=editor.Rows[0];grid.CurrentCell=new(grid.Items[0],grid.Columns[1]);grid.ScrollIntoView(grid.Items[0]);grid.BeginEdit();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
+                var edit=Descendants(grid).OfType<TextBox>().First(t=>t.IsVisible);var oldMinimum=editor.Rows[0].MinimumHz;
+                edit.Text="bad";edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                Require(editor.Error.Length>0 && !(matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Invalid WPF edit did not disable fitting");
+                edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();grid.CommitEdit(DataGridEditingUnit.Row,true);
+                Require(editor.Error.Length==0,"Valid WPF edit not applied");
+                var continueBox=Descendants(searchPanel).OfType<CheckBox>().Single();Require(continueBox.IsEnabled,"Continuation unavailable");
+                continueBox.IsChecked=true;await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);Require(editor.ContinuePrevious,"Continuation checkbox not bound");
                 var selected = vm.SelectedCommonResult.Kind; Require(await vm.SaveProjectAsync(path), vm.ErrorMessage);
                 Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); Require(selected == vm.SelectedCommonResult.Kind && !vm.IsDirty, "Selected result not restored");
                 vm.SelectedTab = 7; vm.CommonWorkflowStep = 0; await Render(prefix + "-input", 960, 700);

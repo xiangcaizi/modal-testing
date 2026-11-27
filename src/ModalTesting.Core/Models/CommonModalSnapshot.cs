@@ -9,6 +9,8 @@ public sealed record CommonModalParameter(int Number, string Key, double Frequen
     public double DampingPercent => DampingRatio * 100;
     public Complex Pole => new(-2 * Math.PI * FrequencyHz * DampingRatio, 2 * Math.PI * FrequencyHz * Math.Sqrt(1 - DampingRatio * DampingRatio));
 }
+public sealed record CommonModalSearchInfo(string SeedSource, int Iterations, SharedRefinementStop Stop,
+    double? InitialError, double FinalError, IReadOnlyList<RealModalBoundary> Boundaries);
 public sealed record CommonModalContribution(int Number, Complex Residue, double? RealCoefficient = null);
 public sealed record CommonModalComponent(int Number, string Response, string Reference, Complex Value)
 {
@@ -29,9 +31,9 @@ public sealed record CommonModalChannel(MeasurementDefinition Definition, string
 public sealed class CommonModalSnapshot
 {
     private CommonModalSnapshot(CommonModalResultKind kind, string fingerprint, string algorithm, double low, double high,
-        IEnumerable<CommonModalParameter> modes, IEnumerable<CommonModalChannel> channels, IEnumerable<CommonModalComponent> components, string review)
+        IEnumerable<CommonModalParameter> modes, IEnumerable<CommonModalChannel> channels, IEnumerable<CommonModalComponent> components, string review, CommonModalSearchInfo? search = null)
     {
-        Kind = kind; Fingerprint = fingerprint; Algorithm = algorithm; MinimumHz = low; MaximumHz = high;
+        Search = search; Kind = kind; Fingerprint = fingerprint; Algorithm = algorithm; MinimumHz = low; MaximumHz = high;
         Modes = Array.AsReadOnly(modes.ToArray()); Channels = Array.AsReadOnly(channels.ToArray()); Components = Array.AsReadOnly(components.ToArray()); Review = review;
     }
     public CommonModalResultKind Kind { get; }
@@ -41,6 +43,7 @@ public sealed class CommonModalSnapshot
     public double MinimumHz { get; }
     public double MaximumHz { get; }
     public string Review { get; }
+    public CommonModalSearchInfo? Search { get; }
     public IReadOnlyList<CommonModalParameter> Modes { get; }
     public IReadOnlyList<CommonModalChannel> Channels { get; }
     public IReadOnlyList<CommonModalComponent> Components { get; }
@@ -69,8 +72,10 @@ public sealed class CommonModalSnapshot
         }
         var stop = refined?.Data.Stop switch { SharedRefinementStop.Converged => "满足数值停止条件", SharedRefinementStop.Boundary => "触及搜索边界", SharedRefinementStop.NoProgress => "未找到进一步下降", _ => "达到迭代上限" };
         var review = refined is null ? "原扫描和重构结果。" : $"{refined.Data.Iterations} 次迭代 · {stop}；{(refined.Data.Weighting == SharedRefinementWeighting.EqualChannel ? "等通道权重" : "H1 输出噪声权重")}；精修不继承原扫描的稳定性结论。";
-        return new(result.CurrentResult, result.Input.Fingerprint, refined is null ? AdvancedSharedModalResult.Algorithm : SharedModalRefinement.Algorithm,
-            result.Input.Options.MinimumHz, result.Input.Options.MaximumHz, modes, channels, components, review);
+        return new(result.CurrentResult, result.Input.Fingerprint, refined is null ? AdvancedSharedModalResult.Algorithm : refined.Data.Algorithm,
+            result.Input.Options.MinimumHz, result.Input.Options.MaximumHz, modes, channels, components, review, refined is null ? null : new(
+                refined.Data.SearchSettings?.SeedSource == ComplexModalSeedSource.PreviousComplex ? "previous" : "original",
+                refined.Data.Iterations, refined.Data.Stop, refined.Data.InitialWeightedError ?? refined.BeforeWeightedError, refined.AfterWeightedError, refined.Boundaries));
     }
     private static string PositivePoint(MeasurementPoint p) => p.Code + " · +" + SharedModalInput.Axis(p.Direction);
 
@@ -96,8 +101,10 @@ public sealed class CommonModalSnapshot
         var components = order.SelectMany((j, n) => input.Layout.Rows.Select((d, i) => new CommonModalComponent(n + 1, d.Label,
             real?.Parameters[j].Reference ?? input.Layout.Rows[Enumerable.Range(0, fit.Components.Count).MaxBy(k => fit.Components[k][j].Magnitude)].Label,
             real is null ? fit.RelativeComponent(j, i) : new Complex(real.Parameters[j].Shape[i], 0))));
-        return new(result.CurrentResult, input.Fingerprint, real is null ? PolyreferenceModalResult.Algorithm : MatrixRealModalFit.Algorithm,
+        return new(result.CurrentResult, input.Fingerprint, real is null ? PolyreferenceModalResult.Algorithm : real.Data.Algorithm,
             input.MinimumHz, input.MaximumHz, modes, channels, components,
-            real is null ? "原扫描和联合重构结果；重复组的单个分量不代表唯一物理振型。" : real.StopLabel + (real.NeedsReview ? "；" + string.Join("；", real.ReviewReasons) : "；当前拟合条件满足"));
+            real is null ? "原扫描和联合重构结果；重复组的单个分量不代表唯一物理振型。" : real.StopLabel + (real.NeedsReview ? "；" + string.Join("；", real.ReviewReasons) : "；当前拟合条件满足"), real is null ? null : new(
+                real.Data.SearchSettings?.SeedSource == RealModalSeedSource.PreviousRealModal ? "previous" : "original",
+                real.Data.Iterations, real.Data.Stop, real.Data.InitialRelativeError, real.RelativeError, real.Boundaries));
     }
 }

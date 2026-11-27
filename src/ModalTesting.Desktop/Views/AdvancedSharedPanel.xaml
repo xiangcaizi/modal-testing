@@ -1,4 +1,4 @@
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:oxy="http://oxyplot.org/wpf" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ModalTesting.Desktop.Views.AdvancedSharedPanel">
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:ModalTesting.Desktop.Views" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ModalTesting.Desktop.Views.AdvancedSharedPanel">
  <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></UserControl.Resources>
  <StackPanel>
   <StackPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
@@ -138,6 +138,7 @@
    <Expander x:Name="RefinementPanel" Header="共同复数精修" Margin="0,0,0,12">
     <StackPanel Margin="8">
      <TextBlock Text="从已提交重构出发，局部调整共同频率、阻尼及各响应留数。首版支持 1—8 个极点、4 万复数频点；原始频响与扫描保留。" TextWrapping="Wrap" Margin="0,0,0,8" />
+     <local:CommonSearchPanel DataContext="{Binding SharedSearch}" IsEnabled="{Binding DataContext.CanImport, RelativeSource={RelativeSource AncestorType=UserControl}}" />
      <Expander Header="H1 噪声权重依据与可用性" Margin="0,0,0,8">
       <TextBlock Text="{Binding SharedNoiseEvidence}" TextWrapping="Wrap" Margin="8" />
      </Expander>

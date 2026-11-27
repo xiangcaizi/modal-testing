@@ -1,0 +1,70 @@
+using System.ComponentModel;
+using ModalTesting.Core.Models;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private string? identity;
+    private string frequencyPercent="20", minimumDamping="0.01", maximumDamping="19.9";
+    private bool continuePrevious;
+    private Func<bool,IReadOnlyList<RealModalSeed>> seeds = _ => [];
+    private double bandLow,bandHigh;
+    private string[] displayKeys=[];
+    private string applyError="";
+    public bool CanContinue { get; private set; }
+    public bool ContinuePrevious { get=>continuePrevious; set { continuePrevious=value;Notify(); } }
+    public string FrequencyPercent {get=>frequencyPercent;set{frequencyPercent=value;Notify();}}
+    public string MinimumDampingPercent {get=>minimumDamping;set{minimumDamping=value;Notify();}}
+    public string MaximumDampingPercent {get=>maximumDamping;set{maximumDamping=value;Notify();}}
+    public IReadOnlyList<RealModalBoundRow> Rows {get;private set;}=[];
+    public RelayCommand ApplyDefaultsCommand => apply ??= new(ApplyDefaults,()=>Rows.Count>0);
+    private RelayCommand? apply;
+    public void Bind(string? key, double low, double high, Func<bool,IReadOnlyList<RealModalSeed>> source, bool available,
+        ComplexModalSearchSettings? settings, IReadOnlyList<RealModalBounds>? applied, bool force=false)
+    {
+        seeds=source;bandLow=low;bandHigh=high;CanContinue=available;
+        if(force||identity!=key)
+        {
+            identity=key;continuePrevious=settings?.SeedSource==ComplexModalSeedSource.PreviousComplex&&available;
+            frequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);minimumDamping=RealModalBoundRow.Text(100*(settings?.MinimumDampingRatio??.0001));maximumDamping=RealModalBoundRow.Text(100*(settings?.MaximumDampingRatio??.199));
+            var bounds=applied??seeds(false).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,low,high)).ToArray();
+            Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
+        }
+        if(!available)continuePrevious=false;
+        Notify();apply?.Refresh();
+    }
+    public ComplexModalSearchSettings Read()
+    {
+        if(continuePrevious&&!CanContinue)throw new ArgumentException("尚无可继续的精修结果。");
+        var s=new ComplexModalSearchSettings(continuePrevious?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,
+            RealModalBoundRow.NumberValue(FrequencyPercent),RealModalBoundRow.NumberValue(MinimumDampingPercent)/100,RealModalBoundRow.NumberValue(MaximumDampingPercent)/100,seeds(false).Select(s=>Rows.Single(r=>r.PoleKey==s.PoleKey).Read()).ToArray());
+        s.Validate(seeds(false).Select(s=>s.PoleKey).ToArray());return s;
+    }
+    public RealModalSearchSettings ReadMatrix()
+    {
+        var s=Read();return new(continuePrevious?RealModalSeedSource.PreviousRealModal:RealModalSeedSource.Original,s.FrequencyPercent,s.MinimumDampingRatio,s.MaximumDampingRatio,s.Bounds);
+    }
+    public string Error { get {if(Rows.Count==0)return "";try{Read();return applyError;}catch(ArgumentException e){return e.Message;}} }
+    public void SetDisplayOrder(IEnumerable<string> keys)
+    {
+        displayKeys=keys.ToArray();
+        if(!displayKeys.ToHashSet().SetEquals(Rows.Select(r=>r.PoleKey)))return;
+        Rows=displayKeys.Select((key,i)=>{var row=Rows.Single(r=>r.PoleKey==key);row.SetNumber(i+1);return row;}).ToArray();Notify();
+    }
+    public void ApplyDefaults()
+    {
+        try
+        {
+            var percent=RealModalBoundRow.NumberValue(FrequencyPercent);var low=RealModalBoundRow.NumberValue(MinimumDampingPercent)/100;var high=RealModalBoundRow.NumberValue(MaximumDampingPercent)/100;
+            var bounds=seeds(continuePrevious).Select(s=>RealModalSearchSettings.DefaultBounds(s,percent,low,high,bandLow,bandHigh)).ToArray();
+            new ComplexModalSearchSettings(continuePrevious?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,percent,low,high,bounds).Validate(seeds(false).Select(s=>s.PoleKey).ToArray());
+            Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";SetDisplayOrder(displayKeys);
+        }
+        catch(ArgumentException e) { applyError=e.Message; }
+        Notify();
+    }
+    private void Notify() {PropertyChanged?.Invoke(this,new(null));changed();}
+    private void Edited() {applyError="";Notify();}
+}

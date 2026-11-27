@@ -17,19 +17,25 @@ public sealed partial class ResultExport
         };
         var chinese = request.TableLanguage == DynamicsTableLanguage.Chinese;
         string[] Headers(string[] zh, string[] en) => chinese ? zh : en;
-        var common = Headers(["结果来源", "输入校验", "算法", "频段下限 Hz", "频段上限 Hz", "结果说明"],
-            ["result_kind", "input_fingerprint", "algorithm", "minimum_hz", "maximum_hz", "review"]);
-        object?[] metadata = [chinese ? model.Label : model.Kind.ToString(), model.Fingerprint, model.Algorithm, model.MinimumHz, model.MaximumHz, model.Review];
+        var common = Headers(["结果来源", "输入校验", "算法", "频段下限 Hz", "频段上限 Hz", "结果说明", "精修初值", "迭代次数", "停止原因", "初值目标误差", "最终目标误差"],
+            ["result_kind", "input_fingerprint", "algorithm", "minimum_hz", "maximum_hz", "review", "seed_source", "iterations", "stop_reason", "initial_objective_error", "final_objective_error"]);
+        object?[] metadata = [chinese ? model.Label : model.Kind.ToString(), model.Fingerprint, model.Algorithm, model.MinimumHz, model.MaximumHz, model.Review,
+            model.Search is not { } search ? null : chinese ? search.SeedSource == "previous" ? "上次精修" : "原重构" : search.SeedSource,
+            model.Search?.Iterations, chinese ? model.Search?.Stop switch { SharedRefinementStop.Converged => "满足数值停止条件", SharedRefinementStop.NoProgress => "未找到进一步下降", SharedRefinementStop.Boundary => "触及搜索边界", SharedRefinementStop.IterationLimit => "达到迭代上限", _ => null } : model.Search?.Stop.ToString(),
+            model.Search?.InitialError, model.Search?.FinalError];
         string[] headers;
         Func<IEnumerable<object?[]>> rows;
         if (request.Content == ExportContent.CommonParameters)
         {
-            headers = [..common, ..Headers(["模态序号", "模态标识", "频率 Hz", "阻尼比", "阻尼 %"], ["mode", "mode_key", "frequency_hz", "damping_ratio", "damping_percent"])];
+            headers = [..common, ..Headers(["模态序号", "模态标识", "频率 Hz", "阻尼比", "阻尼 %", "频率下限 Hz", "频率上限 Hz", "阻尼下限 %", "阻尼上限 %", "频率边界状态", "阻尼边界状态"], ["mode", "mode_key", "frequency_hz", "damping_ratio", "damping_percent", "frequency_min_hz", "frequency_max_hz", "damping_min_percent", "damping_max_percent", "frequency_bound_state", "damping_bound_state"])];
             if (model.Kind == CommonModalResultKind.RealModal)
                 headers = [..headers, ..Headers(["参考自由度", "测点等效质量 kg", "阻尼系数 N·s/m", "刚度 N/m", "归一化说明"], ["reference_dof", "modal_mass_kg", "damping_ns_per_m", "stiffness_n_per_m", "normalization"]), ..model.Components.Where(c => c.Number == 1).Select(c => (chinese ? "参与分量 " : "phi ") + c.Response)];
             rows = () => model.Modes.Select(m =>
             {
-                object?[] row = [..metadata, m.Number, m.Key, m.FrequencyHz, m.DampingRatio, m.DampingPercent];
+                var b = model.Search?.Boundaries.Single(v => v.PoleKey == m.Key);
+                object? State(ModalBoundState? state) => !chinese ? state?.ToString() : state switch { ModalBoundState.Fixed => "固定", ModalBoundState.Lower => "达到下限", ModalBoundState.Upper => "达到上限", ModalBoundState.Interior => "范围内", _ => null };
+                object?[] row = [..metadata, m.Number, m.Key, m.FrequencyHz, m.DampingRatio, m.DampingPercent,
+                    b?.Bounds.MinimumFrequencyHz, b?.Bounds.MaximumFrequencyHz, b?.Bounds.MinimumDampingRatio * 100, b?.Bounds.MaximumDampingRatio * 100, State(b?.FrequencyState), State(b?.DampingState)];
                 return model.Kind != CommonModalResultKind.RealModal ? row : [..row, m.Reference, m.MassKg, m.DampingNsPerM, m.StiffnessNPerM,
                     chinese ? "每阶参考分量为 +1；须与参与分量一起使用" : "Reference component +1 per mode; retain participation components", ..model.Components.Where(c => c.Number == m.Number).Select(c => (object?)c.Real)];
             });

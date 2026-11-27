@@ -85,7 +85,7 @@ public sealed partial class MainWindowViewModel
         commonChannel = CommonChannels.FirstOrDefault(c => c.Definition.Id == commonChannel?.Definition.Id) ?? CommonChannels.FirstOrDefault();
         commonMode = CommonModes.FirstOrDefault(m => m.Key == commonMode?.Key) ?? CommonModes.FirstOrDefault();
         foreach (var n in new[] { nameof(CommonCurrent), nameof(HasCommonCurrent), nameof(CommonHasMass), nameof(CommonModes), nameof(CommonChannels), nameof(CommonComponents), nameof(CommonResults), nameof(SelectedCommonResult), nameof(CommonChannel), nameof(CommonChannelId), nameof(CommonMode), nameof(CommonModeKey), nameof(CommonCurrentSummary), nameof(CommonCurrentReview), nameof(CanCompareCommonOriginal), nameof(CommonComponentMeaning) }) Changed(n);
-        NotifyCommonWorkflow(); RebuildCommonCurve(); RefreshCommonCommands();
+        RestoreCommonSearch(); NotifyCommonWorkflow(); RebuildCommonCurve(); RefreshCommonCommands();
     }
     private void RefreshCommonCommands() { commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); Changed(nameof(CommonSelectionPending)); Changed(nameof(CommonSelectionNotice)); }
     private void RebuildCommonCurve()

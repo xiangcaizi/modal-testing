@@ -8,7 +8,7 @@ public sealed partial class ResultExport
     {
         var r = baseline.Refinement ?? throw new ArgumentException("尚无参数精修结果。");
         string[] common = ["group_fingerprint", "algorithm", "weighting", "assumptions_confirmed", "iterations", "stop", "before_weighted_error", "after_weighted_error", "measurement_id", "measurement_name", "before_channel_error", "after_channel_error", "std_floor_m_per_n", "clamped_points", "weight_evidence"];
-        object?[] Metadata(int i) => [baseline.Input.Fingerprint, SharedModalRefinement.Algorithm, r.Data.Weighting.ToString(), r.Data.AssumptionsConfirmed, r.Data.Iterations, r.Data.Stop.ToString(),
+        object?[] Metadata(int i) => [baseline.Input.Fingerprint, r.Data.Algorithm, r.Data.Weighting.ToString(), r.Data.AssumptionsConfirmed, r.Data.Iterations, r.Data.Stop.ToString(),
             r.BeforeWeightedError, r.AfterWeightedError, baseline.Input.Channels[i].Definition.Id.ToString(), baseline.Input.Channels[i].Definition.Name,
             baseline.Channels[i].RelativeError, r.RelativeErrors[i], r.Weights.Floor, r.Weights.ClampedPoints, r.Weights.Evidence];
         if (request.Content == ExportContent.RefinementParameters)

@@ -8,12 +8,25 @@ namespace ModalTesting.Numerics.ModalFitting;
 /// <summary>Joint reciprocal rank-one real modal fit. Only symmetric real residual terms are projected out.</summary>
 public static class MatrixRealModalFitter
 {
-    public static MatrixRealModalFit Fit(PolyreferenceReconstruction baseline, CancellationToken token = default, IProgress<int>? progress = null)
+    public static MatrixRealModalFit Fit(PolyreferenceReconstruction baseline, CancellationToken token = default, IProgress<int>? progress = null, RealModalSearchSettings? searchSettings = null, MatrixRealModalFit? previous = null)
     {
         token.ThrowIfCancellationRequested(); MatrixRealModalFit.ValidateInput(baseline);
         var input = baseline.Scan.Input; var dofs = input.Layout.Rows.Count; var cells = dofs*dofs;
         var frequencies = input.Frequencies; var n = frequencies.Count; var rows = 2*n*cells;
         var seeds = baseline.Selected.OrderBy(p=>p.FrequencyHz).Select(p=>new RealModalSeed(p.Key,p.FrequencyHz,Math.Clamp(p.DampingRatio,.0001,.199))).ToArray();
+        if (searchSettings is not null)
+        {
+            searchSettings.Validate(seeds.Select(s=>s.PoleKey).ToArray());
+            if(searchSettings.SeedSource==RealModalSeedSource.ComplexRefinement)throw new ArgumentException("耦合精修初值只支持原重构或上次实模态。");
+            searchSettings=searchSettings with {Bounds=Array.AsReadOnly(searchSettings.Bounds.ToArray())};
+            if(searchSettings.SeedSource==RealModalSeedSource.PreviousRealModal)
+            {
+                if(previous is null || previous.Input.Fingerprint!=input.Fingerprint || !previous.Data.Modes.Select(m=>m.PoleKey).SequenceEqual(seeds.Select(m=>m.PoleKey)))throw new ArgumentException("尚无匹配输入和模态的上次耦合精修。");
+                seeds=previous.Data.Modes.Select(m=>new RealModalSeed(m.PoleKey,m.FrequencyHz,m.DampingRatio)).ToArray();
+            }
+            else previous=null;
+        }
+        else previous=null;
         var count = seeds.Length; var stride = dofs+2; var dimension = count*stride;
         var scale = input.Values.Max(c=>c.Max(z=>z.Magnitude));
         if (!double.IsFinite(scale) || scale <= 0) throw new ArgumentException("耦合拟合需要非零有限的频响矩阵。");
@@ -34,15 +47,22 @@ public static class MatrixRealModalFitter
             var b = RealModalFit.FrequencyBounds(seeds,r,input.MinimumHz,input.MaximumHz);
             low[r*stride]=Math.Log(b.Low); high[r*stride]=Math.Log(b.High);
             low[r*stride+1]=Math.Log(.0001); high[r*stride+1]=Math.Log(.199);
-            parameters[r*stride]=Math.Log(seeds[r].FrequencyHz); parameters[r*stride+1]=Math.Log(seeds[r].DampingRatio);
+            if(searchSettings is { } settings)
+            {
+                var bounds=settings.Bounds[r];low[r*stride]=Math.Log(bounds.MinimumFrequencyHz);high[r*stride]=Math.Log(bounds.MaximumFrequencyHz);
+                low[r*stride+1]=Math.Log(bounds.MinimumDampingRatio);high[r*stride+1]=Math.Log(bounds.MaximumDampingRatio);
+            }
+            parameters[r*stride]=Math.Clamp(Math.Log(seeds[r].FrequencyHz),low[r*stride],high[r*stride]); parameters[r*stride+1]=Math.Clamp(Math.Log(seeds[r].DampingRatio),low[r*stride+1],high[r*stride+1]);
         }
         // Unconstrained common-pole linear LS is only an initializer. The final optimizer enforces v*v^T.
+        if(previous is null)
+        {
         var design = Matrix<double>.Build.Dense(2*n,count+2);
         for(var k=0;k<n;k++)
         {
             for(var r=0;r<count;r++)
             {
-                var ratio=frequencies[k]/seeds[r].FrequencyHz; var a=Complex.One/new Complex(1-ratio*ratio,2*seeds[r].DampingRatio*ratio);
+                var ratio=frequencies[k]/Math.Exp(parameters[r*stride]); var a=Complex.One/new Complex(1-ratio*ratio,2*Math.Exp(parameters[r*stride+1])*ratio);
                 design[k,r]=a.Real; design[k+n,r]=a.Imaginary;
             }
             design[k,count]=1; design[k,count+1]=lowerBasis[k];
@@ -61,12 +81,20 @@ public static class MatrixRealModalFitter
             if(!double.IsFinite(value) || value<=1e-14) throw new ArgumentException($"模态 {r+1} 没有可用的正向自频响贡献，请检查极点、方向或标定。");
             for(var j=0;j<dofs;j++) parameters[r*stride+2+j]=Math.Sqrt(value)*eigen.EigenVectors[j,index];
         }
-        var best=Evaluate(parameters,false); var lambda=.001; var stop=SharedRefinementStop.IterationLimit; var iterations=0;
+        }
+        else for(var r=0;r<count;r++)for(var j=0;j<dofs;j++)parameters[r*stride+2+j]=previous.Data.Modes[r].StaticVector[j]/Math.Sqrt(scale);
+        var initialModes=seeds.Select((seed,r)=>new MatrixRealMode(seed.PoleKey,searchSettings is { } fs?Math.Clamp(seed.FrequencyHz,fs.Bounds[r].MinimumFrequencyHz,fs.Bounds[r].MaximumFrequencyHz):seed.FrequencyHz,
+            searchSettings is { } zs?Math.Clamp(seed.DampingRatio,zs.Bounds[r].MinimumDampingRatio,zs.Bounds[r].MaximumDampingRatio):seed.DampingRatio,
+            parameters.SubVector(r*stride+2,dofs).Select(v=>v*Math.Sqrt(scale)).ToArray())).ToArray();
+        var best=Evaluate(parameters,false); var initialError=best.Residual.L2Norm()/y.L2Norm(); var lambda=.001; var stop=SharedRefinementStop.IterationLimit; var iterations=0;
         for(var iteration=0;iteration<MatrixRealModalFit.MaximumIterations;iteration++)
         {
             token.ThrowIfCancellationRequested(); iterations=iteration+1; progress?.Report(iterations);
             var evaluated=Evaluate(parameters,true); best=evaluated; var jacobian=evaluated.Jacobian!;
             var gradient=jacobian.TransposeThisAndMultiply(best.Residual);
+            if(searchSettings is not null) for(var j=0;j<dimension;j++)
+                if(low[j]==high[j] || parameters[j]<=low[j]+1e-12&&gradient[j]>0 || parameters[j]>=high[j]-1e-12&&gradient[j]<0)
+                {gradient[j]=0;jacobian.SetColumn(j,Vector<double>.Build.Dense(rows));}
             if(best.Residual.L2Norm()<1e-10*y.L2Norm() || gradient.InfinityNorm()<1e-11*Math.Max(1,best.Residual.L2Norm()))
             { stop=SharedRefinementStop.Converged;break; }
             var norms=Enumerable.Range(0,dimension).Select(j=>Math.Max(jacobian.Column(j).L2Norm(),1e-12)).ToArray(); var accepted=false;
@@ -95,16 +123,16 @@ public static class MatrixRealModalFitter
             if(!accepted) { stop=SharedRefinementStop.NoProgress;break; }
             if(stop==SharedRefinementStop.Converged) break;
         }
-        if(Enumerable.Range(0,dimension).Any(j=>Math.Min(parameters[j]-low[j],high[j]-parameters[j])<1e-7)) stop=SharedRefinementStop.Boundary;
+        if(searchSettings is null && Enumerable.Range(0,dimension).Any(j=>Math.Min(parameters[j]-low[j],high[j]-parameters[j])<1e-7)) stop=SharedRefinementStop.Boundary;
         token.ThrowIfCancellationRequested();
         var modes=seeds.Select((s,r)=>
         {
             var vector=parameters.SubVector(r*stride+2,dofs).Select(v=>v*Math.Sqrt(scale)).ToArray();
             if(vector[MatrixRealModalFit.Anchor(vector)]<0) vector=vector.Select(v=>-v).ToArray();
-            return new MatrixRealMode(s.PoleKey,Math.Exp(parameters[r*stride]),Math.Clamp(Math.Exp(parameters[r*stride+1]),.0001,.199),vector);
+            return new MatrixRealMode(s.PoleKey,searchSettings is { } fs?Math.Clamp(Math.Exp(parameters[r*stride]),fs.Bounds[r].MinimumFrequencyHz,fs.Bounds[r].MaximumFrequencyHz):Math.Exp(parameters[r*stride]),Math.Clamp(Math.Exp(parameters[r*stride+1]),searchSettings?.Bounds[r].MinimumDampingRatio??.0001,searchSettings?.Bounds[r].MaximumDampingRatio??.199),vector);
         }).ToArray();
-        return new(baseline,new(MatrixRealModalFit.Algorithm,input.Fingerprint,input.MinimumHz,input.MaximumHz,seeds,modes,
-            best.Upper.Select(v=>v*scale).ToArray(),best.Lower.Select(v=>v*scale*wRef*wRef).ToArray(),iterations,stop));
+        return new(baseline,new(searchSettings is null?MatrixRealModalFit.Algorithm:MatrixRealModalFit.BoundedAlgorithm,input.Fingerprint,input.MinimumHz,input.MaximumHz,seeds,modes,
+            best.Upper.Select(v=>v*scale).ToArray(),best.Lower.Select(v=>v*scale*wRef*wRef).ToArray(),iterations,stop,searchSettings,searchSettings is null?null:initialModes,searchSettings is null?null:initialError));
 
         Evaluation Evaluate(Vector<double> x,bool withJacobian)
         {

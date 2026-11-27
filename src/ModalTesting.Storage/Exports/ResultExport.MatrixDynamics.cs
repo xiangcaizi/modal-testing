@@ -22,7 +22,7 @@ public sealed partial class ResultExport
         ? ["格式","算法","输入指纹","频段下限 Hz","频段上限 Hz","归一化方式","复核状态","复核原因","模态编号","频率 Hz","阻尼比（无量纲）","参考自由度索引（从零）","参考自由度","测点等效质量 kg","阻尼系数 N·s/m","刚度 N/m",..model.Input.Layout.Rows.Select(d=>"参与分量 "+d.Label)]
         : ["schema","algorithm","input_fingerprint","minimum_hz","maximum_hz","normalization","review_status","review_reason","mode_number","frequency_hz","damping_ratio","reference_index","reference_dof","mass_kg","damping_n_s_per_m","stiffness_n_per_m",..Enumerable.Range(1,model.Input.Layout.Rows.Count).Select(i=>"phi_"+i)];
     internal static IEnumerable<object?[]> MatrixParameterRows(MatrixRealModalFit model,bool chinese) => model.Parameters.Select(p=>(object?[])
-        ["modal-matrix-dynamics-v1",MatrixRealModalFit.Algorithm,model.Input.Fingerprint,model.Input.MinimumHz,model.Input.MaximumHz,
+        ["modal-matrix-dynamics-v1",model.Data.Algorithm,model.Input.Fingerprint,model.Input.MinimumHz,model.Input.MaximumHz,
         chinese?"每阶最强测量自由度为 +1":"strongest-measured-dof-positive-v1",chinese?(model.NeedsReview?"需复核，可导出":"当前拟合条件满足"):(model.NeedsReview?"needs-review":"fit-criteria-met"),
         string.Join("；",model.ReviewReasons),p.Number,p.FrequencyHz,p.DampingRatio,p.ReferenceIndex,p.Reference,p.MassKg,p.DampingNsPerM,p.StiffnessNPerM,..p.Shape.Cast<object?>()]);
     internal static string[] MatrixCurveHeaders(bool chinese) => chinese
@@ -41,7 +41,7 @@ public sealed partial class ResultExport
     }
     internal static object MatrixMetadata(MatrixRealModalFit fit) => new
     {
-        schema="modal-matrix-dynamics-v1",algorithm=MatrixRealModalFit.Algorithm,input_fingerprint=fit.Input.Fingerprint,
+        schema="modal-matrix-dynamics-v1",algorithm=fit.Data.Algorithm,input_fingerprint=fit.Input.Fingerprint,
         response_unit="m/N",frequency_unit="Hz",minimum_hz=fit.Input.MinimumHz,maximum_hz=fit.Input.MaximumHz,
         normalization="strongest-measured-dof-positive-v1",review_status=fit.NeedsReview?"needs-review":"fit-criteria-met",review_reasons=fit.ReviewReasons,
         iterations=fit.Data.Iterations,stop=fit.Data.Stop.ToString(),relative_error=fit.RelativeError,cell_relative_errors=fit.RelativeErrors,reciprocity_error=fit.ReciprocityError,

@@ -13,6 +13,7 @@
   <TabControl x:Name="ResultTabs" IsEnabled="{Binding HasCommonCurrent}" SelectionChanged="ResultPageChanged">
    <TabItem Header="模态参数" Style="{StaticResource WorkspaceTabItem}">
     <StackPanel Margin="12">
+     <TextBlock Text="{Binding CommonBoundaryNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Margin="0,0,0,8" />
      <DataGrid x:Name="Parameters" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="Column">
       <DataGrid.Columns>
        <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="60" />
@@ -30,7 +31,7 @@
       <TextBlock Text="{Binding CommonMode.Reference, StringFormat='参考自由度：{0}'}" />
       <TextBlock Text="质量、阻尼、刚度随归一化参考确定；导出参数表同时保留各方向参与分量。" TextWrapping="Wrap" Margin="0,8,0,0" />
      </StackPanel>
-     <Expander Header="本次计算详情" Margin="0,12,0,0"><TextBlock Text="{Binding CommonCurrentReview}" TextWrapping="Wrap" Margin="8" /></Expander>
+     <Expander Header="本次计算详情" Margin="0,12,0,0"><StackPanel Margin="8"><TextBlock Text="{Binding CommonCurrentReview}" TextWrapping="Wrap" /><TextBlock Text="{Binding CommonAppliedSearch}" TextWrapping="Wrap" Margin="0,8,0,0" /></StackPanel></Expander>
     </StackPanel>
    </TabItem>
    <TabItem Header="频响与误差" Style="{StaticResource WorkspaceTabItem}">

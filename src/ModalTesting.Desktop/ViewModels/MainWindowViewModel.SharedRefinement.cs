@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand CancelSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ClearSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ExportSharedRefinementCommand { get; private set; } = null!;
-    private bool CanRefineShared => !IsBusy && !CommonSelectionPending && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
+    private bool CanRefineShared => !IsBusy && !CommonSelectionPending && SharedSearch.Error.Length == 0 && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
     private void InitializeSharedRefinement()
     {
         RefineSharedEqualCommand = new(() => _ = RefineSharedAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineShared);
@@ -55,10 +55,11 @@ public sealed partial class MainWindowViewModel
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
         try
         {
+            var settings = SharedSearch.Read();
             IsBusy = true; ErrorMessage = ""; StatusText = "正在精修共同频率、阻尼与逐响应留数…";
             var confirmed = SharedNoiseAssumptionsConfirmed;
-            var progress = new Progress<int>(i => { if (ReferenceEquals(sharedCancellation, cancel)) StatusText = $"参数精修：迭代 {i}/{SharedModalRefinement.MaximumIterations}，可取消…"; });
-            var result = await Task.Run(() => SharedModalRefiner.Refine(baseline, weighting, confirmed, cancel.Token, progress), cancel.Token);
+            var progress = new Progress<int>(i => { if (ReferenceEquals(sharedCancellation, cancel)) StatusText = $"参数精修：迭代 {i}/{SharedModalRefinement.MaximumBoundedIterations}，可取消…"; });
+            var result = await Task.Run(() => SharedModalRefiner.Refine(baseline, weighting, confirmed, cancel.Token, progress, settings), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestoreSharedAdvanced(result.WithCurrentResult(CommonModalResultKind.ComplexRefinement)); CommonWorkflowStep=2; MarkProjectChanged(); StatusText = "精修完成。请复核前后参数及曲线，按 Ctrl+S 保存。";
         }
         catch (OperationCanceledException) { StatusText = "已取消精修，原分析和已有精修结果保留。"; }

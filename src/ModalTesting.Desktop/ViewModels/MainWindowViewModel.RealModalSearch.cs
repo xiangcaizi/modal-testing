@@ -9,7 +9,8 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private readonly Action changed;
-    public int Number { get; }
+    public int Number { get; private set; }
+    internal void SetNumber(int value) { Number=value;PropertyChanged?.Invoke(this,new(nameof(Number))); }
     public string PoleKey { get; }
     private string minimumHz,maximumHz,minimumDamping,maximumDamping;
     public RealModalBoundRow(int number,RealModalBounds bounds,Action changed)

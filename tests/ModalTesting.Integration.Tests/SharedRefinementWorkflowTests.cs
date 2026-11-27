@@ -42,7 +42,7 @@ public sealed class SharedRefinementWorkflowTests : IDisposable
         {
             var path = Path.Combine(directory, content + ".csv");
             Assert.True(await vm.ExportAnalysisVersionAsync(path, content), vm.ErrorMessage);
-            var csv = await File.ReadAllTextAsync(path); Assert.Contains(SharedModalRefinement.Algorithm, csv); Assert.Contains("H1OutputNoise", csv);
+            var csv = await File.ReadAllTextAsync(path); Assert.Contains(SharedModalRefinement.SharedBoundedAlgorithm, csv); Assert.Contains("H1OutputNoise", csv);
         }
         Assert.True(await vm.SaveProjectAsync(FilePath), vm.ErrorMessage);
         var copy = new MainWindowViewModel(); Assert.True(await copy.OpenProjectAsync(FilePath), copy.ErrorMessage);

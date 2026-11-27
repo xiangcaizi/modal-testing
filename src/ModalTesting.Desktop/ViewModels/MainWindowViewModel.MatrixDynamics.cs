@@ -13,7 +13,7 @@ public sealed partial class MainWindowViewModel
     private MatrixModalParameter? matrixDynamicsMode;
     public MatrixRealModalFit? MatrixDynamics => Polyreference?.RealModal;
     public bool MatrixDynamicsExpanded { get=>matrixDynamicsExpanded; set=>Set(ref matrixDynamicsExpanded,value); }
-    public IReadOnlyList<MatrixModalParameter> MatrixDynamicsModes => MatrixDynamics?.Parameters??[];
+    public IReadOnlyList<MatrixModalParameter> MatrixDynamicsModes => MatrixDynamics?.Parameters.OrderBy(p=>p.Number).ToArray()??[];
     public MatrixModalParameter? MatrixDynamicsMode
     {
         get=>matrixDynamicsMode;
@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if(IsBusy || CommonSelectionPending || Polyreference?.Reconstruction is not { } fit) return false;
+            if(IsBusy || CommonSelectionPending || MatrixSearch.Error.Length > 0 || Polyreference?.Reconstruction is not { } fit) return false;
             try { MatrixRealModalFit.ValidateInput(fit); return true; } catch(ArgumentException) { return false; }
         }
     }
@@ -67,9 +67,10 @@ public sealed partial class MainWindowViewModel
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);sharedCancellation=cancel;
         try
         {
+            var settings=MatrixSearch.ReadMatrix();
             IsBusy=true;ErrorMessage="";StatusText="正在联合拟合耦合实模态…";RefreshMatrixDynamics();
             var progress=new Progress<int>(i=> { if(ReferenceEquals(sharedCancellation,cancel)) StatusText=$"耦合动力学拟合：迭代 {i}/{MatrixRealModalFit.MaximumIterations}…"; });
-            var fit=await Task.Run(()=>MatrixRealModalFitter.Fit(baseline,cancel.Token,progress),cancel.Token);
+            var fit=await Task.Run(()=>MatrixRealModalFitter.Fit(baseline,cancel.Token,progress,settings,result.RealModal),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             RestorePolyreference(new(result.Scan,baseline,fit.Data,CommonModalResultKind.RealModal),restoreSettings:false);MatrixDynamicsExpanded=true;CommonWorkflowStep=2;
             MarkProjectChanged();StatusText=MatrixDynamicsSummary;

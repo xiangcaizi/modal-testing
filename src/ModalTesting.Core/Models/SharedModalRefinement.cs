@@ -67,6 +67,7 @@ public sealed class SharedModalRefinement
     public const string Algorithm = "simo-variable-projection-log-poles-h1-diagonal-v1";
     public const string SingleAlgorithm = "siso-variable-projection-log-poles-h1-diagonal-v1";
     public const string SingleExpandedAlgorithm = "siso-variable-projection-expanded-frequency-v2";
+    public const string SharedBoundedAlgorithm = "simo-variable-projection-user-bounds-v2";
     public const string SingleBoundedAlgorithm = "siso-variable-projection-user-bounds-v3";
     public const int MaximumBoundedIterations = 100;
     public const int MaximumIterations = 40;
@@ -74,7 +75,7 @@ public sealed class SharedModalRefinement
     public SharedModalRefinement(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data) : this(new ModalRefinementInput(input), baseline, data) { }
     public SharedModalRefinement(ModalRefinementInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data)
     {
-        var bounded = input.IsSingleResponse && data?.Algorithm == SingleBoundedAlgorithm;
+        var bounded = data?.Algorithm == (input.IsSingleResponse ? SingleBoundedAlgorithm : SharedBoundedAlgorithm);
         var expanded = input.IsSingleResponse && data?.Algorithm == SingleExpandedAlgorithm;
         if (data is null || !bounded && !expanded && data.Algorithm != (input.IsSingleResponse ? SingleAlgorithm : Algorithm) || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
             data.Iterations < 0 || data.Iterations > (bounded ? MaximumBoundedIterations : expanded ? MaximumExpandedIterations : MaximumIterations) || data.Poles is null || data.Channels is null ||
@@ -94,6 +95,9 @@ public sealed class SharedModalRefinement
             for(var i=0;i<data.Seeds.Count;i++)
                 if(data.Seeds[i] is not { } seed || seed.PoleKey!=data.Poles[i].OriginalKey || !double.IsFinite(seed.FrequencyHz)||seed.FrequencyHz<=0||!double.IsFinite(seed.DampingRatio)||seed.DampingRatio<=0||seed.DampingRatio>=1)
                     throw new ArgumentException("保存的复数精修初值无效。");
+            if(!input.IsSingleResponse && data.SearchSettings.SeedSource==ComplexModalSeedSource.Original &&
+                !data.Seeds.SequenceEqual(baseline[0].SelectedPoles.Select(p=>new RealModalSeed(p.Key,p.FrequencyHz,p.DampingRatio))))
+                throw new ArgumentException("共同精修的原重构初值与已选极点不一致。");
         }
         else if(data.SearchSettings is not null || data.Seeds is not null || data.InitialWeightedError is not null)
             throw new ArgumentException("旧精修算法不能携带自定义搜索范围。");

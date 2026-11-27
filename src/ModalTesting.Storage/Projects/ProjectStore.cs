@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 39;
+    public const int FormatVersion = 40;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -164,6 +164,10 @@ public sealed partial class ProjectStore
         else if (document.Version >= 14 && document.SignalSetup?.Channels.Any(c => c.Sensor is not null) == true)
             throw new FormatException("工程缺少已绑定传感器的档案。");
         if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 40 && (
+            new[] { document.AdvancedSharedModal }.Concat(document.AnalysisVersions?.Select(v => v?.Shared) ?? []).Any(s => s?.Refinement is { } r && (r.SearchSettings is not null || r.Seeds is not null || r.InitialWeightedError is not null || r.Algorithm == SharedModalRefinement.SharedBoundedAlgorithm)) ||
+            new[] { document.Polyreference }.Concat(document.AnalysisVersions?.Select(v => v?.Polyreference) ?? []).Any(p => p?.RealModal is { } r && (r.SearchSettings is not null || r.InitialModes is not null || r.InitialRelativeError is not null || r.Algorithm == MatrixRealModalFit.BoundedAlgorithm))))
+            throw new FormatException("共同精修自定义搜索范围需要工程格式版本 40。");
         if (document.Version < 39 && (document.Workbench?.CommonMethod is not null || document.AdvancedSharedModal?.CurrentResult is not null || document.Polyreference?.CurrentResult is not null ||
             document.AnalysisVersions?.Any(v => v?.Shared?.CurrentResult is not null || v?.Polyreference?.CurrentResult is not null) == true))
             throw new FormatException("共同模态当前结果选择需要工程格式版本 39。");

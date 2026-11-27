@@ -1,0 +1,66 @@
+{
+  "version": "0.75.0",
+  "date": "2026-11-27",
+  "projectFormat": 40,
+  "status": "passed",
+  "scope": "Common complex and reciprocal matrix refinement: per-mode bounds, fixed parameters, continuation, save/reopen and Chinese/English CSV consistency.",
+  "suiteReports": [
+    {
+      "report": "artifacts/test-results/common-search-final/verified-075_net10.0_20261127152452.trx",
+      "total": 208,
+      "passed": 208,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-search-final/verified-075_net10.0_20261127152458.trx",
+      "total": 101,
+      "passed": 101,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-search-final/verified-075_net10.0_20261127152459.trx",
+      "total": 404,
+      "passed": 404,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-search-final/verified-075_net10.0_20261127152529.trx",
+      "total": 356,
+      "passed": 356,
+      "failed": 0
+    },
+    {
+      "report": "artifacts/test-results/common-search-final/verified-075_net10.0_20261127152554.trx",
+      "total": 452,
+      "passed": 452,
+      "failed": 0
+    }
+  ],
+  "distinctTestsPassed": 1521,
+  "ui": [
+    {
+      "report": "artifacts/validation/common-current/20261127-072558/report.json",
+      "hardwareCalls": 0,
+      "bindingErrors": [],
+      "screenshots": 34
+    }
+  ],
+  "checks": [
+    "Shared equal-channel and H1 weighted fixed poles and continuation",
+    "Fourth shared mode damping upper-bound identification independent of stop",
+    "Independent reciprocal matrix mass and participation recovery with fixed poles",
+    "Matrix continuation preserves prior full vectors and same objective",
+    "Reordered fixed modes keep keys, parameters and displayed mode numbers aligned",
+    "Invalid bounds and missing prior result rejected; cancellation supported",
+    "Draft edits do not alter displayed or exported applied results",
+    "Both paths persist applied bounds, seeds and continuation through project v40",
+    "Chinese/English common CSV includes actual algorithm, seed source, objective and per-mode states",
+    "Older format rejects new common refinement fields, including named versions",
+    "WPF cell editing, invalid input disables fit, continuation checkbox, details and 760/960/1200 widths"
+  ],
+  "limitations": [
+    "Refinement remains local least squares; wider bounds do not guarantee a global or physical solution",
+    "Matrix model requires a complete reciprocal real-mode coordinate matrix",
+    "No hardware measurement or user-project modification in this validation"
+  ]
+}

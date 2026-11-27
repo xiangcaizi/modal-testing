@@ -1,7 +1,8 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.MatrixDynamicsPanel"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:ModalTesting.Desktop.Views">
  <StackPanel Margin="8">
-  <TextBlock Text="{Binding MatrixDynamicsInputStatus}" TextWrapping="Wrap" Margin="0,0,0,10" />
+  <local:CommonSearchPanel DataContext="{Binding MatrixSearch}" IsEnabled="{Binding DataContext.CanImport, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+     <TextBlock Text="{Binding MatrixDynamicsInputStatus}" TextWrapping="Wrap" Margin="0,0,0,10" />
   <WrapPanel>
    <Button Content="计算耦合实模态" Command="{Binding FitMatrixDynamicsCommand}" Margin="0,0,8,8" />
    <Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,8,8" />

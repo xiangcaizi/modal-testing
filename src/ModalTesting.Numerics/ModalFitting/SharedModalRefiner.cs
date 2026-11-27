@@ -9,9 +9,11 @@ namespace ModalTesting.Numerics.ModalFitting;
 public static class SharedModalRefiner
 {
     public static AdvancedSharedModalResult Refine(AdvancedSharedModalResult baseline, SharedRefinementWeighting weighting,
-        bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
+        bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null, ComplexModalSearchSettings? searchSettings = null)
     {
-        var data = RefineData(new ModalRefinementInput(baseline.Input), baseline.Scan, weighting, assumptionsConfirmed, token, progress);
+        var seeds = searchSettings?.SeedSource == ComplexModalSeedSource.PreviousComplex
+            ? baseline.Refinement?.Data.Poles.Select(p => new RealModalSeed(p.OriginalKey,p.FrequencyHz,p.DampingRatio)).ToArray() ?? throw new ArgumentException("尚无可继续的共同复数精修。") : null;
+        var data = RefineData(new ModalRefinementInput(baseline.Input), baseline.Scan, weighting, assumptionsConfirmed, token, progress, searchSettings: searchSettings, sharedSeeds: seeds);
         return new(baseline.Input, baseline.Channels, baseline.Consistency, data);
     }
     public static AdvancedModalResult RefineSingle(AdvancedModalResult baseline, ModalTesting.Core.Signals.SignalTransferInput? transfer,
@@ -36,16 +38,15 @@ public static class SharedModalRefiner
         return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data, realModal: baseline.RealModal?.Data);
     }
     private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
-        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05, ComplexModalSearchSettings? searchSettings = null)
+        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05, ComplexModalSearchSettings? searchSettings = null, IReadOnlyList<RealModalSeed>? sharedSeeds = null)
     {
         token.ThrowIfCancellationRequested();
         if(searchSettings is not null)
         {
-            if(!input.IsSingleResponse)throw new ArgumentException("自定义逐阶范围仅用于单条频响精修。");
             searchSettings.Validate(baseline.Selected.Select(p=>p.PoleKey).ToArray());
             searchSettings=searchSettings with {Bounds=Array.AsReadOnly(searchSettings.Bounds.ToArray())};
         }
-        var initial = ComplexModalSearchSettings.Seeds(baseline,searchSettings?.SeedSource??ComplexModalSeedSource.Original);
+        var initial = sharedSeeds ?? ComplexModalSearchSettings.Seeds(baseline,searchSettings?.SeedSource??ComplexModalSeedSource.Original);
         if(initial.Any(s=>!double.IsFinite(s.FrequencyHz)||s.FrequencyHz<=0||!double.IsFinite(s.DampingRatio)||s.DampingRatio<=0||s.DampingRatio>=1))throw new ArgumentException("初值频率须为正，阻尼比须在 0 与 1 之间。");
         if (initial.Count is < 1 or > 8 || (long)input.Channels.Count * input.Channels[0].Samples.Count > 40_000)
             throw new ArgumentException("先提交 1—8 个极点的重构；精修首版最多处理 4 万个复数频点。");
@@ -124,7 +125,7 @@ public static class SharedModalRefiner
         }
         if (searchSettings is null && Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
         token.ThrowIfCancellationRequested();
-        return new SharedRefinementData(searchSettings is not null ? SharedModalRefinement.SingleBoundedAlgorithm : input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null,searchSettings,searchSettings is null?null:initial.ToArray(),searchSettings is null?null:initialWeightedError);
+        return new SharedRefinementData(searchSettings is not null ? (input.IsSingleResponse ? SharedModalRefinement.SingleBoundedAlgorithm : SharedModalRefinement.SharedBoundedAlgorithm) : input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null,searchSettings,searchSettings is null?null:initial.ToArray(),searchSettings is null?null:initialWeightedError);
 
         Evaluation Evaluate(Vector<double> parameters)
         {
