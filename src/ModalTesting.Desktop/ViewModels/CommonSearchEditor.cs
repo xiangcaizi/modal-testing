@@ -14,10 +14,10 @@ public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
     private string[] displayKeys=[];
     private string applyError="";
     public bool CanContinue { get; private set; }
-    public bool ContinuePrevious { get=>continuePrevious; set { continuePrevious=value;Notify(); } }
-    public string FrequencyPercent {get=>frequencyPercent;set{frequencyPercent=value;Notify();}}
-    public string MinimumDampingPercent {get=>minimumDamping;set{minimumDamping=value;Notify();}}
-    public string MaximumDampingPercent {get=>maximumDamping;set{maximumDamping=value;Notify();}}
+    public bool ContinuePrevious { get=>continuePrevious; set { if(continuePrevious==value)return;continuePrevious=value;Edited(); } }
+    public string FrequencyPercent {get=>frequencyPercent;set{if(frequencyPercent==value)return;frequencyPercent=value;Edited();}}
+    public string MinimumDampingPercent {get=>minimumDamping;set{if(minimumDamping==value)return;minimumDamping=value;Edited();}}
+    public string MaximumDampingPercent {get=>maximumDamping;set{if(maximumDamping==value)return;maximumDamping=value;Edited();}}
     public IReadOnlyList<RealModalBoundRow> Rows {get;private set;}=[];
     public RelayCommand ApplyDefaultsCommand => apply ??= new(ApplyDefaults,()=>Rows.Count>0);
     private RelayCommand? apply;

@@ -134,7 +134,10 @@ public sealed partial class MainWindowViewModel
         try
         {
             var export = comparison ? ResultExport.PrepareVersionComparison(new(versionA, versionB ?? throw new ArgumentException("请选择版本 B。")), versionModeA?.Key, versionModeB?.Key)
-                : ResultExport.Prepare(versionA.Snapshot, new(versionA.IsSingle ? ExportSource.AdvancedModes : versionA.Snapshot.Polyreference is not null ? ExportSource.PolyreferenceModes : ExportSource.AdvancedSharedModes, content, ExportFormat.Csv));
+                : ResultExport.Prepare(versionA.Snapshot, new(versionA.IsSingle ? ExportSource.AdvancedModes : versionA.Snapshot.Polyreference is not null ? ExportSource.PolyreferenceModes : ExportSource.AdvancedSharedModes, content, ExportFormat.Csv,
+                    ResultSelection: content is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison ? versionA.Single?.CurrentResult switch
+                    { SingleModalResultKind.ComplexRefinement=>DynamicsResultSelection.Refinement, SingleModalResultKind.RealModal=>DynamicsResultSelection.RealModal, _=>DynamicsResultSelection.Original } : DynamicsResultSelection.Original,
+                    TableLanguage: content is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.CommonParameters or ExportContent.CommonCurves or ExportContent.CommonContributions or ExportContent.CommonShapes ? DynamicsTableLanguage.Chinese : DynamicsTableLanguage.English));
             IsBusy = true; await new ResultExportWriter().WriteFileAsync(path, export, overwrite); ErrorMessage = ""; StatusText = "已导出历史版本 CSV；当前工作结果保持不变。"; return true;
         }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { ErrorMessage = "版本导出失败：" + e.Message; return false; }

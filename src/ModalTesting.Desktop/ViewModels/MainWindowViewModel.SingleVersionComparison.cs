@@ -65,10 +65,11 @@ public sealed partial class MainWindowViewModel
             }
             if (versionA.Single is { Selected.Count: > 0 } r)
             {
-                var current = r.RefinementAdopted ? ExportContent.RefinementParameters : ExportContent.Parameters;
-                var index = values.FindIndex(v => v.Kind == current);
-                values.RemoveAt(index); values.Insert(0, new(current, "A：当前使用参数 · " + r.ResultOrigin));
+                values.Insert(0,new(ExportContent.DynamicsComparison,"A：当前实测、拟合与残差 · "+r.ResultOrigin));
+                values.Insert(0,new(ExportContent.DynamicsParameters,"A：当前模态参数 · "+r.ResultOrigin));
             }
+            else if(versionA.CommonResult is { } common)
+                values.InsertRange(0,CommonExportContents.Select(c=>new ExportContentOption(c.Kind,"A："+c.Label+" · "+common.Label)));
             return values;
         }
     }

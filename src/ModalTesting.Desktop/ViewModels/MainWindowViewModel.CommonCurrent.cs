@@ -70,7 +70,11 @@ public sealed partial class MainWindowViewModel
     }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null));
     public RelayCommand ClearCommonRefinementCommand => clearCommonRefinementCommand ??= new(() =>
     {
-        if (UsePolyreference && Polyreference is { } p) RestorePolyreference(new(p.Scan, p.Reconstruction), restoreSettings: false);
+        if (UsePolyreference && Polyreference is { } p)
+        {
+            Polyreference=new(p.Scan,p.Reconstruction);Changed(nameof(Polyreference));
+            RefreshMatrixDynamics();RebuildPolyFit();RefreshPolyreferenceCommands();
+        }
         else ClearSharedRefinementCommand.Execute(null);
         CommonWorkflowStep = 2; MarkProjectChanged(); RefreshCommonCurrent();
     }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null));

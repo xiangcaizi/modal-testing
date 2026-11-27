@@ -11,6 +11,7 @@ using ModalTesting.Desktop;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
 using ModalTesting.Numerics.ModalFitting;
+using ModalTesting.Storage.Exports;
 using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 
@@ -80,6 +81,11 @@ internal static partial class Program
                 Require(editor.Error.Length>0 && !(matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Invalid WPF edit did not disable fitting");
                 edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();grid.CommitEdit(DataGridEditingUnit.Row,true);
                 Require(editor.Error.Length==0,"Valid WPF edit not applied");
+                var defaultFrequency=Descendants(searchPanel).OfType<TextBox>().Single(t=>t.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path=="FrequencyPercent");
+                defaultFrequency.Text="-1";defaultFrequency.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                editor.ApplyDefaultsCommand.Execute(null);Require(editor.Error.Length>0,"Invalid defaults accepted");
+                defaultFrequency.Text="20";defaultFrequency.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                Require(editor.Error.Length==0 && (matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Corrected defaults left fitting disabled");
                 var continueBox=Descendants(searchPanel).OfType<CheckBox>().Single();Require(continueBox.IsEnabled,"Continuation unavailable");
                 continueBox.IsChecked=true;await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);Require(editor.ContinuePrevious,"Continuation checkbox not bound");
                 var selected = vm.SelectedCommonResult.Kind; Require(await vm.SaveProjectAsync(path), vm.ErrorMessage);
@@ -89,9 +95,26 @@ internal static partial class Program
                 vm.CommonWorkflowStep = 2; Require(vm.PrepareCommonExport(), "Export not available");
                 await Render(prefix + "-export", 760, 600);
                 Require(await vm.ExportResultsAsync(Path.Combine(output, prefix + "-参数.csv")), vm.ErrorMessage);
+                vm.AnalysisVersionName=prefix+" · 当前结果";Require(vm.SaveAnalysisVersion(),vm.ErrorMessage);
+                var saved=vm.CommonCurrent!;var history=new AnalysisVersionsWindow(vm,false);PrepareOffscreen(history);history.Show();
+                try
+                {
+                    var shot=Path.Combine(output,prefix+"-saved-history.png");await RenderVersionWindow(history,shot,960,700);images.Add(shot);
+                    Require(((ComboBox)history.FindName("ExportKind")).SelectedItem is ExportContentOption {Kind:ExportContent.CommonParameters},"Saved common default export lost current source");
+                    Require(saved.Modes.Select(m=>m.FrequencyHz).SequenceEqual(vm.VersionAModes.Select(m=>m.FrequencyHz)),"History parameters differ from saved current model");
+                    Require(await vm.ExportAnalysisVersionAsync(Path.Combine(output,prefix+"-历史参数.csv"),vm.VersionExportContent),vm.ErrorMessage);
+                }
+                finally{history.Close();}
+                if(matrix)vm.PolyCandidates[0].Included=!vm.PolyCandidates[0].Included;
+                else vm.SharedAdvancedRows[0].Included=!vm.SharedAdvancedRows[0].Included;
+                var pending=matrix?vm.PolyCandidates.Select(r=>r.Included).ToArray():vm.SharedAdvancedRows.Select(r=>r.Included).ToArray();
+                vm.SelectedTab=7;vm.ClearCommonRefinementCommand.Execute(null);
+                Require(vm.CommonCurrent!.Kind==CommonModalResultKind.Original && vm.CommonSelectionPending,"Removing refinement reset pending selection");
+                Require(pending.SequenceEqual(matrix?vm.PolyCandidates.Select(r=>r.Included):vm.SharedAdvancedRows.Select(r=>r.Included)),"Candidate draft changed on removal");
+                await Render(prefix+"-removed-with-pending-selection",960,700);
             }
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
-            await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
+            await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Common current UI passed: " + output);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }

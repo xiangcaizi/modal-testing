@@ -41,7 +41,12 @@ public sealed partial class MainWindowViewModel
         RefineSharedNoiseCommand = new(() => _ = RefineSharedAsync(SharedRefinementWeighting.H1OutputNoise), () => CanRefineShared && SharedNoiseAssumptionsConfirmed && sharedNoiseUnavailable.Length == 0);
         ClearSharedRefinementCommand = new(() =>
         {
-            var r = AdvancedSharedModal!; RestoreSharedAdvanced(new(r.Input, r.Channels, r.Consistency)); MarkProjectChanged();
+            var r = AdvancedSharedModal!;
+            AdvancedSharedModal = new(r.Input, r.Channels, r.Consistency);
+            var confirmed = sharedNoiseAssumptionsConfirmed;
+            RestoreSharedRefinement();sharedNoiseAssumptionsConfirmed=confirmed;Changed(nameof(SharedNoiseAssumptionsConfirmed));
+            Changed(nameof(AdvancedSharedModal));RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshCommonCurrent();
+            MarkProjectChanged();
         }, () => !IsBusy && AdvancedSharedModal?.Refinement is not null);
         ExportSharedRefinementCommand = new(() =>
         {

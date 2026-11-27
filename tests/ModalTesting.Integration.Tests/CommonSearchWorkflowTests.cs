@@ -8,7 +8,7 @@ using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
-public sealed class CommonSearchWorkflowTests : IDisposable
+public sealed partial class CommonSearchWorkflowTests : IDisposable
 {
     private readonly string directory=Directory.CreateTempSubdirectory("common-search-").FullName;
     private string PathFor(string name)=>Path.Combine(directory,name);

@@ -65,7 +65,11 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.Equal(original.RelativeError, before.Errors.Values.Single()); Assert.Equal(refined.RelativeErrors[0], after.Errors.Values.Single());
         var pair = new ModalVersionComparison(before, after);
         Assert.All(pair.SingleCurves(), row => { Assert.Equal(original.ResponseAt(row.FrequencyHz), row.A); Assert.Equal(refined.ResponseAt(0, row.FrequencyHz), row.B); });
-        Assert.Equal(ExportContent.RefinementParameters, vm.VersionExportContents[0].Kind);
+        Assert.Equal(ExportContent.DynamicsParameters, vm.VersionExportContents[0].Kind);
+        Assert.True(await vm.ExportAnalysisVersionAsync(Path.Combine(directory,"saved-adopted.csv"),vm.VersionExportContent),vm.ErrorMessage);
+        var savedRows=ExportCsv.Read(await File.ReadAllTextAsync(Path.Combine(directory,"saved-adopted.csv")));
+        Assert.All(savedRows,row=>Assert.Equal("复数精修结果",row["结果来源"]));
+        Assert.Equal(refined.Data.Poles.Select(p=>p.FrequencyHz),savedRows.Select(row=>row.Number("固有频率 (Hz)")));
         Assert.True(await vm.SaveProjectAsync(ProjectPath)); Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
         Assert.True(vm.AdvancedModal!.RefinementAdopted); Assert.False(vm.IsDirty);
         vm.VersionA = vm.AnalysisVersions[0]; Assert.True(vm.LoadAnalysisVersion()); Assert.False(vm.AdvancedModal.RefinementAdopted);

@@ -1,0 +1,63 @@
+{
+  "release": "0.75.1",
+  "project_format": 40,
+  "date": "2026-11-27",
+  "baseline": "edffbe037e69ed386a201dd4d0e166bb5a9cc710",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Removing a shared or matrix refinement rebuilt candidate rows and silently discarded pending selection and range drafts.",
+      "fix": "Remove only the fit; refresh plots and commands while preserving pending candidate, band and bounds edits."
+    },
+    {
+      "problem": "After an invalid Apply defaults action, correcting the input could leave the old error and fitting disabled.",
+      "fix": "Clear the stale action error on edits; current values and per-mode bounds are still validated."
+    },
+    {
+      "problem": "Named common versions displayed modes and errors from a different model than the saved current choice; named single real-mode results lacked a matching default export.",
+      "fix": "Project history through the saved current result; default parameters, errors, source labels and Chinese exports agree, including real-mode results."
+    }
+  ],
+  "test_directory": "artifacts/test-results/workflow-audit-20261127",
+  "tests": [
+    { "report": "workflow-audit_net10.0_20261127231105.trx", "suite": "Core", "passed": 208, "failed": 0 },
+    { "report": "workflow-audit_net10.0_20261127231110.trx", "suite": "Acquisition", "passed": 101, "failed": 0 },
+    { "report": "workflow-audit_net10.0_20261127231111.trx", "suite": "Storage", "passed": 404, "failed": 0 },
+    { "report": "workflow-audit_net10.0_20261127231151.trx", "suite": "Numerics", "passed": 356, "failed": 0 },
+    { "report": "workflow-audit-integration-final.trx", "suite": "Integration", "passed": 463, "failed": 0 }
+  ],
+  "total_passed": 1532,
+  "new_regression_cases": 11,
+  "ui_validation": [
+    "artifacts/validation/common-current/20261127-151225/report.json",
+    "artifacts/validation/single-versions-ui/20261127-151225/report.json"
+  ],
+  "baseline_ui_reports": [
+    "artifacts/validation/measurement-workflow/20261127-145913/report.json",
+    "artifacts/validation/single-frf/20261127-145913/report.json",
+    "artifacts/validation/shared-refinement-ui/20261127-145913/report.json",
+    "artifacts/validation/polyreference-ui/20261127-145913/report.json"
+  ],
+  "checks": [
+    "Both shared and matrix paths retain unsubmitted candidate and search drafts when removing a refinement.",
+    "Invalid default range correction unblocks fitting through actual WPF TextBox bindings.",
+    "Common original and refined versions: saved frequency, per-channel error, source and exported parameter values agree after reopen.",
+    "Single original, complex-refined and real-refined versions: saved parameter values and every fitted real/imaginary FRF sample agree with Chinese export; later working selection cannot change them.",
+    "Only-scan history, persistence compatibility, candidate selection, cancellation and legacy explicit diagnostic exports remain covered by the full suite.",
+    "WPF checks passed without binding errors or NI hardware access."
+  ],
+  "crash_check": {
+    "new_crash_reproduced": false,
+    "windows_application_events_checked": "Last three days, Application IDs 1000 and 1026 matching ModalTesting.Desktop",
+    "latest_observed_crash": "2026-11-25 19:05:48 +08:00",
+    "latest_observed_version": "0.72.0",
+    "latest_observed_cause": "Readonly RealModalBoundary.Summary TwoWay binding, already repaired in 0.73.0.",
+    "scope": "Actual offscreen WPF controls, detail expanders and 760/960/1200 widths in common validation; no claim of exhaustive crash absence."
+  },
+  "limitations": [
+    "Isolated fixtures only; no live NI hardware accessed.",
+    "No user project, recording or running window modified.",
+    "Uncalculated search drafts remain session-only; saving/exporting uses the calculated model settings."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.75.1-win-x64.validation.json"
+}

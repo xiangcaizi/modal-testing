@@ -32,9 +32,11 @@ internal static partial class Program
             window = new(vm, true); PrepareOffscreen(window); window.Show();
             await Render("parameters-wide", 1200, 820); await Render("parameters-small", 760, 600);
             var exportKind = (ComboBox)window.FindName("ExportKind");
-            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.Parameters, "Original version default export differs from displayed parameters");
+            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.DynamicsParameters, "Original version default export differs from displayed parameters");
+            Require(await vm.ExportAnalysisVersionAsync(Path.Combine(output,"original-parameters.csv"),vm.VersionExportContent),vm.ErrorMessage);
             vm.VersionA = vm.AnalysisVersions[1]; await Render("adopted-parameters-small", 760, 600);
-            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.RefinementParameters, "Adopted version default export differs from displayed parameters");
+            Require((exportKind.SelectedItem as ExportContentOption)?.Kind == ModalTesting.Storage.Exports.ExportContent.DynamicsParameters, "Adopted version default export differs from displayed parameters");
+            Require(await vm.ExportAnalysisVersionAsync(Path.Combine(output,"refined-parameters.csv"),vm.VersionExportContent),vm.ErrorMessage);
             vm.VersionA = vm.AnalysisVersions[0];
             ((Expander)window.FindName("VersionManagement")).IsExpanded = true; vm.AnalysisMethod = vm.AnalysisMethods.First();
             Require(!window.CanSaveWorking, "Hidden advanced result was offered as current result"); await Render("save-target-guard", 900, 680);

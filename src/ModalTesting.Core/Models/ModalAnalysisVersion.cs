@@ -24,6 +24,8 @@ public sealed class ModalAnalysisVersion
             new MeasurementData(m.Data.Frf, view: m.Data.View, signalTransfer: m.Data.SignalTransfer, advancedModal: singleMeasurementId is not null
                 ? m.Data.AdvancedModal ?? throw new ArgumentException("单响应版本需要已计算的高级扫描。") : null)) : throw new ArgumentException("版本输入不完整。")).ToArray();
         Snapshot = new(items, items[0].Definition.Id, advancedSharedModal: shared, polyreference: polyreference);
+        CommonResult = polyreference?.Reconstruction is not null ? CommonModalSnapshot.From(polyreference) :
+            shared?.Scan.Selected.Count > 0 ? CommonModalSnapshot.From(shared) : null;
         Id = id; Name = name; CreatedUtc = createdUtc; InputIdentity = Identify(items);
     }
     public Guid Id { get; }
@@ -33,17 +35,16 @@ public sealed class ModalAnalysisVersion
     public string InputIdentity { get; }
     public AdvancedModalResult? Single => Snapshot.SelectedMeasurement.Data.AdvancedModal;
     public bool IsSingle => Single is not null;
-    public string Method => Single is { } single ? "单响应 " + single.Options.MethodLabel + " · " + single.ResultOrigin : Snapshot.Polyreference is not null ? "矩阵 pLSCF" : Snapshot.AdvancedSharedModal?.Refinement is { } r
-        ? "共享 LSCF + " + (r.Data.Weighting == SharedRefinementWeighting.H1OutputNoise ? "H1 噪声精修" : "等通道精修") : "共享极点 LSCF";
+    public CommonModalSnapshot? CommonResult { get; }
+    public string ResultOrigin => Single?.ResultOrigin ?? CommonResult?.Label ?? "仅扫描";
+    public string Method => Single is { } single ? "单响应 " + single.Options.MethodLabel + " · " + single.ResultOrigin :
+        (Snapshot.Polyreference is not null ? "矩阵 pLSCF" : "共享极点 LSCF") + " · " + ResultOrigin;
     public double MinimumHz => Single?.Options.MinimumHz ?? Snapshot.Polyreference?.Scan.Input.MinimumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MinimumHz;
     public double MaximumHz => Single?.Options.MaximumHz ?? Snapshot.Polyreference?.Scan.Input.MaximumHz ?? Snapshot.AdvancedSharedModal!.Input.Options.MaximumHz;
-    public IReadOnlyList<VersionMode> Modes => Single is { } single ? single.CurrentParameters.Select(p=>new VersionMode(p.PoleKey,p.FrequencyHz,p.DampingRatio)).ToArray() : Snapshot.Polyreference is { } p
-        ? p.Reconstruction?.Selected.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray() ?? []
-        : Snapshot.AdvancedSharedModal!.Refinement is { } r ? r.Data.Poles.Select(m => new VersionMode(m.OriginalKey, m.FrequencyHz, m.DampingRatio)).ToArray()
-        : Snapshot.AdvancedSharedModal.Scan.SelectedPoles.Select(m => new VersionMode(m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();
-    public IReadOnlyDictionary<Guid, double?> Errors => Single is { } single ? new Dictionary<Guid,double?> { [Snapshot.SelectedMeasurement.Definition.Id] = single.CurrentRelativeError } : Snapshot.Polyreference is { } p
-        ? p.Scan.Input.Measurements.Select((m, i) => (m.Definition.Id, Error: p.Reconstruction?.RelativeErrors[i])).ToDictionary(v => v.Id, v => v.Error)
-        : Snapshot.AdvancedSharedModal!.Input.Channels.Select((c, i) => (c.Definition.Id, Error: (double?)Snapshot.AdvancedSharedModal.Refinement?.RelativeErrors[i] ?? Snapshot.AdvancedSharedModal.Channels[i].RelativeError)).ToDictionary(v => v.Id, v => v.Error);
+    public IReadOnlyList<VersionMode> Modes => Single is { } single ? single.CurrentParameters.Select(p=>new VersionMode(p.PoleKey,p.FrequencyHz,p.DampingRatio)).ToArray() :
+        CommonResult?.Modes.Select(m=>new VersionMode(m.Key,m.FrequencyHz,m.DampingRatio)).ToArray() ?? [];
+    public IReadOnlyDictionary<Guid, double?> Errors => Single is { } single ? new Dictionary<Guid,double?> { [Snapshot.SelectedMeasurement.Definition.Id] = single.CurrentRelativeError } :
+        CommonResult?.Channels.ToDictionary(c=>c.Definition.Id,c=>c.RelativeError) ?? Snapshot.Measurements.ToDictionary(m=>m.Definition.Id,_=>(double?)null);
     public ModalAnalysisVersion Rename(string name) => new(Id, name, CreatedUtc, Snapshot.Measurements, Snapshot.Polyreference, Snapshot.AdvancedSharedModal, IsSingle ? Snapshot.SelectedMeasurement.Definition.Id : null);
     public bool MatchesInputs(IEnumerable<Measurement> current)
     {
