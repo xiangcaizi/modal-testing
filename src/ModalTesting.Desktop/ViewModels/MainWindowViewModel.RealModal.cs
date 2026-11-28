@@ -73,9 +73,9 @@ public sealed partial class MainWindowViewModel
         var drafts=CaptureRefinementDrafts();
         try
         {
+            var settings=ReadRealSearch();
             IsBusy=true;ErrorMessage="";NotifyRealModal();
             var progress=new Progress<int>(i=>{if(ReferenceEquals(advancedCancellation,cancel)) StatusText=$"实模态动力学拟合：第 {i} 次迭代…";});
-            var settings=ReadRealSearch();
             var fit=await Task.Run(()=>RealModalFitter.Fit(baseline,basis,polarity,cancel.Token,progress,searchSettings:settings),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             RestoreAdvanced(new(baseline.Input,baseline.Options,baseline.Orders,baseline.Selected,baseline.UpperResidual,baseline.LowerResidual,

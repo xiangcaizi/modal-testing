@@ -1,0 +1,63 @@
+{
+  "release": "0.77.15",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "45f7a0ec1cd73b332928d7f3ba01286ab5fc4ef5",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Refinement search inputs were restored with G12 formatting. A valid 27.250000000011–27.250000000019 Hz interval became 27.25–27.25 Hz, silently changing a future calculation to a fixed parameter.",
+      "implementation": "Use round-trip editable numbers across single complex, single real-modal, shared complex and matrix real-modal paths. Format and parse ordinary decimal percentages before conversion to double, preserving readable values such as 19.9%; retain floating-point fallback when decimal cannot represent the scale."
+    },
+    {
+      "problem": "The pending-settings comparison could treat a narrow range and a fixed parameter, or a small boundary edit, as unchanged.",
+      "implementation": "Compare frequency bounds exactly, allow only two ULPs of damping unit-conversion roundoff, and always distinguish fixed from searchable bounds. Keep solver stopping and boundary-classification tolerances unchanged."
+    },
+    {
+      "problem": "Malformed boundary text identified only the modal row, while malformed batch defaults did not identify the field. Direct single-refinement calls entered a busy state before parsing invalid settings.",
+      "implementation": "Reuse labeled finite-number parsing, name each frequency/damping limit and default field, and parse single-refinement settings before entering the busy state. Add full-value tooltips to the shared boundary editor."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/refinement-input-before/before.trx",
+    "before": { "failed": 6, "passed": 0 },
+    "initial_fix_report": "artifacts/test-results/refinement-input-after/after.trx",
+    "initial_fix_passed": 6,
+    "targeted_report": "artifacts/test-results/refinement-input-after/expanded.trx",
+    "targeted_passed": 25,
+    "added_regressions_passed": 15,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/refinement-input-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=refinement-input\" --results-directory artifacts/test-results/refinement-input-final",
+    "total_passed": 1734,
+    "core": 208,
+    "storage": 404,
+    "integration": 665,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/refinement-input-final/refinement-input_net10.0_20261128231740.trx",
+      "artifacts/test-results/refinement-input-final/refinement-input_net10.0_20261128231746.trx",
+      "artifacts/test-results/refinement-input-final/refinement-input_net10.0_20261128231838.trx",
+      "artifacts/test-results/refinement-input-final/refinement-input_net10.0_20261128231908.trx",
+      "artifacts/test-results/refinement-input-final/refinement-input_net10.0_20261128231916.trx"
+    ],
+    "verification_order": "All five test suites passed. Release metadata was then incremented; normal Debug solution rebuild and the isolated WPF harness build completed with zero warnings and errors."
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-152002/report.json", "screenshots": 51, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-152002/report.json", "screenshots": 96, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "All four refinement paths perform a real numerical fit using narrow frequency and damping bounds, preserve their ranges after calculation and save/reopen, and recognize both small frequency edits and fixed/searchable transitions.",
+    "Restoring refinement inputs keeps the current model object and parameter CSV unchanged; candidate and unrelated draft behavior is covered by the existing paired recovery tests.",
+    "Common percentages stay readable and extremely small damping percentages remain nonzero through the floating-point fallback. Fixed bounds remain fixed.",
+    "Malformed batch defaults identify frequency offset or damping limit in all four paths, disable fitting immediately and preserve the computed result without entering a busy state. Correcting the input restores fitting.",
+    "Both WPF workflows edit the four actual boundary textboxes, check the mode/field message, disabled/enabled commands, compact-window visibility and complete-value tooltips. Existing result switching, refinement removal, save/reopen and export checks also run."
+  ],
+  "limits": [
+    "This preserves input precision and pending-state semantics; it does not improve measured frequency resolution or identification accuracy.",
+    "Solvers, modal parameter meanings, normalization, signed equivalents and export schemas are unchanged. Project format remains v40.",
+    "The displayed read-only summaries remain abbreviated; editable fields and exported applied settings retain numerical precision.",
+    "Verification uses generated fixtures and isolated WPF windows, with no actual device, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.15-win-x64.validation.json"
+}

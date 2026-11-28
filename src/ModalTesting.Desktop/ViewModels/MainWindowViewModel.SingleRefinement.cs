@@ -98,8 +98,8 @@ public sealed partial class MainWindowViewModel
         var drafts=CaptureRefinementDrafts();
         try
         {
-            IsBusy = true; ErrorMessage = ""; RefreshSingleRefinementCommands();
             var transfer = CurrentSignalTransfer; var confirmed = SingleNoiseConfirmed;var settings=ReadComplexSearch();
+            IsBusy = true; ErrorMessage = ""; RefreshSingleRefinementCommands();
             var progress = new Progress<int>(i => { if (ReferenceEquals(advancedCancellation, cancel)) StatusText = $"单响应参数精修：第 {i} 次迭代，可取消…"; });
             var result = await Task.Run(() => SharedModalRefiner.RefineSingle(baseline, transfer, weighting, confirmed, cancel.Token, progress,settings), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result.WithCurrentResult(SingleModalResultKind.ComplexRefinement, transfer));

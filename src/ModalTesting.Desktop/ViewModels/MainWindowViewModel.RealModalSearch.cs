@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.ViewModels;
@@ -17,7 +16,7 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged
     {
         Number=number;PoleKey=bounds.PoleKey;this.changed=changed;
         minimumHz=Text(bounds.MinimumFrequencyHz);maximumHz=Text(bounds.MaximumFrequencyHz);
-        minimumDamping=Text(100*bounds.MinimumDampingRatio);maximumDamping=Text(100*bounds.MaximumDampingRatio);
+        minimumDamping=ModalSearchInput.PercentText(bounds.MinimumDampingRatio);maximumDamping=ModalSearchInput.PercentText(bounds.MaximumDampingRatio);
     }
     public string MinimumHz {get=>minimumHz;set=>Edit(ref minimumHz,value,nameof(MinimumHz));}
     public string MaximumHz {get=>maximumHz;set=>Edit(ref maximumHz,value,nameof(MaximumHz));}
@@ -28,13 +27,13 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged
     {
         try
         {
-            var b=new RealModalBounds(PoleKey,NumberValue(MinimumHz),NumberValue(MaximumHz),NumberValue(MinimumDampingPercent)/100,NumberValue(MaximumDampingPercent)/100);
+            var b=new RealModalBounds(PoleKey,ModalSearchInput.Number(MinimumHz,"频率下限 (Hz)"),ModalSearchInput.Number(MaximumHz,"频率上限 (Hz)"),
+                ModalSearchInput.Ratio(MinimumDampingPercent,"阻尼下限 (%)"),ModalSearchInput.Ratio(MaximumDampingPercent,"阻尼上限 (%)"));
             b.Validate();return b;
         }
         catch(ArgumentException e) {throw new ArgumentException($"第 {Number} 阶：{e.Message}");}
     }
-    internal static string Text(double n)=>n.ToString("G12",CultureInfo.InvariantCulture);
-    internal static double NumberValue(string text)=>double.TryParse(text,NumberStyles.Float,CultureInfo.InvariantCulture,out var n)&&double.IsFinite(n)?n:throw new ArgumentException("请输入有限数值，使用小数点。");
+    internal static string Text(double n)=>ModalSearchInput.Text(n);
 }
 
 public sealed partial class MainWindowViewModel
@@ -55,7 +54,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ApplyRealModalDefaultsCommand {get;private set;}=null!;
     private RealModalSearchSettings ReadRealSearch()
     {
-        var settings=new RealModalSearchSettings(realSeedSource,RealModalBoundRow.NumberValue(realFrequencyPercent),RealModalBoundRow.NumberValue(realMinimumDampingPercent)/100,RealModalBoundRow.NumberValue(realMaximumDampingPercent)/100,RealModalBoundRows.Select(r=>r.Read()).ToArray());
+        var settings=new RealModalSearchSettings(realSeedSource,ModalSearchInput.Number(realFrequencyPercent,"默认频率偏移 (%)"),ModalSearchInput.Ratio(realMinimumDampingPercent,"默认阻尼下限 (%)"),ModalSearchInput.Ratio(realMaximumDampingPercent,"默认阻尼上限 (%)"),RealModalBoundRows.Select(r=>r.Read()).ToArray());
         settings.Validate(AdvancedModal?.Selected.Select(p=>p.PoleKey).ToArray()??[]);
         if(!RealModalSeedSources.Any(o=>o.Kind==realSeedSource))throw new ArgumentException("所选初值来源已不存在，请重新选择。");
         return settings;
@@ -84,7 +83,7 @@ public sealed partial class MainWindowViewModel
         if(IsBusy||AdvancedModal is not {Selected.Count:>0} baseline)return;
         try
         {
-            var percent=RealModalBoundRow.NumberValue(realFrequencyPercent);var low=RealModalBoundRow.NumberValue(realMinimumDampingPercent)/100;var high=RealModalBoundRow.NumberValue(realMaximumDampingPercent)/100;
+            var percent=ModalSearchInput.Number(realFrequencyPercent,"默认频率偏移 (%)");var low=ModalSearchInput.Ratio(realMinimumDampingPercent,"默认阻尼下限 (%)");var high=ModalSearchInput.Ratio(realMaximumDampingPercent,"默认阻尼上限 (%)");
             var bounds=RealModalSearchSettings.Seeds(baseline,realSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,percent,low,high,baseline.Options.MinimumHz,baseline.Options.MaximumHz)).ToArray();
             new RealModalSearchSettings(realSeedSource,percent,low,high,bounds).Validate(baseline.Selected.Select(p=>p.PoleKey).ToArray());
             SetRealBoundRows(bounds);ErrorMessage="";
@@ -102,8 +101,8 @@ public sealed partial class MainWindowViewModel
         realSeedSource=settings?.SeedSource??(fit?.Data.SeedSource=="refinement"&&HasSingleRefinement?RealModalSeedSource.ComplexRefinement:RealModalSeedSource.Original);
         if(!RealModalSeedSources.Any(o=>o.Kind==realSeedSource))realSeedSource=RealModalSeedSource.Original;
         realFrequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);
-        realMinimumDampingPercent=RealModalBoundRow.Text(100*(settings?.MinimumDampingRatio??.0001));
-        realMaximumDampingPercent=RealModalBoundRow.Text(100*(settings?.MaximumDampingRatio??.199));
+        realMinimumDampingPercent=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??.0001);
+        realMaximumDampingPercent=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??.199);
         var bounds=fit?.Bounds??(AdvancedModal is {Selected.Count:>0} b?RealModalSearchSettings.Seeds(b,realSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,b.Options.MinimumHz,b.Options.MaximumHz)).ToArray():[]);
         SetRealBoundRows(bounds);
         foreach(var name in new[]{nameof(RealModalSeedSources),nameof(SelectedRealModalSeedSource),nameof(RealModalUseRefinementSeed),nameof(RealFrequencyPercent),nameof(RealMinimumDampingPercent),nameof(RealMaximumDampingPercent)})Changed(name);

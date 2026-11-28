@@ -43,7 +43,7 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
         if(force||identity!=key)
         {
             identity=key;continuePrevious=settings?.SeedSource==ComplexModalSeedSource.PreviousComplex&&available;
-            frequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);minimumDamping=RealModalBoundRow.Text(100*(settings?.MinimumDampingRatio??.0001));maximumDamping=RealModalBoundRow.Text(100*(settings?.MaximumDampingRatio??.199));
+            frequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);minimumDamping=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??.0001);maximumDamping=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??.199);
             var bounds=applied??seeds(false).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,low,high)).ToArray();
             Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
         }
@@ -54,7 +54,7 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
     {
         if(continuePrevious&&!CanContinue)throw new ArgumentException("尚无可继续的精修结果。");
         var s=new ComplexModalSearchSettings(continuePrevious?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,
-            RealModalBoundRow.NumberValue(FrequencyPercent),RealModalBoundRow.NumberValue(MinimumDampingPercent)/100,RealModalBoundRow.NumberValue(MaximumDampingPercent)/100,seeds(false).Select(s=>Rows.Single(r=>r.PoleKey==s.PoleKey).Read()).ToArray());
+            ModalSearchInput.Number(FrequencyPercent,"默认频率偏移 (%)"),ModalSearchInput.Ratio(MinimumDampingPercent,"默认阻尼下限 (%)"),ModalSearchInput.Ratio(MaximumDampingPercent,"默认阻尼上限 (%)"),seeds(false).Select(s=>Rows.Single(r=>r.PoleKey==s.PoleKey).Read()).ToArray());
         s.Validate(seeds(false).Select(s=>s.PoleKey).ToArray());return s;
     }
     public RealModalSearchSettings ReadMatrix()
@@ -73,7 +73,7 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
         if (!CanEdit || Rows.Count == 0) return;
         try
         {
-            var percent=RealModalBoundRow.NumberValue(FrequencyPercent);var low=RealModalBoundRow.NumberValue(MinimumDampingPercent)/100;var high=RealModalBoundRow.NumberValue(MaximumDampingPercent)/100;
+            var percent=ModalSearchInput.Number(FrequencyPercent,"默认频率偏移 (%)");var low=ModalSearchInput.Ratio(MinimumDampingPercent,"默认阻尼下限 (%)");var high=ModalSearchInput.Ratio(MaximumDampingPercent,"默认阻尼上限 (%)");
             var bounds=seeds(continuePrevious).Select(s=>RealModalSearchSettings.DefaultBounds(s,percent,low,high,bandLow,bandHigh)).ToArray();
             new ComplexModalSearchSettings(continuePrevious?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,percent,low,high,bounds).Validate(seeds(false).Select(s=>s.PoleKey).ToArray());
             Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";SetDisplayOrder(displayKeys);
@@ -86,7 +86,7 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
         if (!CanEdit || !SettingsPending || appliedSettings is not { } settings) return false;
         continuePrevious=settings.SeedSource==ComplexModalSeedSource.PreviousComplex;
         frequencyPercent=RealModalBoundRow.Text(settings.FrequencyPercent);
-        minimumDamping=RealModalBoundRow.Text(100*settings.MinimumDampingRatio);maximumDamping=RealModalBoundRow.Text(100*settings.MaximumDampingRatio);
+        minimumDamping=ModalSearchInput.PercentText(settings.MinimumDampingRatio);maximumDamping=ModalSearchInput.PercentText(settings.MaximumDampingRatio);
         Rows=settings.Bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
         SetDisplayOrder(displayKeys);Notify();return true;
     }

@@ -95,6 +95,7 @@ internal static partial class Program
                 await Render(real ? "real-after-candidate-review" : "complex-after-candidate-review", 960, 700, (FrameworkElement)view.FindName("RefinementWorkspace"));
                 FrameworkElement settingsPanel = real ? realPanel : Descendants(view).OfType<ComplexModalSettingsPanel>().Single();
                 await ValidateRefinementRecovery(vm, window, settingsPanel, table, false, real, beforeText, output, images);
+                await ValidateRefinementInput(vm, window, settingsPanel, table, false, real, output, images);
                 Require((real?vm.RealModalSearchError:vm.ComplexSearchError).Length==0,"Corrected single bounds did not recover");
             }
             await ValidateSinglePresentation(vm, window, view, output, images);

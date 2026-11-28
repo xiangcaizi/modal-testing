@@ -100,6 +100,7 @@ internal static partial class Program
                     edit = Descendants(grid).OfType<TextBox>().First(t => t.IsVisible);
                 }
                 await ValidateRefinementRecovery(vm, window, searchPanel, grid, true, matrix, oldMinimum, output, images);
+                await ValidateRefinementInput(vm, window, searchPanel, grid, true, matrix, output, images);
                 edit = Descendants(grid).OfType<TextBox>().First(t => t.IsVisible);
                 Require(editor.Error.Length==0,"Valid WPF edit not applied");
                 Descendants(searchPanel).OfType<Expander>().Single().IsExpanded=true;
