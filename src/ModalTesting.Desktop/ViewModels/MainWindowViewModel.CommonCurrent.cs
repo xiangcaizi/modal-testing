@@ -73,7 +73,8 @@ public sealed partial class MainWindowViewModel
     public string CommonCurrentSummary => CommonCurrent is not { } r ? "先在“识别与选模态”中计算所选模态。" : $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响 · {r.MinimumHz:G7}—{r.MaximumHz:G7} Hz";
     public string CommonCurrentReview => CommonCurrent?.Review ?? "";
     public string CommonComponentMeaning => CommonHasMass ? "参考分量为 +1；m、c、k 与这些参与分量配套使用。" : "正坐标下的相对复分量，参考分量归一为 1；不是质量归一化。";
-    private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand;
+    private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand, resetCommonZoomCommand;
+    public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => commonLinkedPlots?.Reset(), () => !IsBusy && HasCommonCurrent);
     public RelayCommand CommonIdentifyCommand => commonIdentifyCommand ??= new(() => CommonWorkflowStep = 1, () => true);
     public RelayCommand CommonResultsCommand => commonResultsCommand ??= new(() => CommonWorkflowStep = 2, () => true);
     public RelayCommand ExportCommonCurrentCommand => commonExportCommand ??= new(() => PrepareCommonExport(), () => !IsBusy && HasCommonCurrent);
@@ -107,7 +108,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshCommonCommands()
     {
-        commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh();
+        commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); resetCommonZoomCommand?.Refresh();
         restoreCommonScanSettingsCommand?.Refresh(); commonInputsCommand?.Refresh();
         sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();
         foreach (var name in new[] { nameof(SharedScanPending), nameof(CommonScanPending), nameof(CommonScanNotice),

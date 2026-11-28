@@ -1,4 +1,5 @@
 using ModalTesting.Core.Models;
+using System.Numerics;
 using OxyPlot;
 using OxyPlot.Annotations;
 using OxyPlot.Axes;
@@ -21,6 +22,11 @@ internal static class CommonModalPlots
 
 internal static class ModalResultPlots
 {
+    internal static double Component(Complex value, string curve) => curve switch
+    {
+        "相位" => value.Magnitude == 0 ? double.NaN : value.Phase * 180 / Math.PI,
+        "实部" => value.Real, "虚部" => value.Imaginary, _ => value.Magnitude
+    };
     public static PlotModel Create(ModalPlotSnapshot result, ModalPlotChannel channel, string curve,
         ModalPlotMode? mode, bool residual = false)
     {
@@ -34,8 +40,7 @@ internal static class ModalResultPlots
         void Add(string name, IEnumerable<FrfSample> samples, OxyColor color, LineStyle style)
         {
             var series = new LineSeries { Title = name, Color = color, LineStyle = style };
-            foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, residual ? s.Magnitude : curve switch
-            { "相位" => s.Value.Phase * 180 / Math.PI, "实部" => s.Value.Real, "虚部" => s.Value.Imaginary, _ => s.Magnitude }));
+            foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, residual ? s.Magnitude : Component(s.Value, curve)));
             plot.Series.Add(series);
         }
         IEnumerable<FrfSample> Residual(IReadOnlyList<FrfSample> samples) => channel.Input.Select((s, k) => new FrfSample(s.FrequencyHz, s.Value - samples[k].Value));

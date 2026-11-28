@@ -45,6 +45,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.15 的 `ModalSearchInput` 共用于四条精修路径，频率文本使用 round-trip 格式，普通百分数先按十进制缩放；极小／极大数仍使用浮点转换。`ModalSearchComparison` 对频率边界逐值比较，阻尼只容许两个 ULP 的单位换算差异，固定／可搜索状态必须一致，避免窄范围修改被原相对容差掩盖。数值字段标签复用 `ModalScanInput`，单条直接提交先解析范围再进入忙状态。`RefinementInputPrecisionWorkflowTests` 覆盖真实拟合、保存重开、恢复、CSV 一致、范围微调、固定切换、极小百分数与错误定位；两套 WPF 回归的 `RefinementInputUiValidation` 编辑实际逐阶输入框，检查四个字段、按钮和紧凑窗口提示。求解器、边界分类及数据格式不变。
 
+0.77.16 将零幅值相位的空值规则收敛到 `ModalResultPlots.Component`，共同结果、单条／共同联动窗口、旧共同图及已存单条分析图保持一致。只对精确零幅值返回 NaN，非零弱值保留相位。共同结果页通过 `ResetCommonZoomCommand` 调用既有 `LinkedFrequencyPlots.Reset`，恢复水平范围及各图纵轴，不重建模型。`ModalPlotWorkflowTests` 覆盖七种原重构／精修组合的五类曲线、叠加、CSV、保存重开、重置和旧分析图；两套 WPF 入口调用 `ModalPlotUiValidation`，检查真实曲线选择器、重置按钮、空缺渲染和紧凑窗口。工程格式与算法不变。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

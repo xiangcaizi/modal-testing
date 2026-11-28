@@ -36,6 +36,7 @@
       <TextBlock Text="频响项" Margin="0,0,8,8" VerticalAlignment="Center" />
       <ComboBox x:Name="ChannelSelector" ItemsSource="{Binding CommonChannels}" SelectedValuePath="Definition.Id" SelectedValue="{Binding CommonChannelId}" DisplayMemberPath="Name" Width="230" Margin="0,0,12,8" AutomationProperties.Name="查看共同模态频响" />
       <ComboBox ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding CommonCurve}" Width="110" Margin="0,0,12,8" AutomationProperties.Name="共同模态曲线形式" />
+      <Button Content="重置缩放" Command="{Binding ResetCommonZoomCommand}" Margin="0,0,12,8" ToolTip="恢复本条频响与残差的完整频段和各自纵轴范围。"/>
       <CheckBox Content="叠加原重构" IsChecked="{Binding CommonCompareOriginal}" IsEnabled="{Binding CanCompareCommonOriginal}" Margin="0,0,0,8" />
      </WrapPanel>
      <oxy:PlotView x:Name="FitPlot" Model="{Binding CommonFitPlot}" Height="300" />

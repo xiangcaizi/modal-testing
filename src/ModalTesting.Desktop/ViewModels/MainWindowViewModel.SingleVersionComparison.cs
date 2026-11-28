@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel
             }
             VersionReconstructionPlot = Plot("版本重构 · " + VersionCurve, VersionCurve == "相位" ? "相位 (°)" : "m/N");
             VersionResidualPlot = Plot("版本残差幅值 · |输入−重构|", "m/N");
-            double Component(Complex v) => VersionCurve switch { "相位" => v.Phase * 180 / Math.PI, "实部" => v.Real, "虚部" => v.Imaginary, _ => v.Magnitude };
+            double Component(Complex v) => ModalResultPlots.Component(v, VersionCurve);
             void Add(PlotModel plot, string title, string color, LineStyle style, Func<VersionCurveSample, double?> value)
             {
                 var series = new LineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style, StrokeThickness = 1.6 };

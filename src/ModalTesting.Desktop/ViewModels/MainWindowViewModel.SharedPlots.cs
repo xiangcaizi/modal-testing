@@ -47,8 +47,7 @@ public sealed partial class MainWindowViewModel
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { SharedInputError = e.Message; }
         Changed(nameof(SharedInputError)); Changed(nameof(CommonInputError)); FocusSharedPoleCommand?.Refresh(); ResetSharedZoomCommand?.Refresh();
     }
-    private static double ModalCurveValue(Complex value, string curve) => curve switch
-    { "相位" => value.Magnitude == 0 ? double.NaN : value.Phase * 180 / Math.PI, "实部" => value.Real, "虚部" => value.Imaginary, _ => value.Magnitude };
+    private static double ModalCurveValue(Complex value, string curve) => ModalResultPlots.Component(value, curve);
     private static string ModalComplexText(Complex z) => $"{z.Magnitude:G6} m/N，{(z.Magnitude == 0 ? "相位不可用" : (z.Phase * 180 / Math.PI).ToString("G6") + "°")}";
     public void SetSharedCursor(double frequency)
     {

@@ -1,0 +1,69 @@
+{
+  "release": "0.77.16",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "b4758fc249aff4c206dfd2bf1b54804dc5f3d67c",
+  "changes": [
+    {
+      "problem": "Zero-magnitude samples appeared as 0-degree phase in the shared plot component and saved single-analysis comparison, while CSV phase values were empty.",
+      "implementation": "Use the common ModalResultPlots.Component helper to represent undefined phase as a gap. Keep finite phase for nonzero values, including 1e-200 fixture samples. Preserve amplitude, real, imaginary and residual values."
+    },
+    {
+      "problem": "The common current result page had no reset-zoom action alongside its curve selector, unlike single analysis and linked viewers.",
+      "implementation": "Expose ResetCommonZoomCommand using the existing LinkedFrequencyPlots.Reset operation. Restore the complete computed frequency interval and each plot's vertical range without recreating or changing the current result."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-plot-before/before.trx",
+    "before": {
+      "failed": 7,
+      "passed": 0
+    },
+    "targeted_report": "artifacts/test-results/modal-plot-after/after.trx",
+    "targeted_passed": 15,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-plot-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-plot\" --results-directory artifacts/test-results/modal-plot-final",
+    "total_passed": 1749,
+    "core": 208,
+    "storage": 404,
+    "integration": 680,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-plot-final/modal-plot_net10.0_20261129054631.trx",
+      "artifacts/test-results/modal-plot-final/modal-plot_net10.0_20261129054637.trx",
+      "artifacts/test-results/modal-plot-final/modal-plot_net10.0_20261129054731.trx",
+      "artifacts/test-results/modal-plot-final/modal-plot_net10.0_20261129054801.trx",
+      "artifacts/test-results/modal-plot-final/modal-plot_net10.0_20261129054810.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261128-214436/report.json",
+      "screenshots": 53,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261128-214545/report.json",
+      "screenshots": 100,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined combinations exercise real numerical refinement where applicable: single original/complex/real-modal, shared original/complex, matrix original/real-modal.",
+    "Five curve presentations and original overlays agree with the source samples; exact-zero phase is undefined in both plots and CSV, tiny nonzero phase is retained.",
+    "Save/reopen preserves the plotted phase gaps; stored single-analysis plots and their exported plot snapshots use the same rule.",
+    "Main-page and linked-viewer resets restore frequency and independent vertical axes. Current result objects, saved state and curve CSV remain unchanged. Reset availability follows open/new project state.",
+    "Both offscreen WPF entry points use real curve selectors and reset buttons. Screenshots were inspected for visible phase gaps and compact-window action placement.",
+    "Existing paired checks cover result switching, refinement removal, saved current selection and table/export agreement.",
+    "Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "These are display and navigation changes, not changes to modal identification accuracy, measured frequency resolution, signal conditioning or filtering.",
+    "Solver behavior, parameter meanings, normalization and export schemas are unchanged. Project format remains v40.",
+    "Generated fixtures and isolated WPF windows only; no actual hardware, user measurement files or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.16-win-x64.validation.json",
+  "status": "passed"
+}
