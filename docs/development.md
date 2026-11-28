@@ -33,9 +33,11 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 导出频段检查共用 `CurveExportValidation`，界面只扫描已有频点，不在每次输入时生成工程快照或导出表；真正写入前仍由 `ResultExport` 验证。单条与共同导出结果选择器均按结果类型绑定，忽略集合刷新时的临时空值，避免 SelectedItem 非空但 SelectedIndex 为 -1 的空白显示。报告使用完整已提交输入，不能因 CSV／FRF 频段草稿失效而禁用；报告区放在导出设置之后，紧凑窗口优先呈现输入与行内错误。`RefreshExportState` 的普通刷新保留适用的内容，主动切换来源或参数导出入口仍应用相应默认值。`ExportInteractionWorkflowTests` 覆盖无效频段、旧／新 H1 缺口、直接写入保护、切换来源和三类模态重新计算；`ExportInteractionUiValidation` 同时检查真实选择器、输入框、行内错误、命令状态、保存重开及小窗口布局。
 
-## 工作区配置
-
 0.77.10 的共同方法导航使用 `MainWindowViewModel.CommonMethodNavigation.cs`：共用输入编辑区按方法保存会话草稿，并以已计算输入指纹限定作用范围；首次选择已有结果的方法回填其应用输入，未计算方法继承当前可用输入。切换时只更新共用编辑字段，不调用完整结果恢复入口，以保留候选和精修草稿；频响勾选恢复完成后再回填该方法的测量条件确认状态。新建／打开工程清除草稿，同一方法重复赋值不生成脏状态。`CommonMethodNavigationWorkflowTests` 覆盖三种方法、H1／FRF 来源、保存重开和空查看器；`CommonMethodNavigationUiValidation` 操作实际方法选择器、频段和频响勾选。两条 WPF 回归中的 `ModalFocusUiValidation` 同时检查新工程清空结果选择器、模态和曲线。
+
+0.77.11 区分共享极点结果清除和工程初始化：清除／失效保留当前输入选择、扫描判据及一致性数值门槛；新建／打开无结果工程重置默认阶次。`InvalidateCommonInputConfirmation` 在移除结果前保留该方法的会话输入（尚未查看的方法采用原应用输入），更新其作用范围并撤销本方法条件确认，避免污染其他方法。`CommonResultResetWorkflowTests` 覆盖主动清除、当前／非当前方法失效、局部 H1、原重构／精修的 CSV 原文一致、保存重开和新工程默认值；两条 WPF 入口调用 `ModalResultResetUiValidation`，操作实际输入与清除按钮，检查可见设置及命令状态。
+
+## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 

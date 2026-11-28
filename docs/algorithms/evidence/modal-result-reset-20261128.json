@@ -1,0 +1,60 @@
+{
+  "release": "0.77.11",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "b168b67debfdfc8edcb4e715099abf745876e36c",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Clearing or invalidating a shared-pole result reselected input measurements and reset frequency/damping/transition criteria and consistency thresholds, unlike single and matrix identification.",
+      "implementation": "Distinguish result removal from project initialization. Preserve editable selections and numeric scan criteria when removing a result, while still clearing its candidates, reconstruction and refinement results."
+    },
+    {
+      "problem": "Invalidating an inactive common method could overwrite the active method's input checks; returning to the invalidated method then inherited the wrong band and declaration instead of its previous input draft.",
+      "implementation": "Before removal, preserve the affected method's draft or last applied inputs, detach its computed-input scope and revoke only its confirmation. Apply this rule to local H1 fitting, shared-pole and matrix results. Leave unaffected computed models and their parameter exports intact."
+    },
+    {
+      "problem": "A new project retained the previous shared-pole order draft, including invalid unfinished text.",
+      "implementation": "Restore default shared scan orders when opening/creating a project without a corresponding saved result."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/result-reset-before/result-reset-before.trx",
+    "before": { "failed": 5, "passed": 2 },
+    "added_regressions_passed": 11,
+    "targeted_report": "artifacts/test-results/result-reset-after/result-reset-after.trx",
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/result-reset-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=result-reset\" --results-directory artifacts/test-results/result-reset-final",
+    "total_passed": 1665,
+    "core": 208,
+    "storage": 404,
+    "integration": 596,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/result-reset-final/result-reset_net10.0_20261128210149.trx",
+      "artifacts/test-results/result-reset-final/result-reset_net10.0_20261128210155.trx",
+      "artifacts/test-results/result-reset-final/result-reset_net10.0_20261128210248.trx",
+      "artifacts/test-results/result-reset-final/result-reset_net10.0_20261128210318.trx",
+      "artifacts/test-results/result-reset-final/result-reset_net10.0_20261128210327.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-130521/report.json", "screenshots": 45, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-130521/report.json", "screenshots": 78, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Shared and matrix result clearing retains editable band text, input checks, order/degree text and stability criteria. Shared MAC and order-error thresholds remain unchanged.",
+    "Metadata changes invalidate affected common results while preserving their editable inputs, including unvisited saved methods and local H1 fitting. Affected confirmation is revoked; unrelated active methods retain their confirmation and drafts.",
+    "For unaffected original, shared complex refinement and matrix real-modal results, parameter CSV text matches before invalidation, after invalidation and after project save/reopen.",
+    "Cleared results disappear from exports and remain absent after reopening. New projects restore default shared order inputs.",
+    "Actual single/shared/matrix WPF controls expand the criteria area, edit frequency tolerance, invoke the clear button, preserve the displayed value, disable the clear action and retain the cleared state after save/reopen.",
+    "Existing paired WPF workflows also cover original/refined result selection, refinement removal, current parameter tables, full-precision copying versus CSV, viewer empty states and export source consistency.",
+    "Normal Debug solution rebuild and isolated WPF harness build complete with zero warnings and errors."
+  ],
+  "limits": [
+    "Drafts remain session-only; saving/reopening retains computed results and does not persist unfinished scan input text.",
+    "No numerical solver, parameter meaning, signed single-FRF equivalent, normalization or export-schema changes. Project format remains v40.",
+    "Verification uses generated fixtures and isolated WPF windows; no actual device, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.11-win-x64.validation.json"
+}

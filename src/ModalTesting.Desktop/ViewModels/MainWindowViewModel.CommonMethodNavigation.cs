@@ -20,6 +20,21 @@ public sealed partial class MainWindowViewModel
         SharedMinimum, SharedMaximum, SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet(),
         SharedReferenceConfirmed, MatrixConditionsConfirmed);
 
+    // A changed input removes its result, not the user's editable settings or another method's declaration.
+    // Run before removing the result so an unvisited method can retain its last applied inputs as a draft.
+    private void InvalidateCommonInputConfirmation(int method)
+    {
+        var active = CommonMethod.Id == method;
+        var draft = active ? CaptureCommonInputDraft(method)
+            : commonInputDrafts.TryGetValue(method, out var saved) && saved.InputScope == CommonInputScope(method)
+                ? saved : AppliedCommonInputDraft(method);
+        if (draft is not null) commonInputDrafts[method] = draft with
+            { InputScope = null, ReferenceConfirmed = false, MatrixConfirmed = false };
+        if (!active) return;
+        sharedReferenceConfirmed = false; matrixConditionsConfirmed = false;
+        Changed(nameof(SharedReferenceConfirmed)); Changed(nameof(MatrixConditionsConfirmed));
+    }
+
     private CommonInputDraft? AppliedCommonInputDraft(int method) => method switch
     {
         0 when SharedModal is { } r => new(r.Input.Fingerprint, r.Input.Source,

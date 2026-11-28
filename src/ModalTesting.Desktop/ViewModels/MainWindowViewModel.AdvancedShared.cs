@@ -135,19 +135,23 @@ public sealed partial class MainWindowViewModel
             sharedMinimum=result.Input.Options.MinimumHz.ToString("G17",CultureInfo.InvariantCulture);sharedMaximum=result.Input.Options.MaximumHz.ToString("G17",CultureInfo.InvariantCulture);
             sharedLowOrder=result.Input.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture);sharedHighOrder=result.Input.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
         }
+        else if (restoringProject) { sharedLowOrder = "4"; sharedHighOrder = "24"; }
         SharedAdvancedRows=CreateSharedCandidateRows(result);
-        RestoreSharedConsistencyFields(result);
+        RestoreSharedConsistencyFields(result, preserveSettings: result is null && !restoringProject);
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();
         sharedAdvancedMode=SharedAdvancedModes.FirstOrDefault(p=>p.Key==sharedAdvancedMode?.Key) ?? SharedAdvancedModes.FirstOrDefault();
-        sharedFrequencyTolerance=((result?.Input.Options.FrequencyTolerance ?? .01)*100).ToString("G17",CultureInfo.InvariantCulture);
-        sharedDampingTolerance=((result?.Input.Options.DampingTolerance ?? .10)*100).ToString("G17",CultureInfo.InvariantCulture);
-        sharedStableTransitions=(result?.Input.Options.StableTransitions ?? 2).ToString(CultureInfo.InvariantCulture);
+        if (result is not null || restoringProject)
+        {
+            sharedFrequencyTolerance=((result?.Input.Options.FrequencyTolerance ?? .01)*100).ToString("G17",CultureInfo.InvariantCulture);
+            sharedDampingTolerance=((result?.Input.Options.DampingTolerance ?? .10)*100).ToString("G17",CultureInfo.InvariantCulture);
+            sharedStableTransitions=(result?.Input.Options.StableTransitions ?? 2).ToString(CultureInfo.InvariantCulture);
+        }
         foreach(var n in new[]{nameof(SharedFrequencyTolerance),nameof(SharedDampingTolerance),nameof(SharedStableTransitions)}) Changed(n);
         SharedAdvancedStabilityPlot=result is null ? null : CreateAdvancedStabilityPlot(result.Scan);
         foreach(var name in new[]{nameof(AdvancedSharedModal),nameof(UseSharedAdvanced),nameof(UseSharedLocal),nameof(SharedSources),nameof(SharedReferenceConfirmed),nameof(SharedMinimum),nameof(SharedMaximum),nameof(SharedLowOrder),nameof(SharedHighOrder),nameof(SharedAdvancedRows),nameof(SharedAdvancedPoints),nameof(SharedAdvancedModes),nameof(SharedAdvancedChannels),nameof(SharedAdvancedPoint),nameof(SharedAdvancedMode),nameof(SharedAdvancedStabilityPlot),nameof(SharedAdvancedSummary),nameof(SharedAdvancedEvidence)}) Changed(name);
         RefreshSharedConsistencyView();
-        RefreshSharedSelections(reset:true);RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshCommonCurrent();RefreshExportState();
+        RefreshSharedSelections(reset:result is not null || restoringProject);RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshCommonCurrent();RefreshExportState();
     }
     private void RefreshSharedAdvancedCommands()
     {
@@ -168,7 +172,7 @@ public sealed partial class MainWindowViewModel
     {
         if(AdvancedSharedModal is not { } result || restoringProject) return;
         var current=measurements.Select(m=>m.Definition.Id==CurrentMeasurement?.Id ? new Measurement(CurrentMeasurement!,CaptureMeasurementData()) : m);
-        if(!result.Input.Matches(current)) { RestoreSharedAdvanced(null); sharedReferenceConfirmed=false;Changed(nameof(SharedReferenceConfirmed)); }
+        if(!result.Input.Matches(current)) { InvalidateCommonInputConfirmation(1); RestoreSharedAdvanced(null); }
     }
     private void RebuildSharedAdvancedPlots()
     {

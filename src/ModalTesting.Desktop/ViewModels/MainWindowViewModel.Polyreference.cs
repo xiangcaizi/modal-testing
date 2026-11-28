@@ -270,7 +270,7 @@ public sealed partial class MainWindowViewModel
         var current = measurements.Select(m => m.Definition.Id == CurrentMeasurement?.Id ? new Measurement(CurrentMeasurement!, CaptureMeasurementData()) : m);
         if (!Polyreference.Scan.Input.Matches(current))
         {
-            matrixConditionsConfirmed = false;
+            InvalidateCommonInputConfirmation(2);
             RestorePolyreference(null);
         }
     }

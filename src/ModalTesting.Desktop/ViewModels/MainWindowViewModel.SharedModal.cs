@@ -132,7 +132,7 @@ public sealed partial class MainWindowViewModel
                 (SharedModal.Input.Source == MultiModeSource.ImportedFrf ? ReferenceEquals(current ? Data : stored?.Data.Frf, c.Response) : ReferenceEquals(current ? spectra : stored?.Data.Spectra, c.SpectralInput!.Spectrum));
             if (!valid)
             {
-                SharedModal = null; sharedReferenceConfirmed = false; Changed(nameof(SharedReferenceConfirmed)); RefreshSharedResult(); return;
+                InvalidateCommonInputConfirmation(0); SharedModal = null; RefreshSharedResult(); return;
             }
         }
     }

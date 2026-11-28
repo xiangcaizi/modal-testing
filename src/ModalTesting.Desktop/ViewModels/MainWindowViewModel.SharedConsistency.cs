@@ -55,7 +55,7 @@ public sealed partial class MainWindowViewModel
         catch(Exception e) when(e is ArgumentException or FormatException or OverflowException){ErrorMessage="无法检查响应一致性："+e.Message;}
         finally{sharedCancellation=null;IsBusy=false;RefreshSharedAdvancedCommands();}
     }
-    private void RestoreSharedConsistencyFields(AdvancedSharedModalResult? result)
+    private void RestoreSharedConsistencyFields(AdvancedSharedModalResult? result, bool preserveSettings = false)
     {
         sharedCandidateFilter="全部";
         sharedCandidateAllOrders=false;
@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel
         sharedCandidateNoiseConfirmed=result?.Consistency?.Review?.Options.NoiseAssumptionsConfirmed ?? false;
         sharedCandidate=SharedAdvancedRows.FirstOrDefault(r=>r.Included) ?? SharedAdvancedRows.OrderByDescending(r=>r.Review?.Status==SharedCandidateStatus.Recommended).ThenByDescending(r=>r.Pole.Consecutive).ThenByDescending(r=>r.Pole.Order).FirstOrDefault();
         if(result?.Consistency is { } c){sharedMinimumMac=c.Options.MinimumMac.ToString("G8",CultureInfo.InvariantCulture);sharedMaximumOrderError=(100*c.Options.MaximumRelativeError).ToString("G8",CultureInfo.InvariantCulture);}
-        else {sharedMinimumMac="0.95";sharedMaximumOrderError="10";}
+        else if (!preserveSettings) {sharedMinimumMac="0.95";sharedMaximumOrderError="10";}
     }
     private void RefreshSharedConsistencyView()
     {
