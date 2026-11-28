@@ -148,6 +148,11 @@ public sealed partial class MainWindowViewModel
     }
     private CommonModalSnapshot? CommonExportSnapshot => exportSource?.Kind == ExportSource.AdvancedSharedModes && AdvancedSharedModal?.Scan.Selected.Count > 0 ? CommonModalSnapshot.From(AdvancedSharedModal) :
         exportSource?.Kind == ExportSource.PolyreferenceModes && Polyreference?.Reconstruction is not null ? CommonModalSnapshot.From(Polyreference) : null;
+    public CommonModalResultKind? SelectedCommonExportResultKind
+    {
+        get => SelectedCommonExportResult.Kind;
+        set { if (CommonExportResults.FirstOrDefault(r => r.Kind == value) is { } result) SelectedCommonExportResult = result; }
+    }
     private string CommonExportSummary => CommonExportSnapshot is not { } r ? "尚无共同模态重构。" : $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响\n{r.MinimumHz:G7}—{r.MaximumHz:G7} Hz · {exportContent.Label} · {(EnglishDynamicsTable ? "英文列名" : "中文列名")}\n与共同模态页面的当前结果一致。";
     public bool PrepareCommonExport()
     {

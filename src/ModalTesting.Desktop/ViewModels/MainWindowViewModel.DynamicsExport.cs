@@ -31,6 +31,11 @@ public sealed partial class MainWindowViewModel
             }
         }
     }
+    public DynamicsResultSelection? SelectedDynamicsResultKind
+    {
+        get => SelectedDynamicsResult.Kind;
+        set { if (DynamicsResults.FirstOrDefault(r => r.Kind == value) is { } result) SelectedDynamicsResult = result; }
+    }
     public bool ShowExportDiagnostics
     {
         get => showExportDiagnostics;
@@ -61,7 +66,7 @@ public sealed partial class MainWindowViewModel
     }
     private void NotifyDynamicsExport()
     {
-        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport), nameof(IsMatrixDynamicsExport), nameof(IsCommonCurrentExport), nameof(CommonExportResults), nameof(SelectedCommonExportResult),
+        foreach (var name in new[] { nameof(DynamicsResults), nameof(SelectedDynamicsResult), nameof(SelectedDynamicsResultKind), nameof(CanShowExportDiagnostics), nameof(IsDynamicsExport), nameof(IsMatrixDynamicsExport), nameof(IsCommonCurrentExport), nameof(CommonExportResults), nameof(SelectedCommonExportResult), nameof(SelectedCommonExportResultKind),
             nameof(ShowStandardExportOptions), nameof(ShowDynamicsTableLanguage), nameof(DynamicsMassNotice), nameof(DynamicsExportStatus), nameof(DynamicsExportReview), nameof(ExportSummary), nameof(SuggestedExportName) }) Changed(name);
     }
     public bool PrepareDynamicsExport(bool refined, bool package = false)

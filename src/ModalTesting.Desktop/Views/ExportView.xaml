@@ -17,21 +17,14 @@
                     <TextBlock Text="来源" Width="60" VerticalAlignment="Center" />
                     <ComboBox x:Name="Sources" ItemsSource="{Binding ExportSources}" SelectedItem="{Binding SelectedExportSource}" DisplayMemberPath="Label" MaxWidth="520" HorizontalAlignment="Left" MinWidth="180" AutomationProperties.Name="导出来源" />
                 </DockPanel>
-                <Border Background="#EAF1F8" Padding="16" Margin="0,0,0,18" Visibility="{Binding CanGenerateReport, Converter={StaticResource VisibleWhen}}">
-                    <StackPanel>
-                        <TextBlock Text="分析报告与图表" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBlock Text="{Binding ReportAvailability}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
-                        <Button x:Name="PreviewReportButton" Content="生成报告预览…" Command="{x:Static local:MainWindow.PreviewReportCommand}" IsEnabled="{Binding CanGenerateReport}" HorizontalAlignment="Left" Padding="20,9" />
-                    </StackPanel>
-                </Border>
                 <DockPanel Margin="0,0,0,14" Visibility="{Binding IsDynamicsExport, Converter={StaticResource VisibleWhen}}">
                     <TextBlock Text="结果" Width="60" VerticalAlignment="Center" />
                     <Button x:Name="OpenDynamicsParameters" DockPanel.Dock="Right" Content="实模态精修…" Command="{Binding OpenRealModalFromExportCommand}" Margin="12,0,0,0" />
-                    <ComboBox x:Name="DynamicsResultSelector" ItemsSource="{Binding DynamicsResults}" SelectedItem="{Binding SelectedDynamicsResult}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出哪一套结果" />
+                    <ComboBox x:Name="DynamicsResultSelector" ItemsSource="{Binding DynamicsResults}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedDynamicsResultKind}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出哪一套结果" />
                 </DockPanel>
                 <DockPanel Margin="0,0,0,14" Visibility="{Binding IsCommonCurrentExport, Converter={StaticResource VisibleWhen}}">
                     <TextBlock Text="当前结果" Width="80" VerticalAlignment="Center" />
-                    <ComboBox ItemsSource="{Binding CommonExportResults}" SelectedItem="{Binding SelectedCommonExportResult}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出共同模态当前结果" />
+                    <ComboBox x:Name="CommonResultSelector" ItemsSource="{Binding CommonExportResults}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedCommonExportResultKind}" DisplayMemberPath="Label" MinWidth="180" MaxWidth="520" HorizontalAlignment="Left" AutomationProperties.Name="导出共同模态当前结果" />
                 </DockPanel>
                 <DockPanel Margin="0,0,0,14">
                     <TextBlock Text="内容" Width="60" VerticalAlignment="Center" />
@@ -41,16 +34,21 @@
                 <CheckBox x:Name="EnglishTableToggle" Content="英文列名" IsChecked="{Binding EnglishDynamicsTable}" Visibility="{Binding ShowDynamicsTableLanguage, Converter={StaticResource VisibleWhen}}" Margin="60,0,0,14" />
                 <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowStandardExportOptions, Converter={StaticResource VisibleWhen}}">
                     <TextBlock Text="格式" VerticalAlignment="Center" Margin="0,0,10,8" />
-                    <ComboBox ItemsSource="{Binding ExportFormats}" SelectedItem="{Binding SelectedExportFormat}" DisplayMemberPath="Label" Width="160" Margin="0,0,20,8" AutomationProperties.Name="导出格式" />
+                    <ComboBox x:Name="Formats" ItemsSource="{Binding ExportFormats}" SelectedItem="{Binding SelectedExportFormat}" DisplayMemberPath="Label" Width="160" Margin="0,0,20,8" AutomationProperties.Name="导出格式" />
                     <TextBlock Text="曲线单位" VerticalAlignment="Center" Margin="0,0,10,8" />
                     <ComboBox x:Name="Units" ItemsSource="{Binding ExportUnits}" SelectedValuePath="Symbol" SelectedValue="{Binding SelectedExportUnitSymbol}" DisplayMemberPath="Symbol" IsEnabled="{Binding CanChooseExportUnit}" Width="145" Margin="0,0,0,8" AutomationProperties.Name="导出曲线单位" />
                 </WrapPanel>
                 <WrapPanel Visibility="{Binding CanEditExportRange, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,12">
                     <TextBlock Text="起始 Hz" VerticalAlignment="Center" Margin="0,0,10,8" />
-                    <TextBox Text="{Binding ExportMinimum, UpdateSourceTrigger=PropertyChanged}" Width="120" Padding="5" Margin="0,0,20,8" AutomationProperties.Name="导出起始频率" />
+                    <TextBox x:Name="MinimumFrequency" Text="{Binding ExportMinimum, UpdateSourceTrigger=PropertyChanged}" Width="120" Padding="5" Margin="0,0,20,8" AutomationProperties.Name="导出起始频率" />
                     <TextBlock Text="截止 Hz" VerticalAlignment="Center" Margin="0,0,10,8" />
-                    <TextBox Text="{Binding ExportMaximum, UpdateSourceTrigger=PropertyChanged}" Width="120" Padding="5" Margin="0,0,0,8" AutomationProperties.Name="导出截止频率" />
+                    <TextBox x:Name="MaximumFrequency" Text="{Binding ExportMaximum, UpdateSourceTrigger=PropertyChanged}" Width="120" Padding="5" Margin="0,0,0,8" AutomationProperties.Name="导出截止频率" />
                 </WrapPanel>
+                <TextBlock x:Name="RangeError" Text="{Binding ExportSelectionError}" TextWrapping="Wrap" Foreground="#B42318" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding ExportSelectionError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                    </Style.Triggers></Style></TextBlock.Style>
+                </TextBlock>
                 <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="16" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock x:Name="DynamicsStatus" Text="{Binding DynamicsExportStatus}" Visibility="{Binding IsDynamicsExport, Converter={StaticResource VisibleWhen}}" FontWeight="SemiBold" Margin="0,0,0,8" />
@@ -58,6 +56,13 @@
                         <Expander Header="复核详情" Visibility="{Binding IsDynamicsExport, Converter={StaticResource VisibleWhen}}" Margin="0,8,0,0">
                             <TextBlock Text="{Binding DynamicsExportReview}" TextWrapping="Wrap" Foreground="#566278" Margin="0,8,0,0" />
                         </Expander>
+                    </StackPanel>
+                </Border>
+                <Border Background="#EAF1F8" Padding="16" Margin="0,0,0,18" Visibility="{Binding SupportsExportReport, Converter={StaticResource VisibleWhen}}">
+                    <StackPanel>
+                        <TextBlock Text="分析报告与图表" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding ReportAvailability}" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" />
+                        <Button x:Name="PreviewReportButton" Content="生成报告预览…" Command="{x:Static local:MainWindow.PreviewReportCommand}" IsEnabled="{Binding CanGenerateReport}" HorizontalAlignment="Left" Padding="20,9" />
                     </StackPanel>
                 </Border>
             </StackPanel>

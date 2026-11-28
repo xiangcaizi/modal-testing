@@ -29,7 +29,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<ExportContentOption> ExportContents { get; private set; } = [AllExportContents[0]];
     public IReadOnlyList<ExportFormatOption> ExportFormats { get; private set; } = AllExportFormats;
     public ObservableCollection<FrfUnit> ExportUnits { get; } = [FrfUnit.MetresPerNewton];
-    public ExportSourceOption? SelectedExportSource { get => exportSource; set { if (!IsBusy && value is not null && ExportSources.Contains(value) && Set(ref exportSource, value)) RefreshExportState(); } }
+    public ExportSourceOption? SelectedExportSource { get => exportSource; set { if (!IsBusy && value is not null && ExportSources.Contains(value) && Set(ref exportSource, value)) RefreshExportState(preserveContent: false); } }
     public ExportContentOption SelectedExportContent { get => exportContent; set { if (!IsBusy && value is not null && ExportContents.Contains(value) && Set(ref exportContent, value)) RefreshExportState(); } }
     public ExportContent SelectedExportContentKind
     {
@@ -43,11 +43,14 @@ public sealed partial class MainWindowViewModel
         get => exportUnit.Symbol;
         set { if (ExportUnits.FirstOrDefault(u => u.Symbol == value) is { } unit) SelectedExportUnit = unit; }
     }
-    public string ExportMinimum { get => exportMinimum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMinimum, value); } }
-    public string ExportMaximum { get => exportMaximum; set { if (!IsBusy && CanEditExportRange) Set(ref exportMaximum, value); } }
-    public bool CanGenerateReport => CanExport && exportSource?.Kind is not (ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics);
+    public string ExportMinimum { get => exportMinimum; set { if (!IsBusy && CanEditExportRange && Set(ref exportMinimum, value)) RefreshExportValidation(); } }
+    public string ExportMaximum { get => exportMaximum; set { if (!IsBusy && CanEditExportRange && Set(ref exportMaximum, value)) RefreshExportValidation(); } }
+    public string ExportSelectionError { get; private set; } = "";
+    public bool SupportsExportReport => exportSource is not null && exportSource.Kind is not (ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics);
+    // Reports use the complete committed input; the editable CSV/FRF range does not crop them.
+    public bool CanGenerateReport => !IsBusy && SupportsExportReport;
     public string ReportAvailability => IsMatrixDynamicsExport ? "耦合动力学可导出参数及频响 CSV；尚不提供 PDF 报告。" : exportSource?.Kind == ExportSource.Cmif ? "CMIF 可导出奇异值、平方及矩阵来源 CSV；尚不提供 PDF 报告。" : exportSource?.Kind is ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes ? "高级识别支持下方 CSV 导出：扫描、参数、复数重构与残差；共享结果还可导出相对复分量。PDF 报告暂未接入此来源。" : "报告包含来源、参数、质量提示及图表，可预览并导出 PDF、PNG 或图表包。";
-    public bool CanExport => !IsBusy && exportSource is not null;
+    public bool CanExport => !IsBusy && exportSource is not null && ExportSelectionError.Length == 0;
     public bool CanEditExportRange => exportSource?.Kind is ExportSource.ImportedFrf or ExportSource.ImpactH1 or ExportSource.SignalH1;
     public bool CanChooseExportUnit => exportSource?.Kind is not (ExportSource.SharedModes or ExportSource.AdvancedModes or ExportSource.AdvancedSharedModes or ExportSource.Cmif or ExportSource.PolyreferenceModes or ExportSource.MatrixDynamics) && exportContent.Kind is ExportContent.Curve or ExportContent.Comparison;
     public string ExportExtension => exportFormat.Kind switch { ExportFormat.Frf => ".frf", ExportFormat.Zip => ".zip", _ => ".csv" };
@@ -60,7 +63,7 @@ public sealed partial class MainWindowViewModel
         (exportFormat.Kind == ExportFormat.Frf ? "FRF 仅含复数曲线及单位。来源、质量提示、参数和检查详情请使用 CSV 或工程文件。" : "CSV 保留来源和质量提示；无效 H1、不可用相干及零幅值相位留空，不补零。");
     private object? ExportIdentity(ExportSource kind) => kind switch
     { ExportSource.ImportedFrf => Data, ExportSource.SignalH1 => CurrentSignalTransfer, ExportSource.ImpactH1 => spectra, ExportSource.ImportedFit => FitResult, ExportSource.ImpactFit => SpectralFit, ExportSource.SharedModes => SharedModal, ExportSource.AdvancedModes => AdvancedModal, ExportSource.AdvancedSharedModes => AdvancedSharedModal, ExportSource.Cmif => Cmif, ExportSource.PolyreferenceModes => Polyreference, ExportSource.MatrixDynamics => MatrixDynamics, _ => MultiMode };
-    private void RefreshExportState(bool preserveContent = false)
+    private void RefreshExportState(bool preserveContent = true)
     {
         ExportSources = AllExportSources.Where(s => ExportIdentity(s.Kind) is not null).ToArray();
         if (exportSource is null || !ExportSources.Contains(exportSource)) exportSource = ExportSources.FirstOrDefault();
@@ -98,15 +101,43 @@ public sealed partial class MainWindowViewModel
         if (!ReferenceEquals(identity, exportIdentity))
         {
             exportIdentity = identity;
-            var low = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.MinimumFrequencyHz, ExportSource.ImpactH1 or ExportSource.SignalH1 => 0,
+            var low = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.MinimumFrequencyHz, ExportSource.ImpactH1 => spectra!.Bins[0].FrequencyHz, ExportSource.SignalH1 => CurrentSignalTransfer!.Spectrum.Bins[0].FrequencyHz,
                 ExportSource.ImportedFit => FitResult!.MinimumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MinimumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MinimumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MinimumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MinimumHz, ExportSource.AdvancedSharedModes => AdvancedSharedModal!.Input.Options.MinimumHz, _ => (double?)null };
             var high = exportSource?.Kind switch { ExportSource.ImportedFrf => Data!.MaximumFrequencyHz, ExportSource.ImpactH1 => spectra!.Bins[^1].FrequencyHz, ExportSource.SignalH1 => CurrentSignalTransfer!.Spectrum.Bins[^1].FrequencyHz,
                 ExportSource.ImportedFit => FitResult!.MaximumFrequencyHz, ExportSource.ImpactFit => SpectralFit!.Fit.MaximumFrequencyHz, ExportSource.JointFit => MultiMode!.Fit.MaximumFrequencyHz, ExportSource.SharedModes => SharedModal!.Input.MaximumHz, ExportSource.AdvancedModes => AdvancedModal!.Options.MaximumHz, ExportSource.AdvancedSharedModes => AdvancedSharedModal!.Input.Options.MaximumHz, _ => (double?)null };
             exportMinimum = low?.ToString("G17", CultureInfo.InvariantCulture) ?? ""; exportMaximum = high?.ToString("G17", CultureInfo.InvariantCulture) ?? "";
         }
+        RefreshExportValidation();
         foreach (var name in new[] { nameof(ExportSources), nameof(ExportContents), nameof(ExportFormats), nameof(ExportUnits), nameof(SelectedExportSource), nameof(SelectedExportContent), nameof(SelectedExportFormat),
-            nameof(SelectedExportContentKind), nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(CanExport), nameof(CanGenerateReport), nameof(ReportAvailability), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
+            nameof(SelectedExportContentKind), nameof(SelectedExportUnit), nameof(SelectedExportUnitSymbol), nameof(ExportMinimum), nameof(ExportMaximum), nameof(SupportsExportReport), nameof(ReportAvailability), nameof(CanEditExportRange), nameof(CanChooseExportUnit), nameof(ExportSummary) }) Changed(name);
         NotifyDynamicsExport();
+    }
+    private void RefreshExportValidation()
+    {
+        ExportSelectionError = GetExportSelectionError();
+        Changed(nameof(ExportSelectionError)); Changed(nameof(CanExport)); Changed(nameof(CanGenerateReport));
+    }
+    private string GetExportSelectionError()
+    {
+        if (!CanEditExportRange) return "";
+        if (!double.TryParse(exportMinimum, NumberStyles.Float, CultureInfo.InvariantCulture, out var low) ||
+            !double.TryParse(exportMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var high)) return "请输入有效的导出起止频率。";
+        var inputLow = exportSource!.Kind switch { ExportSource.ImportedFrf => Data!.MinimumFrequencyHz,
+            ExportSource.ImpactH1 => spectra!.Bins[0].FrequencyHz, _ => CurrentSignalTransfer!.Spectrum.Bins[0].FrequencyHz };
+        var inputHigh = exportSource.Kind switch { ExportSource.ImportedFrf => Data!.MaximumFrequencyHz,
+            ExportSource.ImpactH1 => spectra!.Bins[^1].FrequencyHz, _ => CurrentSignalTransfer!.Spectrum.Bins[^1].FrequencyHz };
+        if (CurveExportValidation.RangeError(low, high, inputLow, inputHigh) is { } error) return error;
+        // Validate existing samples without capturing the project or constructing export rows on each keystroke.
+        IEnumerable<(double Frequency, bool Missing)> points = exportSource.Kind switch
+        {
+            ExportSource.ImportedFrf => Data!.Samples.Select(s => (s.FrequencyHz, false)),
+            ExportSource.ImpactH1 => spectra!.Bins.Select(b => (b.FrequencyHz, b.H1 is null)),
+            _ => CurrentSignalTransfer!.Spectrum.Bins.Select(b => (b.FrequencyHz, b.H1 is null))
+        };
+        var count = 0; var hasMissing = false;
+        foreach (var point in points)
+            if (point.Frequency >= low && point.Frequency <= high) { count++; hasMissing |= point.Missing; }
+        return CurveExportValidation.SelectionError(count, hasMissing, exportFormat.Kind == ExportFormat.Frf) ?? "";
     }
     private ResultExport CreateSelectedExport()
     {

@@ -31,6 +31,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 结果查看定位使用 `ModalModeFocus`，以输入范围和极点标识关联，不以表格行号关联。单条 `SelectedEquivalentPoleKey` 映射到当前参数行；共同分量按同一规则更新。增删其他极点保留焦点，焦点被移除则采用当前第一项，输入变化时重置。联动模型只在同一输入内复用 `ModalPlotMode`；窗口在 ItemsSource 更新后修正可能出现的 `SelectedItem` 非空但 `SelectedIndex=-1` 状态，保留绑定。`ModalFocusWorkflowTests` 与 `ModalFocusUiValidation` 覆盖重编号、移除焦点、重新加入及同名极点出现在不同输入的情况，WPF 检查实际下拉框文字、参数表当前单元格及图上标记。
 
+导出频段检查共用 `CurveExportValidation`，界面只扫描已有频点，不在每次输入时生成工程快照或导出表；真正写入前仍由 `ResultExport` 验证。单条与共同导出结果选择器均按结果类型绑定，忽略集合刷新时的临时空值，避免 SelectedItem 非空但 SelectedIndex 为 -1 的空白显示。报告使用完整已提交输入，不能因 CSV／FRF 频段草稿失效而禁用；报告区放在导出设置之后，紧凑窗口优先呈现输入与行内错误。`RefreshExportState` 的普通刷新保留适用的内容，主动切换来源或参数导出入口仍应用相应默认值。`ExportInteractionWorkflowTests` 覆盖无效频段、旧／新 H1 缺口、直接写入保护、切换来源和三类模态重新计算；`ExportInteractionUiValidation` 同时检查真实选择器、输入框、行内错误、命令状态、保存重开及小窗口布局。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

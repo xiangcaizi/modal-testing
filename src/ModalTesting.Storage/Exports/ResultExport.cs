@@ -78,9 +78,8 @@ public sealed partial class ResultExport
         if (unit.Quantity != quantity) throw new ArgumentException("导出单位必须与来源物理量一致，不能用单位选择代替积分转换。");
         var low = single?.MinimumFrequencyHz ?? joint?.Fit.MinimumFrequencyHz ?? request.MinimumHz ?? input?.MinimumFrequencyHz ?? sourceBins![0].FrequencyHz;
         var high = single?.MaximumFrequencyHz ?? joint?.Fit.MaximumFrequencyHz ?? request.MaximumHz ?? input?.MaximumFrequencyHz ?? sourceBins![^1].FrequencyHz;
-        if (!double.IsFinite(low) || !double.IsFinite(high) || low < 0 || low >= high ||
-            low < (input?.MinimumFrequencyHz ?? sourceBins![0].FrequencyHz) || high > (input?.MaximumFrequencyHz ?? sourceBins![^1].FrequencyHz))
-            throw new ArgumentException("导出频段须位于当前输入范围内，且起始频率小于截止频率。");
+        if (CurveExportValidation.RangeError(low, high, input?.MinimumFrequencyHz ?? sourceBins![0].FrequencyHz,
+            input?.MaximumFrequencyHz ?? sourceBins![^1].FrequencyHz) is { } rangeError) throw new ArgumentException(rangeError);
         var curves = single?.Samples ?? joint?.Fit.Samples ?? input?.Samples;
         // Coherence belongs to measured H1, never to a fitted curve. Match the original
         // frequency exactly; do not interpolate or invent coherence for imported FRF.
@@ -89,7 +88,8 @@ public sealed partial class ResultExport
         var selected = rawH1
             ? sourceBins!.Where(b => b.FrequencyHz >= low && b.FrequencyHz <= high).ToArray()
             : curves!.Where(s => s.FrequencyHz >= low && s.FrequencyHz <= high).Select(s => new SpectralBin(s.FrequencyHz, default, s.Value, coherence?.GetValueOrDefault(s.FrequencyHz))).ToArray();
-        if (selected.Length is < 2 or > 200000) throw new ArgumentException("曲线导出需要 2—200000 个频点。");
+        if (CurveExportValidation.SelectionError(selected.Length, selected.Any(b => b.H1 is null), request.Format == ExportFormat.Frf) is { } selectionError)
+            throw new ArgumentException(selectionError);
         var source = input?.Source ?? transfer?.Response.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
         var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? transfer.Spectrum.AlgorithmId : "imported-frf";
         var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).Concat(transfer?.Spectrum.Warnings ?? []).ToList();
@@ -112,7 +112,6 @@ public sealed partial class ResultExport
         {
             if (request.Format == ExportFormat.Frf)
             {
-                if (selected.Any(b => b.H1 is null)) throw new ArgumentException("所选频段存在无效 H1 频点，FRF 无法表示缺口。请导出 CSV 保留空值，或选择连续有效频段。");
                 frf = Array.AsReadOnly(selected.Select(b => new FrfSample(b.FrequencyHz, Convert(b.H1!.Value, unit))).ToArray());
             }
             headers = [.. common, "frequency_hz", "real", "imaginary", "magnitude", "phase_deg", "coherence", "availability"];

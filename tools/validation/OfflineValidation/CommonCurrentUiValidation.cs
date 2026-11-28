@@ -151,6 +151,7 @@ internal static partial class Program
                 await Render(prefix+"-removed-with-pending-selection",960,700);
             }
             foreach (var matrix in new[] { false, true }) await ValidateModalFocus(vm, window, true, matrix, output, images);
+            foreach (var matrix in new[] { false, true }) await ValidateExportInteraction(vm, window, true, matrix, output, images);
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, LinkedFrequencyAndModeSelection=true, FullPrecisionCopyMatchesCsv=true, CellRangeCopyVerified=true, SystemClipboardModified=false, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Common current UI passed: " + output);

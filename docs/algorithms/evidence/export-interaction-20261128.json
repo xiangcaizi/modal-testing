@@ -1,0 +1,69 @@
+{
+  "release": "0.77.9",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "e50109b832b3e17357dc591f106c2ae0218cbb63",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Editable raw FRF/H1 export bands left the export button enabled for invalid numbers, reversed/out-of-input bands, fewer than two points and H1 gaps that FRF cannot represent.",
+      "implementation": "Share range and sample-availability validation between the form and ResultExport. Display the reason beside the inputs and update the export command immediately. Keep validation at the final write boundary. Reports retain their full committed input independently of CSV/FRF range drafts."
+    },
+    {
+      "problem": "Single reconstruction, complex/real refinement and loading an analysis version reset the selected curve export to parameters when the result object changed.",
+      "implementation": "Routine export refresh preserves compatible content, matching common-modal behavior. Explicit source changes and parameter-export entry points retain their defaults."
+    },
+    {
+      "problem": "Actual WPF screenshots exposed blank result selectors after recalculation in both single and common export pages, despite the model holding a valid current result.",
+      "implementation": "Bind both result selectors by result kind, ignore transient null values during collection refresh, and notify the selected kind together with the choices. Verify visible labels, selected indices, switching back to original/refined results, save/reopen and removal of refinement."
+    },
+    {
+      "problem": "The report card above export settings pushed the editable range and its error below the initial viewport at 760 x 600.",
+      "implementation": "Place the optional report area after export settings and the summary. Assert both frequency inputs and error text remain in the compact viewport, while the export action stays in the fixed footer."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/export-interaction-before/export-interaction-before.trx",
+    "before": { "failed": 13, "passed": 2 },
+    "added_regressions_passed": 17,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/export-interaction-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=export-interaction\" --results-directory artifacts/test-results/export-interaction-release",
+    "total_passed": 1644,
+    "core": 208,
+    "storage": 404,
+    "integration": 575,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/export-interaction-release/export-interaction_net10.0_20261128193720.trx",
+      "artifacts/test-results/export-interaction-release/export-interaction_net10.0_20261128193724.trx",
+      "artifacts/test-results/export-interaction-release/export-interaction_net10.0_20261128193816.trx",
+      "artifacts/test-results/export-interaction-release/export-interaction_net10.0_20261128193841.trx",
+      "artifacts/test-results/export-interaction-release/export-interaction_net10.0_20261128193848.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-113917/report.json", "screenshots": 43, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-113917/report.json", "screenshots": 71, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "visual_reproduction": [
+    "artifacts/validation/single-frf/20261128-113319/single-real-curves-after-calculation.png",
+    "artifacts/validation/common-current/20261128-113319/shared-complex-curves-after-calculation.png",
+    "artifacts/validation/common-current/20261128-113319/matrix-real-curves-after-calculation.png",
+    "artifacts/validation/single-frf/20261128-113319/export-empty-range.png"
+  ],
+  "checks": [
+    "Empty, NaN, infinity, reversed, out-of-input and insufficient-point ranges block CSV/FRF export; correction restores it without changing input data or saved state.",
+    "Legacy and recorded-signal H1 gaps block FRF but permit CSV with empty values. A continuous valid subrange enables FRF. Direct invalid export does not create an output file; existing cancellation/destination-preservation tests pass.",
+    "Source switching and new-project creation clear irrelevant range errors. Reports still ignore uncommitted export ranges and use their full committed input.",
+    "Single reconstruction, both refinements and analysis-version restoration preserve curve export. Shared-pole and matrix refinement retain common curve export. Explicit parameter-export entry points select parameter tables.",
+    "Both WPF workflows verify actual content/result labels and indices after recalculation, save/reopen, result switching and refinement removal. Existing paired checks cover full-precision copying versus CSV, current parameter tables and pending drafts.",
+    "WPF checks verify inline errors, both frequency fields and command/button agreement at compact size, corrected values, H1 gap format switching, and the complete-report preview remaining available.",
+    "Normal Debug solution rebuild with --no-incremental --no-restore and the isolated WPF harness build both finish with zero errors and warnings."
+  ],
+  "limits": [
+    "Export content remains a session choice. Current modal result selections continue to use the existing project format v40.",
+    "The change does not alter solver algorithms, normalization, signed single-FRF equivalents, frequency-response samples or output schemas.",
+    "Validation uses generated fixtures and isolated WPF windows; it does not access user measurement files, real hardware or the system clipboard."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.9-win-x64.validation.json"
+}
