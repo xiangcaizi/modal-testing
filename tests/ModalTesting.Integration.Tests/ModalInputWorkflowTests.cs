@@ -75,6 +75,9 @@ public sealed partial class SignalWorkflowTests
             editor.MinimumHz = "90"; editor.MaximumHz = "160";
             Assert.True(vm.AddSignalTransferMeasurements(editor), editor.BandError); Assert.Equal(2, vm.Measurements.Count);
             Assert.NotSame(original, vm.CurrentSignalTransfer);
+            // The new FRF owns fresh settings; explicitly choose the low orders supported by this narrow fixture.
+            Assert.Equal("24", vm.AdvancedHighOrder);
+            vm.AdvancedLowOrder = "2"; vm.AdvancedHighOrder = "6";
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced); await vm.RunAnalysisAsync();
             Assert.False(vm.HasError, vm.ErrorMessage); vm.AnalysisVersionName = "分段修正后"; Assert.True(vm.SaveSingleAnalysisVersion());
             Assert.False(new ModalVersionComparison(vm.VersionA!, vm.VersionB!).InputsMatch);

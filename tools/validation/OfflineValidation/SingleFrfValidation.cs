@@ -92,6 +92,7 @@ internal static partial class Program
             vm.ClearSingleRefinementCommand.Execute(null);Require(!vm.HasSingleRefinement && vm.HasAdvancedReconstruction,"Complex removal damaged reconstruction");
             vm.SelectSingleModalResult(SingleModalResultKind.Original);vm.SelectedTab=2;
             await Render("complex-parameter-reason-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
+            await ValidateSingleNavigation(vm, window, view, path, output, images);
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Screenshots=images,Reopened=true,LinkedViewer=true,AllResultKinds=true,CopyMatchesExport=true,SystemClipboardModified=false},new JsonSerializerOptions {WriteIndented=true}));
             Console.WriteLine("Single FRF validation passed: "+output);

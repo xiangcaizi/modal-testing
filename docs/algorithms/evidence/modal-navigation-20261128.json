@@ -1,0 +1,62 @@
+{
+  "release": "0.77.2",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "normal_debug_build": { "command": "dotnet build ModalTesting.sln --no-incremental --no-restore --nologo -m:1 -nr:false -v:minimal", "errors": 0, "warnings": 0 },
+  "baseline": "2f6f50c086c2dc83431b86e8bc162e4dcc773011",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Switching away from and back to a single FRF discarded unfinished identification settings, candidate checks and focus.",
+      "fix": "Capture algorithm, order and tolerance text, candidate keys, focus, noise-condition draft and filter in the measurement's session state. Restore only for the same measurement and exact scan. Keep the computed model unchanged."
+    },
+    {
+      "problem": "New or unscanned measurements inherited order and tolerance text from the previous measurement, including invalid unfinished values.",
+      "fix": "Reset a newly loaded workspace to independent defaults, then restore only its own cached edits. Clearing an existing result keeps the chosen scan algorithm and numerical input text for rescanning."
+    },
+    {
+      "problem": "Common search drafts required paired verification under the same measurement-navigation sequence.",
+      "fix": "Both shared and matrix paths already preserve range rows and continuation settings. Added regression and actual-control coverage without changing common solver behavior."
+    }
+  ],
+  "reproduction": {
+    "report": "artifacts/test-results/modal-navigation-before/navigation-before.trx",
+    "total": 4,
+    "failed_before_fix": 2,
+    "common_paths_already_passed": 2
+  },
+  "tests": {
+    "total_passed": 1557,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 488,
+    "reports": [
+      "artifacts/test-results/modal-navigation-final/modal-navigation_net10.0_20261128120205.trx",
+      "artifacts/test-results/modal-navigation-final/modal-navigation_net10.0_20261128120211.trx",
+      "artifacts/test-results/modal-navigation-final/modal-navigation_net10.0_20261128120334.trx",
+      "artifacts/test-results/modal-navigation-final/modal-navigation_net10.0_20261128120342.trx",
+      "artifacts/test-results/modal-navigation-final/modal-navigation-integration-final.trx"
+    ],
+    "note": "Initial full regression found a narrow-band H1 fixture implicitly relying on the previous measurement's low model orders. It now explicitly selects supported orders for the new FRF and asserts independent defaults. The full integration suite was rerun after the final desktop changes; unchanged Core, Storage, Numerics and Acquisition suites passed in the full run."
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-040513/report.json", "screenshots": 22, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-040513/report.json", "screenshots": 48, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Switch actual measurement selectors after editing single algorithm and order controls and candidate selection; verify visible selector labels, pending-state commands, focus and computed-model identity.",
+    "Switch actual measurement selectors with unfinished common bounds and continuation enabled; verify both shared and matrix editors retain the edits.",
+    "Save without erasing session edits; reopen using computed settings and selected results. Existing original/refined viewer, removal, copy precision and CSV-source checks remain passing.",
+    "Fresh measurement defaults do not inherit the previous item. Returning to either measurement restores its independent text, including incomplete values.",
+    "Clearing the single result retains VF selection and entered order/tolerance text for another scan."
+  ],
+  "limits": [
+    "Uncomputed edits remain session-only; this does not add draft persistence to the project format.",
+    "No numerical solver, physical-parameter conversion or schema changes.",
+    "Validation uses isolated generated fixtures and offscreen WPF windows, with no physical acquisition, user measurement file changes or system clipboard access.",
+    "WPF generated-file cache errors appeared during normal-output builds. Validation used an isolated artifacts directory; a final nonincremental solution build also passed in the normal F5 output paths. No SDK, VS Code or user application sessions were changed."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.2-win-x64.validation.json"
+}

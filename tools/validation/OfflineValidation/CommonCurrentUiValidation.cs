@@ -94,6 +94,18 @@ internal static partial class Program
                 Require(editor.Error.Length==0 && (matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Corrected defaults left fitting disabled");
                 var continueBox=Descendants(searchPanel).OfType<CheckBox>().Single();Require(continueBox.IsEnabled,"Continuation unavailable");
                 continueBox.IsChecked=true;await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);Require(editor.ContinuePrevious,"Continuation checkbox not bound");
+                var firstMeasurement = vm.CurrentMeasurement!.Id;
+                var measurementSelector = (ComboBox)window.FindName("MeasurementSelector");
+                edit.Text = "unfinished"; edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                foreach (var id in new[] { vm.Measurements.First(m => m.Id != firstMeasurement).Id, firstMeasurement })
+                {
+                    measurementSelector.SelectedItem = vm.Measurements.Single(m => m.Id == id);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    Require(edit.Text == "unfinished" && editor.Rows[0].MinimumHz == "unfinished" && continueBox.IsChecked == true,
+                        "Common bounds or continuation lost during measurement navigation");
+                }
+                edit.Text = oldMinimum; edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                await Render(prefix + "-navigation-drafts", 960, 700, searchPanel);
                 var selected = vm.SelectedCommonResult.Kind; Require(await vm.SaveProjectAsync(path), vm.ErrorMessage);
                 Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); Require(selected == vm.SelectedCommonResult.Kind && !vm.IsDirty, "Selected result not restored");
                 vm.SelectedTab = 7; vm.CommonWorkflowStep = 0; await Render(prefix + "-input", 960, 700);

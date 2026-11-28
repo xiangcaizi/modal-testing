@@ -42,7 +42,8 @@ public sealed partial class MainWindowViewModel
     private MeasurementChoice? selectedMeasurement;
     private bool refreshingMeasurements;
     private sealed record MeasurementDrafts(MeasurementSetup Metadata, AcquisitionSetup Acquisition,
-        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve, RefinementDrafts Refinements);
+        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve,
+        SingleIdentificationDrafts Identification, RefinementDrafts Refinements);
     private readonly Dictionary<Guid, MeasurementDrafts> measurementDrafts = [];
     public IReadOnlyList<MeasurementChoice> Measurements { get; private set; } = [];
     public MeasurementChoice? SelectedMeasurement
@@ -80,7 +81,7 @@ public sealed partial class MainWindowViewModel
         measurements[measurements.FindIndex(m => m.Definition.Id == d.Id)] = new(d, CaptureMeasurementData());
         measurementDrafts[d.Id] = new(MeasurementSetup, Setup,
             analysisDrafts.ToDictionary(p => p.Key, p => new AnalysisDraft(p.Value.Minimum, p.Value.Maximum) { Seeds = p.Value.Seeds }),
-            analysisSource, analysisMethod, analysisCurve, CaptureRefinementDrafts());
+            analysisSource, analysisMethod, analysisCurve, CaptureSingleIdentificationDrafts(), CaptureRefinementDrafts());
     }
     public bool AddMeasurement()
     {
@@ -150,6 +151,7 @@ public sealed partial class MainWindowViewModel
                 foreach (var p in draft.Analysis) analysisDrafts[p.Key] = p.Value;
                 analysisSource = draft.Source; analysisMethod = draft.Method; analysisCurve = draft.Curve;
                 NotifyAnalysisDraft(); Changed(nameof(AnalysisCurve)); RefreshAnalysisInput(); RefreshAnalysisState();
+                RestoreSingleIdentificationDrafts(draft.Identification);
                 RestoreRefinementDrafts(draft.Refinements);
             }
             Changed(nameof(MeasurementSetup)); Changed(nameof(Setup)); ErrorMessage = ""; RefreshProjectState();

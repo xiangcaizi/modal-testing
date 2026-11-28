@@ -223,7 +223,7 @@ public sealed partial class MainWindowViewModel
         var snapshot = new ModalProject([new Measurement(CurrentMeasurement!, project)], CurrentMeasurement!.Id);
         RestoreSpectra(snapshot);
         RestoreMultiMode(snapshot);
-        RestoreAdvanced(project.AdvancedModal);
+        RestoreAdvanced(project.AdvancedModal, resetWorkspace: true);
         RefreshFitState();
         if (HasData) RebuildPlot(); else Plot = null;
         RestoreAnalysisWorkspace();

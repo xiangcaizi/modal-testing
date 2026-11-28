@@ -133,10 +133,11 @@ public sealed partial class MainWindowViewModel
         finally { advancedCancellation = null; IsBusy = false; RefreshAdvancedCommands(); }
     }
     public void CancelAdvanced() => advancedCancellation?.Cancel();
-    private void RestoreAdvanced(AdvancedModalResult? scan)
+    private void RestoreAdvanced(AdvancedModalResult? scan, bool resetWorkspace = false)
     {
         AdvancedModal = scan;
-        advancedIdentification = ModalIdentificationMethods.Single(m => m.Method == (scan?.Options.Method ?? ModalIdentificationMethod.Lscf));
+        advancedIdentification = ModalIdentificationMethods.Single(m => m.Method ==
+            (scan?.Options.Method ?? (resetWorkspace ? ModalIdentificationMethod.Lscf : advancedIdentification.Method)));
         Changed(nameof(AdvancedIdentification));
         Changed(nameof(AdvancedStabilityName));
         SingleRepresentatives = scan is null ? null : new(scan);
@@ -147,6 +148,16 @@ public sealed partial class MainWindowViewModel
             advancedLowOrder = scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); advancedHighOrder = scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
             advancedFrequencyTolerance = (100*scan.Options.FrequencyTolerance).ToString("G8",CultureInfo.InvariantCulture);
             advancedDampingTolerance = (100*scan.Options.DampingTolerance).ToString("G8",CultureInfo.InvariantCulture);
+        }
+        else if (resetWorkspace)
+        {
+            advancedLowOrder = "4"; advancedHighOrder = "24";
+            advancedFrequencyTolerance = "1"; advancedDampingTolerance = "10";
+        }
+        if (resetWorkspace)
+        {
+            singleCandidateFilter = "全部"; singleCandidateAllOrders = false;
+            Changed(nameof(SingleCandidateFilter)); Changed(nameof(SingleCandidateAllOrders));
         }
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
         AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands,

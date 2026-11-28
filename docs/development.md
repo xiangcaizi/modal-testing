@@ -11,11 +11,13 @@
 共用行为修改必须同时运行 `CommonPresentationWorkflowTests`（`CommonCurrentWorkflowTests` 的 partial 文件）与 `SinglePresentationWorkflowTests`（`RealModalWorkflowTests` 的 partial 文件），并在有界面变动时运行下面两项实际 WPF 检查。检查使用隔离文件、捕获绑定错误与不同窗口尺寸，复制文本与 CSV 逐值核对，不修改用户剪贴板、不访问硬件。
 
 ```powershell
-dotnet run --project tools/validation/OfflineValidation -- --single-frf
-dotnet run --project tools/validation/OfflineValidation -- --common-current
+dotnet run --project tools/validation/OfflineValidation --artifacts-path artifacts/isolated-build -- --single-frf
+dotnet run --project tools/validation/OfflineValidation --artifacts-path artifacts/isolated-build -- --common-current
 ```
 
 两边均覆盖原重构及可用精修、选择标记、切换结果保留频段、结果移除、事件释放和导出来源。数据格式／求解器／精修边界变动还需运行相应 Core、Numerics、Storage 和完整集成测试。
+
+频响项切换还需运行 `ModalNavigationWorkflowTests.cs` 中的单条／共同回归。单条识别草稿属于测量项，以测量 ID 和扫描对象核对归属；共同搜索草稿属于共同输入，不随当前频响项切换。两边的未计算编辑只在会话内保留，保存／导出读取已计算模型，重新打开工程恢复应用值。上述两项 WPF 检查也使用真实选择器和输入框检查切换后显示与操作状态。
 
 ## 工作区配置
 
