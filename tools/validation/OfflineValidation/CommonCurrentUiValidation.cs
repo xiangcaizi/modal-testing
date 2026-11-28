@@ -49,6 +49,9 @@ internal static partial class Program
                     vm.CommonWorkflowStep = 2; tabs.SelectedIndex = 0;
                     await Render(prefix + "-parameters-" + width, width, height, panel);
                     Require(selector.ActualWidth > 100 && selector.IsVisible, "Current result selector unavailable");
+                    Require(selector.SelectedItem is CommonResultOption choice && choice.Kind==vm.CommonCurrent!.Kind,"Current result selector is blank or stale");
+                    Require(Descendants(selector).OfType<TextBlock>().Any(t=>t.IsVisible && t.Text==vm.SelectedCommonResult.Label),
+                        $"Current result label blank: index={selector.SelectedIndex}; box={selector.SelectionBoxItem}; text={string.Join("|",Descendants(selector).OfType<TextBlock>().Select(t=>$"'{t.Text}' {t.IsVisible} {t.DataContext}"))}");
                     var parameters = (DataGrid)panel.FindName("Parameters"); Require(parameters.Items.Count == vm.CommonModes.Count, "Parameter table stale");
                     tabs.SelectedIndex = 1; vm.CommonCurve = "相位";
                     await Render(prefix + "-phase-" + width, width, height, (FrameworkElement)panel.FindName("FitPlot"));
@@ -57,6 +60,7 @@ internal static partial class Program
                     tabs.SelectedIndex = 2; await Render(prefix + "-components-" + width, width, height, panel);
                     Require(((ComboBox)panel.FindName("ModeSelector")).SelectedValue is string key && key == vm.CommonModeKey, "Mode selector lost the current mode");
                 }
+                await ValidateCommonPresentation(vm, window, panel, output, prefix, images);
                 selector.SelectedItem = vm.CommonResults.First(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Require(vm.CommonCurrent!.Kind == CommonModalResultKind.Original, "Selector did not change model");
                 selector.SelectedItem = vm.CommonResults.Last(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -114,7 +118,7 @@ internal static partial class Program
                 await Render(prefix+"-removed-with-pending-selection",960,700);
             }
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
-            await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
+            await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, LinkedFrequencyAndModeSelection=true, FullPrecisionCopyMatchesCsv=true, CellRangeCopyVerified=true, SystemClipboardModified=false, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Common current UI passed: " + output);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }

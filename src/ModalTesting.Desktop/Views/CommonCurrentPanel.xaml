@@ -4,7 +4,7 @@
  <StackPanel>
   <WrapPanel>
    <TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,12,10" />
-   <ComboBox x:Name="ResultSelector" ItemsSource="{Binding CommonResults}" SelectedItem="{Binding SelectedCommonResult}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="190" Margin="0,0,12,10" AutomationProperties.Name="共同模态当前结果" />
+   <ComboBox x:Name="ResultSelector" ItemsSource="{Binding CommonResults}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedCommonResultKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="190" Margin="0,0,12,10" AutomationProperties.Name="共同模态当前结果"/>
    <Button Content="导出当前结果…" Command="{Binding ExportCommonCurrentCommand}" Margin="0,0,10,10" />
    <Button Content="移除精修" Command="{Binding ClearCommonRefinementCommand}" Margin="0,0,0,10" />
   </WrapPanel>
@@ -14,29 +14,26 @@
    <TabItem Header="模态参数" Style="{StaticResource WorkspaceTabItem}">
     <StackPanel Margin="12">
      <TextBlock Text="{Binding CommonBoundaryNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Margin="0,0,0,8" />
-     <DataGrid x:Name="Parameters" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="Column">
+     <WrapPanel Margin="0,0,0,8"><Button Content="复制所选" Command="Copy" CommandTarget="{Binding ElementName=Parameters}" ToolTip="也可按 Ctrl+C；复制包含中文表头及完整精度数值。"/><TextBlock x:Name="CopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
+     <DataGrid x:Name="Parameters" ItemsSource="{Binding CommonModes}" CurrentCellChanged="ParameterCellChanged" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="共同模态参数，可选择单元格复制">
       <DataGrid.Columns>
-       <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="60" />
-       <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" Width="*" />
-       <DataGridTextColumn Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G6}" Width="*" />
+       <DataGridTextColumn Header="模态" Binding="{Binding Number}" ClipboardContentBinding="{Binding Number}" Width="60" />
+       <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" ClipboardContentBinding="{Binding FrequencyHz,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="105" />
+       <DataGridTextColumn Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G6}" ClipboardContentBinding="{Binding DampingPercent,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="100" />
+       <DataGridTextColumn x:Name="MassColumn" Header="质量 m (kg)" Binding="{Binding MassKg,StringFormat=G8,TargetNullValue=未确定}" ClipboardContentBinding="{Binding MassKg,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="130" Visibility="Collapsed" />
+       <DataGridTextColumn x:Name="DampingColumn" Header="阻尼 c (N·s/m)" Binding="{Binding DampingNsPerM,StringFormat=G8,TargetNullValue=未确定}" ClipboardContentBinding="{Binding DampingNsPerM,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="130" Visibility="Collapsed" />
+       <DataGridTextColumn x:Name="StiffnessColumn" Header="刚度 k (N/m)" Binding="{Binding StiffnessNPerM,StringFormat=G8,TargetNullValue=未确定}" ClipboardContentBinding="{Binding StiffnessNPerM,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="130" Visibility="Collapsed" />
+       <DataGridTextColumn x:Name="ReferenceColumn" Header="归一化参考" Binding="{Binding Reference}" Width="*" MinWidth="140" Visibility="Collapsed" />
       </DataGrid.Columns>
      </DataGrid>
-     <StackPanel Visibility="{Binding CommonHasMass, Converter={StaticResource VisibleWhen}}" Margin="0,10,0,0">
-      <TextBlock Text="所选模态 · 参考自由度归一化" FontWeight="SemiBold" />
-      <WrapPanel Margin="0,8,0,0">
-       <TextBlock Text="{Binding CommonMode.MassKg, StringFormat='质量：{0:G8} kg', TargetNullValue='质量：未确定'}" Margin="0,0,18,8" />
-       <TextBlock Text="{Binding CommonMode.DampingNsPerM, StringFormat='阻尼系数：{0:G8} N·s/m', TargetNullValue='阻尼系数：未确定'}" Margin="0,0,18,8" />
-       <TextBlock Text="{Binding CommonMode.StiffnessNPerM, StringFormat='刚度：{0:G8} N/m', TargetNullValue='刚度：未确定'}" Margin="0,0,0,8" />
-      </WrapPanel>
-      <TextBlock Text="{Binding CommonMode.Reference, StringFormat='参考自由度：{0}'}" />
-      <TextBlock Text="质量、阻尼、刚度随归一化参考确定；导出参数表同时保留各方向参与分量。" TextWrapping="Wrap" Margin="0,8,0,0" />
-     </StackPanel>
+     <TextBlock Text="参考分量归一为 +1；m、c、k 需与“振型与参与分量”配套使用。" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding CommonHasMass,Converter={StaticResource VisibleWhen}}"/>
      <Expander Header="本次计算详情" Margin="0,12,0,0"><StackPanel Margin="8"><TextBlock Text="{Binding CommonCurrentReview}" TextWrapping="Wrap" /><TextBlock Text="{Binding CommonAppliedSearch}" TextWrapping="Wrap" Margin="0,8,0,0" /></StackPanel></Expander>
     </StackPanel>
    </TabItem>
    <TabItem Header="频响与误差" Style="{StaticResource WorkspaceTabItem}">
     <StackPanel Margin="12">
      <WrapPanel>
+      <Button x:Name="OpenComparison" Content="多频响联动…" Click="OpenComparisonWindow" Margin="0,0,12,8" IsEnabled="{Binding HasCommonCurrent}"/>
       <TextBlock Text="频响项" Margin="0,0,8,8" VerticalAlignment="Center" />
       <ComboBox x:Name="ChannelSelector" ItemsSource="{Binding CommonChannels}" SelectedValuePath="Definition.Id" SelectedValue="{Binding CommonChannelId}" DisplayMemberPath="Name" Width="230" Margin="0,0,12,8" AutomationProperties.Name="查看共同模态频响" />
       <ComboBox ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding CommonCurve}" Width="110" Margin="0,0,12,8" AutomationProperties.Name="共同模态曲线形式" />
@@ -55,8 +52,9 @@
     <StackPanel Margin="12">
      <WrapPanel><TextBlock Text="模态" Margin="0,0,10,8" VerticalAlignment="Center" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" DisplayMemberPath="Number" Width="100" Margin="0,0,0,8" AutomationProperties.Name="查看共同模态分量" /></WrapPanel>
      <TextBlock Text="{Binding CommonComponentMeaning}" TextWrapping="Wrap" Margin="0,0,0,10" />
-     <DataGrid ItemsSource="{Binding CommonComponents}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column">
-      <DataGrid.Columns><DataGridTextColumn Header="响应自由度" Binding="{Binding Response}" Width="*" /><DataGridTextColumn Header="归一化参考" Binding="{Binding Reference}" Width="*" /><DataGridTextColumn Header="实部" Binding="{Binding Real, StringFormat=G6}" Width="*" /><DataGridTextColumn Header="虚部" Binding="{Binding Imaginary, StringFormat=G6}" Width="*" /><DataGridTextColumn Header="幅值" Binding="{Binding Magnitude, StringFormat=G6}" Width="*" /><DataGridTextColumn Header="相位 °" Binding="{Binding PhaseDegrees, StringFormat=G6}" Width="*" /></DataGrid.Columns>
+     <WrapPanel Margin="0,0,0,8"><Button Content="复制所选分量" Command="Copy" CommandTarget="{Binding ElementName=Components}"/><TextBlock x:Name="ComponentsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
+     <DataGrid x:Name="Components" ItemsSource="{Binding CommonComponents}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column">
+      <DataGrid.Columns><DataGridTextColumn Header="响应自由度" Binding="{Binding Response}" Width="*" /><DataGridTextColumn Header="归一化参考" Binding="{Binding Reference}" Width="*" /><DataGridTextColumn Header="实部" Binding="{Binding Real, StringFormat=G6}" ClipboardContentBinding="{Binding Real,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="虚部" Binding="{Binding Imaginary, StringFormat=G6}" ClipboardContentBinding="{Binding Imaginary,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="幅值" Binding="{Binding Magnitude, StringFormat=G6}" ClipboardContentBinding="{Binding Magnitude,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="相位 °" Binding="{Binding PhaseDegrees, StringFormat=G6}" ClipboardContentBinding="{Binding PhaseDegrees,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" /></DataGrid.Columns>
      </DataGrid>
     </StackPanel>
    </TabItem>

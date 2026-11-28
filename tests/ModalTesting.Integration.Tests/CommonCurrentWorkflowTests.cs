@@ -11,7 +11,7 @@ using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
 
-public sealed class CommonCurrentWorkflowTests : IDisposable
+public sealed partial class CommonCurrentWorkflowTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("common-current-").FullName;
     private static readonly Lazy<ModalProject> SharedProject = new(() =>

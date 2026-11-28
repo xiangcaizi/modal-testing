@@ -1,0 +1,90 @@
+using ModalTesting.Core.Models;
+using OxyPlot;
+using OxyPlot.Annotations;
+using OxyPlot.Axes;
+using OxyPlot.Legends;
+using OxyPlot.Series;
+
+namespace ModalTesting.Desktop.ViewModels;
+
+internal static class CommonModalPlots
+{
+    public static PlotModel Create(CommonModalSnapshot result, CommonModalChannel channel, string curve,
+        CommonModalParameter? mode, CommonModalChannel? original = null, bool residual = false)
+    {
+        var plot = new PlotModel { Title = residual ? "复数残差幅值" : curve, TitleFontSize = 13,
+            DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)",
+            Minimum = result.MinimumHz, Maximum = result.MaximumHz, AbsoluteMinimum = result.MinimumHz, AbsoluteMaximum = result.MaximumHz,
+            MinimumPadding = 0, MaximumPadding = 0 });
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = residual ? "残差 (m/N)" : curve == "相位" ? "相位 (°)" : curve + " (m/N)", StringFormat = "G4" });
+        plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight, LegendFontSize = 10 });
+        void Add(string name, IEnumerable<FrfSample> samples, OxyColor color, LineStyle style)
+        {
+            var series = new LineSeries { Title = name, Color = color, LineStyle = style };
+            foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, residual ? s.Magnitude : curve switch
+            { "相位" => s.Value.Phase * 180 / Math.PI, "实部" => s.Value.Real, "虚部" => s.Value.Imaginary, _ => s.Magnitude }));
+            plot.Series.Add(series);
+        }
+        IEnumerable<FrfSample> Residual(CommonModalChannel c) => c.Input.Select((s, k) => new FrfSample(s.FrequencyHz, s.Value - c.Samples[k].Value));
+        if (!residual) Add("实测", channel.Input, OxyColor.Parse("#2458A6"), LineStyle.Solid);
+        Add(result.Label, residual ? Residual(channel) : channel.Samples, OxyColor.Parse("#B76816"), LineStyle.Dash);
+        if (original is not null) Add("原重构", residual ? Residual(original) : original.Samples, OxyColor.Parse("#7651A6"), LineStyle.Dot);
+        MarkMode(plot, mode);
+        return plot;
+    }
+
+    public static void MarkMode(PlotModel plot, CommonModalParameter? mode, bool showLabel = true)
+    {
+        foreach (var a in plot.Annotations.Where(a => Equals(a.Tag, "common-mode")).ToArray()) plot.Annotations.Remove(a);
+        if (mode is not null) plot.Annotations.Add(new LineAnnotation { Tag = "common-mode", Type = LineAnnotationType.Vertical,
+            X = mode.FrequencyHz, Color = OxyColor.Parse("#567660"), LineStyle = LineStyle.Dot,
+            Text = showLabel ? $"第 {mode.Number} 阶 · {mode.FrequencyHz:G6} Hz" : "", FontSize = 10 });
+        plot.InvalidatePlot(false);
+    }
+}
+
+/// <summary>Links only frequency axes. Each channel keeps its own ordinate and scale.</summary>
+internal sealed class LinkedFrequencyPlots : IDisposable
+{
+    private readonly PlotModel[] plots;
+    private readonly double low, high;
+    private bool linking;
+    public (double Low, double High) Range { get; private set; }
+    public LinkedFrequencyPlots(IEnumerable<PlotModel> plots, double low, double high)
+    {
+        this.plots = plots.ToArray(); this.low = low; this.high = high; Range = (low, high);
+#pragma warning disable CS0618
+        foreach (var plot in this.plots) plot.Axes[0].AxisChanged += Changed;
+#pragma warning restore CS0618
+    }
+    private void Changed(object? sender, AxisChangedEventArgs e)
+    {
+        if (linking || sender is not Axis axis) return;
+        if (e.ChangeType == AxisChangeTypes.Reset) { SetRange(low, high); return; }
+        SetRange(axis.ActualMinimum, axis.ActualMaximum);
+    }
+    public void SetRange(double minimum, double maximum)
+    {
+        minimum = Math.Max(low, minimum); maximum = Math.Min(high, maximum);
+        if (linking || !double.IsFinite(minimum) || !double.IsFinite(maximum) || minimum >= maximum) return;
+        linking = true;
+        try
+        {
+            Range = (minimum, maximum);
+            foreach (var plot in plots) { plot.Axes[0].Zoom(minimum, maximum); plot.InvalidatePlot(false); }
+        }
+        finally { linking = false; }
+    }
+    public void Reset()
+    {
+        SetRange(low, high);
+        foreach (var plot in plots) { plot.Axes[1].Reset(); plot.InvalidatePlot(false); }
+    }
+    public void Dispose()
+    {
+#pragma warning disable CS0618
+        foreach (var plot in plots) plot.Axes[0].AxisChanged -= Changed;
+#pragma warning restore CS0618
+    }
+}

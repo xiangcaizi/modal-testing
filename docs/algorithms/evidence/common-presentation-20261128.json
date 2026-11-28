@@ -1,0 +1,45 @@
+{
+  "release": "0.76.0",
+  "project_format": 40,
+  "date": "2026-11-28",
+  "baseline": "474ab1ce474198a22e22a2a1836ae684da2fe22c",
+  "status": "passed",
+  "scope": "Common modal linked FRF viewer, full matrix-real parameter table, cell-range copying and current result selector consistency.",
+  "test_directory": "artifacts/test-results/common-presentation-final",
+  "tests": [
+    { "report": "common-presentation_net10.0_20261128095135.trx", "suite": "Core", "passed": 208, "failed": 0 },
+    { "report": "common-presentation_net10.0_20261128095141.trx", "suite": "Acquisition", "passed": 101, "failed": 0 },
+    { "report": "common-presentation_net10.0_20261128095142.trx", "suite": "Storage", "passed": 404, "failed": 0 },
+    { "report": "common-presentation_net10.0_20261128095210.trx", "suite": "Numerics", "passed": 356, "failed": 0 },
+    { "report": "common-presentation-integration-final.trx", "suite": "Integration", "passed": 472, "failed": 0 }
+  ],
+  "total_passed": 1541,
+  "new_regression_cases": 9,
+  "ui_validation": {
+    "report": "artifacts/validation/common-current/20261128-015352/report.json",
+    "screenshots": 46,
+    "binding_errors": [],
+    "hardware_calls": 0,
+    "main_window_sizes": [[1200, 820], [960, 700], [760, 600]],
+    "linked_window_sizes": [[1280, 900], [960, 700], [760, 600]],
+    "system_clipboard_modified": false
+  },
+  "checks": [
+    "All shared and matrix channel magnitudes, phases and imaginary components use the selected current-result samples, including signed cross FRFs.",
+    "Frequency zoom links every amplitude/phase view; mode markers update without rebuilding or resetting views.",
+    "Result and curve-form changes preserve the frequency view for unchanged input; different inputs reset to their own band.",
+    "One-, two- and three-DOF matrix combinations are retained; closed viewers detach source and axis listeners.",
+    "Parameter table exposes m/c/k and normalization reference only for the matrix real-modal result.",
+    "Actual WPF table selection generates full-precision tab-separated Chinese headers and values; frequency, damping, mass, damping coefficient, stiffness and reference match CSV exactly.",
+    "A two-row, two-column cell selection copies only that region; component selections retain normalization metadata.",
+    "Result selector remains visibly populated after fitting and switching methods; fixed a SelectedItem/SelectedIndex mismatch using stable result-kind binding.",
+    "Save/reopen, draft preservation, legacy compatibility and source/export consistency remain covered by the regression suite."
+  ],
+  "limits": [
+    "Plots use the already computed models; these checks do not establish new physical identification accuracy.",
+    "Parameter clipboard payload verified without modifying the user's operating-system clipboard or launching Excel.",
+    "Viewer layout and zoom are session-only; current result selection continues to persist in project v40.",
+    "Offscreen WPF validation uses isolated fixtures and does not access NI hardware or user projects."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.76.0-win-x64.validation.json"
+}

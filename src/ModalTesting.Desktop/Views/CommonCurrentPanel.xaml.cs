@@ -1,10 +1,53 @@
 using System.Windows.Controls;
 using System.Windows;
 using System.Windows.Threading;
+using System.ComponentModel;
+using ModalTesting.Core.Models;
+using ModalTesting.Desktop.ViewModels;
 namespace ModalTesting.Desktop.Views;
 public partial class CommonCurrentPanel : UserControl
 {
-    public CommonCurrentPanel() => InitializeComponent();
+    private MainWindowViewModel? observed;
+    private CommonComparisonWindow? comparison;
+    public CommonCurrentPanel()
+    {
+        InitializeComponent();
+        ResultTableCopy.Enable(Parameters, text => CopyStatus.Text = text);
+        ResultTableCopy.Enable(Components, text => ComponentsCopyStatus.Text = text);
+        Loaded += (_, _) => Observe();
+        Unloaded += (_, _) => { if (observed is not null) observed.PropertyChanged -= SourceChanged; observed = null; };
+        DataContextChanged += (_, _) => Observe();
+    }
+    private void Observe()
+    {
+        if (observed is not null) observed.PropertyChanged -= SourceChanged;
+        observed = DataContext as MainWindowViewModel;
+        if (observed is not null) observed.PropertyChanged += SourceChanged;
+        UpdateColumns();
+    }
+    private void SourceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainWindowViewModel.CommonHasMass) or nameof(MainWindowViewModel.CommonModes)) { UpdateColumns(); CopyStatus.Text = ""; }
+        if (e.PropertyName == nameof(MainWindowViewModel.CommonMode) && observed?.CommonMode is { } mode && !Equals(Parameters.CurrentCell.Item, mode))
+            Parameters.CurrentCell = new(mode, Parameters.CurrentCell.Column ?? Parameters.Columns[0]);
+    }
+    private void UpdateColumns()
+    {
+        var visibility = observed?.CommonHasMass == true ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var column in new[] { MassColumn, DampingColumn, StiffnessColumn, ReferenceColumn }) column.Visibility = visibility;
+    }
+    private void ParameterCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && Parameters.CurrentCell.Item is CommonModalParameter mode) vm.CommonMode = mode;
+    }
+    private void OpenComparisonWindow(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { HasCommonCurrent: true } vm) return;
+        if (comparison is not null) { comparison.Activate(); return; }
+        comparison = new(vm) { Owner = Window.GetWindow(this) };
+        comparison.Closed += (_, _) => comparison = null;
+        comparison.Show();
+    }
     private void ResultPageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, ResultTabs)) return;
