@@ -1,0 +1,61 @@
+{
+  "release": "0.77.10",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "f924b37936d40487f586fd7e30cec9a1a22c1ddb",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Switching common identification methods selected the correct result but retained another method's FRF selection and band, producing a false pending-scan state. Unfinished shared input edits were not owned by their method.",
+      "implementation": "Keep method-scoped session input drafts, fall back to each method's computed input when first selected, and clear drafts on project creation/open. Preserve existing method-specific candidate and search editors. Restore confirmation only after applying that method's selected inputs. Include local H1 fitting as well as shared-pole LSCF and matrix pLSCF."
+    },
+    {
+      "problem": "Assigning the current method again unnecessarily marked a saved multi-method project dirty.",
+      "implementation": "Ignore no-op method selections before rebuilding state or recording a workbench change."
+    },
+    {
+      "problem": "The common linked viewer retained an original-result choice when its current method had no computed result or a new project was created.",
+      "implementation": "Return no result choices or selected key without a current common result. Verify the same empty-state behavior in the single viewer and actual WPF controls."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/common-method-before/common-method-before.trx",
+    "before": { "failed": 7, "passed": 1 },
+    "added_regressions_passed": 10,
+    "targeted_report": "artifacts/test-results/common-method-after/common-method-after.trx",
+    "targeted_passed_including_existing": 12,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/common-method-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=common-method\" --results-directory artifacts/test-results/common-method-final",
+    "total_passed": 1654,
+    "core": 208,
+    "storage": 404,
+    "integration": 585,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/common-method-final/common-method_net10.0_20261128204522.trx",
+      "artifacts/test-results/common-method-final/common-method_net10.0_20261128204529.trx",
+      "artifacts/test-results/common-method-final/common-method_net10.0_20261128204617.trx",
+      "artifacts/test-results/common-method-final/common-method_net10.0_20261128204648.trx",
+      "artifacts/test-results/common-method-final/common-method_net10.0_20261128204656.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-124714/report.json", "screenshots": 44, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-124715/report.json", "screenshots": 76, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Switch actual method selector between saved shared-pole and matrix results with different bands and measurement sets; verify no false pending-scan state.",
+    "Edit the band textbox and a measurement checkbox, change methods and return; verify own draft and confirmation state, unchanged computed result and retained refinement bounds.",
+    "Save with an unfinished draft, retain it in the current session, reopen and restore computed inputs for both methods. New/open projects clear prior drafts even when measurement IDs are reused.",
+    "Local fitting restores its H1 source and own inputs when returning from shared-pole FRF identification.",
+    "Switch to an uncomputed method with the linked viewer open, verify empty result and modal selectors and no cards, then return to the computed method and restore its cards and selected result.",
+    "Both WPF workflows verify clearing a project with a linked viewer open. Existing paired checks cover original/refined switching, refinement removal, current parameter tables versus full-precision CSV, save/reopen and export-content preservation.",
+    "Normal Debug solution rebuild with --no-incremental --no-restore and isolated WPF harness build finish with zero warnings and errors."
+  ],
+  "limits": [
+    "Input and refinement drafts remain session-only; project files retain computed settings and existing workbench selections using format v40.",
+    "No solver, numerical parameter meaning, normalization, signed single-FRF equivalent parameters or export schema changes.",
+    "Validation uses generated fixtures and isolated WPF windows, with no access to actual acquisition hardware, user measurement files or the system clipboard."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.10-win-x64.validation.json"
+}

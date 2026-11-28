@@ -35,6 +35,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 ## 工作区配置
 
+0.77.10 的共同方法导航使用 `MainWindowViewModel.CommonMethodNavigation.cs`：共用输入编辑区按方法保存会话草稿，并以已计算输入指纹限定作用范围；首次选择已有结果的方法回填其应用输入，未计算方法继承当前可用输入。切换时只更新共用编辑字段，不调用完整结果恢复入口，以保留候选和精修草稿；频响勾选恢复完成后再回填该方法的测量条件确认状态。新建／打开工程清除草稿，同一方法重复赋值不生成脏状态。`CommonMethodNavigationWorkflowTests` 覆盖三种方法、H1／FRF 来源、保存重开和空查看器；`CommonMethodNavigationUiValidation` 操作实际方法选择器、频段和频响勾选。两条 WPF 回归中的 `ModalFocusUiValidation` 同时检查新工程清空结果选择器、模态和曲线。
+
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 
 “终端 → 运行任务”提供环境检查、Debug 编译、Debug 重建、Release 编译、测试、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug；测试任务使用独立输出和缓存，避免干扰 F5。

@@ -7,10 +7,11 @@ public sealed class CommonComparisonModel : ModalComparisonModel
 {
     public override string Title => "共同模态 · 多频响联动";
     public override string Summary => Source.CommonCurrentSummary;
-    protected override IReadOnlyList<ModalPlotChoice> ResultChoices() => Source.CommonResults.Select(r => new ModalPlotChoice(r.Kind.ToString(), r.Label)).ToArray();
+    protected override IReadOnlyList<ModalPlotChoice> ResultChoices() => Source.HasCommonCurrent
+        ? Source.CommonResults.Select(r => new ModalPlotChoice(r.Kind.ToString(), r.Label)).ToArray() : [];
     public override string? SelectedResultKey
     {
-        get => Source.SelectedCommonResultKind?.ToString();
+        get => Source.HasCommonCurrent ? Source.SelectedCommonResultKind?.ToString() : null;
         set { if (Enum.TryParse<CommonModalResultKind>(value, out var kind)) Source.SelectCommonResult(kind); }
     }
     protected override IReadOnlyList<ModalPlotMode> ModeChoices() => Source.CommonModes.Select(m => new ModalPlotMode(m.Number, m.Key, m.FrequencyHz, m.DampingRatio)).ToArray();

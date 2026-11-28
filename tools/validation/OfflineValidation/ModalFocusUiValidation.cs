@@ -55,6 +55,13 @@ internal static partial class Program
             shot = Path.Combine(output, prefix + "-focus-new-input.png");
             await RenderVersionWindow(linked, shot, 960, 700); images.Add(shot);
 
+            vm.NewProject(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var resultSelector = Descendants(linked).OfType<ComboBox>().Single(c => c.GetBindingExpression(ComboBox.ItemsSourceProperty)?.ParentBinding.Path.Path == "Results");
+            Require(resultSelector.Items.Count == 0 && resultSelector.SelectedIndex == -1 && selector.Items.Count == 0 && linked.Model.Cards.Count == 0,
+                "New project retains the previous result in its viewer");
+            shot = Path.Combine(output, prefix + "-focus-empty-project.png");
+            await RenderVersionWindow(linked, shot, 760, 600); images.Add(shot);
+
             void CheckTableAndMarker(int number)
             {
                 Require(linked.Model.SelectedMode?.Number == number, "Viewer has stale mode number");

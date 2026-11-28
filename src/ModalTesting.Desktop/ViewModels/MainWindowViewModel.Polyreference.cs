@@ -38,11 +38,7 @@ public sealed partial class MainWindowViewModel
         get => CommonMethods[UsePolyreference ? 2 : UseSharedAdvanced ? 1 : 0];
         set
         {
-            if (IsBusy || value is null || !CommonMethods.Contains(value)) return;
-            usePolyreference = value.Id == 2; useSharedAdvanced = value.Id == 1;
-            if (value.Id != 0) SharedSource = MultiSources[0];
-            NotifyCommonMethod(); RefreshSharedCommands();
-            if (HasMultipleCommonMethods) MarkWorkbenchChanged();
+            if (value is not null) ChangeCommonMethod(value);
         }
     }
     public bool UsePolyreference => usePolyreference;
