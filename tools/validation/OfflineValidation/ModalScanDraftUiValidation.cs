@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Threading;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
@@ -29,7 +31,7 @@ internal static partial class Program
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Require(!button.IsEnabled, "Modified scan settings left reconstruction button active");
         Require(common ? vm.CommonScanPending : vm.SingleScanPending, "Invalid order draft was not marked pending");
-        var statusProperty = common ? matrix ? nameof(vm.PolySettingsStatus) : nameof(vm.CommonScanNotice) : nameof(vm.SingleWorkflowStatus);
+        var statusProperty = common ? nameof(vm.CommonSelectionNotice) : nameof(vm.SingleWorkflowStatus);
         var status = Descendants(root).OfType<TextBlock>().First(t => t.IsVisible && t.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path.Path == statusProperty);
         Require(status.Text.Contains("扫描"), "Pending scan status not shown alongside disabled reconstruction");
         status.BringIntoView(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -46,9 +48,30 @@ internal static partial class Program
             await RenderVersionWindow(window, shot, 760, 600); images.Add(shot);
             vm.CommonWorkflowStep = 1; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         }
-        input.Text = original; input.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+        var recoveryCommand = common ? vm.RestoreCommonScanSettingsCommand : vm.RestoreSingleScanSettingsCommand;
+        var recover = Descendants(root).OfType<Button>().Single(b => b.IsVisible && ReferenceEquals(b.Command, recoveryCommand));
+        Require(recover.IsEnabled && recover.Content?.ToString() == "恢复扫描设置", "Scan recovery action unavailable");
+        var savedResult = common ? (object?)vm.CommonCurrent : vm.AdvancedModal;
+        if (common)
+        {
+            var workflow = Descendants(root).OfType<SharedModalView>().Single();
+            var scroll = (ScrollViewer)workflow.FindName("CommonContent");
+            scroll.ScrollToBottom(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Require(scroll.VerticalOffset > 0, "Workflow scroll test did not leave the top");
+            vm.CommonWorkflowStep = 0; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Require(scroll.VerticalOffset < 1, "New workflow step retained the previous step's scroll offset");
+            Require(recover.IsVisible && status.IsVisible, "Input page hides scan recovery status");
+            shot = Path.Combine(output, prefix + "-recover-from-input.png");
+            await RenderVersionWindow(window, shot, 760, 600); images.Add(shot);
+        }
+        ((IInvokeProvider)new ButtonAutomationPeer(recover).GetPattern(PatternInterface.Invoke)).Invoke();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        Require(!(common ? vm.CommonScanPending : vm.SingleScanPending) && button.IsEnabled == enabled, "Restoring scan settings did not restore button state");
+        Require(!(common ? vm.CommonScanPending : vm.SingleScanPending) && !recover.IsVisible, "Recovery did not clear the visible pending action");
+        Require(ReferenceEquals(savedResult, common ? (object?)vm.CommonCurrent : vm.AdvancedModal), "Recovery replaced the computed result");
+        if (common) { vm.CommonWorkflowStep = 1; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
+        Require(button.IsEnabled == enabled && input.Text == original, "Recovery left button state or input text stale");
+        shot = Path.Combine(output, prefix + "-recovered-scan.png");
+        await RenderVersionWindow(window, shot, 960, 700); images.Add(shot);
         if (!common)
         {
             var band = Descendants(root).OfType<TextBox>().Single(t => t.IsVisible && t.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path == nameof(vm.AnalysisMaximum));

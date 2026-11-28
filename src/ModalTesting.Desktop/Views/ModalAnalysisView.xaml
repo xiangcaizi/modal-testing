@@ -101,6 +101,7 @@
                             <WrapPanel Margin="0,6,0,0">
                                 <Button Content="稳定图" Click="ShowStability" Padding="8,4" Margin="0,0,6,4"/><Button Content="候选详情" Click="ShowSingleCandidateEvidence" Padding="8,4" Margin="0,0,6,4"/>
                                 <Button Content="计算所选模态" Command="{Binding ReconstructAdvancedCommand}" Padding="8,4" Margin="0,0,6,4" />
+                                <Button Content="恢复扫描设置" Command="{Binding RestoreSingleScanSettingsCommand}" Visibility="{Binding SingleScanPending, Converter={StaticResource VisibleWhen}}" Padding="8,4" Margin="0,0,6,4" ToolTip="恢复上次扫描的算法、频段、阶次和稳定判据；保留候选勾选及精修设置。" />
                                 <Button x:Name="ViewComputedCurves" Content="查看结果" Click="ShowComputedCurves" IsEnabled="{Binding HasAdvancedReconstruction}" Padding="8,4" Margin="0,0,6,4" />
                                 <Button x:Name="SingleRefinementNavigation" Content="复数精修" Click="ShowSingleRefinement" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />
                                 <Button x:Name="RealModalNavigation" Content="实模态精修" Click="ShowRealModal" Padding="8,4" Margin="0,0,6,4" IsEnabled="{Binding HasAdvancedReconstruction}" />

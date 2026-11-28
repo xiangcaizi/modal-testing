@@ -1,0 +1,59 @@
+{
+  "release": "0.77.6",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "6bc7df434e9c80fcefa6ab164d36e7598d3e1f78",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Pending scan messages required users to manually restore the previously applied settings; there was no direct recovery action.",
+      "implementation": "Add contextual Restore Scan Settings commands for single FRF, shared-pole and matrix identification. Restore only the active scan input fields and common FRF selection/source, without reloading or recomputing the result. Preserve candidate selection/focus/filter, recommendation drafts, refinement settings, current result and export content."
+    },
+    {
+      "problem": "The single scan status did not identify which settings changed; common pending messages were spread across identification and result panels and absent from the input step.",
+      "implementation": "Use common recovery wording and explicit change categories. Consolidate common pending status and recovery into the shared workflow header, accessible from all three steps; show the action only for unapplied scan edits."
+    },
+    {
+      "problem": "Offscreen visual inspection showed that switching common workflow steps carried the previous page's scroll offset into the new page, hiding its beginning.",
+      "implementation": "Scroll the common content to the top after a workflow tab change and layout update. Ignore bubbled events from nested tabs. Verify a nonzero prior offset before switching steps and assert the new step is at the top."
+    }
+  ],
+  "tests": {
+    "targeted_report": "artifacts/test-results/scan-recovery-targeted/scan-recovery-targeted.trx",
+    "targeted_passed": 10,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/scan-recovery-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=scan-recovery\" --results-directory artifacts/test-results/scan-recovery-final",
+    "final_integration_rerun": "dotnet test tests/ModalTesting.Integration.Tests --artifacts-path artifacts/scan-recovery-build --no-restore --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFileName=scan-recovery-integration-final.trx\" --results-directory artifacts/test-results/scan-recovery-final",
+    "total_passed": 1606,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 537,
+    "reports": [
+      "artifacts/test-results/scan-recovery-final/scan-recovery_net10.0_20261128155225.trx",
+      "artifacts/test-results/scan-recovery-final/scan-recovery_net10.0_20261128155235.trx",
+      "artifacts/test-results/scan-recovery-final/scan-recovery-integration-final.trx",
+      "artifacts/test-results/scan-recovery-final/scan-recovery_net10.0_20261128155408.trx",
+      "artifacts/test-results/scan-recovery-final/scan-recovery_net10.0_20261128155416.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-075643/report.json", "screenshots": 28, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-075643/report.json", "screenshots": 59, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Recovery preserves original reconstruction, complex refinement and real-modal results on the single path, and original/refined results on both common paths. Computed model and plot identities are unchanged.",
+    "Candidate drafts and search bounds retain their values and identities. Remaining candidate-selection edits still require reconstruction before refinement. Pending candidate criteria are not silently applied or reset.",
+    "CSV curve export text is identical before and after recovery; saved projects reopen with the same selected result and modal parameters. Recovery itself does not change the project dirty state.",
+    "Common recovery restores saved FRF membership and source without re-confirming measurement conditions. Recovery is unavailable without an applicable scan and becomes unavailable once settings match.",
+    "WPF automation invokes the actual recovery buttons, checks bound values and button availability, and checks the common status on input/identification/result steps. Existing paired comparison, result removal, full-precision copy, export and reopen UI checks pass.",
+    "Normal Debug solution build with --no-incremental --no-restore completes with zero errors and warnings."
+  ],
+  "limits": [
+    "The recovery action discards only the current unapplied scan-input edits; it does not recover unsaved edits from earlier sessions.",
+    "Common workflow step changes start at the top; separate per-step scroll positions are not retained.",
+    "No identification solver, physical-parameter interpretation, storage schema or acquisition behavior changes.",
+    "Validation uses isolated generated fixtures and offscreen WPF windows, without accessing user measurement files, hardware or the system clipboard."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.6-win-x64.validation.json"
+}

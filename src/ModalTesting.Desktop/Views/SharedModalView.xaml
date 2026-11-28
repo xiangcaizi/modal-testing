@@ -4,6 +4,7 @@
   <Grid.RowDefinitions>
    <RowDefinition Height="Auto" />
    <RowDefinition Height="Auto" />
+   <RowDefinition Height="Auto" />
    <RowDefinition Height="*" />
   </Grid.RowDefinitions>
   <WrapPanel>
@@ -13,12 +14,16 @@
     <ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" />
    </WrapPanel>
   </WrapPanel>
-  <TabControl Grid.Row="1" SelectedIndex="{Binding CommonWorkflowStep}" Height="45" Margin="0,0,0,12" x:Name="WorkflowTabs" AutomationProperties.Name="共同模态操作步骤">
+  <TabControl Grid.Row="1" SelectedIndex="{Binding CommonWorkflowStep}" SelectionChanged="WorkflowChanged" Height="45" Margin="0,0,0,12" x:Name="WorkflowTabs" AutomationProperties.Name="共同模态操作步骤">
    <TabItem Header="输入与频段" Style="{StaticResource WorkspaceTabItem}" />
    <TabItem Header="识别与选模态" Style="{StaticResource WorkspaceTabItem}" />
    <TabItem Header="结果与精修" Style="{StaticResource WorkspaceTabItem}" />
   </TabControl>
-  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <DockPanel Grid.Row="2" Visibility="{Binding CommonCalculationPending, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,12">
+   <Button DockPanel.Dock="Right" Content="恢复扫描设置" Command="{Binding RestoreCommonScanSettingsCommand}" Visibility="{Binding CommonScanPending, Converter={StaticResource BoolVisibility}}" Margin="12,0,0,0" VerticalAlignment="Top" ToolTip="恢复当前方法上次扫描的频响输入、频段、阶次和稳定判据；保留候选勾选及精修设置。" />
+   <TextBlock Text="{Binding CommonSelectionNotice}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" VerticalAlignment="Center" />
+  </DockPanel>
+  <ScrollViewer x:Name="CommonContent" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel>
     <StackPanel Visibility="{Binding ShowCommonInput, Converter={StaticResource BoolVisibility}}">
      <StackPanel IsEnabled="{Binding CanImport}">

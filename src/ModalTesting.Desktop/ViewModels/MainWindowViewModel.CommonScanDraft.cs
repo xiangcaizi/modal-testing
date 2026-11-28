@@ -10,7 +10,7 @@ public sealed partial class MainWindowViewModel
     public bool CommonScanPending => UsePolyreference ? PolySettingsChanged : ShowSharedAdvanced && SharedScanPending;
     public bool CommonCalculationPending => CommonScanPending || CommonSelectionPending;
     public string CommonScanNotice => CommonScanPending
-        ? $"{string.Join("、", ScanDraftChanges(UsePolyreference))}已修改，请重新扫描或改回已计算设置。当前显示、保存和导出仍为上次结果。"
+        ? ScanRecoveryNotice(ScanDraftChanges(UsePolyreference))
         : "";
 
     private IReadOnlyList<string> ScanDraftChanges(bool matrix)
