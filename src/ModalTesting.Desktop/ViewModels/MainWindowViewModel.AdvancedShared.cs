@@ -135,7 +135,7 @@ public sealed partial class MainWindowViewModel
             sharedMinimum=result.Input.Options.MinimumHz.ToString("G17",CultureInfo.InvariantCulture);sharedMaximum=result.Input.Options.MaximumHz.ToString("G17",CultureInfo.InvariantCulture);
             sharedLowOrder=result.Input.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture);sharedHighOrder=result.Input.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
         }
-        SharedAdvancedRows=result?.Scan.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,result.Scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshSharedAdvancedCommands,result.Consistency?.Evidence.Single(e=>e.PoleKey==p.Key),result.Consistency?.Review?.Evidence.Single(e=>e.PoleKey==p.Key))).ToArray() ?? [];
+        SharedAdvancedRows=CreateSharedCandidateRows(result);
         RestoreSharedConsistencyFields(result);
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();

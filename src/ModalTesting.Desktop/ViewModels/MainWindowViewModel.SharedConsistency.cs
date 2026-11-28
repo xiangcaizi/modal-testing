@@ -44,13 +44,11 @@ public sealed partial class MainWindowViewModel
     {
         if(IsBusy || AdvancedSharedModal is not { } scan)return;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);sharedCancellation=cancel;
-        var selection=SharedAdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToHashSet();
         try
         {
             var options=ParseSharedConsistencyOptions();IsBusy=true;ErrorMessage="";StatusText="正在检查已保存扫描的逐阶响应分量…";
             var result=await Task.Run(()=>AdvancedModalIdentifier.AssessSharedConsistency(scan,options,cancel.Token),cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested();RestoreSharedAdvanced(result);
-            foreach(var row in SharedAdvancedRows)row.Included=selection.Contains(row.Pole.Key);
+            cancel.Token.ThrowIfCancellationRequested();RefreshSharedCandidateAssessment(result);
             MarkProjectChanged();StatusText="响应一致性检查完成；原极点及已提交重构保持，候选推荐可重新计算。";
         }
         catch(OperationCanceledException){StatusText="已取消一致性检查，原结果保留。";}

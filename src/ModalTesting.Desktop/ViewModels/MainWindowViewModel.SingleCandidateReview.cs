@@ -60,17 +60,13 @@ public sealed partial class MainWindowViewModel
     public async Task ReviewSingleCandidatesAsync(CancellationToken token = default)
     {
         if (IsBusy || !HasAdvancedScan || SingleScanPending || AdvancedModal is not { } scan) return;
-        var included = AdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToHashSet(); var focus = advancedCandidate?.Pole.Key;
         var options = new SingleCandidateReviewOptions(NoiseAssumptionsConfirmed: singleCandidateNoiseConfirmed); var transfer = CurrentSignalTransfer;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); advancedCancellation = cancel;
         try
         {
             IsBusy = true; ErrorMessage = ""; RefreshAdvancedCommands(); StatusText = "正在评估单响应候选，人工勾选和已提交结果保留…";
             var result = await Task.Run(() => AdvancedModalIdentifier.AssessSingleCandidates(scan, transfer, options, cancel.Token), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result);
-            foreach (var row in AdvancedRows) row.Included = included.Contains(row.Pole.Key);
-            advancedCandidate = AdvancedRows.FirstOrDefault(r=>r.Pole.Key==focus) ?? AdvancedRows.FirstOrDefault();
-            Changed(nameof(AdvancedCandidate)); RefreshSingleCandidateDetail(); UpdatePoleHighlight(false); RefreshAnalysisState(); MarkProjectChanged();
+            cancel.Token.ThrowIfCancellationRequested(); RefreshSingleCandidateAssessment(result); MarkProjectChanged();
             StatusText = "候选质量已更新；人工勾选、原重构和精修保留，Ctrl+S 保存。";
         }
         catch (OperationCanceledException) { StatusText = "已取消候选评估，原扫描和选择保持不变。"; }

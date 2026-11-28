@@ -84,6 +84,16 @@ internal static partial class Program
                 var text=Descendants(table).OfType<TextBox>().First(t=>t.IsVisible);
                 var beforeText=text.Text;text.Text="bad";text.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require(!(real?vm.FitRealModalCommand:vm.FitComplexModalCommand).CanExecute(null),"Direct invalid single bounds did not block fit");
+                var currentResult = vm.AdvancedModal!.CurrentResult;
+                Require(vm.PrepareCurrentDynamicsExport(), "Cannot prepare current single result");
+                vm.SelectedExportContentKind = ExportContent.DynamicsComparison; vm.SelectedTab = 2;
+                await vm.ReviewSingleCandidatesAsync(); Require(!vm.HasError, vm.ErrorMessage);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+                Require(Descendants(table).OfType<TextBox>().First(t => t.IsVisible).Text == "bad", "Candidate assessment erased visible single search draft");
+                Require(vm.AdvancedModal!.CurrentResult == currentResult && vm.SelectedExportContentKind == ExportContent.DynamicsComparison,
+                    "Candidate assessment changed the current single result or export content");
+                await Render(real ? "real-after-candidate-review" : "complex-after-candidate-review", 960, 700, (FrameworkElement)view.FindName("RefinementWorkspace"));
+                text = Descendants(table).OfType<TextBox>().First(t => t.IsVisible);
                 text.Text=beforeText;text.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require((real?vm.RealModalSearchError:vm.ComplexSearchError).Length==0,"Corrected single bounds did not recover");
             }

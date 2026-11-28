@@ -35,12 +35,18 @@ public sealed class SingleScanDiagnosticsWorkflowTests : IDisposable
         var vm = await Prepare(); vm.SingleNoiseConfirmed = true; await vm.RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise);
         vm.SingleCandidateNoiseConfirmed = true; Assert.False(vm.ContinueSingleScanCommand.CanExecute(null)); await vm.ReviewSingleCandidatesAsync();
         Assert.True(vm.SaveSingleAnalysisVersion(), vm.ErrorMessage); var before = vm.AdvancedModal!; var old = vm.VersionA;
+        vm.RealModalBoundRows[0].MinimumHz = "unfinished-real"; vm.ComplexBoundRows[0].MaximumHz = "unfinished-complex";
+        vm.AdvancedCandidate = vm.AdvancedRows.Last(); var focus = vm.AdvancedCandidate!.Pole.Key;
+        Assert.True(vm.PrepareCurrentDynamicsExport()); vm.SelectedExportContentKind = ModalTesting.Storage.Exports.ExportContent.DynamicsComparison;
         vm.AdvancedRows.First(r => !r.Included).Included = true; var manual = vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToArray();
         Assert.True(vm.ContinueSingleScanCommand.CanExecute(null)); await vm.ContinueSingleScanAsync(new(true)); Assert.Same(before, vm.AdvancedModal);
         vm.AnalysisMinimum = "30"; Assert.False(vm.ContinueSingleScanCommand.CanExecute(null)); await vm.ContinueSingleScanAsync(); Assert.Same(before, vm.AdvancedModal); vm.AnalysisMinimum = "20";
         await vm.ContinueSingleScanAsync(); Assert.False(vm.HasError, vm.ErrorMessage); Assert.Equal("22", vm.AdvancedHighOrder);
         Assert.False(vm.SingleScanPending); Assert.Equal(before.Selected, vm.AdvancedModal!.Selected); Assert.Equal(manual, vm.AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key));
         Assert.Equal(JsonSerializer.Serialize(before.Refinement!.Data), JsonSerializer.Serialize(vm.AdvancedModal.Refinement!.Data));
+        Assert.Equal("unfinished-real", vm.RealModalBoundRows[0].MinimumHz); Assert.Equal("unfinished-complex", vm.ComplexBoundRows[0].MaximumHz);
+        Assert.Equal(focus, vm.AdvancedCandidate!.Pole.Key);
+        Assert.Equal(ModalTesting.Storage.Exports.ExportContent.DynamicsComparison, vm.SelectedExportContentKind);
         Assert.Same(old, vm.VersionA); Assert.Equal(20, vm.VersionA!.Single!.Options.MaximumOrder);
         vm.AnalysisVersionName = "续扫"; Assert.True(vm.SaveSingleAnalysisVersion()); Assert.True(await vm.SaveProjectAsync(PathName)); Assert.True(await vm.OpenProjectAsync(PathName), vm.ErrorMessage);
         Assert.Equal(22, vm.AdvancedModal!.Options.MaximumOrder); Assert.Equal(2, vm.AnalysisVersions.Count); Assert.NotEmpty(vm.SingleDiagnosticRows);

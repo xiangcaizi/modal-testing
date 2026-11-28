@@ -83,6 +83,22 @@ internal static partial class Program
                 var edit=Descendants(grid).OfType<TextBox>().First(t=>t.IsVisible);var oldMinimum=editor.Rows[0].MinimumHz;
                 edit.Text="bad";edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require(editor.Error.Length>0 && !(matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Invalid WPF edit did not disable fitting");
+                if (!matrix)
+                {
+                    var resultKind = vm.CommonCurrent!.Kind;
+                    vm.SharedCandidateAllOrders = true; vm.SharedCandidate = vm.SharedAdvancedRows.Last(); var focus = vm.SharedCandidate!.Pole.Key;
+                    Require(vm.PrepareCommonExport(), "Cannot prepare common export"); vm.SelectedExportContentKind = ExportContent.CommonCurves; vm.SelectedTab = 7;
+                    await vm.AssessSharedConsistencyAsync(); Require(!vm.HasError, vm.ErrorMessage);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+                    Require(Descendants(grid).OfType<TextBox>().First(t => t.IsVisible).Text == "bad", "Candidate assessment erased visible common bounds");
+                    var candidates = (DataGrid)Descendants(root).OfType<AdvancedSharedPanel>().Single().FindName("Candidates");
+                    Require(candidates.SelectedItem is AdvancedPoleRow focused && focused.Pole.Key == focus && vm.SharedCandidateAllOrders,
+                        "Common candidate focus or expanded orders were reset");
+                    Require(vm.CommonCurrent!.Kind == resultKind && vm.SelectedExportContentKind == ExportContent.CommonCurves,
+                        "Candidate assessment changed the current common result or export content");
+                    await Render("shared-after-candidate-review", 960, 700, searchPanel);
+                    edit = Descendants(grid).OfType<TextBox>().First(t => t.IsVisible);
+                }
                 edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require(editor.Error.Length==0,"Valid WPF edit not applied");
                 Descendants(searchPanel).OfType<Expander>().Single().IsExpanded=true;

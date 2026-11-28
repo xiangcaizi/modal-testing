@@ -23,15 +23,12 @@ public sealed partial class MainWindowViewModel
     public async Task ContinueSingleScanAsync(CancellationToken token = default)
     {
         if (!CanContinueSingleScan || AdvancedModal is not { } baseline) return;
-        var checkedKeys = AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToHashSet();
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); advancedCancellation = cancel;
         try
         {
             IsBusy = true; ErrorMessage = ""; var transfer = CurrentSignalTransfer;
             var result = await Task.Run(() => AdvancedModalIdentifier.ContinueSingleScan(baseline, transfer, cancel.Token), cancel.Token);
-            cancel.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result);
-            foreach (var row in AdvancedRows) row.Included = checkedKeys.Contains(row.Pole.Key);
-            RefreshAnalysisState(); MarkProjectChanged();
+            cancel.Token.ThrowIfCancellationRequested(); RefreshSingleCandidateAssessment(result); MarkProjectChanged();
             StatusText = $"已续扫到 {result.Options.MaximumOrder} 阶，推荐依据已更新；原勾选、重构及精修保留。可保留新版本对照，再决定是否重新选择。";
         }
         catch (OperationCanceledException) { StatusText = "已取消续扫，原扫描与结果保留。"; }

@@ -19,6 +19,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 频响项切换还需运行 `ModalNavigationWorkflowTests.cs` 中的单条／共同回归。单条识别草稿属于测量项，以测量 ID 和扫描对象核对归属；共同搜索草稿属于共同输入，不随当前频响项切换。两边的未计算编辑只在会话内保留，保存／导出读取已计算模型，重新打开工程恢复应用值。上述两项 WPF 检查也使用真实选择器和输入框检查切换后显示与操作状态。
 
+候选评估和边界续扫使用 `MainWindowViewModel.CandidateRefresh.cs` 的刷新入口；新扫描／重构或恢复工程仍按各自流程加载设置。涉及评估刷新时运行 `CandidateRefreshWorkflowTests.cs` 与 `SingleScanDiagnosticsWorkflowTests.cs`：检查两类精修草稿、共同输入草稿、候选焦点、取消保留，以及已计算参数和导出内容。上述 WPF 检查包含重新评估后继续编辑输入框，防止只验证 ViewModel 而漏掉界面状态。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

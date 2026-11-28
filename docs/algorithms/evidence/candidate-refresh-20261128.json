@@ -1,0 +1,59 @@
+{
+  "release": "0.77.3",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "9249554c5a692b75a59f901174234f9c4dfff212",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Single candidate reassessment and scan continuation reloaded applied fit settings, discarding unfinished real/complex bounds and related fit options. Export content also fell back to parameters on the new result identity.",
+      "fix": "Use a candidate-refresh entry point that retains both refinement drafts, checked candidates and focus, and refreshes export state with the prepared content preserved. Continuation still applies its new maximum scan order."
+    },
+    {
+      "problem": "Shared candidate reassessment used full workspace restoration, resetting pending input selection, scan text, fit noise confirmation and candidate viewing state.",
+      "fix": "Update the assessed result and candidate rows without reloading unrelated inputs or fit controls. Refresh current-result and export views using the retained model. New scans and project restoration continue to use the full restore path."
+    }
+  ],
+  "reproduction": {
+    "report": "artifacts/test-results/candidate-refresh-before/candidate-refresh-before.trx",
+    "total": 5,
+    "failed_before_fix": 3,
+    "cancellation_cases_already_passed": 2,
+    "targeted_after_report": "artifacts/test-results/candidate-refresh-after/candidate-refresh-after.trx",
+    "targeted_after_passed": 25
+  },
+  "tests": {
+    "command": "dotnet test ModalTesting.sln --artifacts-path artifacts/candidate-refresh-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=candidate-refresh\" --results-directory artifacts/test-results/candidate-refresh-final",
+    "total_passed": 1561,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 492,
+    "reports": [
+      "artifacts/test-results/candidate-refresh-final/candidate-refresh_net10.0_20261128122111.trx",
+      "artifacts/test-results/candidate-refresh-final/candidate-refresh_net10.0_20261128122117.trx",
+      "artifacts/test-results/candidate-refresh-final/candidate-refresh_net10.0_20261128122207.trx",
+      "artifacts/test-results/candidate-refresh-final/candidate-refresh_net10.0_20261128122236.trx",
+      "artifacts/test-results/candidate-refresh-final/candidate-refresh_net10.0_20261128122245.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-042259/report.json", "screenshots": 24, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-042259/report.json", "screenshots": 49, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Single and shared reassessment retain current result, computed refinement data, unsubmitted bounds, related fit options, candidate checks/focus and prepared curve content; cancellation retains the prior result object and drafts.",
+    "Single continuation retains fit data and both bounds drafts while advancing the scan order, preserving focus, checks, export content and historical versions; saved results reopen successfully.",
+    "Actual WPF real, complex and common bound inputs retain invalid text through reassessment; editing the current rendered controls back to valid text restores validation. Common candidate selection remains bound to the same key.",
+    "Existing single/shared/matrix result switching, linked viewers, removal, copied-table precision, CSV sources and project reopen checks continue to pass.",
+    "Normal Debug solution build with --no-incremental --no-restore succeeds with zero errors and warnings."
+  ],
+  "limits": [
+    "No numerical identification algorithm, model constraint, physical-parameter interpretation or storage-schema changes.",
+    "Uncomputed edits remain session-only; project save and export describe the applied computation.",
+    "Shared candidate assessment applies to the shared-pole path; matrix pLSCF remains covered by its existing result and persistence checks.",
+    "All validation uses isolated generated fixtures and offscreen windows without hardware, user measurement files or system clipboard changes."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.3-win-x64.validation.json"
+}
