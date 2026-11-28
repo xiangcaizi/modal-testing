@@ -27,20 +27,8 @@ public sealed partial class MainWindowViewModel
         get => singleCandidateFilter;
         set { if (!IsBusy && SingleCandidateFilters.Contains(value) && Set(ref singleCandidateFilter, value)) NotifySingleCandidateList(); }
     }
-    public IReadOnlyList<AdvancedPoleRow> FilteredSingleCandidateRows
-    {
-        get
-        {
-            var rows = AdvancedRows.Where(r => singleCandidateFilter == "全部" || r.SingleState == singleCandidateFilter || r.Included || ReferenceEquals(r, advancedCandidate)).ToArray();
-            if (singleCandidateAllOrders) return rows;
-            return rows.GroupBy(r => r.ChainKey).SelectMany(g =>
-            {
-                var retained = g.Where(r => r.Included || ReferenceEquals(r, advancedCandidate)).ToArray();
-                return retained.Length > 0 ? retained : [g.OrderByDescending(r => r.SingleReview?.Status == SharedCandidateStatus.Recommended)
-                    .ThenByDescending(r => r.SingleReview?.RecommendationConsecutive ?? 0).ThenByDescending(r => r.Pole.Consecutive).ThenByDescending(r => r.Pole.Order).First()];
-            }).OrderBy(r => r.Pole.FrequencyHz).ThenBy(r => r.Pole.Order).ToArray();
-        }
-    }
+    public IReadOnlyList<AdvancedPoleRow> FilteredSingleCandidateRows =>
+        CandidateRowFilter.Apply(AdvancedRows, singleCandidateFilter, advancedCandidate, singleCandidateAllOrders, shared: false);
     public string SingleCandidateFilterSummary => $"显示 {FilteredSingleCandidateRows.Count} 行（含勾选/焦点） · {AdvancedRows.Select(r=>r.ChainKey).Distinct().Count()} 链 / {AdvancedRows.Count} 候选";
     public bool SingleCandidatePolicyPending => AdvancedModal?.CandidateReview is { } r && r.Data.Options.NoiseAssumptionsConfirmed != singleCandidateNoiseConfirmed;
     public string SingleCandidatePolicySummary => AdvancedModal?.CandidateReview is not { } r

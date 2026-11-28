@@ -37,9 +37,10 @@ public sealed class SharedCandidateReviewWorkflowTests : IDisposable
         Assert.Equal(strict.Scan.Poles, vm.AdvancedSharedModal!.Scan.Poles);
         vm.SuggestSharedAdvancedCommand.Execute(null); var checkedKeys = vm.SharedAdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToArray(); Assert.NotEmpty(checkedKeys);
         vm.SharedCandidateFilter = "待复核";
-        Assert.All(vm.FilteredSharedAdvancedRows, r => Assert.Equal(SharedCandidateStatus.NeedsReview, r.Review!.Status));
+        Assert.All(vm.FilteredSharedAdvancedRows, r => Assert.True(r.Included || ReferenceEquals(r, vm.SharedCandidate) || r.Review!.Status == SharedCandidateStatus.NeedsReview));
+        Assert.All(checkedKeys, key => Assert.Contains(vm.FilteredSharedAdvancedRows, r => r.Pole.Key == key));
         Assert.Equal(checkedKeys, vm.SharedAdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key));
-        vm.SelectPole(checkedKeys[0], true); Assert.Equal("全部", vm.SharedCandidateFilter);
+        vm.SelectPole(checkedKeys[0], true); Assert.Equal("待复核", vm.SharedCandidateFilter);
         Assert.Equal(checkedKeys[0], vm.SharedCandidate!.Pole.Key);
         Assert.Equal(2, vm.SharedCandidateChannels.Count);
         vm.SharedCandidateChannel = vm.SharedCandidateChannels[1]; Assert.Contains("P2", vm.SharedCandidateLocalPlot!.Title);

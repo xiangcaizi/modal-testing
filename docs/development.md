@@ -21,6 +21,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 候选评估和边界续扫使用 `MainWindowViewModel.CandidateRefresh.cs` 的刷新入口；新扫描／重构或恢复工程仍按各自流程加载设置。涉及评估刷新时运行 `CandidateRefreshWorkflowTests.cs` 与 `SingleScanDiagnosticsWorkflowTests.cs`：检查两类精修草稿、共同输入草稿、候选焦点、取消保留，以及已计算参数和导出内容。上述 WPF 检查包含重新评估后继续编辑输入框，防止只验证 ViewModel 而漏掉界面状态。
 
+单条和共享极点候选列表统一使用 `CandidateRowFilter`：筛选和链折叠均保留勾选项与当前焦点，各自推荐依据仍由对应模型提供。修改此规则时运行 `CandidateVisibilityWorkflowTests.cs` 的成对检查；共同判据草稿比较应用值，通知状态摘要，但不自动重算或改写保存结果。WPF 检查使用实际筛选框、展开复选框及判据输入控件核对显示。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

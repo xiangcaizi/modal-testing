@@ -126,6 +126,7 @@ internal static partial class Program
                 Require(await vm.OpenProjectAsync(path), vm.ErrorMessage); Require(selected == vm.SelectedCommonResult.Kind && !vm.IsDirty, "Selected result not restored");
                 vm.SelectedTab = 7; vm.CommonWorkflowStep = 0; await Render(prefix + "-input", 960, 700);
                 vm.CommonWorkflowStep = 1; await Render(prefix + "-identify", 960, 700);
+                if (!matrix) await ValidateCandidateVisibility(vm, window, true, output, images);
                 vm.CommonWorkflowStep = 2; Require(vm.PrepareCommonExport(), "Export not available");
                 await Render(prefix + "-export", 760, 600);
                 Require(await vm.ExportResultsAsync(Path.Combine(output, prefix + "-参数.csv")), vm.ErrorMessage);

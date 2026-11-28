@@ -1,0 +1,59 @@
+{
+  "release": "0.77.4",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "dc357421870ef457996683dca408f2e1b5c79a26",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Shared candidate filtering hid checked rows and reassigned the focused candidate, while single candidate filtering already retained both. Reassessment could also leave a focused candidate outside the visible filter.",
+      "fix": "Use CandidateRowFilter for both lists. Retain checked and focused candidates through filtering and chain collapse, rank other representatives by the corresponding single/shared evidence, and state the retained-row rule in the existing count summary."
+    },
+    {
+      "problem": "Changes to shared candidate noise assumptions, MAC threshold and order-error threshold did not indicate that the displayed recommendations still used the applied assessment. The noise checkbox did not notify dependent status text.",
+      "fix": "Compare draft criteria with the applied consistency options and notify the existing overview immediately. Show pending text until values are restored or assessment succeeds, without recomputing or mutating the saved result on edit."
+    }
+  ],
+  "reproduction": {
+    "report": "artifacts/test-results/candidate-visibility-before/visibility-before.trx",
+    "total": 7,
+    "failed_before_fix": 5,
+    "single_cases_already_passed": 2,
+    "targeted_after_report": "artifacts/test-results/candidate-visibility-after/visibility-after.trx",
+    "targeted_after_passed": 24
+  },
+  "tests": {
+    "command": "dotnet test ModalTesting.sln --artifacts-path artifacts/candidate-visibility-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=candidate-visibility\" --results-directory artifacts/test-results/candidate-visibility-final",
+    "total_passed": 1568,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 499,
+    "reports": [
+      "artifacts/test-results/candidate-visibility-final/candidate-visibility_net10.0_20261128140217.trx",
+      "artifacts/test-results/candidate-visibility-final/candidate-visibility_net10.0_20261128140223.trx",
+      "artifacts/test-results/candidate-visibility-final/candidate-visibility_net10.0_20261128140312.trx",
+      "artifacts/test-results/candidate-visibility-final/candidate-visibility_net10.0_20261128140342.trx",
+      "artifacts/test-results/candidate-visibility-final/candidate-visibility_net10.0_20261128140350.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-060423/report.json", "screenshots": 25, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-060423/report.json", "screenshots": 51, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Paired single/shared filters retain checked and focused rows with all orders both expanded and collapsed, without changing the computed result.",
+    "Shared reassessment retains the selected filter and focused candidate even when assessment status changes.",
+    "Each shared criterion updates pending status on edit; restoring values clears it, cancellation preserves it, saved projects reopen with applied criteria, and successful reassessment clears it.",
+    "Actual WPF filter selectors, candidate tables, all-order checkboxes and all three criterion controls reflect these states. Existing linked-viewer, result switch/removal, copy precision, CSV-source and project-reopen checks remain passing.",
+    "Normal Debug solution build with --no-incremental --no-restore succeeds with zero errors and warnings."
+  ],
+  "limits": [
+    "Filtering intentionally includes checked and focused candidates that do not match the selected status; the count summary explicitly identifies this behavior.",
+    "Pending status reports unapplied criteria; recommendation buttons still act on the last applied assessment until it is explicitly updated.",
+    "No identification algorithm, physical-parameter interpretation, storage schema or matrix pLSCF selection-rule changes.",
+    "Validation uses isolated generated fixtures and offscreen windows without hardware, user measurement files or system clipboard changes."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.4-win-x64.validation.json"
+}
