@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.ViewModels;
@@ -16,11 +15,11 @@ public sealed class SingleComparisonModel : ModalComparisonModel
         get => Source.SelectedSingleModalResultKind?.ToString();
         set { if (Enum.TryParse<SingleModalResultKind>(value, out var kind)) Source.SelectSingleModalResult(kind); }
     }
-    protected override IReadOnlyList<ModalPlotMode> ModeChoices() => Source.CurrentEquivalentParameters.Select(m => new ModalPlotMode(m.Number, m.Number.ToString(CultureInfo.InvariantCulture), m.FrequencyHz, m.DampingRatio)).ToArray();
+    protected override IReadOnlyList<ModalPlotMode> ModeChoices() => Source.CurrentModalParameters.Select(m => new ModalPlotMode(m.Number, m.PoleKey, m.FrequencyHz, m.DampingRatio)).ToArray();
     public override string? SelectedModeKey
     {
-        get => Source.SelectedEquivalentParameter?.Number.ToString(CultureInfo.InvariantCulture);
-        set { if (int.TryParse(value, out var n) && Source.CurrentEquivalentParameters.FirstOrDefault(m => m.Number == n) is { } mode) Source.SelectedEquivalentParameter = mode; }
+        get => Source.SelectedEquivalentPoleKey;
+        set => Source.SelectedEquivalentPoleKey = value;
     }
     public override bool CompareOriginal { get => Source.ShowSingleRefinementComparison; set => Source.ShowSingleRefinementComparison = value; }
     public override bool CanCompareOriginal => Source.CanCompareSingleOriginal;
@@ -33,7 +32,7 @@ public sealed class SingleComparisonModel : ModalComparisonModel
     protected override ModalPlotSnapshot? Snapshot()
     {
         if (!Source.HasAdvancedReconstruction || Source.AdvancedModal is not { } r || Source.CurrentMeasurement is not { } d) return null;
-        return new(d.Id + ":" + r.SourceFingerprint, r.Options.MinimumHz, r.Options.MaximumHz, r.ResultOrigin,
+        return new(d.Id + ":" + r.SourceFingerprint + ":" + r.Options.Method, r.Options.MinimumHz, r.Options.MaximumHz, r.ResultOrigin,
             [new(d, CommonModalSnapshot.Point(d.Response), CommonModalSnapshot.Point(d.Excitation), r.Band, r.CurrentSamples, r.CurrentRelativeError,
                 CompareOriginal && CanCompareOriginal ? r.Samples : null)]);
     }

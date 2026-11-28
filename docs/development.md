@@ -29,6 +29,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 精修草稿比较统一使用 `ModalSearchComparison` 的数值与边界规则；单条恢复位于 `MainWindowViewModel.RefinementRecovery.cs`，共同由 `CommonSearchEditor` 记录已应用设置并提供恢复命令。只恢复本类搜索输入与求解选项，不重载结果或清除其他草稿；缺失的复数初值不可假装恢复。`RefinementRecoveryWorkflowTests.cs` 覆盖四条路径、全部结果选择、逐字段修改、取消／成功计算、旧设置、移除初值、CSV 原文一致及保存重开。`RefinementRecoveryUiValidation` 在两项 WPF 检查中操作实际恢复按钮，检查提示、输入回填及结果／导出保持。
 
+结果查看定位使用 `ModalModeFocus`，以输入范围和极点标识关联，不以表格行号关联。单条 `SelectedEquivalentPoleKey` 映射到当前参数行；共同分量按同一规则更新。增删其他极点保留焦点，焦点被移除则采用当前第一项，输入变化时重置。联动模型只在同一输入内复用 `ModalPlotMode`；窗口在 ItemsSource 更新后修正可能出现的 `SelectedItem` 非空但 `SelectedIndex=-1` 状态，保留绑定。`ModalFocusWorkflowTests` 与 `ModalFocusUiValidation` 覆盖重编号、移除焦点、重新加入及同名极点出现在不同输入的情况，WPF 检查实际下拉框文字、参数表当前单元格及图上标记。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

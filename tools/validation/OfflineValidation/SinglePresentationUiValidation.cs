@@ -67,7 +67,7 @@ internal static partial class Program
             var subset = ResultTableCopy.SelectedText(grid).TrimEnd('\r', '\n').Split('\n');
             Require(subset.Length == 3 && subset.All(r => r.Split('\t').Length == 2), "Single range copy includes unselected cells");
             linked.Model.Cards[0].Phase!.Axes[0].Zoom(26, 31);
-            ((ComboBox)linked.FindName("SelectedMode")).SelectedValue = "1";
+            ((ComboBox)linked.FindName("SelectedMode")).SelectedValue = vm.CurrentModalParameters[0].PoleKey;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(vm.SelectedEquivalentParameter?.Number == 1 && ((SingleFrfParameter)grid.CurrentCell.Item).Number == 1, "Viewer mode selection did not return to table");
             foreach (var plot in new[] { linked.Model.Cards[0].Primary, linked.Model.Cards[0].Phase! })

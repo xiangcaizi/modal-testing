@@ -1,0 +1,58 @@
+{
+  "release": "0.77.8",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "64ec310f3cbdc12dc51f32772fa9b0833eb59126",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Single-FRF result focus used display row number, so removing an earlier mode and reconstructing selected a different pole. Removing the focused pole also retained an unrelated row number.",
+      "implementation": "Track result focus by input scope and pole key through a shared ModalModeFocus helper. Map the key to the current single parameter row and use the key in the linked viewer. Preserve surviving pole focus across reconstruction and use the current first pole if the focused pole is removed."
+    },
+    {
+      "problem": "Single, shared-pole and matrix workflows could retain a previous input's selection when unrelated input reused the same local pole key.",
+      "implementation": "Scope focus to the input, reset it when input changes, and only reuse linked-view mode objects within the same input. The single scope also includes identification method and band."
+    },
+    {
+      "problem": "Actual WPF validation reproduced a blank linked-view selector after removing the focused mode: SelectedItem held the fallback mode while SelectedIndex remained -1.",
+      "implementation": "After ItemsSource updates, synchronize the selector index to the current model item without removing its binding. Use one queued update in the shared window, and ignore it after the window closes."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-focus-before/modal-focus-before.trx",
+    "before": { "failed": 5, "passed": 2 },
+    "targeted_report": "artifacts/test-results/modal-focus-targeted/modal-focus-targeted.trx",
+    "targeted_passed": 13,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-focus-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-focus\" --results-directory artifacts/test-results/modal-focus-final",
+    "total_passed": 1627,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 558,
+    "reports": [
+      "artifacts/test-results/modal-focus-final/modal-focus_net10.0_20261128184929.trx",
+      "artifacts/test-results/modal-focus-final/modal-focus_net10.0_20261128184935.trx",
+      "artifacts/test-results/modal-focus-final/modal-focus_net10.0_20261128185028.trx",
+      "artifacts/test-results/modal-focus-final/modal-focus_net10.0_20261128185059.trx",
+      "artifacts/test-results/modal-focus-final/modal-focus_net10.0_20261128185107.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-104844/report.json", "screenshots": 34, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-104913/report.json", "screenshots": 67, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Four-mode fixtures reproduce the row-number mismatch. Reconstructing after removing the first mode preserves focus on the original second pole, which becomes row one; readding the first mode restores the row number without changing the focused pole.",
+    "Removing the focused pole selects the current first pole. Readding the removed pole does not resurrect the previous selection. Actual selector item identity, visible label, current parameter cell and plot annotations agree on all three paths.",
+    "Opening different inputs with repeated local pole keys resets focus and replaces old viewer choices. Refined/original result switching and same-input frequency zoom preservation continue to pass the paired presentation tests.",
+    "Existing paired WPF checks cover all available result kinds, removing refinement, current parameter tables, full-precision copy versus CSV, save/reopen, search recovery and pending drafts. No binding errors were recorded.",
+    "Normal Debug solution build with --no-incremental --no-restore completes with zero errors and warnings."
+  ],
+  "limits": [
+    "Focus is a viewing choice, not candidate inclusion or an export filter. It does not change modal parameters, fit samples, model normalization or storage format.",
+    "Stable identity follows a surviving pole key within the same input. Replacing a representative with another pole key is not inferred to be the same physical mode.",
+    "Validation uses generated fixtures and offscreen WPF windows; it does not access user measurement files, hardware or the system clipboard."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.8-win-x64.validation.json"
+}

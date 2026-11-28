@@ -11,6 +11,7 @@ public sealed partial class MainWindowViewModel
     private int commonWorkflowStep;
     private CommonModalChannel? commonChannel;
     private CommonModalParameter? commonMode;
+    private readonly ModalModeFocus commonModeFocus = new();
     private string commonCurve = "幅值";
     private bool commonCompareOriginal;
     public int CommonWorkflowStep { get => commonWorkflowStep; set { if (value is >= 0 and <= 2 && Set(ref commonWorkflowStep, value)) NotifyCommonWorkflow(); } }
@@ -52,7 +53,7 @@ public sealed partial class MainWindowViewModel
     }
     public CommonModalChannel? CommonChannel { get => commonChannel; set { if (value is not null && CommonChannels.Contains(value) && Set(ref commonChannel, value)) { Changed(nameof(CommonChannelId)); RebuildCommonCurve(); } } }
     public Guid? CommonChannelId { get => CommonChannel?.Definition.Id; set { if (CommonChannels.FirstOrDefault(c => c.Definition.Id == value) is { } channel) CommonChannel = channel; } }
-    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); UpdateCommonModeMarkers(); } } }
+    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { commonModeFocus.Select(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key), value.Key); Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); UpdateCommonModeMarkers(); } } }
     public string? CommonModeKey { get => CommonMode?.Key; set { if (CommonModes.FirstOrDefault(m => m.Key == value) is { } mode) CommonMode = mode; } }
     public string CommonCurve { get => commonCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref commonCurve, value)) RebuildCommonCurve(); } }
     public bool CommonCompareOriginal { get => commonCompareOriginal; set { if (Set(ref commonCompareOriginal, value)) RebuildCommonCurve(); } }
@@ -99,7 +100,8 @@ public sealed partial class MainWindowViewModel
         CommonCurrent = UsePolyreference ? Polyreference?.Reconstruction is null ? null : CommonModalSnapshot.From(Polyreference) :
             ShowSharedAdvanced && AdvancedSharedModal?.Scan.Selected.Count > 0 ? CommonModalSnapshot.From(AdvancedSharedModal) : null;
         commonChannel = CommonChannels.FirstOrDefault(c => c.Definition.Id == commonChannel?.Definition.Id) ?? CommonChannels.FirstOrDefault();
-        commonMode = CommonModes.FirstOrDefault(m => m.Key == commonMode?.Key) ?? CommonModes.FirstOrDefault();
+        var modeKey = commonModeFocus.Resolve(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key));
+        commonMode = CommonModes.FirstOrDefault(m => m.Key == modeKey);
         foreach (var n in new[] { nameof(CommonCurrent), nameof(HasCommonCurrent), nameof(CommonHasMass), nameof(CommonModes), nameof(CommonChannels), nameof(CommonComponents), nameof(CommonResults), nameof(SelectedCommonResult), nameof(SelectedCommonResultKind), nameof(CommonChannel), nameof(CommonChannelId), nameof(CommonMode), nameof(CommonModeKey), nameof(CommonCurrentSummary), nameof(CommonCurrentReview), nameof(CanCompareCommonOriginal), nameof(CommonComponentMeaning) }) Changed(n);
         RestoreCommonSearch(); NotifyCommonWorkflow(); RebuildCommonCurve(); RefreshCommonCommands();
     }

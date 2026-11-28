@@ -43,15 +43,31 @@ public sealed partial class MainWindowViewModel
     }
     public IReadOnlyList<SingleFrfParameter> CurrentEquivalentParameters => HasAdvancedReconstruction && CurrentMeasurement is { } d
         ? SingleFrfParameters.Calculate(AdvancedModal!, d) : [];
-    private SingleFrfParameter? selectedEquivalentParameter;
-    public SingleFrfParameter? SelectedEquivalentParameter
+    private readonly ModalModeFocus singleModeFocus = new();
+    private object? SingleModeScope => HasAdvancedReconstruction && AdvancedModal is { } r
+        ? (CurrentMeasurement?.Id, r.SourceFingerprint, r.Options.Method, r.Options.MinimumHz, r.Options.MaximumHz) : null;
+    public string? SelectedEquivalentPoleKey
     {
-        get => CurrentEquivalentParameters.FirstOrDefault(p=>p.Number==selectedEquivalentParameter?.Number) ?? CurrentEquivalentParameters.FirstOrDefault();
+        get => singleModeFocus.Resolve(SingleModeScope, CurrentModalParameters.Select(p => p.PoleKey));
         set
         {
-            if (selectedEquivalentParameter?.Number == value?.Number) return;
-            selectedEquivalentParameter=value; UpdateSingleModeMarkers();
-            Changed(nameof(SelectedEquivalentParameter)); Changed(nameof(CurrentEquivalentDetail));
+            if (!singleModeFocus.Select(SingleModeScope, CurrentModalParameters.Select(p => p.PoleKey), value)) return;
+            UpdateSingleModeMarkers();
+            Changed(nameof(SelectedEquivalentPoleKey)); Changed(nameof(SelectedEquivalentParameter)); Changed(nameof(CurrentEquivalentDetail));
+        }
+    }
+    public SingleFrfParameter? SelectedEquivalentParameter
+    {
+        get
+        {
+            var key = SelectedEquivalentPoleKey;
+            var number = CurrentModalParameters.FirstOrDefault(m => m.PoleKey == key)?.Number;
+            return CurrentEquivalentParameters.FirstOrDefault(p => p.Number == number);
+        }
+        set
+        {
+            if (value is not null && CurrentEquivalentParameters.Contains(value))
+                SelectedEquivalentPoleKey = CurrentModalParameters.Single(p => p.Number == value.Number).PoleKey;
         }
     }
     public string CurrentEquivalentDetail => SelectedEquivalentParameter is not { } p ? "" :
@@ -99,13 +115,13 @@ public sealed partial class MainWindowViewModel
     };
     private void NotifySingleModalCurrent()
     {
-        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(SelectedSingleModalResultKind),nameof(CanCompareSingleOriginal),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview),nameof(CurrentBoundaryWarning) }) Changed(name);
+        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(SelectedSingleModalResultKind),nameof(CanCompareSingleOriginal),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentPoleKey),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview),nameof(CurrentBoundaryWarning) }) Changed(name);
     }
 
     private void UpdateSingleModeMarkers()
     {
         var m = SelectedEquivalentParameter;
-        ModalPlotMode? mode = m is null ? null : new(m.Number, m.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), m.FrequencyHz, m.DampingRatio);
+        ModalPlotMode? mode = m is null ? null : new(m.Number, SelectedEquivalentPoleKey!, m.FrequencyHz, m.DampingRatio);
         foreach (var plot in new[] { AnalysisResultPlot, AnalysisResidualPlot })
             if (plot is not null) ModalResultPlots.MarkMode(plot, mode);
     }

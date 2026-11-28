@@ -93,18 +93,19 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
     protected void Rebuild()
     {
         var next = Snapshot();
+        var sameInput = next is not null && snapshot?.Fingerprint == next.Fingerprint && snapshot.MinimumHz == next.MinimumHz && snapshot.MaximumHz == next.MaximumHz;
         // WPF keeps selection by item identity. Reuse unchanged choices across repeated source notifications.
         var results = ResultChoices().Select(r => Results.FirstOrDefault(old => old == r) ?? r).ToArray();
         var modes = ModeChoices().Select(m =>
         {
-            var existing = Modes.FirstOrDefault(old => old.Key == m.Key);
+            var existing = sameInput ? Modes.FirstOrDefault(old => old.Key == m.Key) : null;
             if (existing is null) return m;
             existing.Update(m); return existing;
         }).ToArray();
         var resultsChanged = !Results.SequenceEqual(results); var modesChanged = !Modes.SequenceEqual(modes);
         if (resultsChanged) Results = results;
         if (modesChanged) Modes = modes;
-        var range = next is not null && snapshot?.Fingerprint == next.Fingerprint && snapshot.MinimumHz == next.MinimumHz && snapshot.MaximumHz == next.MaximumHz ? linked?.Range : null;
+        var range = sameInput ? linked?.Range : null;
         linked?.Dispose(); linked = null; snapshot = next;
         Cards = next?.Channels.Select(c =>
         {

@@ -50,7 +50,7 @@ public sealed partial class RealModalWorkflowTests
         var vm = await Prepare(); await vm.FitRealModalAsync(); using var viewer = new SingleComparisonModel(vm);
         viewer.Cards[0].Phase!.Axes[0].Zoom(26, 31); vm.AnalysisResultPlot!.Axes[0].Zoom(25, 32);
         var cards = viewer.Cards; var main = vm.AnalysisResultPlot;
-        viewer.SelectedModeKey = "2";
+        viewer.SelectedModeKey = vm.CurrentModalParameters[1].PoleKey;
         Assert.Equal(2, vm.SelectedEquivalentParameter!.Number); Assert.Same(cards, viewer.Cards); Assert.Same(main, vm.AnalysisResultPlot);
         var selectedItem = viewer.SelectedMode;
         foreach (var plot in new[] { cards[0].Primary, cards[0].Phase!, main, vm.AnalysisResidualPlot! })
