@@ -9,7 +9,7 @@
    <Button Content="移除精修" Command="{Binding ClearCommonRefinementCommand}" Margin="0,0,0,10" />
   </WrapPanel>
   <TextBlock Text="{Binding CommonCurrentSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,12" />
-  <TextBlock Text="{Binding CommonSelectionNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Visibility="{Binding CommonSelectionPending, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,10" />
+  <TextBlock Text="{Binding CommonSelectionNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Visibility="{Binding CommonCalculationPending, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,10" />
   <TabControl x:Name="ResultTabs" IsEnabled="{Binding HasCommonCurrent}" SelectionChanged="ResultPageChanged">
    <TabItem Header="模态参数" Style="{StaticResource WorkspaceTabItem}">
     <StackPanel Margin="12">

@@ -39,6 +39,7 @@
    </Expander>
    <TextBlock Text="阶次为 2—32 的偶数，至少扫描 3 个阶次。模型阶次不是模态数量；最高阶次越大，所需频点越多。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" Visibility="Collapsed" />
    <TextBlock Text="{Binding SharedInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" />
+   <TextBlock Text="{Binding CommonScanNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Visibility="{Binding CommonScanPending, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,8" />
    <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12">
     <TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" />
    </Border>

@@ -24,7 +24,7 @@ public sealed partial class MainWindowViewModel
     private bool HasMultipleCommonMethods => new object?[] { SharedModal, AdvancedSharedModal, Polyreference }.Count(r => r is not null) > 1;
     public bool CommonSelectionPending => UsePolyreference ? Polyreference?.Reconstruction is { } p && !p.Selected.Select(m => m.Key).ToHashSet().SetEquals(PolyCandidates.Where(c => c.Included).Select(c => c.Pole.Key)) :
         AdvancedSharedModal is { Scan.Selected.Count: > 0 } s && !s.Scan.Selected.Select(m => m.PoleKey).ToHashSet().SetEquals(SharedAdvancedRows.Where(c => c.Included).Select(c => c.Pole.Key));
-    public string CommonSelectionNotice => CommonSelectionPending ? "模态勾选已更改；当前显示和导出仍使用上次计算结果。重新计算所选模态后再精修。" : "";
+    public string CommonSelectionNotice => CommonScanPending ? CommonScanNotice : CommonSelectionPending ? "模态勾选已更改；当前显示和导出仍使用上次计算结果。重新计算所选模态后再精修。" : "";
     public bool CommonHasMass => CommonCurrent?.Kind == CommonModalResultKind.RealModal;
     public IReadOnlyList<CommonModalParameter> CommonModes => CommonCurrent?.Modes ?? [];
     public IReadOnlyList<CommonModalChannel> CommonChannels => CommonCurrent?.Channels ?? [];
@@ -103,7 +103,12 @@ public sealed partial class MainWindowViewModel
         foreach (var n in new[] { nameof(CommonCurrent), nameof(HasCommonCurrent), nameof(CommonHasMass), nameof(CommonModes), nameof(CommonChannels), nameof(CommonComponents), nameof(CommonResults), nameof(SelectedCommonResult), nameof(SelectedCommonResultKind), nameof(CommonChannel), nameof(CommonChannelId), nameof(CommonMode), nameof(CommonModeKey), nameof(CommonCurrentSummary), nameof(CommonCurrentReview), nameof(CanCompareCommonOriginal), nameof(CommonComponentMeaning) }) Changed(n);
         RestoreCommonSearch(); NotifyCommonWorkflow(); RebuildCommonCurve(); RefreshCommonCommands();
     }
-    private void RefreshCommonCommands() { commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); Changed(nameof(CommonSelectionPending)); Changed(nameof(CommonSelectionNotice)); }
+    private void RefreshCommonCommands()
+    {
+        commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh();
+        foreach (var name in new[] { nameof(SharedScanPending), nameof(CommonScanPending), nameof(CommonScanNotice),
+            nameof(CommonCalculationPending), nameof(CommonSelectionPending), nameof(CommonSelectionNotice) }) Changed(name);
+    }
     private void RebuildCommonCurve()
     {
         var identity = CommonCurrent is { } current ? $"{current.Fingerprint}:{current.MinimumHz:R}:{current.MaximumHz:R}" : null;

@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
     public bool HasSingleRefinement => HasAdvancedScan && AdvancedModal?.Refinement is not null;
     public bool SingleSelectionPending => AdvancedModal is { } r && !AdvancedRows.Where(p => p.Included).Select(p => p.Pole.Key).ToHashSet().SetEquals(r.Selected.Select(p => p.PoleKey));
     public bool SingleScanPending => AdvancedModal is { } r && (AdvancedIdentification.Method != r.Options.Method || !Same(AnalysisMinimum, r.Options.MinimumHz) || !Same(AnalysisMaximum, r.Options.MaximumHz) ||
-        !Same(AdvancedLowOrder, r.Options.MinimumOrder) || !Same(AdvancedHighOrder, r.Options.MaximumOrder) || !Same(AdvancedFrequencyTolerance, r.Options.FrequencyTolerance * 100) || !Same(AdvancedDampingTolerance, r.Options.DampingTolerance * 100));
+        !SameInteger(AdvancedLowOrder, r.Options.MinimumOrder) || !SameInteger(AdvancedHighOrder, r.Options.MaximumOrder) || !Same(AdvancedFrequencyTolerance, r.Options.FrequencyTolerance * 100) || !Same(AdvancedDampingTolerance, r.Options.DampingTolerance * 100));
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
     public string SingleWorkflowStatus => AdvancedModal is null ? "选择频段，开始识别。" :
         SingleScanPending ? "设置待重新扫描；下方仍是上次已计算结果。" : SingleSelectionPending ?
@@ -129,6 +129,7 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(SingleFitRunBlocker));
         Changed(nameof(SingleRefinementState)); Changed(nameof(SingleRefinementBlocker));
         Changed(nameof(CurrentModalParameterSummary));
+        ReconstructAdvancedCommand?.Refresh();
         AdoptSingleRefinementCommand?.Refresh(); UseSingleReconstructionCommand?.Refresh();
         RefineSingleEqualCommand?.Refresh(); RefineSingleNoiseCommand?.Refresh(); ClearSingleRefinementCommand?.Refresh(); ExportSingleRefinementCommand?.Refresh(); CancelSingleAnalysisCommand?.Refresh();
         NotifySingleCandidateList();

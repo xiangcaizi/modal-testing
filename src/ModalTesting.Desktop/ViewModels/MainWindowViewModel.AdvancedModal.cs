@@ -146,8 +146,8 @@ public sealed partial class MainWindowViewModel
         if (scan is not null)
         {
             advancedLowOrder = scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); advancedHighOrder = scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
-            advancedFrequencyTolerance = (100*scan.Options.FrequencyTolerance).ToString("G8",CultureInfo.InvariantCulture);
-            advancedDampingTolerance = (100*scan.Options.DampingTolerance).ToString("G8",CultureInfo.InvariantCulture);
+            advancedFrequencyTolerance = (100*scan.Options.FrequencyTolerance).ToString("G17",CultureInfo.InvariantCulture);
+            advancedDampingTolerance = (100*scan.Options.DampingTolerance).ToString("G17",CultureInfo.InvariantCulture);
         }
         else if (resetWorkspace)
         {

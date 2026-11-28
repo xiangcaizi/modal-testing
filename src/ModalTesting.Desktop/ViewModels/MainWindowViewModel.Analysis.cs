@@ -53,8 +53,8 @@ public sealed partial class MainWindowViewModel
         get => analysisMethod;
         set { if (!IsBusy && value is not null && AnalysisMethods.Contains(value) && Set(ref analysisMethod, value)) RefreshAnalysisState(); }
     }
-    public string AnalysisMinimum { get => CurrentAnalysisDraft.Minimum; set { if (!IsBusy) { CurrentAnalysisDraft.Minimum = value; Changed(); } } }
-    public string AnalysisMaximum { get => CurrentAnalysisDraft.Maximum; set { if (!IsBusy) { CurrentAnalysisDraft.Maximum = value; Changed(); } } }
+    public string AnalysisMinimum { get => CurrentAnalysisDraft.Minimum; set { if (!IsBusy && CurrentAnalysisDraft.Minimum != value) { CurrentAnalysisDraft.Minimum = value; Changed(); RefreshAnalysisCommands(); } } }
+    public string AnalysisMaximum { get => CurrentAnalysisDraft.Maximum; set { if (!IsBusy && CurrentAnalysisDraft.Maximum != value) { CurrentAnalysisDraft.Maximum = value; Changed(); RefreshAnalysisCommands(); } } }
     public string AnalysisSeeds { get => CurrentAnalysisDraft.Seeds; set { if (!IsBusy) { CurrentAnalysisDraft.Seeds = value; Changed(); } } }
     public CurveOption AnalysisCurve
     {

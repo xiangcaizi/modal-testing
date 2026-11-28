@@ -75,7 +75,7 @@ public sealed partial class MainWindowViewModel
           StatusText=keys.Count==0 ? "没有满足当前推荐条件的候选。可筛选“待复核”，查看逐响应依据及局部曲线。" : $"已建议 {keys.Count} 个候选，请复核后提交重构。";
         },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
         AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
-        ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
+        ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && !SharedScanPending && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
         ClearSharedAdvancedCommand = new(()=>{RestoreSharedAdvanced(null);MarkProjectChanged();},()=>!IsBusy && AdvancedSharedModal is not null);
         ExportSharedAdvancedCommand = new(()=>
         { SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.AdvancedSharedModes); ShowExportDiagnostics=false; SelectedExportContent=ExportContents.First(); SelectedTab=6; },()=>!IsBusy && AdvancedSharedModal is not null);
@@ -112,7 +112,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task ReconstructSharedAdvancedAsync(CancellationToken token=default)
     {
-        if(IsBusy || AdvancedSharedModal is not { } scan) return;
+        if(IsBusy || SharedScanPending || AdvancedSharedModal is not { } scan) return;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);sharedCancellation=cancel;
         var keys=SharedAdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();
         try
@@ -140,8 +140,8 @@ public sealed partial class MainWindowViewModel
         SharedAdvancedPoints=result?.Input.Channels.Select(c=>new MeasurementChoice(c.Definition.Id,c.Definition.Name)).ToArray() ?? [];
         sharedAdvancedPoint=SharedAdvancedPoints.FirstOrDefault(p=>p.Id==sharedAdvancedPoint?.Id) ?? SharedAdvancedPoints.FirstOrDefault();
         sharedAdvancedMode=SharedAdvancedModes.FirstOrDefault(p=>p.Key==sharedAdvancedMode?.Key) ?? SharedAdvancedModes.FirstOrDefault();
-        sharedFrequencyTolerance=((result?.Input.Options.FrequencyTolerance ?? .01)*100).ToString("G8",CultureInfo.InvariantCulture);
-        sharedDampingTolerance=((result?.Input.Options.DampingTolerance ?? .10)*100).ToString("G8",CultureInfo.InvariantCulture);
+        sharedFrequencyTolerance=((result?.Input.Options.FrequencyTolerance ?? .01)*100).ToString("G17",CultureInfo.InvariantCulture);
+        sharedDampingTolerance=((result?.Input.Options.DampingTolerance ?? .10)*100).ToString("G17",CultureInfo.InvariantCulture);
         sharedStableTransitions=(result?.Input.Options.StableTransitions ?? 2).ToString(CultureInfo.InvariantCulture);
         foreach(var n in new[]{nameof(SharedFrequencyTolerance),nameof(SharedDampingTolerance),nameof(SharedStableTransitions)}) Changed(n);
         SharedAdvancedStabilityPlot=result is null ? null : CreateAdvancedStabilityPlot(result.Scan);

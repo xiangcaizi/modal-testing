@@ -99,19 +99,9 @@ public sealed partial class MainWindowViewModel
         }
         Changed(nameof(PolyCursorSummary));
     }
-    public bool PolySettingsChanged
-    {
-        get
-        {
-            if (Polyreference is not { } r) return false;
-            try { return SharedSource.Kind != MultiModeSource.ImportedFrf || ParsePolyOptions() != r.Scan.Options ||
-                double.Parse(SharedMinimum, CultureInfo.InvariantCulture) != r.Scan.Input.MinimumHz || double.Parse(SharedMaximum, CultureInfo.InvariantCulture) != r.Scan.Input.MaximumHz ||
-                !SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet().SetEquals(r.Scan.Input.Measurements.Select(m => m.Definition.Id)); }
-            catch (Exception e) when (e is FormatException or OverflowException) { return true; }
-        }
-    }
+    public bool PolySettingsChanged => ScanDraftChanges(true).Count > 0;
     public string PolySettingsStatus => Polyreference is null ? "待扫描：使用上方频响项和频段，并确认矩阵测量条件。" : PolySettingsChanged
-        ? "待重新扫描：输入、频段或判据已改变。图表、候选重构、保存与导出仍对应下面的已计算输入。"
+        ? CommonScanNotice
         : !MatrixConditionsConfirmed ? "当前参数与已计算扫描一致；下次扫描前需要重新确认矩阵测量条件。" : "当前设置与已计算扫描一致。";
     public string PolySummary => Polyreference is not { } r ? "尚无多参考扫描结果。" :
         $"已计算：{r.Scan.Input.Layout.Rows.Count} 响应 × {r.Scan.Input.Layout.Columns.Count} 参考 · {r.Scan.Input.MinimumHz:G8}—{r.Scan.Input.MaximumHz:G8} Hz · 多项式次数 {r.Scan.Options.MinimumDegree}—{r.Scan.Options.MaximumDegree}\n" +
@@ -162,7 +152,7 @@ public sealed partial class MainWindowViewModel
         }, () => !IsBusy && PolyCandidate is not null);
         ScanPolyCommand = new(() => _ = ScanPolyreferenceAsync(), () => !IsBusy && MatrixConditionsConfirmed && PolyInputError.Length == 0 && SharedSource.Kind == MultiModeSource.ImportedFrf);
         SuggestPolyCommand = new(SuggestPolyreference, () => !IsBusy && Polyreference is not null);
-        ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && Polyreference is not null && PolyCandidates.Any(r => r.Included));
+        ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && !PolySettingsChanged && Polyreference is not null && PolyCandidates.Any(r => r.Included));
         ClearPolyCommand = new(() => { RestorePolyreference(null); MarkProjectChanged(); }, () => !IsBusy && Polyreference is not null);
         ExportPolyCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.PolyreferenceModes); ShowExportDiagnostics=false; SelectedExportContent = ExportContents.First(); SelectedTab = 6; }, () => !IsBusy && Polyreference is not null);
         CancelPolyCommand = new(CancelSharedModal, () => IsBusy && sharedCancellation is not null);
@@ -192,7 +182,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task ReconstructPolyreferenceAsync(CancellationToken token = default)
     {
-        if (IsBusy || Polyreference is not { } result) return;
+        if (IsBusy || PolySettingsChanged || Polyreference is not { } result) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
         var keys = PolyCandidates.Where(r => r.Included).Select(r => r.Pole.Key).ToArray();
         try

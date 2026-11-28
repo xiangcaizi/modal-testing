@@ -104,6 +104,7 @@ internal static partial class Program
             await Render("complex-parameter-reason-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             await ValidateSingleNavigation(vm, window, view, path, output, images);
             await ValidateCandidateVisibility(vm, window, false, output, images);
+            await ValidateModalScanDraft(vm, window, false, false, output, images);
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Screenshots=images,Reopened=true,LinkedViewer=true,AllResultKinds=true,CopyMatchesExport=true,SystemClipboardModified=false},new JsonSerializerOptions {WriteIndented=true}));
             Console.WriteLine("Single FRF validation passed: "+output);

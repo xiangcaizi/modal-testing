@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if(IsBusy || CommonSelectionPending || MatrixSearch.Error.Length > 0 || Polyreference?.Reconstruction is not { } fit) return false;
+            if(IsBusy || PolySettingsChanged || CommonSelectionPending || MatrixSearch.Error.Length > 0 || Polyreference?.Reconstruction is not { } fit) return false;
             try { MatrixRealModalFit.ValidateInput(fit); return true; } catch(ArgumentException) { return false; }
         }
     }
@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task FitMatrixDynamicsAsync(CancellationToken token=default)
     {
-        if(IsBusy || CommonSelectionPending || Polyreference is not { Reconstruction: { } baseline } result) return;
+        if(IsBusy || PolySettingsChanged || CommonSelectionPending || Polyreference is not { Reconstruction: { } baseline } result) return;
         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(token);sharedCancellation=cancel;
         try
         {

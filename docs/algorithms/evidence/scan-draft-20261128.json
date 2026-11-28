@@ -1,0 +1,62 @@
+{
+  "release": "0.77.5",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "f5efd2858e2a7ba3c883273e54e9309c15396cd9",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Shared and matrix reconstruction/refinement could use the saved scan while inputs or scan settings contained unapplied edits. Shared reconstruction also restored the old input settings over those edits.",
+      "fix": "Detect changed FRF selection/source, band, scan order and stability settings; guard both commands and direct compute calls. Identify changed categories in the identification and result pages. Restoring applied settings unblocks calculation; existing result selection, export, save and refinement removal remain available."
+    },
+    {
+      "problem": "Single reconstruction eligibility changed without notifying the actual WPF button. Frequency-band edits also did not refresh workflow status and dependent commands immediately.",
+      "fix": "Refresh reconstruction availability with single refinement state and refresh analysis commands on minimum/maximum edits. Verify actual visible buttons and status text after editing and restoring both order and band."
+    },
+    {
+      "problem": "Single/shared applied tolerance values were rounded to eight significant digits on restore, potentially marking a completed or reopened scan as pending. Floating-point comparison also accepted noninteger notation for integer-only order inputs.",
+      "fix": "Restore tolerance values with full precision; compare integer settings using the same integer parsing rules as scanning. Test nontrivial tolerances through new scans and project reopening."
+    }
+  ],
+  "reproduction": {
+    "report": "artifacts/test-results/scan-draft-before/scan-draft-before.trx",
+    "failed_before_fix": 21,
+    "targeted_after_report": "artifacts/test-results/scan-draft-after/scan-draft-after.trx",
+    "targeted_after_passed": 27,
+    "additional_ui_finding": "The actual single reconstruction button remained enabled despite its command predicate becoming false. The final regression suite also checks availability notifications for both frequency-band fields."
+  },
+  "tests": {
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/scan-draft-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=scan-draft\" --results-directory artifacts/test-results/scan-draft-final",
+    "final_integration_rerun": "dotnet test tests/ModalTesting.Integration.Tests --artifacts-path artifacts/scan-draft-build --no-restore --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFileName=scan-draft-integration-final.trx\" --results-directory artifacts/test-results/scan-draft-final",
+    "total_passed": 1596,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 527,
+    "reports": [
+      "artifacts/test-results/scan-draft-final/scan-draft_net10.0_20261128142758.trx",
+      "artifacts/test-results/scan-draft-final/scan-draft_net10.0_20261128142805.trx",
+      "artifacts/test-results/scan-draft-final/scan-draft-integration-final.trx",
+      "artifacts/test-results/scan-draft-final/scan-draft_net10.0_20261128142930.trx",
+      "artifacts/test-results/scan-draft-final/scan-draft_net10.0_20261128142938.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-063436/report.json", "screenshots": 27, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-063436/report.json", "screenshots": 55, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Both common paths cover each input category, direct calls, restoring values, pending notifications and unchanged computed result identity.",
+    "Pending scan edits preserve exact exported curve text, computed parameter values, save/reopen behavior and refinement removal. Existing paired result-switch, copy precision and linked-viewer checks remain passing.",
+    "Single original reconstruction and both refinement types reject pending scan edits; actual order and frequency-band text boxes immediately disable and restore the reconstruction button.",
+    "Normal Debug solution build with --no-incremental --no-restore succeeds with zero errors and warnings."
+  ],
+  "limits": [
+    "Candidate assessment still explicitly evaluates the saved scan and preserves unrelated drafts. Shared candidate recommendation criteria are separate from scan stability settings.",
+    "Search bounds apply to the next refinement and do not require rescanning. Uncomputed input edits remain session-only.",
+    "No solver, physical-parameter interpretation, storage schema or acquisition behavior changes.",
+    "Validation uses isolated generated fixtures and offscreen WPF windows without hardware, user measurement files or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.5-win-x64.validation.json"
+}

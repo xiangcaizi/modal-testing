@@ -23,6 +23,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 单条和共享极点候选列表统一使用 `CandidateRowFilter`：筛选和链折叠均保留勾选项与当前焦点，各自推荐依据仍由对应模型提供。修改此规则时运行 `CandidateVisibilityWorkflowTests.cs` 的成对检查；共同判据草稿比较应用值，通知状态摘要，但不自动重算或改写保存结果。WPF 检查使用实际筛选框、展开复选框及判据输入控件核对显示。
 
+扫描草稿回归见 `ModalScanDraftWorkflowTests.cs`，覆盖单条、共享极点与矩阵入口。共同输入差异集中在 `MainWindowViewModel.CommonScanDraft.cs`，同时通知识别页、结果页及计算命令；命令和直接调用都须阻止按旧扫描计算。候选重新评估继续作用于保存扫描并保留草稿，不与扫描应用混淆。恢复数值必须保留完整精度，避免刚计算／重开即误报待扫描；整数阶次使用与解析相同的整数规则。两项 WPF 检查包含真实阶次输入、按钮禁用／恢复和结果页提示。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

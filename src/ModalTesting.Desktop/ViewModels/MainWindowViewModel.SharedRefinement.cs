@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand CancelSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ClearSharedRefinementCommand { get; private set; } = null!;
     public RelayCommand ExportSharedRefinementCommand { get; private set; } = null!;
-    private bool CanRefineShared => !IsBusy && !CommonSelectionPending && SharedSearch.Error.Length == 0 && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
+    private bool CanRefineShared => !IsBusy && !SharedScanPending && !CommonSelectionPending && SharedSearch.Error.Length == 0 && AdvancedSharedModal is { } r && r.Scan.Selected.Count is >= 1 and <= 8 && (long)r.Input.Channels.Count * r.Scan.Band.Count <= 40_000;
     private void InitializeSharedRefinement()
     {
         RefineSharedEqualCommand = new(() => _ = RefineSharedAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineShared);
@@ -56,7 +56,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task RefineSharedAsync(SharedRefinementWeighting weighting, CancellationToken token = default)
     {
-        if (IsBusy || CommonSelectionPending || AdvancedSharedModal is not { } baseline) return;
+        if (IsBusy || SharedScanPending || CommonSelectionPending || AdvancedSharedModal is not { } baseline) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
         try
         {
