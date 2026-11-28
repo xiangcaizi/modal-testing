@@ -77,9 +77,8 @@ public sealed partial class MainWindowViewModel
             catch(ArgumentException){return true;}
         }
     }
-    private static bool Near(double a,double b)=>Math.Abs(a-b)<=1e-11*Math.Max(1,Math.Max(Math.Abs(a),Math.Abs(b)));
-    private static bool SameBounds(IReadOnlyList<RealModalBounds> a,IReadOnlyList<RealModalBounds> b)=>a.Count==b.Count&&a.Zip(b).All(p=>p.First.PoleKey==p.Second.PoleKey&&
-        Near(p.First.MinimumFrequencyHz,p.Second.MinimumFrequencyHz)&&Near(p.First.MaximumFrequencyHz,p.Second.MaximumFrequencyHz)&&Near(p.First.MinimumDampingRatio,p.Second.MinimumDampingRatio)&&Near(p.First.MaximumDampingRatio,p.Second.MaximumDampingRatio));
+    private static bool Near(double a,double b)=>ModalSearchComparison.Near(a,b);
+    private static bool SameBounds(IReadOnlyList<RealModalBounds> a,IReadOnlyList<RealModalBounds> b)=>ModalSearchComparison.SameBounds(a,b);
     public void ApplyRealModalDefaults()
     {
         if(IsBusy||AdvancedModal is not {Selected.Count:>0} baseline)return;
@@ -113,6 +112,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach(var name in new[]{nameof(RealModalSearchError),nameof(RealModalRunBlocker),nameof(RealModalSettingsPending),nameof(RealModalState),nameof(RealModalSeedSources)})Changed(name);
         FitRealModalCommand?.Refresh();ApplyRealModalDefaultsCommand?.Refresh();
+        restoreRealSettingsCommand?.Refresh();Changed(nameof(RealSettingsRestoreUnavailable));
     }
     public IReadOnlyList<RealModalBoundary> RealModalAppliedBounds=>AdvancedModal?.RealModal?.Boundaries??[];
 }

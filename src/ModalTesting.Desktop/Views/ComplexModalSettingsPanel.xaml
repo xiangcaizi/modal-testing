@@ -1,7 +1,8 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.ComplexModalSettingsPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:ModalTesting.Desktop.Views">
- <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="VisibleWhen"/></ResourceDictionary></UserControl.Resources>
  <StackPanel>
   <TextBlock Text="参数设置" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+  <Button Content="恢复上次精修设置" Command="{Binding RestoreComplexSettingsCommand}" Visibility="{Binding ComplexSettingsPending,Converter={StaticResource VisibleWhen}}" HorizontalAlignment="Left" Margin="0,0,0,8" ToolTip="恢复上次复数精修的初值来源、权重和搜索范围；保留其他设置与已计算结果。"/>
   <StackPanel IsEnabled="{Binding CanImport}">
    <DockPanel Margin="0,0,0,8"><TextBlock Text="初值来源" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox ItemsSource="{Binding ComplexSeedSources}" SelectedItem="{Binding SelectedComplexSeedSource}" DisplayMemberPath="Label" AutomationProperties.Name="复数精修初值来源" ToolTip="切换初值保留下表范围；需要重新生成时使用默认范围。"/></DockPanel>
    <Expander Header="批量设置范围" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">

@@ -68,6 +68,7 @@ public sealed partial class MainWindowViewModel
     {
         foreach(var name in new[]{nameof(ComplexSearchError),nameof(ComplexRunBlocker),nameof(ComplexSettingsPending),nameof(SingleRefinementState),nameof(ComplexSeedSources)})Changed(name);
         FitComplexModalCommand?.Refresh();ApplyComplexDefaultsCommand?.Refresh();RefineSingleEqualCommand?.Refresh();RefineSingleNoiseCommand?.Refresh();
+        restoreComplexSettingsCommand?.Refresh();
     }
     public IReadOnlyList<RealModalBoundary> ComplexAppliedBounds=>AdvancedModal?.Refinement?.Boundaries??[];
     public string ComplexCalculationDetails=>AdvancedModal?.Refinement is not { } fit?"":$"{fit.StopDescription} · {fit.Data.Iterations} 次迭代\n"+

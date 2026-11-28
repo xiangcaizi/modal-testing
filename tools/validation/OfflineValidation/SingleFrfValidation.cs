@@ -93,8 +93,8 @@ internal static partial class Program
                 Require(vm.AdvancedModal!.CurrentResult == currentResult && vm.SelectedExportContentKind == ExportContent.DynamicsComparison,
                     "Candidate assessment changed the current single result or export content");
                 await Render(real ? "real-after-candidate-review" : "complex-after-candidate-review", 960, 700, (FrameworkElement)view.FindName("RefinementWorkspace"));
-                text = Descendants(table).OfType<TextBox>().First(t => t.IsVisible);
-                text.Text=beforeText;text.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                FrameworkElement settingsPanel = real ? realPanel : Descendants(view).OfType<ComplexModalSettingsPanel>().Single();
+                await ValidateRefinementRecovery(vm, window, settingsPanel, table, false, real, beforeText, output, images);
                 Require((real?vm.RealModalSearchError:vm.ComplexSearchError).Length==0,"Corrected single bounds did not recover");
             }
             await ValidateSinglePresentation(vm, window, view, output, images);

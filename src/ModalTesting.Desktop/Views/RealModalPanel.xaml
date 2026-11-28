@@ -6,6 +6,10 @@
  </ResourceDictionary></UserControl.Resources>
  <StackPanel>
   <TextBlock Text="参数设置" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+  <StackPanel Visibility="{Binding RealModalSettingsPending,Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8">
+   <Button Content="恢复上次精修设置" Command="{Binding RestoreRealSettingsCommand}" HorizontalAlignment="Left" ToolTip="恢复上次实模态精修的初值、搜索范围与贡献／方向约束；保留其他设置与已计算结果。"/>
+   <TextBlock Text="{Binding RealSettingsRestoreUnavailable}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+  </StackPanel>
   <StackPanel IsEnabled="{Binding CanImport}">
    <DockPanel Margin="0,0,0,8"><TextBlock Text="初值来源" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox ItemsSource="{Binding RealModalSeedSources}" SelectedItem="{Binding SelectedRealModalSeedSource}" DisplayMemberPath="Label" AutomationProperties.Name="实模态初值来源" ToolTip="切换初值保留下表范围；需要重新生成时使用默认范围。"/></DockPanel>
    <Expander Header="批量设置范围" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0">

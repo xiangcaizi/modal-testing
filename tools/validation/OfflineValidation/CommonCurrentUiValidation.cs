@@ -99,7 +99,8 @@ internal static partial class Program
                     await Render("shared-after-candidate-review", 960, 700, searchPanel);
                     edit = Descendants(grid).OfType<TextBox>().First(t => t.IsVisible);
                 }
-                edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                await ValidateRefinementRecovery(vm, window, searchPanel, grid, true, matrix, oldMinimum, output, images);
+                edit = Descendants(grid).OfType<TextBox>().First(t => t.IsVisible);
                 Require(editor.Error.Length==0,"Valid WPF edit not applied");
                 Descendants(searchPanel).OfType<Expander>().Single().IsExpanded=true;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();

@@ -107,6 +107,7 @@ public sealed partial class MainWindowViewModel
     {
         commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh();
         restoreCommonScanSettingsCommand?.Refresh();
+        sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();
         foreach (var name in new[] { nameof(SharedScanPending), nameof(CommonScanPending), nameof(CommonScanNotice),
             nameof(CommonCalculationPending), nameof(CommonSelectionPending), nameof(CommonSelectionNotice) }) Changed(name);
     }

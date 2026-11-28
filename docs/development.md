@@ -27,6 +27,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 恢复扫描设置使用 `MainWindowViewModel.ScanRecovery.cs`，只写当前扫描输入，不调用完整结果恢复入口；不得清空候选选择、推荐判据或精修草稿，不改当前模型或工程脏状态。`ScanRecoveryWorkflowTests.cs` 覆盖单条三种结果、共同两条路径的原重构／精修、候选与边界保留、CSV 原文一致、保存重开及输入源恢复。共同状态集中在 `SharedModalView` 的步骤栏下方；步骤切换在布局更新后滚到顶部，忽略内部选项卡冒泡事件。`ModalScanDraftUiValidation` 使用实际按钮自动化调用检查恢复、提示隐藏、原输入值回填和跨步骤滚动；不接触系统剪贴板或用户窗口。
 
+精修草稿比较统一使用 `ModalSearchComparison` 的数值与边界规则；单条恢复位于 `MainWindowViewModel.RefinementRecovery.cs`，共同由 `CommonSearchEditor` 记录已应用设置并提供恢复命令。只恢复本类搜索输入与求解选项，不重载结果或清除其他草稿；缺失的复数初值不可假装恢复。`RefinementRecoveryWorkflowTests.cs` 覆盖四条路径、全部结果选择、逐字段修改、取消／成功计算、旧设置、移除初值、CSV 原文一致及保存重开。`RefinementRecoveryUiValidation` 在两项 WPF 检查中操作实际恢复按钮，检查提示、输入回填及结果／导出保持。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

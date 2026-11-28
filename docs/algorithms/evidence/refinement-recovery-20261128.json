@@ -1,0 +1,59 @@
+{
+  "release": "0.77.7",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "5c00f690462c17f38291aa55e1e2ef91d9495e97",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Common refinement search inputs did not indicate when edited bounds, batch defaults or continuation differed from the computed result.",
+      "implementation": "Compare the editor with the applied refinement settings using the same numeric and bound comparison rules as single-FRF refinement. Show a contextual pending notice and recovery action only when an existing result has unapplied search edits."
+    },
+    {
+      "problem": "Neither single nor common refinement offered a direct way to discard this refinement's settings edits without reloading the project or manually re-entering applied values.",
+      "implementation": "Add Restore Last Refinement Settings for single complex, single real-modal, common complex and matrix real-modal paths. Restore only this class's settings, preserve other drafts, computed result and export choice, and refresh actual bound controls. Guard recovery during calculation."
+    },
+    {
+      "problem": "A real-modal result can record a complex seed that has since been removed; silently substituting another seed would misrepresent recovery.",
+      "implementation": "Disable complete recovery in this case and show an explicit explanation. Preserve the computed real-modal result and existing exports; the user can select an available seed before a new calculation."
+    }
+  ],
+  "tests": {
+    "targeted_report": "artifacts/test-results/refinement-recovery-targeted/refinement-recovery-targeted.trx",
+    "targeted_passed": 14,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/refinement-recovery-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=refinement-recovery\" --results-directory artifacts/test-results/refinement-recovery-final",
+    "total_passed": 1620,
+    "core": 208,
+    "storage": 404,
+    "numerics": 356,
+    "acquisition": 101,
+    "integration": 551,
+    "reports": [
+      "artifacts/test-results/refinement-recovery-final/refinement-recovery_net10.0_20261128180215.trx",
+      "artifacts/test-results/refinement-recovery-final/refinement-recovery_net10.0_20261128180221.trx",
+      "artifacts/test-results/refinement-recovery-final/refinement-recovery_net10.0_20261128180312.trx",
+      "artifacts/test-results/refinement-recovery-final/refinement-recovery_net10.0_20261128180342.trx",
+      "artifacts/test-results/refinement-recovery-final/refinement-recovery_net10.0_20261128180350.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-100533/report.json", "screenshots": 32, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-100533/report.json", "screenshots": 63, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "All seven numeric common search fields and continuation trigger pending status; recovery clears invalid text and returns to the applied configuration. Legacy results with bounds but no stored search settings use compatible defaults.",
+    "Recovery preserves all three single current-result choices and original/refined choices on both common paths. Computed model and plot identities remain unchanged, as do candidate selection, scan drafts, the other single refinement draft and noise confirmations.",
+    "CSV curve text is identical before and after recovery. Saving and reopening retains current result selection and computed parameters; recovery does not mark a clean project dirty.",
+    "Cancelled fitting preserves existing results and pending edits. Successful fitting updates the recovery baseline; reopening restores that baseline. Removing refinement clears its recovery availability without discarding the remaining search draft.",
+    "Missing complex seed recovery is disabled without mutating real-modal settings or results. Calculation lock prevents common recovery and applying defaults.",
+    "Actual WPF buttons restore bound input text and clear the visible pending action in all four paths. Recovery controls fit the small-window viewport. Existing paired result selection, removal, comparison, full-precision copy, export and reopen checks pass with no binding errors.",
+    "Normal Debug solution build with --no-incremental --no-restore completes with zero errors and warnings. Final UI checks include the empty-explanation collapse added after the full suite."
+  ],
+  "limits": [
+    "Only settings from an existing refinement can be recovered. Recovery discards the current unapplied edits for that refinement class; it is not an undo history.",
+    "An initial-value source restores the source choice, not a historical pre-refinement numerical model. Continuing uses the currently available saved result.",
+    "No identification solver, physical-parameter interpretation, storage schema or acquisition behavior changes.",
+    "Validation uses isolated generated fixtures and offscreen WPF windows, without accessing user measurement files, hardware or the system clipboard."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.7-win-x64.validation.json"
+}

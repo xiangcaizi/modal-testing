@@ -4,8 +4,8 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     private CommonSearchEditor? sharedSearch,matrixSearch;
-    public CommonSearchEditor SharedSearch => sharedSearch??=new(()=>RefreshSharedRefinementCommands());
-    public CommonSearchEditor MatrixSearch => matrixSearch??=new(()=>FitMatrixDynamicsCommand?.Refresh());
+    public CommonSearchEditor SharedSearch => sharedSearch??=new(()=>RefreshSharedRefinementCommands(),()=>!IsBusy);
+    public CommonSearchEditor MatrixSearch => matrixSearch??=new(()=>FitMatrixDynamicsCommand?.Refresh(),()=>!IsBusy);
     private void RestoreCommonSearch()
     {
         var s=AdvancedSharedModal;var p=Polyreference;

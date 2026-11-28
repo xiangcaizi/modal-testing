@@ -3,7 +3,7 @@ using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
+public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = null) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private string? identity;
@@ -13,18 +13,33 @@ public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
     private double bandLow,bandHigh;
     private string[] displayKeys=[];
     private string applyError="";
+    private ComplexModalSearchSettings? appliedSettings;
     public bool CanContinue { get; private set; }
     public bool ContinuePrevious { get=>continuePrevious; set { if(continuePrevious==value)return;continuePrevious=value;Edited(); } }
     public string FrequencyPercent {get=>frequencyPercent;set{if(frequencyPercent==value)return;frequencyPercent=value;Edited();}}
     public string MinimumDampingPercent {get=>minimumDamping;set{if(minimumDamping==value)return;minimumDamping=value;Edited();}}
     public string MaximumDampingPercent {get=>maximumDamping;set{if(maximumDamping==value)return;maximumDamping=value;Edited();}}
     public IReadOnlyList<RealModalBoundRow> Rows {get;private set;}=[];
-    public RelayCommand ApplyDefaultsCommand => apply ??= new(ApplyDefaults,()=>Rows.Count>0);
-    private RelayCommand? apply;
+    public RelayCommand ApplyDefaultsCommand => apply ??= new(ApplyDefaults,()=>CanEdit && Rows.Count>0);
+    public RelayCommand RestoreAppliedCommand => restore ??= new(()=>RestoreApplied(),()=>CanEdit && SettingsPending);
+    private RelayCommand? apply, restore;
+    private bool CanEdit => canEdit?.Invoke() ?? true;
+    public bool SettingsPending
+    {
+        get
+        {
+            if (appliedSettings is null) return false;
+            try { return applyError.Length > 0 || !ModalSearchComparison.Same(Read(), appliedSettings); }
+            catch (ArgumentException) { return true; }
+        }
+    }
+    public string PendingNotice => SettingsPending ? "精修设置待计算；参数、曲线、保存与导出仍使用已计算结果。" : "";
     public void Bind(string? key, double low, double high, Func<bool,IReadOnlyList<RealModalSeed>> source, bool available,
         ComplexModalSearchSettings? settings, IReadOnlyList<RealModalBounds>? applied, bool force=false)
     {
         seeds=source;bandLow=low;bandHigh=high;CanContinue=available;
+        appliedSettings=available && applied is not null ? new(settings?.SeedSource??ComplexModalSeedSource.Original,
+            settings?.FrequencyPercent??20,settings?.MinimumDampingRatio??.0001,settings?.MaximumDampingRatio??.199,applied.ToArray()) : null;
         if(force||identity!=key)
         {
             identity=key;continuePrevious=settings?.SeedSource==ComplexModalSeedSource.PreviousComplex&&available;
@@ -33,7 +48,7 @@ public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
             Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
         }
         if(!available)continuePrevious=false;
-        Notify();apply?.Refresh();
+        Notify();
     }
     public ComplexModalSearchSettings Read()
     {
@@ -55,6 +70,7 @@ public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
     }
     public void ApplyDefaults()
     {
+        if (!CanEdit || Rows.Count == 0) return;
         try
         {
             var percent=RealModalBoundRow.NumberValue(FrequencyPercent);var low=RealModalBoundRow.NumberValue(MinimumDampingPercent)/100;var high=RealModalBoundRow.NumberValue(MaximumDampingPercent)/100;
@@ -65,6 +81,16 @@ public sealed class CommonSearchEditor(Action changed) : INotifyPropertyChanged
         catch(ArgumentException e) { applyError=e.Message; }
         Notify();
     }
-    private void Notify() {PropertyChanged?.Invoke(this,new(null));changed();}
+    public bool RestoreApplied()
+    {
+        if (!CanEdit || !SettingsPending || appliedSettings is not { } settings) return false;
+        continuePrevious=settings.SeedSource==ComplexModalSeedSource.PreviousComplex;
+        frequencyPercent=RealModalBoundRow.Text(settings.FrequencyPercent);
+        minimumDamping=RealModalBoundRow.Text(100*settings.MinimumDampingRatio);maximumDamping=RealModalBoundRow.Text(100*settings.MaximumDampingRatio);
+        Rows=settings.Bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
+        SetDisplayOrder(displayKeys);Notify();return true;
+    }
+    public void RefreshCommands() { apply?.Refresh();restore?.Refresh(); }
+    private void Notify() {PropertyChanged?.Invoke(this,new(null));RefreshCommands();changed();}
     private void Edited() {applyError="";Notify();}
 }
