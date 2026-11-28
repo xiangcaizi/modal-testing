@@ -75,6 +75,18 @@ internal static partial class Program
             await Render("complex-settings-wide",1200,820,(FrameworkElement)view.FindName("RefinementWorkspace"));
             var complexDetails=(Expander)view.FindName("ComplexAppliedDetails");complexDetails.IsExpanded=true;
             await Render("complex-details-expanded",1200,820,complexDetails);complexDetails.IsExpanded=false;
+            foreach(var real in new[]{false,true})
+            {
+                ((TabItem)view.FindName(real?"RealDynamicsPanel":"SingleRefinementPanel")).IsSelected=true;
+                await Render(real?"real-direct-bounds":"complex-direct-bounds",960,700,(FrameworkElement)view.FindName("RefinementWorkspace"));
+                var bounds=real?Descendants(realPanel).OfType<ModalBoundsEditor>().Single():Descendants(view).OfType<ComplexModalSettingsPanel>().Single().FindName("SearchBounds") as ModalBoundsEditor;
+                var table=(DataGrid)bounds!.FindName("BoundsTable");table.ScrollIntoView(table.Items[0]);root.UpdateLayout();
+                var text=Descendants(table).OfType<TextBox>().First(t=>t.IsVisible);
+                var beforeText=text.Text;text.Text="bad";text.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                Require(!(real?vm.FitRealModalCommand:vm.FitComplexModalCommand).CanExecute(null),"Direct invalid single bounds did not block fit");
+                text.Text=beforeText;text.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                Require((real?vm.RealModalSearchError:vm.ComplexSearchError).Length==0,"Corrected single bounds did not recover");
+            }
             await ValidateSinglePresentation(vm, window, view, output, images);
             vm.ClearRealModalCommand.Execute(null);Require(!vm.HasRealModal && vm.HasSingleRefinement,"Real removal damaged complex result");
             vm.ClearSingleRefinementCommand.Execute(null);Require(!vm.HasSingleRefinement && vm.HasAdvancedReconstruction,"Complex removal damaged reconstruction");

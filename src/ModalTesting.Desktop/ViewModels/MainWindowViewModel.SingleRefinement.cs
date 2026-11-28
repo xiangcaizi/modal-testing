@@ -71,7 +71,7 @@ public sealed partial class MainWindowViewModel
         RefineSingleEqualCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.EqualChannel), () => CanRefineSingle && ComplexSearchError.Length==0);
         RefineSingleNoiseCommand = new(() => _ = RefineSingleAsync(SharedRefinementWeighting.H1OutputNoise), () => CanRefineSingle && ComplexSearchError.Length==0 && SingleNoiseConfirmed && singleNoiseUnavailable.Length == 0);
         CancelSingleAnalysisCommand = new(CancelAdvanced, () => IsBusy && advancedCancellation is not null);
-        ClearSingleRefinementCommand = new(ClearComplexRefinement,()=>!IsBusy&&HasSingleRefinement&&!SingleSelectionPending&&!SingleScanPending);
+        ClearSingleRefinementCommand = new(ClearComplexRefinement,()=>!IsBusy&&HasSingleRefinement);
         ExportSingleRefinementCommand = new(() =>
         {
             PrepareDynamicsExport(refined: true);

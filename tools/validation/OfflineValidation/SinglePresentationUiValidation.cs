@@ -9,6 +9,7 @@ using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
 using ModalTesting.TestSupport;
+using ModalTesting.Storage.Exports;
 using OxyPlot;
 using OxyPlot.Annotations;
 
@@ -25,8 +26,13 @@ internal static partial class Program
             var resultSelector = Descendants(linked).OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == "联动窗口当前结果");
             foreach (var kind in new[] { SingleModalResultKind.Original, SingleModalResultKind.ComplexRefinement, SingleModalResultKind.RealModal })
             {
+                Require(vm.PrepareCurrentDynamicsExport(), "Export preparation failed"); vm.SelectedExportContentKind = ExportContent.DynamicsComparison;
                 resultSelector.SelectedValue = kind.ToString();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(vm.SelectedExportContentKind == ExportContent.DynamicsComparison, "Viewer changed prepared curves into parameters");
+                var exportSelector = (ComboBox)Descendants(owner).OfType<ExportView>().Single().FindName("DynamicsResultSelector");
+                Require(Descendants(exportSelector).OfType<TextBlock>().Any(t => t.IsVisible && t.Text == vm.SelectedSingleModalResult.Label), "Export result label did not follow viewer");
+                vm.SelectedTab = 2; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Require(vm.SelectedSingleModalResultKind == kind && Equals(selector.SelectedValue, kind), "Viewer and main result choice disagree");
                 foreach (var combo in new[] { selector, resultSelector })
                 {
@@ -79,8 +85,12 @@ internal static partial class Program
             }
             linked.Model.ResetCommand.Execute(null); linked.Model.Presentation = "虚部";
             Require(!linked.Model.Cards[0].HasPhase, "Single-form view retains phase chart");
+            var candidate = vm.AdvancedRows.First(); candidate.Included = !candidate.Included;
+            vm.AdvancedHighOrder = "unfinished"; vm.RealModalBoundRows[0].MinimumHz = "pending";
+            Require(vm.ClearRealModalCommand.CanExecute(null), "Pending edits block removing a calculated fit");
             vm.ClearRealModalCommand.Execute(null); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(linked.Model.SelectedResultKey == vm.AdvancedModal!.CurrentResult.ToString(), "Open viewer retained removed result");
+            Require(vm.SingleSelectionPending && vm.AdvancedHighOrder == "unfinished" && vm.RealModalBoundRows[0].MinimumHz == "pending", "Removal lost single analysis drafts");
         }
         finally { linked.Close(); }
         vm.SelectedSingleModalResultKind = selected;

@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
         (exportFormat.Kind == ExportFormat.Frf ? "FRF 仅含复数曲线及单位。来源、质量提示、参数和检查详情请使用 CSV 或工程文件。" : "CSV 保留来源和质量提示；无效 H1、不可用相干及零幅值相位留空，不补零。");
     private object? ExportIdentity(ExportSource kind) => kind switch
     { ExportSource.ImportedFrf => Data, ExportSource.SignalH1 => CurrentSignalTransfer, ExportSource.ImpactH1 => spectra, ExportSource.ImportedFit => FitResult, ExportSource.ImpactFit => SpectralFit, ExportSource.SharedModes => SharedModal, ExportSource.AdvancedModes => AdvancedModal, ExportSource.AdvancedSharedModes => AdvancedSharedModal, ExportSource.Cmif => Cmif, ExportSource.PolyreferenceModes => Polyreference, ExportSource.MatrixDynamics => MatrixDynamics, _ => MultiMode };
-    private void RefreshExportState()
+    private void RefreshExportState(bool preserveContent = false)
     {
         ExportSources = AllExportSources.Where(s => ExportIdentity(s.Kind) is not null).ToArray();
         if (exportSource is null || !ExportSources.Contains(exportSource)) exportSource = ExportSources.FirstOrDefault();
@@ -79,7 +79,8 @@ public sealed partial class MainWindowViewModel
             if (!ReferenceEquals(advanced, exportIdentity))
             {
                 dynamicsResult = ResultOption(advanced.CurrentResult);
-                exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.DynamicsParameters));
+                if (!preserveContent || !ExportContents.Any(c => c.Kind == exportContent.Kind))
+                    exportContent = ExportContents.Single(c => c.Kind == (advanced.Selected.Count == 0 ? ExportContent.Stability : ExportContent.DynamicsParameters));
             }
         }
         if (IsMatrixDynamicsExport) ExportContents = DynamicsContents;

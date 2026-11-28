@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <Version>0.77.0</Version>
+    <Version>0.77.1</Version>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NuGetLockFilePath Condition="'$(PackagingBuild)' == 'true'">$(MSBuildThisFileDirectory)tools/packaging/locks/$(MSBuildProjectName).win-x64.lock.json</NuGetLockFilePath>
   </PropertyGroup>

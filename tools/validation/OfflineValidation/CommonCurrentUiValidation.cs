@@ -73,18 +73,20 @@ internal static partial class Program
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
                 var editor=matrix?vm.MatrixSearch:vm.SharedSearch;
                 var searchPanel=Descendants(root).OfType<CommonSearchPanel>().Single(p=>ReferenceEquals(p.DataContext,editor));
-                var grid=(DataGrid)searchPanel.FindName("Bounds");
+                var grid=(DataGrid)((ModalBoundsEditor)searchPanel.FindName("SearchBounds")).FindName("BoundsTable");
                 Require(grid.IsEnabled && grid.Items.Count==vm.CommonModes.Count,"Editable search ranges unavailable");
                 foreach(var (width,height) in new[]{(1200,820),(960,700),(760,600)})
                     await Render(prefix+"-bounds-"+width,width,height,searchPanel);
-                // Commit through the WPF cell editor, not directly to the view model.
-                grid.SelectedItem=editor.Rows[0];grid.CurrentCell=new(grid.Items[0],grid.Columns[1]);grid.ScrollIntoView(grid.Items[0]);grid.BeginEdit();
+                // Inputs are always visible, with no double-click or DataGrid edit mode needed.
+                grid.ScrollIntoView(grid.Items[0]);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
                 var edit=Descendants(grid).OfType<TextBox>().First(t=>t.IsVisible);var oldMinimum=editor.Rows[0].MinimumHz;
                 edit.Text="bad";edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require(editor.Error.Length>0 && !(matrix?vm.FitMatrixDynamicsCommand:vm.RefineSharedEqualCommand).CanExecute(null),"Invalid WPF edit did not disable fitting");
-                edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();grid.CommitEdit(DataGridEditingUnit.Row,true);
+                edit.Text=oldMinimum;edit.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 Require(editor.Error.Length==0,"Valid WPF edit not applied");
+                Descendants(searchPanel).OfType<Expander>().Single().IsExpanded=true;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);root.UpdateLayout();
                 var defaultFrequency=Descendants(searchPanel).OfType<TextBox>().Single(t=>t.GetBindingExpression(TextBox.TextProperty)?.ParentBinding.Path.Path=="FrequencyPercent");
                 defaultFrequency.Text="-1";defaultFrequency.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
                 editor.ApplyDefaultsCommand.Execute(null);Require(editor.Error.Length>0,"Invalid defaults accepted");

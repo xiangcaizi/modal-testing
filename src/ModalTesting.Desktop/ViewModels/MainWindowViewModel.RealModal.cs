@@ -49,7 +49,7 @@ public sealed partial class MainWindowViewModel
     }
     private void InitializeRealModal()
     {
-        ClearRealModalCommand=new(ClearRealRefinement,()=>!IsBusy&&HasRealModal&&!SingleSelectionPending&&!SingleScanPending);
+        ClearRealModalCommand=new(ClearRealRefinement,()=>!IsBusy&&HasRealModal);
         FitRealModalCommand=new(()=>_ = FitRealModalAsync(),()=>CanRefineSingle && RealModalSearchError.Length==0);
         ApplyRealModalDefaultsCommand=new(ApplyRealModalDefaults,()=>!IsBusy && HasAdvancedReconstruction);
         OpenRealModalFromExportCommand = new(() =>

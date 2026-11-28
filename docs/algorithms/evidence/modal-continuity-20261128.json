@@ -1,0 +1,49 @@
+{
+  "release": "0.77.1",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "da897cf7a61f6af8b5ff758ad7c7a5ed4ec6ffa8",
+  "status": "passed",
+  "findings": [
+    {
+      "problem": "Changing the single current model from the main page or linked viewer reset an already prepared curve export to a parameter export.",
+      "fix": "Refresh the selected export model while preserving an available content choice, before the ordinary project-state refresh. Explicit Export this table still chooses parameters."
+    },
+    {
+      "problem": "Single refinement removal was blocked by pending scan or candidate edits, unlike common refinement removal; removing a fit also discarded its own range drafts.",
+      "fix": "Remove only the requested fit. Keep scan rows, candidate selections, scan text and both sets of refinement drafts. Fall back from an unavailable seed to the original reconstruction."
+    },
+    {
+      "problem": "Common range settings used double-click DataGrid editing while single ranges already exposed direct text inputs.",
+      "fix": "Reuse ModalBoundsEditor in both common refinement paths. Collapse optional batch settings and retain immediate source updates and invalid-input blocking. Widen the shared mode column to avoid a wrapped header."
+    }
+  ],
+  "test_directory": "artifacts/test-results/modal-continuity-final",
+  "tests": [
+    { "report": "modal-continuity_net10.0_20261128112033.trx", "suite": "Core", "passed": 208, "failed": 0 },
+    { "report": "modal-continuity_net10.0_20261128112038.trx", "suite": "Storage", "passed": 404, "failed": 0 },
+    { "report": "modal-continuity_net10.0_20261128112132.trx", "suite": "Integration", "passed": 483, "failed": 0 },
+    { "report": "modal-continuity_net10.0_20261128112203.trx", "suite": "Numerics", "passed": 356, "failed": 0 },
+    { "report": "modal-continuity_net10.0_20261128112212.trx", "suite": "Acquisition", "passed": 101, "failed": 0 }
+  ],
+  "total_passed": 1552,
+  "new_regression_cases": 6,
+  "reproduction": "Four new single-path cases failed before the fixes; the paired common-path cases already passed. All six passed after the fixes.",
+  "ui_validation": [
+    { "report": "artifacts/validation/single-frf/20261128-032241/report.json", "screenshots": 20, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-032241/report.json", "screenshots": 46, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Switch through all single result kinds from the main page and viewer; verify prepared export content, selected result and every exported fitted real value.",
+    "Remove either single fit with incomplete scan text, changed candidate selection and invalid drafts in both editors; preserve the other model and export original curves; save and reopen the computed state.",
+    "Paired common paths retain prepared curve content and draft values on result switching and refinement removal.",
+    "Actual WPF single complex/real and common shared/matrix inputs edit directly without BeginEdit, block invalid values and recover after correction.",
+    "Actual export selector text follows linked-viewer result changes; both current-result viewers and copy/export checks continue to pass."
+  ],
+  "limits": [
+    "No solver, schema or physical-parameter conversion changes. Uncomputed drafts remain session-only.",
+    "Tests use isolated generated fixtures and offscreen WPF windows; no hardware, user measurement files or operating-system clipboard changes.",
+    "Local WPF guidance for PropertyChanged input updates was applied using existing controls and no new dependency."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.1-win-x64.validation.json"
+}

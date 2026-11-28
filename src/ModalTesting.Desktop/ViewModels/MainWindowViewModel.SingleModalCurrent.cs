@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel
         // A display/export choice must not erase pending scan, pole-selection or fit-setting edits.
         AdvancedModal = r.WithCurrentResult(kind, CurrentSignalTransfer);
         Changed(nameof(AdvancedModal));Changed(nameof(AdvancedSummary));
-        RefreshAnalysisState(); MarkProjectChanged();
+        RefreshAnalysisState(); RefreshExportState(preserveContent: true); MarkProjectChanged();
         return true;
     }
     public IReadOnlyList<SingleFrfParameter> CurrentEquivalentParameters => HasAdvancedReconstruction && CurrentMeasurement is { } d
