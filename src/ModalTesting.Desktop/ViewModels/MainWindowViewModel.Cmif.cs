@@ -40,6 +40,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshCmifDraftState()
     {
         Changed(nameof(CmifNeedsRecalculation)); Changed(nameof(CmifSettingsStatus));
+        RefreshSharedLocalInput();
         RefreshPolyreferenceCommands();
         RefreshSharedAdvancedCommands();
     }
@@ -53,7 +54,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand ClearCmifCommand { get; private set; } = null!;
     private void InitializeCmif()
     {
-        CalculateCmifCommand = new(() => _ = CalculateCmifAsync(),() => !IsBusy && MatrixConditionsConfirmed && SharedSelections.Any(s => s.IsSelected));
+        CalculateCmifCommand = new(() => _ = CalculateCmifAsync(),() => !IsBusy && CmifInputError.Length == 0);
         ExportCmifCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.Cmif); SelectedTab = 6; },() => !IsBusy && HasCmif);
         ClearCmifCommand = new(() => { RestoreCmif(null); MarkProjectChanged(); },() => !IsBusy && HasCmif);
         RefreshMatrixPreview();
@@ -81,10 +82,7 @@ public sealed partial class MainWindowViewModel
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancellation;
         try
         {
-            if (SharedSource.Kind != MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，选择当前频响项作为矩阵输入。");
-            var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-            var input = new FrfMatrixInput(CaptureProject().Measurements.Where(m => ids.Contains(m.Definition.Id)),
-                double.Parse(SharedMinimum,CultureInfo.InvariantCulture),double.Parse(SharedMaximum,CultureInfo.InvariantCulture),MatrixConditionsConfirmed);
+            var input = CreateCommonMatrixInput(CaptureProject().Measurements);
             IsBusy = true; ErrorMessage = ""; StatusText = "正在逐频率计算 CMIF…";
             var progress = new Progress<int>(n => { if (ReferenceEquals(sharedCancellation,cancellation)) StatusText = $"CMIF：{n}/{input.Frequencies.Count} 个频率行…"; });
             var result = await Task.Run(() => CmifAnalyzer.Calculate(input,cancellation.Token,progress),cancellation.Token);

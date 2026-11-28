@@ -1,0 +1,63 @@
+{
+  "release": "0.77.13",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "e5462ad7f3474f6ca8dc195a8f79076f7e750d9d",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Shared-pole and matrix scan commands could be disabled solely by missing measurement declarations while the nearby error text was empty.",
+      "implementation": "Include the missing declaration in the precheck and provide a return-to-input action. Map the active method's check to the input page; navigating does not confirm anything or change calculated results."
+    },
+    {
+      "problem": "Local common fitting accepted malformed initial frequencies/bands until submission, and editing initial frequencies did not refresh command availability.",
+      "implementation": "Build the existing Core input during active local editing and again before calculation. Share Chinese finite-number parsing, label each invalid initial frequency, notify the fit command, and retain FRF/H1 semantics."
+    },
+    {
+      "problem": "CMIF enabled calculation with invalid numeric bands or incomplete matrices and could emit English parsing errors.",
+      "implementation": "Reuse the matrix input precheck and direct input builder. Keep CMIF readiness independent from pLSCF degree/stability settings. Display field errors adjacent to CMIF controls and collapse them when corrected."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/common-readiness-before/before.trx",
+    "before": { "failed": 9, "passed": 0 },
+    "added_regressions_passed": 17,
+    "paired_workflow_report": "artifacts/test-results/common-readiness-after/workflow.trx",
+    "paired_workflow_passed": 162,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/common-readiness-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=common-readiness\" --results-directory artifacts/test-results/common-readiness-final",
+    "total_passed": 1701,
+    "core": 208,
+    "storage": 404,
+    "integration": 632,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/common-readiness-final/common-readiness_net10.0_20261128215458.trx",
+      "artifacts/test-results/common-readiness-final/common-readiness_net10.0_20261128215510.trx",
+      "artifacts/test-results/common-readiness-final/common-readiness_net10.0_20261128215610.trx",
+      "artifacts/test-results/common-readiness-final/common-readiness_net10.0_20261128215641.trx",
+      "artifacts/test-results/common-readiness-final/common-readiness_net10.0_20261128215649.trx"
+    ],
+    "verification_order": "Full solution tests passed; subsequent changes only adjusted recovery-button styling and CMIF error placement, verified by both complete WPF workflows and a final Debug rebuild."
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-135843/report.json", "screenshots": 47, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-135843/report.json", "screenshots": 90, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Local, shared-pole and matrix methods disable calculation for unconfirmed inputs with a visible explanation and functional return action. Returning leaves declarations unchecked; confirming restores the action and hides the error/recovery control.",
+    "Local FRF and H1 invalid seeds/bands disable fitting before submission and notify the command. Direct calculation reports the same numeric field error without entering a busy state or modifying existing results.",
+    "Original, complex-refined and real-modal common parameter exports remain byte-identical after declaration changes. Method switching retains each method's draft declaration; save/reopen restores the calculated result and applied inputs.",
+    "Local fitting and CMIF exports remain byte-identical with invalid drafts. Direct failure keeps calculated results, and reopening restores their valid applied inputs.",
+    "CMIF remains usable with invalid pLSCF scan settings or an unconfirmed single-reference declaration, but requires its own matrix declaration and valid matrix/band.",
+    "Both full WPF workflows cover result switching, refinement removal, save/reopen, current tables and export consistency. New common checks use actual checkboxes, navigation buttons and band textboxes; errors and styled recovery controls are visible in compact windows.",
+    "Final normal Debug solution rebuild and isolated WPF harness build complete with zero warnings and errors."
+  ],
+  "limits": [
+    "This change addresses common-input workflow requirements; single-FRF workflow is regression-checked without adding matrix/reference declarations to it.",
+    "Numerical algorithms, parameter meanings, normalization, signed equivalent parameters and export schemas are unchanged. Project format remains v40.",
+    "Drafts remain session-only. Saving/reopening keeps computed results and applied settings rather than unfinished text or declaration edits.",
+    "Verification uses generated fixtures and isolated WPF windows; no actual device, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.13-win-x64.validation.json"
+}

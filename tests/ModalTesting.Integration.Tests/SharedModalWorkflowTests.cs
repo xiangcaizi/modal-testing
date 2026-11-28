@@ -6,7 +6,7 @@ using ModalTesting.Storage.Exports;
 using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
-public sealed class SharedModalWorkflowTests : IDisposable
+public sealed partial class SharedModalWorkflowTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("shared-workflow-").FullName;
     private string PathFor(string name) => Path.Combine(directory, name);

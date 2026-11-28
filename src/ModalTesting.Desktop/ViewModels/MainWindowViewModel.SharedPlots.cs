@@ -38,13 +38,14 @@ public sealed partial class MainWindowViewModel
     {
         try
         {
+            if (SharedSource.Kind != MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，再选择“当前频响项”进行共享极点识别。");
             var options = ParseSharedScanOptions(); ParseSharedConsistencyOptions();
             var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
             _ = new AdvancedSharedModalInput(measurements.Where(m => ids.Contains(m.Definition.Id)), options, true);
-            SharedInputError = "";
+            SharedInputError = SharedReferenceConfirmed ? "" : ReferenceConfirmationError;
         }
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { SharedInputError = e.Message; }
-        Changed(nameof(SharedInputError)); FocusSharedPoleCommand?.Refresh(); ResetSharedZoomCommand?.Refresh();
+        Changed(nameof(SharedInputError)); Changed(nameof(CommonInputError)); FocusSharedPoleCommand?.Refresh(); ResetSharedZoomCommand?.Refresh();
     }
     private static double ModalCurveValue(Complex value, string curve) => curve switch
     { "相位" => value.Magnitude == 0 ? double.NaN : value.Phase * 180 / Math.PI, "实部" => value.Real, "虚部" => value.Imaginary, _ => value.Magnitude };

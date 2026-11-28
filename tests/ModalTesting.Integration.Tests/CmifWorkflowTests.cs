@@ -7,7 +7,7 @@ using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
-public sealed class CmifWorkflowTests : IDisposable
+public sealed partial class CmifWorkflowTests : IDisposable
 {
     private readonly string directory=Directory.CreateTempSubdirectory("cmif-workflow-").FullName;
     private string ProjectPath=>Path.Combine(directory,"matrix.mtproj");

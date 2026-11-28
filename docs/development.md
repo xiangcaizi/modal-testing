@@ -39,6 +39,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.12 的数值文本解析共用 `ModalScanInput`，只负责字段名称、整数、有限数值和固定小数点；算法范围约束仍由 Core 检查。`MainWindowViewModel.SingleScanInput.cs` 使用 `AdvancedModalResult.SelectBand` 预检，缓存相同不可变 FRF 与扫描选项的检查结果，避免候选／曲线通知反复扫描输入；新输入重新检查，无输入时释放缓存。扫描入口仍独立验证；`CanRunAnalysis` 与按钮旁错误使用同一状态。`ModalScanValidationWorkflowTests` 覆盖无效设置、LSCF／VF、数据切换、三类结果及保存导出；两套 WPF 入口的 `ModalScanInputUiValidation` 使用真实输入框验证禁用／恢复和紧凑窗口错误可见性。
 
+0.77.13 的 `MainWindowViewModel.CommonInput.cs` 统一局部共同拟合和矩阵输入的构建及中文解析。局部拟合只在当前方法为局部时预检，真正计算仍重新构造快照；CMIF 复用矩阵预检，不依赖 pLSCF 的次数与稳定判据。共享极点／矩阵的检查同时给出尚未确认测量条件的原因，`CommonInputError` 按方法映射到输入页，返回输入的命令不改变声明。`CommonInputReadinessWorkflowTests` 覆盖命令通知、FRF／H1、取消／保存结果保护、三类共同结果导出及方法切换；`CommonReadinessUiValidation` 在共同 WPF 检查中操作真实确认框、返回按钮和 CMIF 频段输入。单条 WPF 检查仍同步运行。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

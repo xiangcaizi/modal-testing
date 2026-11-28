@@ -162,9 +162,7 @@ public sealed partial class MainWindowViewModel
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
         try
         {
-            if (SharedSource.Kind != MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，选择当前频响项。");
-            var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-            var input = new FrfMatrixInput(CaptureProject().Measurements.Where(m => ids.Contains(m.Definition.Id)), ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"), MatrixConditionsConfirmed);
+            var input = CreateCommonMatrixInput(CaptureProject().Measurements);
             var options = ParsePolyOptions(); options.Validate(input);
             IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描多参考矩阵…";
             var result = await PolyreferenceModalIdentifier.ScanAsync(input, options, cancel.Token, new Progress<int>(degree =>
@@ -253,12 +251,14 @@ public sealed partial class MainWindowViewModel
         RefreshCommonCommands();
         try
         {
-            var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-            var input = new FrfMatrixInput(measurements.Where(m => ids.Contains(m.Definition.Id)), ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"), true);
-            ParsePolyOptions().Validate(input); PolyInputError = "";
+            var input = CreateCommonMatrixInput(measurements, checkConfirmation: false);
+            CmifInputError = MatrixConditionsConfirmed ? "" : MatrixConfirmationError;
+            try { ParsePolyOptions().Validate(input); PolyInputError = CmifInputError; }
+            catch (ArgumentException e) { PolyInputError = e.Message; }
         }
-        catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { PolyInputError = e.Message; }
-        Changed(nameof(PolyInputError)); ResetPolyZoomCommand?.Refresh(); FocusPolyPoleCommand?.Refresh();
+        catch (ArgumentException e) { PolyInputError = CmifInputError = e.Message; }
+        Changed(nameof(PolyInputError)); Changed(nameof(CmifInputError)); Changed(nameof(CommonInputError)); CalculateCmifCommand?.Refresh();
+        ResetPolyZoomCommand?.Refresh(); FocusPolyPoleCommand?.Refresh();
         SelectPolyGroupCommand?.Refresh();
         OpenMatrixDynamicsCommand?.Refresh(); FitMatrixDynamicsCommand?.Refresh(); ExportMatrixDynamicsCommand?.Refresh();
         ScanPolyCommand?.Refresh(); SuggestPolyCommand?.Refresh(); ReconstructPolyCommand?.Refresh(); ClearPolyCommand?.Refresh(); ExportPolyCommand?.Refresh(); CancelPolyCommand?.Refresh();

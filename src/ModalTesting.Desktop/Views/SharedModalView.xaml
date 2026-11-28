@@ -68,13 +68,22 @@
       </CheckBox>
      </StackPanel>
      <Button Content="进入识别与选模态" Command="{Binding CommonIdentifyCommand}" HorizontalAlignment="Left" Margin="0,8,0,12" />
+     <TextBlock Text="{Binding CommonInputError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.Name="共同输入检查">
+      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding CommonInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
     </StackPanel>
     <StackPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}">
-     <WrapPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
+     <StackPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
+     <WrapPanel>
       <Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" />
       <Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Padding="14,8" Margin="0,0,10,10" />
       <Button Content="导出共同结果…" Command="{Binding ExportSharedCommand}" Padding="14,8" Margin="0,0,0,10" />
      </WrapPanel>
+     <TextBlock Text="{Binding SharedLocalInputError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.Name="共同拟合输入错误">
+      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SharedLocalInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
+     <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding SharedLocalInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style><Button Content="输入与频段…" Command="{Binding CommonInputsCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" /></StackPanel>
+     </StackPanel>
     </StackPanel>
     <local:CommonCurrentPanel Visibility="{Binding ShowCommonCurrent, Converter={StaticResource BoolVisibility}}" />
     <local:AdvancedSharedPanel Visibility="{Binding ShowSharedAdvanced, Converter={StaticResource BoolVisibility}}" />

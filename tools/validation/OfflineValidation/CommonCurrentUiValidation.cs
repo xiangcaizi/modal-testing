@@ -155,6 +155,7 @@ internal static partial class Program
             await ValidateCommonMethodNavigation(vm, window, output, images);
             foreach (var matrix in new[] { false, true }) await ValidateModalResultReset(vm, window, true, matrix, output, images);
             foreach (var matrix in new[] { false, true }) await ValidateModalScanInput(vm, window, true, matrix, output, images);
+            await ValidateCommonReadiness(vm, window, output, images);
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, LinkedFrequencyAndModeSelection=true, FullPrecisionCopyMatchesCsv=true, CellRangeCopyVerified=true, SystemClipboardModified=false, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Common current UI passed: " + output);

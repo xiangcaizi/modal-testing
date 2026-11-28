@@ -44,7 +44,7 @@ public sealed partial class MainWindowViewModel
     public MultiSourceOption SharedSource { get => sharedSource; set { if (!IsBusy && value is not null && MultiSources.Contains(value) && Set(ref sharedSource, value)) { SharedReferenceConfirmed = false; RefreshSharedSelections(reset: true); } } }
     public string SharedMinimum { get => sharedMinimum; set { if (!IsBusy && Set(ref sharedMinimum, value)) RefreshCmifDraftState(); } }
     public string SharedMaximum { get => sharedMaximum; set { if (!IsBusy && Set(ref sharedMaximum, value)) RefreshCmifDraftState(); } }
-    public string SharedSeeds { get => sharedSeeds; set { if (!IsBusy) Set(ref sharedSeeds, value); } }
+    public string SharedSeeds { get => sharedSeeds; set { if (!IsBusy && Set(ref sharedSeeds, value)) RefreshSharedLocalInput(); } }
     public bool SharedReferenceConfirmed { get => sharedReferenceConfirmed; set { if (!IsBusy && Set(ref sharedReferenceConfirmed, value)) RefreshSharedCommands(); } }
     public bool CanFitShared => !IsBusy && sharedReferenceConfirmed && SharedSelections.Count(p => p.IsSelected) is >= 2 and <= SharedModalInput.MaximumChannels
         && SharedSelections.Where(p => p.IsSelected).All(p => measurements.Any(m => m.Definition.Id == p.Id && HasSharedInput(m)));
@@ -67,7 +67,7 @@ public sealed partial class MainWindowViewModel
     private void InitializeSharedModal()
     {
         sharedSource = MultiSources[0];
-        FitSharedCommand = new(() => _ = FitSharedAsync(), () => CanFitShared);
+        FitSharedCommand = new(() => _ = FitSharedAsync(), () => CanFitShared && SharedLocalInputError.Length == 0);
         ClearSharedCommand = new(() => { SharedModal = null; RefreshSharedResult(); MarkProjectChanged(); }, () => !IsBusy && HasSharedModal);
         ExportSharedCommand = new(() =>
         {
@@ -81,15 +81,11 @@ public sealed partial class MainWindowViewModel
     {
         if (IsBusy) return;
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token); sharedCancellation = cancel;
-        IsBusy = true; ErrorMessage = ""; StatusText = "正在共同拟合所有选中测点，可取消…";
         try
         {
             cancel.Token.ThrowIfCancellationRequested();
-            double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
-            var low = Number(sharedMinimum); var high = Number(sharedMaximum);
-            var seeds = sharedSeeds.Split([',', '，', ';', '；', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(Number).ToArray();
-            var snapshot = CaptureProject(); var ids = SharedSelections.Where(p => p.IsSelected).Select(p => p.Id).ToHashSet();
-            var input = new SharedModalInput(snapshot.Measurements.Where(m => ids.Contains(m.Definition.Id)), SharedSource.Kind, low, high, seeds, sharedReferenceConfirmed);
+            var input = CreateSharedLocalInput(CaptureProject().Measurements);
+            IsBusy = true; ErrorMessage = ""; StatusText = "正在共同拟合所有选中测点，可取消…";
             var result = await new SharedModeFitter().FitAsync(input, cancel.Token); cancel.Token.ThrowIfCancellationRequested();
             SharedModal = result; RefreshSharedResult(); MarkProjectChanged(); CommonWorkflowStep = 2; SelectedTab = 7;
             StatusText = "共同拟合完成，频率/阻尼由所有选中测点共同确定；请复核相对振型与逐点重构。";

@@ -19,6 +19,7 @@
    <TextBlock Text="{Binding PolyInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="扫描输入错误">
     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding PolyInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
+   <StackPanel><StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding PolyInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style><Button Content="输入与频段…" Command="{Binding CommonInputsCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" /></StackPanel>
    <Expander Header="稳定判据 · 重新扫描后应用" Margin="0,0,0,12">
     <WrapPanel IsEnabled="{Binding CanImport}" Margin="8">
      <TextBlock Text="频率变化 %" VerticalAlignment="Center" Margin="0,0,8,8" />
