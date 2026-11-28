@@ -1,0 +1,63 @@
+{
+  "release": "0.77.14",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "a07eb962e662357e66005ca3e6c316552bcae09d",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Single and shared reconstruction remained enabled for more than 16 candidates or almost coincident poles; shared and matrix reconstruction remained enabled for conflicting stable-chain representatives.",
+      "implementation": "Reuse selection validation while editing and before submission. Move the existing single/shared numerical selection rules into AdvancedModalResult.ValidateSelection; retain the separate matrix validator. Disable reconstruction and identify the conflicting frequency, model order or polynomial degree."
+    },
+    {
+      "problem": "Matrix candidates from different degrees of the same matched repeated group could be submitted together and failed only during reconstruction.",
+      "implementation": "Check the existing group-chain constraint before reconstruction and report both conflicting degrees. Continue allowing multiple group members at one degree."
+    },
+    {
+      "problem": "Invalid or empty candidate edits must not replace calculated results or obscure the original no-recommendation state.",
+      "implementation": "Keep selection edits separate from committed reconstruction, refinements and exports. Preserve the existing no-recommended-candidates explanation when an unreconstructed scan has no candidates checked."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/selection-validation-before/before.trx",
+    "before": { "failed": 6, "passed": 0 },
+    "added_regression_report": "artifacts/test-results/selection-validation-after/expanded.trx",
+    "added_regressions_passed": 18,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/selection-validation-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=selection-validation\" --results-directory artifacts/test-results/selection-validation-final",
+    "initial_full_result": "Four suites passed. Integration had 649 passed and one existing no-recommended-candidates status regression; the status precedence was corrected and the entire Integration suite rerun.",
+    "integration_rerun_command": "dotnet test tests/ModalTesting.Integration.Tests --artifacts-path artifacts/selection-validation-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFileName=selection-integration.trx\" --results-directory artifacts/test-results/selection-validation-final",
+    "total_passed": 1719,
+    "core": 208,
+    "storage": 404,
+    "integration": 650,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/selection-validation-final/selection-validation_net10.0_20261128222741.trx",
+      "artifacts/test-results/selection-validation-final/selection-validation_net10.0_20261128222751.trx",
+      "artifacts/test-results/selection-validation-final/selection-integration.trx",
+      "artifacts/test-results/selection-validation-final/selection-validation_net10.0_20261128222920.trx",
+      "artifacts/test-results/selection-validation-final/selection-validation_net10.0_20261128222929.trx"
+    ],
+    "verification_order": "The final Integration rerun passed all 650 tests; the other four passing suites were unaffected by the view-model-only status correction. Normal Debug solution rebuild and isolated WPF harness build both completed with zero warnings and errors. Only screenshot capture positioning was subsequently adjusted in the validation harness."
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-143340/report.json", "screenshots": 49, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-143340/report.json", "screenshots": 94, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Single/shared almost coincident poles and excess selection count disable reconstruction immediately; correcting the selection restores it. Direct invocation reports the same error without entering the busy state or replacing results.",
+    "Shared stable-chain conflicts name both selected model orders. Matrix stable-chain and repeated-group-chain conflicts name frequency and polynomial degrees.",
+    "Distinct nearby modes remain selectable and reconstruct successfully; no same-order restriction is added across all modes. Same-degree matrix repeated-group components remain selectable.",
+    "Empty selection preserves original, complex-refined and real-modal results wherever those result kinds are supported. Parameter exports remain byte-identical; save/reopen restores the applied selection and current result kind.",
+    "Both full WPF workflows cover result switching, refinement removal, save/reopen, tables and export consistency. New checks operate candidate checkbox bindings and verify error visibility, command state, correction and compact layout.",
+    "Single scalar reconstruction retains its prior duplicate-key normalization; matrix reconstruction retains its distinct-key requirement. Numerical reconstruction constraints and the near-coincident relative pole threshold are unchanged."
+  ],
+  "limits": [
+    "This is earlier validation of existing selection constraints, not a new modal identification or close-mode separation algorithm.",
+    "Parameter meanings, normalization, signed equivalent parameters and export schemas are unchanged. Project format remains v40.",
+    "Candidate edits remain session drafts until reconstruction succeeds; saving/reopening retains calculated results and applied selections.",
+    "Verification uses generated fixtures and isolated WPF windows; no actual device, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.14-win-x64.validation.json"
+}

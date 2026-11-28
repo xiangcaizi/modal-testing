@@ -122,6 +122,29 @@ public sealed class AdvancedModalResult
             throw new ArgumentException("当前结果对应的计算数据不存在。");
     }
     private static double Squared(Complex z) => z.Real * z.Real + z.Imaginary * z.Imaginary;
+    /// <summary>Selection-only constraints shared by editing and reconstruction; no least-squares solve.</summary>
+    public static IReadOnlyList<ModalPole> ValidateSelection(AdvancedModalResult scan, IEnumerable<string> keys)
+    {
+        ArgumentNullException.ThrowIfNull(scan); ArgumentNullException.ThrowIfNull(keys);
+        var values = keys.Distinct().ToArray();
+        if (values.Length is < 1 or > 16)
+            throw new ArgumentException($"已勾选 {values.Length} 个候选；请选择 1—16 个，同一模态只保留一个代表极点。");
+        var known = scan.Poles.ToDictionary(p => p.Key);
+        if (values.Any(k => k is null || !known.ContainsKey(k))) throw new ArgumentException("所选极点不属于当前扫描，请重新选择候选。");
+        var selected = values.Select(k => known[k]).OrderBy(p => p.FrequencyHz).ToArray(); var selectedKeys = values.ToHashSet();
+        static string Label(ModalPole p) => $"{p.FrequencyHz:G8} Hz（模型阶次 {p.Order}）";
+        foreach (var p in selected)
+        {
+            var cursor = p;
+            while (cursor.PreviousIndex is { } prior && known.TryGetValue($"{cursor.Order - 2}:{prior}", out cursor!))
+                if (selectedKeys.Contains(cursor.Key))
+                    throw new ArgumentException($"同一稳定链重复选择：{Label(p)} 与 {Label(cursor)}。请只保留一个代表极点。");
+        }
+        for (var i = 1; i < selected.Length; i++)
+            if (Complex.Abs(selected[i].Pole - selected[i - 1].Pole) / selected[i].Pole.Magnitude < 1e-5)
+                throw new ArgumentException($"所选极点近乎重复：{Label(selected[i - 1])} 与 {Label(selected[i])}。请只保留一个代表极点。");
+        return Array.AsReadOnly(selected);
+    }
     public static FrfSample[] SelectBand(FrequencyResponse input, ModalScanOptions options)
     {
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(options); options.Validate();

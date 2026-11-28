@@ -147,18 +147,7 @@ public static partial class AdvancedModalIdentifier
 
     public static AdvancedModalResult Reconstruct(AdvancedModalResult scan, IEnumerable<string> keys, CancellationToken token = default)
     {
-        token.ThrowIfCancellationRequested(); var selected = keys.Distinct().Select(key => scan.Poles.Single(p => p.Key == key)).OrderBy(p => p.FrequencyHz).ToArray();
-        if (selected.Length is < 1 or > 16) throw new ArgumentException("请选择 1—16 个候选极点；同一模态只选一个阶次的代表。");
-        var byKey=scan.Poles.ToDictionary(p=>p.Key); var selectedKeys=selected.Select(p=>p.Key).ToHashSet();
-        foreach(var p in selected)
-        {
-            var cursor=p;
-            while(cursor.PreviousIndex is { } prior && byKey.TryGetValue($"{cursor.Order-2}:{prior}",out cursor!))
-                if(selectedKeys.Contains(cursor.Key)) throw new ArgumentException("同一稳定链选择了多个阶次，请只保留一个代表极点。");
-        }
-        for (var i = 1; i < selected.Length; i++)
-            if (Complex.Abs(selected[i].Pole - selected[i-1].Pole) / selected[i].Pole.Magnitude < 1e-5)
-                throw new ArgumentException("所选极点近乎重复，请保留一个阶次的代表。");
+        token.ThrowIfCancellationRequested(); var selected = AdvancedModalResult.ValidateSelection(scan, keys).ToArray();
         var n = scan.Band.Count; var scale = scan.Band.Max(s => s.Magnitude); var columns = 2 * selected.Length + 2;
         var a = Matrix<double>.Build.Dense(2 * n, columns); var y = Vector<double>.Build.Dense(2 * n);
         for (var k = 0; k < n; k++)

@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../../tests/Shared/ModalSelectionFixture.cs" Link="TestSupport/ModalSelectionFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/ModalFocusFixture.cs" Link="TestSupport/ModalFocusFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/ExportCsv.cs" Link="TestSupport/ExportCsv.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../tests/Shared/MatrixDynamicsFixture.cs" Link="TestSupport/MatrixDynamicsFixture.cs"/></ItemGroup>

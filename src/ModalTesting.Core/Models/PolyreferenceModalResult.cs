@@ -109,8 +109,10 @@ public sealed class PolyreferenceReconstruction
     }
     public static IReadOnlyList<PolyreferencePole> ValidateSelection(PolyreferenceModalResult scan, IEnumerable<string> keys)
     {
+        ArgumentNullException.ThrowIfNull(scan); ArgumentNullException.ThrowIfNull(keys);
         var values = keys.ToArray(); var known = scan.Poles.ToDictionary(p => p.Key);
-        if (values.Length is < 1 or > 32 || values.Distinct().Count() != values.Length || values.Any(k => !known.ContainsKey(k)))
+        if (values.Length is < 1 or > 32) throw new ArgumentException($"已勾选 {values.Length} 个候选；请选择 1—32 个不同的有效极点。");
+        if (values.Distinct().Count() != values.Length || values.Any(k => k is null || !known.ContainsKey(k)))
             throw new ArgumentException("请选择 1—32 个不同的有效极点。");
         var selected = values.Select(k => known[k]).ToArray(); var selectedSet = values.ToHashSet();
         var groupMap = scan.Groups.ToDictionary(g => g.Key);
@@ -118,13 +120,13 @@ public sealed class PolyreferenceReconstruction
         {
             var cursor = group;
             while (cursor.PreviousKey is { } key && groupMap.TryGetValue(key, out cursor!))
-                if (cursor.Members.Any(selectedSet.Contains)) throw new ArgumentException("同一重复组匹配链只能选择一个次数的分量。");
+                if (cursor.Members.Any(selectedSet.Contains)) throw new ArgumentException($"同一重复组匹配链重复选择：{group.FrequencyHz:G8} Hz 附近，同时选了多项式次数 {group.Degree} 和 {cursor.Degree} 的分量。请保留同一次数的组分量。");
         }
         foreach (var p in selected)
         {
             var cursor = p;
             while (cursor.PreviousIndex is { } i && known.TryGetValue($"{cursor.Degree - 2}:{i}", out cursor!))
-                if (selectedSet.Contains(cursor.Key)) throw new ArgumentException("同一稳定链只能选一个次数的代表。");
+                if (selectedSet.Contains(cursor.Key)) throw new ArgumentException($"同一稳定链重复选择：{p.FrequencyHz:G8} Hz（多项式次数 {p.Degree}）与 {cursor.FrequencyHz:G8} Hz（次数 {cursor.Degree}）。请只保留一个代表极点。");
         }
         return Array.AsReadOnly(selected);
     }

@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../Shared/ModalSelectionFixture.cs" Link="TestSupport/ModalSelectionFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../Shared/ModalFocusFixture.cs" Link="TestSupport/ModalFocusFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../Shared/MatrixDynamicsFixture.cs" Link="TestSupport/MatrixDynamicsFixture.cs"/></ItemGroup>
   <ItemGroup><Compile Include="../Shared/RealModalFixture.cs" Link="TestSupport/RealModalFixture.cs"/></ItemGroup>

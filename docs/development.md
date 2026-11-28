@@ -41,6 +41,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.13 的 `MainWindowViewModel.CommonInput.cs` 统一局部共同拟合和矩阵输入的构建及中文解析。局部拟合只在当前方法为局部时预检，真正计算仍重新构造快照；CMIF 复用矩阵预检，不依赖 pLSCF 的次数与稳定判据。共享极点／矩阵的检查同时给出尚未确认测量条件的原因，`CommonInputError` 按方法映射到输入页，返回输入的命令不改变声明。`CommonInputReadinessWorkflowTests` 覆盖命令通知、FRF／H1、取消／保存结果保护、三类共同结果导出及方法切换；`CommonReadinessUiValidation` 在共同 WPF 检查中操作真实确认框、返回按钮和 CMIF 频段输入。单条 WPF 检查仍同步运行。
 
+0.77.14 将单条／共享重构的候选校验提取到 Core 的 `AdvancedModalResult.ValidateSelection`，由数值重构和界面共同调用；保留原有 1—16 个、去重、稳定链和相对极点间距规则。矩阵仍使用独立的 `PolyreferenceReconstruction.ValidateSelection`（1—32 个、重复组／稳定链规则），只补充错误定位信息。`MainWindowViewModel.ReconstructionInput.cs` 仅检查已存极点，不做矩阵分解，命令、提示和直接调用保持一致；尚无候选推荐时保留原状态说明。`ModalSelectionValidationWorkflowTests` 覆盖近乎重复、超限、链冲突、正常近频／重复组、空选择、原重构／精修保存导出一致性；两套 WPF 检查使用真实候选复选框，核对禁用、纠正、提示和紧凑布局。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

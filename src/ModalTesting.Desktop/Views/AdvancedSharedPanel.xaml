@@ -51,6 +51,9 @@
     <Button Content="导出共享极点…" Command="{Binding ExportSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
     <Button Content="清除共享极点" Command="{Binding ClearSharedAdvancedCommand}" Padding="12,7" Margin="0,0,8,8" />
    </WrapPanel>
+   <TextBlock Text="{Binding SharedReconstructionError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="模态选择检查">
+    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SharedReconstructionError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
    <TextBlock Text="{Binding SharedConsistencyOverview}" TextWrapping="Wrap" Margin="0,0,0,8" />
    <Expander Header="已应用的完整推荐判据" Margin="0,0,0,12">
     <TextBlock Text="{Binding SharedConsistencySummary}" TextWrapping="Wrap" Margin="8" />

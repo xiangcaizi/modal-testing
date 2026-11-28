@@ -33,7 +33,8 @@ public sealed partial class MainWindowViewModel
     public bool SingleScanPending => SingleScanDraftChanges().Count > 0;
     private static bool Same(string value, double expected) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) && Math.Abs(n - expected) <= 1e-10 * Math.Max(1, Math.Abs(expected));
     public string SingleWorkflowStatus => AdvancedModal is null ? "选择频段，开始识别。" :
-        SingleScanPending ? ScanRecoveryNotice(SingleScanDraftChanges()) : SingleSelectionPending ?
+        SingleScanPending ? ScanRecoveryNotice(SingleScanDraftChanges()) :
+        SingleReconstructionError.Length > 0 && (AdvancedModal.Selected.Count > 0 || AdvancedRows.Any(r => r.Included)) ? SingleReconstructionError : SingleSelectionPending ?
         (AdvancedModal.Selected.Count==0 ? $"已选择 {AdvancedRows.Count(r => r.Included)} 个候选，可以计算模态参数。" : "选择有修改，点击“计算所选模态”更新结果。") :
         AdvancedModal.Selected.Count == 0 ? (AdvancedModalIdentifier.Suggest(AdvancedModal).Count == 0 ? "未找到满足推荐条件的候选。可展开识别详情查看原因。" : "候选已就绪，选择后计算模态参数。") :
         AdvancedModal.ResultOrigin + $" · {AdvancedModal.Selected.Count} 个模态";
@@ -125,6 +126,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSingleRefinementCommands()
     {
         RefreshSingleScanInput();
+        RefreshSingleReconstructionInput();
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);
         Changed(nameof(SingleFitRunBlocker));
         Changed(nameof(SingleRefinementState)); Changed(nameof(SingleRefinementBlocker));

@@ -109,6 +109,7 @@ internal static partial class Program
             await ValidateExportInteraction(vm, window, false, false, output, images);
             await ValidateModalResultReset(vm, window, false, false, output, images);
             await ValidateModalScanInput(vm, window, false, false, output, images);
+            await ValidateModalSelection(vm, window, false, false, output, images);
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Screenshots=images,Reopened=true,LinkedViewer=true,AllResultKinds=true,CopyMatchesExport=true,SystemClipboardModified=false},new JsonSerializerOptions {WriteIndented=true}));
             Console.WriteLine("Single FRF validation passed: "+output);

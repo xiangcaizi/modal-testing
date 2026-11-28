@@ -148,7 +148,7 @@ public sealed partial class MainWindowViewModel
         }, () => !IsBusy && PolyCandidate is not null);
         ScanPolyCommand = new(() => _ = ScanPolyreferenceAsync(), () => !IsBusy && MatrixConditionsConfirmed && PolyInputError.Length == 0 && SharedSource.Kind == MultiModeSource.ImportedFrf);
         SuggestPolyCommand = new(SuggestPolyreference, () => !IsBusy && Polyreference is not null);
-        ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && !PolySettingsChanged && Polyreference is not null && PolyCandidates.Any(r => r.Included));
+        ReconstructPolyCommand = new(() => _ = ReconstructPolyreferenceAsync(), () => !IsBusy && !PolySettingsChanged && Polyreference is not null && PolyReconstructionError.Length == 0);
         ClearPolyCommand = new(() => { RestorePolyreference(null); MarkProjectChanged(); }, () => !IsBusy && Polyreference is not null);
         ExportPolyCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.PolyreferenceModes); ShowExportDiagnostics=false; SelectedExportContent = ExportContents.First(); SelectedTab = 6; }, () => !IsBusy && Polyreference is not null);
         CancelPolyCommand = new(CancelSharedModal, () => IsBusy && sharedCancellation is not null);
@@ -181,6 +181,7 @@ public sealed partial class MainWindowViewModel
         var keys = PolyCandidates.Where(r => r.Included).Select(r => r.Pole.Key).ToArray();
         try
         {
+            _ = PolyreferenceReconstruction.ValidateSelection(result.Scan, keys);
             IsBusy = true; ErrorMessage = ""; StatusText = "正在联合重构矩阵频响…";
             var fit = await Task.Run(() => PolyreferenceReconstructor.Reconstruct(result.Scan, keys, cancel.Token), cancel.Token);
             cancel.Token.ThrowIfCancellationRequested(); RestorePolyreference(new(result.Scan, fit), restoreSettings: false); CommonWorkflowStep=2; MarkProjectChanged();
@@ -248,6 +249,7 @@ public sealed partial class MainWindowViewModel
     private void PolySelectionChanged() { RefreshPolyreferenceCommands(); RefreshMatrixDynamics(); RebuildPolyStability(); }
     private void RefreshPolyreferenceCommands()
     {
+        RefreshPolyReconstructionInput();
         RefreshCommonCommands();
         try
         {

@@ -91,7 +91,7 @@ public sealed partial class MainWindowViewModel
             if (AdvancedModal is null) return; var keys = AdvancedModalIdentifier.Suggest(AdvancedModal);
             foreach (var row in AdvancedRows) row.Included = keys.Contains(row.Pole.Key);
         }, () => !IsBusy && HasAdvancedScan);
-        ReconstructAdvancedCommand = new(() => _ = ReconstructAdvancedAsync(), () => !IsBusy && HasAdvancedScan && !SingleScanPending && AdvancedRows.Any(r=>r.Included));
+        ReconstructAdvancedCommand = new(() => _ = ReconstructAdvancedAsync(), () => !IsBusy && HasAdvancedScan && !SingleScanPending && SingleReconstructionError.Length == 0);
     }
     public async Task ScanAdvancedAsync(CancellationToken token = default)
     {
@@ -121,6 +121,7 @@ public sealed partial class MainWindowViewModel
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token); advancedCancellation = cancellation;
         try
         {
+            _ = AdvancedModalResult.ValidateSelection(scan, keys);
             IsBusy = true; ErrorMessage = "";
             var result = await Task.Run(()=>AdvancedModalIdentifier.Reconstruct(scan,keys,cancellation.Token),cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested(); RestoreAdvanced(result); MarkProjectChanged(); RefreshAnalysisState();

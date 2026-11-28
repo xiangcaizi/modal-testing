@@ -75,7 +75,7 @@ public sealed partial class MainWindowViewModel
           StatusText=keys.Count==0 ? "没有满足当前推荐条件的候选。可筛选“待复核”，查看逐响应依据及局部曲线。" : $"已建议 {keys.Count} 个候选，请复核后提交重构。";
         },()=>!IsBusy && AdvancedSharedModal?.Consistency is not null);
         AssessSharedConsistencyCommand=new(()=>_ = AssessSharedConsistencyAsync(),()=>!IsBusy && AdvancedSharedModal is not null);
-        ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && !SharedScanPending && AdvancedSharedModal is not null && SharedAdvancedRows.Any(r=>r.Included));
+        ReconstructSharedAdvancedCommand = new(()=>_ = ReconstructSharedAdvancedAsync(),()=>!IsBusy && !SharedScanPending && AdvancedSharedModal is not null && SharedReconstructionError.Length == 0);
         ClearSharedAdvancedCommand = new(()=>{RestoreSharedAdvanced(null);MarkProjectChanged();},()=>!IsBusy && AdvancedSharedModal is not null);
         ExportSharedAdvancedCommand = new(()=>
         { SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.AdvancedSharedModes); ShowExportDiagnostics=false; SelectedExportContent=ExportContents.First(); SelectedTab=6; },()=>!IsBusy && AdvancedSharedModal is not null);
@@ -117,6 +117,7 @@ public sealed partial class MainWindowViewModel
         var keys=SharedAdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();
         try
         {
+            _ = AdvancedModalResult.ValidateSelection(scan.Scan, keys);
             IsBusy=true;ErrorMessage="";StatusText="正在按共同极点重构各响应…";
             var result=await Task.Run(()=>AdvancedModalIdentifier.ReconstructShared(scan,keys,cancel.Token),cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();RestoreSharedAdvanced(result);CommonWorkflowStep=2;MarkProjectChanged();StatusText="逐响应重构完成，请复核误差、复留数及相对复分量，并保存工程。";
@@ -156,6 +157,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSharedAdvancedCommands()
     {
         ValidateSharedDraftInput();
+        RefreshSharedReconstructionInput();
         if(SharedAdvancedStabilityPlot is { } plot)
         {
             foreach(var old in plot.Series.Where(s=>s.Title=="已勾选").ToArray()) plot.Series.Remove(old);

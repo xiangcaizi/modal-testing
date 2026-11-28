@@ -44,6 +44,9 @@
     <Button Content="导出多参考结果…" Command="{Binding ExportPolyCommand}" Margin="0,0,0,8" />
    </WrapPanel>
    <TextBlock Text="{Binding PolySelectionSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+   <TextBlock Text="{Binding PolyReconstructionError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="模态选择检查">
+    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding PolyReconstructionError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
    <TextBlock Text="点击极点或选择表格行查看依据；勾选框决定重构。重复组使用整组证据，不将单个向量标为稳定。" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" />
    <Expander x:Name="GroupSection" Header="重复模态组 · 稳定性与整组选择" Margin="0,0,0,12">
     <StackPanel Margin="8">
