@@ -8,7 +8,7 @@ namespace ModalTesting.Desktop.Views;
 public partial class CommonCurrentPanel : UserControl
 {
     private MainWindowViewModel? observed;
-    private CommonComparisonWindow? comparison;
+    private ModalComparisonWindow? comparison;
     public CommonCurrentPanel()
     {
         InitializeComponent();
@@ -44,7 +44,7 @@ public partial class CommonCurrentPanel : UserControl
     {
         if (DataContext is not MainWindowViewModel { HasCommonCurrent: true } vm) return;
         if (comparison is not null) { comparison.Activate(); return; }
-        comparison = new(vm) { Owner = Window.GetWindow(this) };
+        comparison = new(new CommonComparisonModel(vm)) { Owner = Window.GetWindow(this) };
         comparison.Closed += (_, _) => comparison = null;
         comparison.Show();
     }

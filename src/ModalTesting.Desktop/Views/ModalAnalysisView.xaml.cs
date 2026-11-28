@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.Views;
 
@@ -11,10 +12,12 @@ public partial class ModalAnalysisView : UserControl
     private void TransferSource_Click(object sender, RoutedEventArgs e)
     { if (DataContext is MainWindowViewModel model) model.OpenSavedFrequencyWorkspace(); }
     private MainWindowViewModel? observedModel;
+    private ModalComparisonWindow? comparison;
 
     public ModalAnalysisView()
     {
         InitializeComponent();
+        ResultTableCopy.Enable(CurrentParametersTable, text => ParameterCopyStatus.Text = text);
         DataContextChanged += (_, _) => Observe(DataContext as MainWindowViewModel);
         Loaded += (_, _) =>
         {
@@ -37,11 +40,26 @@ public partial class ModalAnalysisView : UserControl
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainWindowViewModel.CurrentEquivalentParameters)) ParameterCopyStatus.Text = "";
+        if (e.PropertyName == nameof(MainWindowViewModel.SelectedEquivalentParameter) && observedModel?.SelectedEquivalentParameter is { } mode && !Equals(CurrentParametersTable.CurrentCell.Item, mode))
+            CurrentParametersTable.CurrentCell = new(mode, CurrentParametersTable.CurrentCell.Column ?? CurrentParametersTable.Columns[0]);
         if(e.PropertyName==nameof(MainWindowViewModel.SingleModalResultsRequested)) FollowResultsRequest();
         if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
             or nameof(MainWindowViewModel.SelectedMeasurement))
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
+    }
+    private void ParameterCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && CurrentParametersTable.CurrentCell.Item is SingleFrfParameter mode) vm.SelectedEquivalentParameter = mode;
+    }
+    private void OpenComparisonWindow(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { HasAdvancedReconstruction: true } vm) return;
+        if (comparison is not null) { comparison.Activate(); return; }
+        comparison = new(new SingleComparisonModel(vm)) { Owner = Window.GetWindow(this) };
+        comparison.Closed += (_, _) => comparison = null;
+        comparison.Show();
     }
     private void FollowRealModalRequest()
     {

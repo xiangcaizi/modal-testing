@@ -299,9 +299,15 @@ public sealed partial class MainWindowViewModel
             AssessAnalysisCommand, ExportAnalysisCommand, OpenSpectralAnalysisCommand }) command.Refresh();
     }
 
+    private LinkedFrequencyPlots? singleLinkedPlots;
+    private string? singlePlotIdentity;
     private void RefreshAnalysisState()
     {
         if (!analysisInitialized) return;
+        var identity = HasAdvancedReconstruction && AdvancedModal is { } advanced
+            ? $"{CurrentMeasurement?.Id}:{advanced.SourceFingerprint}:{advanced.Options.MinimumHz:R}:{advanced.Options.MaximumHz:R}" : null;
+        var range = identity is not null && identity == singlePlotIdentity ? singleLinkedPlots?.Range : null;
+        singleLinkedPlots?.Dispose(); singleLinkedPlots = null; singlePlotIdentity = identity;
         Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
         var input = HasAdvancedReconstruction ? AdvancedModal!.Input : AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
@@ -318,6 +324,12 @@ public sealed partial class MainWindowViewModel
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
         AddSingleRefinementCurves();
         UpdatePoleHighlight(false);
+        UpdateSingleModeMarkers();
+        if (HasAdvancedReconstruction && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
+        {
+            singleLinkedPlots = new([fitPlot, residualPlot], low, high);
+            if (range is { } r) singleLinkedPlots.SetRange(r.Low, r.High);
+        }
         RefreshAdvancedCommands(); RefreshAnalysisCommands();
     }
 

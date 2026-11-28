@@ -280,12 +280,12 @@
                 </Expander>
             </StackPanel>
                 <StackPanel x:Name="CurrentParametersPanel" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
-                    <DockPanel Margin="0,0,0,8"><Button x:Name="ExportCurrentParameters" DockPanel.Dock="Right" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
-                    <WrapPanel Margin="0,0,0,8"><TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding SingleModalResults}" SelectedItem="{Binding SelectedSingleModalResult}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="当前模态结果" Margin="0,0,12,0"/><TextBlock Text="{Binding CurrentFitReview}" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
+                    <DockPanel Margin="0,0,0,8"><WrapPanel DockPanel.Dock="Right"><Button Content="复制选区" Command="ApplicationCommands.Copy" CommandTarget="{Binding ElementName=CurrentParametersTable}" Margin="0,0,8,0"/><Button x:Name="ExportCurrentParameters" Content="导出本表…" Click="ExportCurrentParameters_Click" IsEnabled="{Binding CanImport}"/></WrapPanel><TextBlock Text="模态参数" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/></DockPanel>
+                    <WrapPanel Margin="0,0,0,8"><TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox ItemsSource="{Binding SingleModalResults}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedSingleModalResultKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="160" AutomationProperties.Name="当前模态结果" Margin="0,0,12,0"/><TextBlock Text="{Binding CurrentFitReview}" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
                     <TextBlock Text="{Binding CurrentBoundaryWarning}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
-                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentEquivalentParameters}" SelectedItem="{Binding SelectedEquivalentParameter}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
+                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentEquivalentParameters}" SelectionUnit="Cell" SelectionMode="Extended" CurrentCellChanged="ParameterCellChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="52"/>
                             <DataGridTextColumn Header="频率&#10;Hz" Binding="{Binding FrequencyHz, StringFormat=G7}" Width="*" MinWidth="72"/>
@@ -295,10 +295,14 @@
                             <DataGridTextColumn Header="等效刚度&#10;N/m" Binding="{Binding StiffnessNPerM, StringFormat=G6, TargetNullValue=见说明}" Width="*" MinWidth="84"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <TextBlock x:Name="ParameterCopyStatus" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock Text="{Binding CurrentEquivalentDetail}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding HasAnyReconstruction, Converter={StaticResource VisibleWhen}}">
-                <CheckBox x:Name="RefinementComparisonToggle" Content="叠加原重构曲线" IsChecked="{Binding ShowSingleRefinementComparison}" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8"/>
+                <WrapPanel Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8">
+                    <Button x:Name="OpenSingleComparison" Content="幅相联动…" Click="OpenComparisonWindow" Margin="0,0,16,0"/>
+                    <CheckBox x:Name="RefinementComparisonToggle" Content="叠加原重构曲线" IsChecked="{Binding ShowSingleRefinementComparison}" IsEnabled="{Binding CanCompareSingleOriginal}" VerticalAlignment="Center"/>
+                </WrapPanel>
 
                 <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="360" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />
                 <oxy:PlotView x:Name="ResidualPlot" Model="{Binding AnalysisResidualPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="260" Margin="0,0,0,16" AutomationProperties.Name="拟合残差" />

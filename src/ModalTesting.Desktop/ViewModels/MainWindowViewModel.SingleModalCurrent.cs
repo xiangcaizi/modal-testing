@@ -25,6 +25,12 @@ public sealed partial class MainWindowViewModel
         get => SingleResultOptions.Single(o => o.Kind == (AdvancedModal?.CurrentResult ?? SingleModalResultKind.Original));
         set { if (value is not null && SingleModalResults.Contains(value)) SelectSingleModalResult(value.Kind); }
     }
+    public SingleModalResultKind? SelectedSingleModalResultKind
+    {
+        get => HasAdvancedReconstruction ? AdvancedModal!.CurrentResult : null;
+        set { if (value is { } kind) SelectSingleModalResult(kind); }
+    }
+    public bool CanCompareSingleOriginal => HasAdvancedReconstruction && AdvancedModal!.CurrentResult != SingleModalResultKind.Original;
     public bool SelectSingleModalResult(SingleModalResultKind kind)
     {
         if (IsBusy || AdvancedModal is not { Selected.Count: > 0 } r || !SingleModalResults.Any(o=>o.Kind==kind)) return false;
@@ -41,7 +47,12 @@ public sealed partial class MainWindowViewModel
     public SingleFrfParameter? SelectedEquivalentParameter
     {
         get => CurrentEquivalentParameters.FirstOrDefault(p=>p.Number==selectedEquivalentParameter?.Number) ?? CurrentEquivalentParameters.FirstOrDefault();
-        set { selectedEquivalentParameter=value; Changed(nameof(SelectedEquivalentParameter)); Changed(nameof(CurrentEquivalentDetail)); }
+        set
+        {
+            if (selectedEquivalentParameter?.Number == value?.Number) return;
+            selectedEquivalentParameter=value; UpdateSingleModeMarkers();
+            Changed(nameof(SelectedEquivalentParameter)); Changed(nameof(CurrentEquivalentDetail));
+        }
     }
     public string CurrentEquivalentDetail => SelectedEquivalentParameter is not { } p ? "" :
         $"模态 {p.Number} · {p.Interpretation} · {p.Status}\n贡献系数 a：{(p.ContributionPerKg is { } a ? a.ToString("G8")+" 1/kg" : "不适用")}；留数：{p.ResidueReal:G8} + j({p.ResidueImaginary:G8}) m/(N·s)"+CurrentEquivalentBounds;
@@ -88,6 +99,14 @@ public sealed partial class MainWindowViewModel
     };
     private void NotifySingleModalCurrent()
     {
-        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview),nameof(CurrentBoundaryWarning) }) Changed(name);
+        foreach (var name in new[] { nameof(SingleModalResults),nameof(SelectedSingleModalResult),nameof(SelectedSingleModalResultKind),nameof(CanCompareSingleOriginal),nameof(CurrentEquivalentParameters),nameof(SelectedEquivalentParameter),nameof(CurrentEquivalentDetail),nameof(CurrentFitReview),nameof(CurrentBoundaryWarning) }) Changed(name);
+    }
+
+    private void UpdateSingleModeMarkers()
+    {
+        var m = SelectedEquivalentParameter;
+        ModalPlotMode? mode = m is null ? null : new(m.Number, m.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), m.FrequencyHz, m.DampingRatio);
+        foreach (var plot in new[] { AnalysisResultPlot, AnalysisResidualPlot })
+            if (plot is not null) ModalResultPlots.MarkMode(plot, mode);
     }
 }

@@ -1,0 +1,42 @@
+{
+  "release": "0.77.0",
+  "project_format": 40,
+  "date": "2026-11-28",
+  "baseline": "b7b6123f3875adefaa03ae0f38eafb479f88553b",
+  "status": "passed",
+  "scope": "Shared single/common modal result viewing, stable selection, linked frequency axes, mode markers and full-precision cell copying.",
+  "test_directory": "artifacts/test-results/modal-presentation-final",
+  "tests": [
+    { "report": "modal-presentation_net10.0_20261128104002.trx", "suite": "Core", "passed": 208, "failed": 0 },
+    { "report": "modal-presentation_net10.0_20261128104007.trx", "suite": "Storage", "passed": 404, "failed": 0 },
+    { "report": "modal-presentation_net10.0_20261128104128.trx", "suite": "Numerics", "passed": 356, "failed": 0 },
+    { "report": "modal-presentation_net10.0_20261128104135.trx", "suite": "Acquisition", "passed": 101, "failed": 0 },
+    { "report": "modal-presentation-integration-final.trx", "suite": "Integration", "passed": 477, "failed": 0 }
+  ],
+  "total_passed": 1546,
+  "new_regression_cases": 5,
+  "ui_validation": [
+    { "report": "artifacts/validation/single-frf/20261128-030522/report.json", "screenshots": 18, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-030427/report.json", "screenshots": 46, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Single and common adapters use one ModalComparisonModel and ModalComparisonWindow, with shared plotting, frequency linking and full-precision copy code.",
+    "All single current-result kinds preserve measured/fitted magnitude, phase, real and imaginary samples; signed equivalent values match the selected CSV model.",
+    "Selected computed modes update markers without replacing charts or resetting the frequency view; stability candidate selection remains separate.",
+    "Result/form/overlay changes preserve zoom for unchanged input. Different measurement inputs reset the range; new projects clear the viewer.",
+    "Main single fitted/residual charts link frequency axes and retain their independent ordinates.",
+    "Stable mode item identities prevent blank WPF selection boxes after recalculation and repeated result notifications. Both adapters have matching identity regression checks.",
+    "Actual WPF single parameter selections copy all six displayed columns or a rectangular subset. Frequency, damping percent, signed mass/damping/stiffness and empty fields agree numerically with Chinese CSV.",
+    "Single paired plots fit 1200x820, 960x700, 760x600 and 720x540 windows; phase remains visible without scrolling. Common gallery remains responsive with one or two columns.",
+    "Result removal updates open viewers. Closing detaches source and axis listeners; project save/reopen retains the selected result.",
+    "Common parameter/component copying, multi-reference gallery, refinement draft preservation and source/export checks remain covered."
+  ],
+  "limits": [
+    "No solver, normalization, physical parameter definition or project schema change; this release does not establish additional identification accuracy.",
+    "Viewer form and zoom remain session-only. The active computed result persists using existing project v40 fields.",
+    "Clipboard payload was checked through the same code used by Ctrl+C; the operating-system clipboard was not modified.",
+    "Offscreen WPF checks use isolated fixtures, with no NI hardware calls or user measurement changes.",
+    "Targeted local UI guidance search supplied no verified chart-interaction match; existing WPF design conventions and rendered checks guided the layout."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.0-win-x64.validation.json"
+}

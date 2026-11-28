@@ -168,13 +168,13 @@ public sealed partial class MainWindowViewModel
     private void AddSingleRefinementCurves()
     {
         if (!HasAdvancedReconstruction || AdvancedModal is not { } baseline) return;
-        if (AnalysisResultPlot?.Series.OfType<LineSeries>().FirstOrDefault(s => s.Title == "拟合") is { } active) { active.Title = baseline.ResultOrigin; active.LineStyle = LineStyle.Solid; }
+        if (AnalysisResultPlot?.Series.OfType<LineSeries>().FirstOrDefault(s => s.Title == "拟合") is { } active) { active.Title = baseline.ResultOrigin; active.LineStyle = LineStyle.Dash; }
         if (AnalysisResidualPlot?.Series.OfType<LineSeries>().FirstOrDefault() is { } activeResidual) activeResidual.Title = baseline.ResultOrigin + "残差";
         if (!ShowSingleRefinementComparison || baseline.CurrentResult == SingleModalResultKind.Original) return;
         var name = "原重构（供比较）";
         var samples = baseline.Samples;
-        var line = new LineSeries { Title = name, Color = OxyColor.Parse("#276B48"), LineStyle = LineStyle.Dash, StrokeThickness = 1.8 };
-        var residual = new LineSeries { Title = name + "残差", Color = OxyColor.Parse("#276B48"), LineStyle = LineStyle.Dash };
+        var line = new LineSeries { Title = name, Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot, StrokeThickness = 1.8 };
+        var residual = new LineSeries { Title = name + "残差", Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot };
         for (var k = 0; k < samples.Count; k++)
         {
             var s = samples[k]; var row = new AnalysisInputRow(s.FrequencyHz, s.Value);

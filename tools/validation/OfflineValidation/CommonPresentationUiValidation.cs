@@ -49,7 +49,7 @@ internal static partial class Program
         var componentText = ResultTableCopy.SelectedText(componentGrid); Require(componentText.Contains("归一化参考"), "Component copy missing normalization");
         await File.WriteAllTextAsync(Path.Combine(output, prefix + "-copied-components.tsv"), componentText);
 
-        var linked = new CommonComparisonWindow(vm) { Owner = owner }; PrepareOffscreen(linked); linked.Show();
+        var linked = new ModalComparisonWindow(new CommonComparisonModel(vm)) { Owner = owner }; PrepareOffscreen(linked); linked.Show();
         try
         {
             foreach (var (width, height) in new[] { (1280, 900), (960, 700), (760, 600) })
@@ -58,6 +58,8 @@ internal static partial class Program
                 await RenderVersionWindow(linked, path, width, height); images.Add(path);
                 Require(Descendants(linked).OfType<UniformGrid>().Single().Columns == (width >= 1000 ? 2 : 1), "Chart grid did not adapt to window width");
                 Require(linked.Model.Cards.Count == vm.CommonChannels.Count, "Gallery omitted FRFs");
+                var modeSelector = (ComboBox)linked.FindName("SelectedMode");
+                Require(modeSelector.SelectedIndex >= 0 && Descendants(modeSelector).OfType<TextBlock>().Any(t => t.IsVisible && t.Text == linked.Model.SelectedMode?.Label), "Common mode selector is blank");
             }
             var first = linked.Model.Cards[0].Primary; var low = vm.CommonCurrent!.MinimumHz; var high = vm.CommonCurrent.MaximumHz;
             var start = low + .2 * (high - low); var end = low + .5 * (high - low);

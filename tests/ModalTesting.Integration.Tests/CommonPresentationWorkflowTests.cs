@@ -45,7 +45,9 @@ public sealed partial class CommonCurrentWorkflowTests
         gallery.Cards[0].Primary.Axes[0].Zoom(start, end);
         CheckRange();
         var plots = gallery.Cards; vm.CommonMode = vm.CommonModes.Last(); Assert.Same(plots, gallery.Cards); CheckRange();
+        var selectedItem = gallery.SelectedMode;
         Assert.True(vm.SelectCommonResult(matrix ? CommonModalResultKind.RealModal : CommonModalResultKind.ComplexRefinement)); CheckRange();
+        Assert.Same(selectedItem, gallery.SelectedMode); Assert.Equal(vm.CommonMode!.FrequencyHz, gallery.SelectedMode!.FrequencyHz);
         vm.CommonCompareOriginal = true; Assert.All(gallery.Cards, c => Assert.Equal(3, c.Primary.Series.Count)); CheckRange();
         gallery.Presentation = "实部"; CheckRange();
         gallery.ResetCommand.Execute(null); start = low; end = high; CheckRange();

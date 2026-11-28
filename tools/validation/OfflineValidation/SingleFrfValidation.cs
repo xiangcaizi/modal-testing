@@ -75,12 +75,13 @@ internal static partial class Program
             await Render("complex-settings-wide",1200,820,(FrameworkElement)view.FindName("RefinementWorkspace"));
             var complexDetails=(Expander)view.FindName("ComplexAppliedDetails");complexDetails.IsExpanded=true;
             await Render("complex-details-expanded",1200,820,complexDetails);complexDetails.IsExpanded=false;
+            await ValidateSinglePresentation(vm, window, view, output, images);
             vm.ClearRealModalCommand.Execute(null);Require(!vm.HasRealModal && vm.HasSingleRefinement,"Real removal damaged complex result");
             vm.ClearSingleRefinementCommand.Execute(null);Require(!vm.HasSingleRefinement && vm.HasAdvancedReconstruction,"Complex removal damaged reconstruction");
             vm.SelectSingleModalResult(SingleModalResultKind.Original);vm.SelectedTab=2;
             await Render("complex-parameter-reason-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
-            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Parameters=vm.RealEquivalentParameters,Screenshots=images,Reopened=true},new JsonSerializerOptions {WriteIndented=true}));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Screenshots=images,Reopened=true,LinkedViewer=true,AllResultKinds=true,CopyMatchesExport=true,SystemClipboardModified=false},new JsonSerializerOptions {WriteIndented=true}));
             Console.WriteLine("Single FRF validation passed: "+output);
         }
         finally {window.DataContext=null;vm.DisposeSignals();window.Close();PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);PresentationTraceSources.DataBindingSource.Switch.Level=old;}

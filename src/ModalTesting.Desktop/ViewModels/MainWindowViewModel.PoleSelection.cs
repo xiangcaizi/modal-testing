@@ -89,7 +89,8 @@ public sealed partial class MainWindowViewModel
         {
             if (curve is null) continue;
             foreach (var old in curve.Annotations.Where(a => Equals(a.Tag,"candidate-frequency")).ToArray()) curve.Annotations.Remove(old);
-            if ((shared || HasAdvancedReconstruction) && candidate is { } selectedRow) curve.Annotations.Add(new LineAnnotation { Tag = "candidate-frequency", Type = LineAnnotationType.Vertical, X = selectedRow.Pole.FrequencyHz,
+            // Result charts identify the selected computed mode; candidate inspection stays in the stability view.
+            if (shared && candidate is { } selectedRow) curve.Annotations.Add(new LineAnnotation { Tag = "candidate-frequency", Type = LineAnnotationType.Vertical, X = selectedRow.Pole.FrequencyHz,
                 Color = OxyColor.Parse("#7549AC"), LineStyle = LineStyle.Dash });
             curve.InvalidatePlot(false);
         }

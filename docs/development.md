@@ -1,8 +1,23 @@
 # 开发环境与工作方式
 
-更新日期：2026-11-05。
+同步维护规则更新：2026-11-28；环境清单记录日期：2026-11-05。
 
-## 工作区
+## 单条与共同模态同步维护
+
+用户要求两边共用的操作同步优化；新增查看、复制、保存、导出或精修交互时，要一起检查单条和共同模块。仅输入组织、求解约束、模态分量／归一化与物理解释可以按模型类型不同。
+
+`ModalComparisonModel` 管理共用的曲线形式、选择显示、缩放与事件释放，`SingleComparisonModel`／`CommonComparisonModel` 只映射已计算结果；`ModalComparisonWindow` 是唯一联动窗口。`ModalResultPlots`、`LinkedFrequencyPlots` 和 `ResultTableCopy` 共用。模态下拉项保留未变化对象的身份，避免 WPF 重复更新集合后选择框空白。参数表和导出仍由各自领域模型提供，不在显示层重新拟合或归一化。
+
+共用行为修改必须同时运行 `CommonPresentationWorkflowTests`（`CommonCurrentWorkflowTests` 的 partial 文件）与 `SinglePresentationWorkflowTests`（`RealModalWorkflowTests` 的 partial 文件），并在有界面变动时运行下面两项实际 WPF 检查。检查使用隔离文件、捕获绑定错误与不同窗口尺寸，复制文本与 CSV 逐值核对，不修改用户剪贴板、不访问硬件。
+
+```powershell
+dotnet run --project tools/validation/OfflineValidation -- --single-frf
+dotnet run --project tools/validation/OfflineValidation -- --common-current
+```
+
+两边均覆盖原重构及可用精修、选择标记、切换结果保留频段、结果移除、事件释放和导出来源。数据格式／求解器／精修边界变动还需运行相应 Core、Numerics、Storage 和完整集成测试。
+
+## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 

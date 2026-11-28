@@ -11,6 +11,18 @@ internal static class CommonModalPlots
 {
     public static PlotModel Create(CommonModalSnapshot result, CommonModalChannel channel, string curve,
         CommonModalParameter? mode, CommonModalChannel? original = null, bool residual = false)
+        => ModalResultPlots.Create(new(result.Fingerprint, result.MinimumHz, result.MaximumHz, result.Label, []),
+            new(channel.Definition, channel.Response, channel.Excitation, channel.Input, channel.Samples, channel.RelativeError, original?.Samples),
+            curve, Mode(mode), residual);
+
+    private static ModalPlotMode? Mode(CommonModalParameter? m) => m is null ? null : new(m.Number, m.Key, m.FrequencyHz, m.DampingRatio);
+    public static void MarkMode(PlotModel plot, CommonModalParameter? mode, bool showLabel = true) => ModalResultPlots.MarkMode(plot, Mode(mode), showLabel);
+}
+
+internal static class ModalResultPlots
+{
+    public static PlotModel Create(ModalPlotSnapshot result, ModalPlotChannel channel, string curve,
+        ModalPlotMode? mode, bool residual = false)
     {
         var plot = new PlotModel { Title = residual ? "复数残差幅值" : curve, TitleFontSize = 13,
             DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
@@ -26,18 +38,18 @@ internal static class CommonModalPlots
             { "相位" => s.Value.Phase * 180 / Math.PI, "实部" => s.Value.Real, "虚部" => s.Value.Imaginary, _ => s.Magnitude }));
             plot.Series.Add(series);
         }
-        IEnumerable<FrfSample> Residual(CommonModalChannel c) => c.Input.Select((s, k) => new FrfSample(s.FrequencyHz, s.Value - c.Samples[k].Value));
+        IEnumerable<FrfSample> Residual(IReadOnlyList<FrfSample> samples) => channel.Input.Select((s, k) => new FrfSample(s.FrequencyHz, s.Value - samples[k].Value));
         if (!residual) Add("实测", channel.Input, OxyColor.Parse("#2458A6"), LineStyle.Solid);
-        Add(result.Label, residual ? Residual(channel) : channel.Samples, OxyColor.Parse("#B76816"), LineStyle.Dash);
-        if (original is not null) Add("原重构", residual ? Residual(original) : original.Samples, OxyColor.Parse("#7651A6"), LineStyle.Dot);
+        Add(result.Label, residual ? Residual(channel.Samples) : channel.Samples, OxyColor.Parse("#B76816"), LineStyle.Dash);
+        if (channel.OriginalSamples is { } original) Add("原重构", residual ? Residual(original) : original, OxyColor.Parse("#7651A6"), LineStyle.Dot);
         MarkMode(plot, mode);
         return plot;
     }
 
-    public static void MarkMode(PlotModel plot, CommonModalParameter? mode, bool showLabel = true)
+    public static void MarkMode(PlotModel plot, ModalPlotMode? mode, bool showLabel = true)
     {
-        foreach (var a in plot.Annotations.Where(a => Equals(a.Tag, "common-mode")).ToArray()) plot.Annotations.Remove(a);
-        if (mode is not null) plot.Annotations.Add(new LineAnnotation { Tag = "common-mode", Type = LineAnnotationType.Vertical,
+        foreach (var a in plot.Annotations.Where(a => Equals(a.Tag, "result-mode")).ToArray()) plot.Annotations.Remove(a);
+        if (mode is not null) plot.Annotations.Add(new LineAnnotation { Tag = "result-mode", Type = LineAnnotationType.Vertical,
             X = mode.FrequencyHz, Color = OxyColor.Parse("#567660"), LineStyle = LineStyle.Dot,
             Text = showLabel ? $"第 {mode.Number} 阶 · {mode.FrequencyHz:G6} Hz" : "", FontSize = 10 });
         plot.InvalidatePlot(false);
