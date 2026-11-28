@@ -75,7 +75,8 @@ public sealed partial class MainWindowViewModel
     private MultiModeAnalysis? AnalysisJoint => IsJointAnalysis && MultiMode?.Source == AnalysisSource.Kind ? MultiMode : null;
     public bool HasAnalysisResult => HasAdvancedScan || AnalysisSingle is not null || AnalysisJoint is not null;
     public bool HasAnalysisInput => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? HasData : HasSpectra;
-    public bool CanRunAnalysis => !IsBusy && (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CanFit : !IsAdvancedAnalysis && HasSpectra);
+    public bool CanRunAnalysis => !IsBusy && (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CanFit : !IsAdvancedAnalysis && HasSpectra)
+        && (!IsAdvancedAnalysis || SingleScanInputError.Length == 0);
     public bool CanAssessAnalysis => !IsBusy && AnalysisJoint is not null;
     public string AnalysisInputSummary => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? $"{FileName} · {Summary}\n{UnitSummary}"
         : HasSpectra ? $"敲击 H1 · {spectra!.AverageCount} 次平均 · Δf = {spectra.ResolutionHz:G6} Hz。预览及拟合均转换为位移/力 (m/N)，零频率不参与。"
@@ -151,7 +152,8 @@ public sealed partial class MainWindowViewModel
     public async Task RunAnalysisAsync(CancellationToken token = default, bool automatic = false)
     {
         if (IsBusy) return;
-        if (!CanRunAnalysis) { ErrorMessage = "请先准备当前来源的有效频响数据；导入 FRF 拟合仅支持位移/力。"; return; }
+        if (!CanRunAnalysis) { ErrorMessage = IsAdvancedAnalysis && SingleScanInputError.Length > 0 ? "无法扫描：" + SingleScanInputError
+            : "请先准备当前来源的有效频响数据；导入 FRF 拟合仅支持位移/力。"; return; }
         if (automatic && !IsJointAnalysis) { ErrorMessage = "自动推荐当前用于 2—4 阶联合拟合，请先选择多模态。"; return; }
         if (!TryAnalysisBand(out var low, out var high)) return;
         if (IsAdvancedAnalysis) { await ScanAdvancedAsync(token); return; }

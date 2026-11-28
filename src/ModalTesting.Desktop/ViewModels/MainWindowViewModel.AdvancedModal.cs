@@ -96,14 +96,12 @@ public sealed partial class MainWindowViewModel
     public async Task ScanAdvancedAsync(CancellationToken token = default)
     {
         if (IsBusy || Data is null || AnalysisSource.Kind != MultiModeSource.ImportedFrf) return;
-        if (!TryAnalysisBand(out var low, out var high)) return;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token); advancedCancellation = cancellation;
         try
         {
-            var options = new ModalScanOptions(low, high, int.Parse(AdvancedLowOrder,CultureInfo.InvariantCulture), int.Parse(AdvancedHighOrder,CultureInfo.InvariantCulture),
-                double.Parse(AdvancedFrequencyTolerance,CultureInfo.InvariantCulture)/100, double.Parse(AdvancedDampingTolerance,CultureInfo.InvariantCulture)/100)
-                { Method = AdvancedIdentification.Method };
-            options.Validate(); IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描模型阶次…";
+            var options = ParseSingleScanOptions();
+            _ = AdvancedModalResult.SelectBand(Data, options);
+            IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描模型阶次…";
             var result = await AdvancedModalIdentifier.ScanAsync(Data, options, cancellation.Token, new Progress<int>(order => { if (ReferenceEquals(advancedCancellation,cancellation)) StatusText=$"正在扫描：已完成模型阶次 {order}/{options.MaximumOrder}…"; }));
             var transfer = CurrentSignalTransfer; var reviewOptions = new SingleCandidateReviewOptions(NoiseAssumptionsConfirmed: SingleCandidateNoiseConfirmed);
             StatusText = "正在计算逐阶候选质量依据…";

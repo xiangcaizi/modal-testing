@@ -153,9 +153,9 @@ public sealed partial class MainWindowViewModel
         ExportPolyCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.PolyreferenceModes); ShowExportDiagnostics=false; SelectedExportContent = ExportContents.First(); SelectedTab = 6; }, () => !IsBusy && Polyreference is not null);
         CancelPolyCommand = new(CancelSharedModal, () => IsBusy && sharedCancellation is not null);
     }
-    private PolyreferenceScanOptions ParsePolyOptions() => new(int.Parse(PolyLowDegree, CultureInfo.InvariantCulture), int.Parse(PolyHighDegree, CultureInfo.InvariantCulture),
-        double.Parse(PolyFrequencyTolerance, CultureInfo.InvariantCulture) / 100, double.Parse(PolyDampingTolerance, CultureInfo.InvariantCulture) / 100,
-        double.Parse(PolyMac, CultureInfo.InvariantCulture), int.Parse(PolyTransitions, CultureInfo.InvariantCulture));
+    private PolyreferenceScanOptions ParsePolyOptions() => new(ModalScanInput.Integer(PolyLowDegree, "起始次数"), ModalScanInput.Integer(PolyHighDegree, "最高次数"),
+        ModalScanInput.Number(PolyFrequencyTolerance, "频率容差") / 100, ModalScanInput.Number(PolyDampingTolerance, "阻尼容差") / 100,
+        ModalScanInput.Number(PolyMac, "参与 MAC 下限"), ModalScanInput.Integer(PolyTransitions, "连续通过次数"));
     public async Task ScanPolyreferenceAsync(CancellationToken token = default)
     {
         if (IsBusy) return;
@@ -164,7 +164,7 @@ public sealed partial class MainWindowViewModel
         {
             if (SharedSource.Kind != MultiModeSource.ImportedFrf) throw new ArgumentException("请先将 H1 加入工程，选择当前频响项。");
             var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-            var input = new FrfMatrixInput(CaptureProject().Measurements.Where(m => ids.Contains(m.Definition.Id)), double.Parse(SharedMinimum, CultureInfo.InvariantCulture), double.Parse(SharedMaximum, CultureInfo.InvariantCulture), MatrixConditionsConfirmed);
+            var input = new FrfMatrixInput(CaptureProject().Measurements.Where(m => ids.Contains(m.Definition.Id)), ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"), MatrixConditionsConfirmed);
             var options = ParsePolyOptions(); options.Validate(input);
             IsBusy = true; ErrorMessage = ""; StatusText = "正在扫描多参考矩阵…";
             var result = await PolyreferenceModalIdentifier.ScanAsync(input, options, cancel.Token, new Progress<int>(degree =>
@@ -254,7 +254,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-            var input = new FrfMatrixInput(measurements.Where(m => ids.Contains(m.Definition.Id)), double.Parse(SharedMinimum, CultureInfo.InvariantCulture), double.Parse(SharedMaximum, CultureInfo.InvariantCulture), true);
+            var input = new FrfMatrixInput(measurements.Where(m => ids.Contains(m.Definition.Id)), ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"), true);
             ParsePolyOptions().Validate(input); PolyInputError = "";
         }
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { PolyInputError = e.Message; }

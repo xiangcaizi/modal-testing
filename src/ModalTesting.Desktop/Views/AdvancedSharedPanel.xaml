@@ -11,6 +11,9 @@
     <TextBox Text="{Binding SharedHighOrder, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,16,8" />
     <Button Content="扫描共同极点" Command="{Binding ScanSharedAdvancedCommand}" Padding="14,8" Margin="0,0,8,8" />
    </WrapPanel>
+   <TextBlock Text="{Binding SharedInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="扫描输入错误">
+    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SharedInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
    <Expander Header="频率与阻尼判据（重新扫描后应用）" Margin="0,0,0,10">
     <WrapPanel IsEnabled="{Binding CanImport}">
      <TextBlock Text="频率容差 %" VerticalAlignment="Center" Margin="0,0,8,8" />
@@ -38,7 +41,6 @@
     </StackPanel>
    </Expander>
    <TextBlock Text="阶次为 2—32 的偶数，至少扫描 3 个阶次。模型阶次不是模态数量；最高阶次越大，所需频点越多。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" Visibility="Collapsed" />
-   <TextBlock Text="{Binding SharedInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" />
    <Border Background="White" BorderBrush="#DFE5ED" BorderThickness="1" Padding="12" Margin="0,0,0,12">
     <TextBlock Text="{Binding SharedAdvancedSummary}" TextWrapping="Wrap" />
    </Border>

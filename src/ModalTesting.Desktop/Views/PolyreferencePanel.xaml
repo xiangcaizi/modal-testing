@@ -11,6 +11,14 @@
     <TextBox Text="{Binding PolyHighDegree, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />
    </WrapPanel>
    <TextBlock Text="次数为 2—24 的偶数，至少扫描三个次数；次数×参考数≤128。次数不是模态数量。" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed" />
+   <WrapPanel>
+    <Button Content="扫描多参考极点" Command="{Binding ScanPolyCommand}" Margin="0,0,10,8" />
+    <Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,10,8" />
+    <Button Content="清除多参考结果" Command="{Binding ClearPolyCommand}" Margin="0,0,0,8" />
+   </WrapPanel>
+   <TextBlock Text="{Binding PolyInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="扫描输入错误">
+    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding PolyInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
    <Expander Header="稳定判据 · 重新扫描后应用" Margin="0,0,0,12">
     <WrapPanel IsEnabled="{Binding CanImport}" Margin="8">
      <TextBlock Text="频率变化 %" VerticalAlignment="Center" Margin="0,0,8,8" />
@@ -23,12 +31,6 @@
      <TextBox Text="{Binding PolyTransitions, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,0,8" />
     </WrapPanel>
    </Expander>
-   <TextBlock Text="{Binding PolyInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" />
-   <WrapPanel>
-    <Button Content="扫描多参考极点" Command="{Binding ScanPolyCommand}" Margin="0,0,10,8" />
-    <Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,10,8" />
-    <Button Content="清除多参考结果" Command="{Binding ClearPolyCommand}" Margin="0,0,0,8" />
-   </WrapPanel>
    <TextBlock x:Name="ResultState" Text="{Binding PolySettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10">
     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding CommonScanPending}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>

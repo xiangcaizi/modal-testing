@@ -1,0 +1,61 @@
+{
+  "release": "0.77.12",
+  "date": "2026-11-28",
+  "project_format": 40,
+  "baseline": "ba34da4538fd0ab2b01d9499b6a8728bcf47bf58",
+  "status": "passed",
+  "changes": [
+    {
+      "problem": "Single advanced identification left its start command enabled with malformed orders/tolerances, invalid bands, insufficient points or unusable zero/constant FRFs, reporting failure only after submission.",
+      "implementation": "Use the existing Core SelectBand validation before enabling start and before direct scanning. Cache checks for the same immutable FRF/options and show the error beside the start button. Corrected input immediately enables start without modifying computed results."
+    },
+    {
+      "problem": "Shared-pole and matrix scan parsing could display English numeric parsing errors without identifying the field.",
+      "implementation": "Share finite-number/integer parsing with Chinese field names across single, shared and matrix inputs while retaining each solver's existing domain validation."
+    },
+    {
+      "problem": "Expanded shared criteria pushed the validation reason outside a compact viewport while the disabled start action remained visible.",
+      "implementation": "Place shared and matrix scan errors beside their actions, before detailed criteria. Hide empty error blocks after correction."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/scan-validation-before/scan-validation-before.trx",
+    "before": { "failed": 11, "passed": 1 },
+    "added_regressions_passed": 19,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/scan-validation-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=scan-validation\" --results-directory artifacts/test-results/scan-validation-final",
+    "integration_rerun_command": "dotnet test tests/ModalTesting.Integration.Tests --artifacts-path artifacts/scan-validation-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFileName=scan-validation-integration.trx\" --results-directory artifacts/test-results/scan-validation-final",
+    "fixture_correction": "The initial full run passed all existing tests but two new zero/constant fixtures lacked a required view state. After adding that fixture state, the entire integration project passed. Other passing suites were unchanged. Subsequent changes only moved WPF error/actions and were verified with both UI workflows and a Debug rebuild.",
+    "total_passed": 1684,
+    "core": 208,
+    "storage": 404,
+    "integration": 615,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/scan-validation-final/scan-validation_net10.0_20261128212403.trx",
+      "artifacts/test-results/scan-validation-final/scan-validation_net10.0_20261128212409.trx",
+      "artifacts/test-results/scan-validation-final/scan-validation-integration.trx",
+      "artifacts/test-results/scan-validation-final/scan-validation_net10.0_20261128212535.trx",
+      "artifacts/test-results/scan-validation-final/scan-validation_net10.0_20261128212543.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261128-133020/report.json", "screenshots": 47, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261128-133020/report.json", "screenshots": 82, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Invalid single draft inputs disable the actual command, raise command notifications and display the same reason on direct submission. LSCF and VF recover immediately after correction; local fitting does not inherit advanced draft errors.",
+    "Changing the input FRF revalidates zero/constant signals; reopening valid input clears the invalid state.",
+    "Original, complex-refined and real-modal single results remain usable with invalid scan drafts. Parameter CSV before and after invalid editing matches exactly; save/reopen retains the selected calculated result and applied settings.",
+    "Shared and matrix invalid orders, nonfinite tolerances and empty frequency text identify the field in Chinese; restoring applied scan settings enables the command without modifying results.",
+    "Actual WPF textboxes verify disabled/enabled start states, visible errors at 760x600, and collapsed error blocks after correction. Expanded shared and matrix criteria do not push errors below the controls.",
+    "Both WPF workflows also cover original/refined switching, refinement removal, saving/reopening, current tables and parameter exports.",
+    "Final normal Debug solution rebuild and isolated WPF harness build complete with zero warnings and errors."
+  ],
+  "limits": [
+    "Validation uses existing solver constraints and does not change numerical identification, parameter meanings, signed single-FRF equivalents, normalization or export schemas. Project format remains v40.",
+    "Drafts remain session-only. Saving and reopening retains computed results and applied settings rather than unfinished input text.",
+    "Checks use generated fixtures and isolated WPF windows; no real hardware, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.12-win-x64.validation.json"
+}

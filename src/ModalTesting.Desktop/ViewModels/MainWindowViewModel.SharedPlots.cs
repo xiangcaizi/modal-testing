@@ -30,10 +30,10 @@ public sealed partial class MainWindowViewModel
         }, () => !IsBusy && SharedCandidate is not null);
         ResetSharedZoomCommand = new(() => { SharedAdvancedStabilityPlot?.ResetAllAxes(); SharedAdvancedStabilityPlot?.InvalidatePlot(false); }, () => SharedAdvancedStabilityPlot is not null);
     }
-    private ModalScanOptions ParseSharedScanOptions() => new(double.Parse(SharedMinimum, CultureInfo.InvariantCulture), double.Parse(SharedMaximum, CultureInfo.InvariantCulture),
-        int.Parse(SharedLowOrder, CultureInfo.InvariantCulture), int.Parse(SharedHighOrder, CultureInfo.InvariantCulture),
-        double.Parse(SharedFrequencyTolerance, CultureInfo.InvariantCulture) / 100, double.Parse(SharedDampingTolerance, CultureInfo.InvariantCulture) / 100,
-        int.Parse(SharedStableTransitions, CultureInfo.InvariantCulture));
+    private ModalScanOptions ParseSharedScanOptions() => new(ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"),
+        ModalScanInput.Integer(SharedLowOrder, "起始模型阶次"), ModalScanInput.Integer(SharedHighOrder, "最高模型阶次"),
+        ModalScanInput.Number(SharedFrequencyTolerance, "频率容差") / 100, ModalScanInput.Number(SharedDampingTolerance, "阻尼容差") / 100,
+        ModalScanInput.Integer(SharedStableTransitions, "连续通过次数"));
     private void ValidateSharedDraftInput()
     {
         try

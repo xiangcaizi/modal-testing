@@ -24,6 +24,9 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
                         <StackPanel IsEnabled="{Binding CanImport}">
+                            <TextBlock x:Name="ScanInputError" Text="{Binding SingleScanInputError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.Name="扫描输入错误">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SingleScanInputError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
                             <Button x:Name="AutoAnalyzeButton" Click="Fit_Click" Content="自动推荐并拟合" Command="{Binding AutoAnalysisCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" Visibility="{Binding IsJointAnalysis, Converter={StaticResource VisibleWhen}}" />
                         <Button x:Name="RunFitButton" Click="Fit_Click" Command="{Binding RunAnalysisCommand}" Margin="0,0,0,8">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">

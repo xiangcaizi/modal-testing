@@ -37,7 +37,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand AssessSharedConsistencyCommand {get;private set;}=null!;
     private SharedConsistencyOptions ParseSharedConsistencyOptions()
     {
-        var options=new SharedConsistencyOptions(double.Parse(sharedMinimumMac,CultureInfo.InvariantCulture),double.Parse(sharedMaximumOrderError,CultureInfo.InvariantCulture)/100, Review:new(NoiseAssumptionsConfirmed:sharedCandidateNoiseConfirmed));
+        var options=new SharedConsistencyOptions(ModalScanInput.Number(sharedMinimumMac,"复 MAC 下限"),ModalScanInput.Number(sharedMaximumOrderError,"整段通道误差上限")/100, Review:new(NoiseAssumptionsConfirmed:sharedCandidateNoiseConfirmed));
         options.Validate();return options;
     }
     public async Task AssessSharedConsistencyAsync(CancellationToken token=default)

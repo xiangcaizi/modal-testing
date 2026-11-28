@@ -37,6 +37,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.11 区分共享极点结果清除和工程初始化：清除／失效保留当前输入选择、扫描判据及一致性数值门槛；新建／打开无结果工程重置默认阶次。`InvalidateCommonInputConfirmation` 在移除结果前保留该方法的会话输入（尚未查看的方法采用原应用输入），更新其作用范围并撤销本方法条件确认，避免污染其他方法。`CommonResultResetWorkflowTests` 覆盖主动清除、当前／非当前方法失效、局部 H1、原重构／精修的 CSV 原文一致、保存重开和新工程默认值；两条 WPF 入口调用 `ModalResultResetUiValidation`，操作实际输入与清除按钮，检查可见设置及命令状态。
 
+0.77.12 的数值文本解析共用 `ModalScanInput`，只负责字段名称、整数、有限数值和固定小数点；算法范围约束仍由 Core 检查。`MainWindowViewModel.SingleScanInput.cs` 使用 `AdvancedModalResult.SelectBand` 预检，缓存相同不可变 FRF 与扫描选项的检查结果，避免候选／曲线通知反复扫描输入；新输入重新检查，无输入时释放缓存。扫描入口仍独立验证；`CanRunAnalysis` 与按钮旁错误使用同一状态。`ModalScanValidationWorkflowTests` 覆盖无效设置、LSCF／VF、数据切换、三类结果及保存导出；两套 WPF 入口的 `ModalScanInputUiValidation` 使用真实输入框验证禁用／恢复和紧凑窗口错误可见性。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

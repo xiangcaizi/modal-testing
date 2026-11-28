@@ -124,6 +124,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSingleRefinementCommands()
     {
+        RefreshSingleScanInput();
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);
         Changed(nameof(SingleFitRunBlocker));
         Changed(nameof(SingleRefinementState)); Changed(nameof(SingleRefinementBlocker));
