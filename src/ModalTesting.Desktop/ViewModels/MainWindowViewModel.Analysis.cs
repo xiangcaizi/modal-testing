@@ -341,9 +341,9 @@ public sealed partial class MainWindowViewModel
         var model = new PlotModel { Title = title, TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12,
             TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"),
             PlotAreaBorderColor = OxyColor.Parse("#DCE3EC"), Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
-        model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = low, Maximum = high,
+        model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = low, Maximum = high,
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
-        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{(residual ? "|输入 − 拟合|" : AnalysisCurve.Label)} ({unit})", StringFormat = "G4",
+        model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{(residual ? "|输入 − 拟合|" : AnalysisCurve.Label)} ({unit})",
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
         void Add(string name, IEnumerable<AnalysisInputRow> rows, OxyColor color, LineStyle style)
         {

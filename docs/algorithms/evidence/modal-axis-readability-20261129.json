@@ -1,0 +1,56 @@
+{
+  "release": "0.77.25",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "d17f92cfca2b79f301b7bbcbf2c08a3d4b91c466",
+  "findings": [
+    "The paired phase ordinate had a fixed 180-degree major step. Zooming to 45–65 degrees produced zero visible numbered ticks in all seven original/refined combinations.",
+    "Fixed four-significant-digit ordinate labels collapsed multiple different ticks into one number. Three positive/negative/small-magnitude examples reproduced this. A local experiment also showed that merely removing StringFormat leaves OxyPlot's default g6, which still duplicates labels at sufficiently narrow ranges.",
+    "Visual inspection after the precision change found that long ordinate labels crowded out the title in the linked viewer's fixed left margin. Shared extra space for manual zoom ranges resolved this while keeping amplitude/phase frequency axes aligned."
+  ],
+  "implementation": [
+    "ModalPlotAxis derives label precision from actual range magnitude and major tick interval, with minima of four digits for ordinates and six for frequency axes, capped at 17. Apply to shared single/common result plots, single main plots, real-modal plots, matrix real-modal plots and stored single-analysis plots/snapshots.",
+    "Remove the fixed paired-phase major step and use automatic tick spacing with IntervalLength 30. Keep the default paired-phase range at -180 to 180 degrees.",
+    "Estimate required ordinate label space from formatted manual-range bounds with a finer-step digit guard. Apply the largest left margin to all linked cards. Restoring, changing presentation and resetting reuse the existing vertical-range lifecycle."
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-axis-before/before_net10.0_20261129141435.trx",
+    "before_passed": 0,
+    "before_failed": 10,
+    "targeted_report": "artifacts/test-results/modal-axis-targeted/after_net10.0_20261129141740.trx",
+    "targeted_passed": 10,
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalAxisWorkflowTests.cs",
+    "new_cases_in_full_run": 10,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-axis-final-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-axis\" --results-directory artifacts/test-results/modal-axis-final",
+    "total_passed": 1828,
+    "core": 208,
+    "storage": 404,
+    "integration": 759,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-axis-final/modal-axis_net10.0_20261129142348.trx",
+      "artifacts/test-results/modal-axis-final/modal-axis_net10.0_20261129142355.trx",
+      "artifacts/test-results/modal-axis-final/modal-axis_net10.0_20261129142534.trx",
+      "artifacts/test-results/modal-axis-final/modal-axis_net10.0_20261129142603.trx",
+      "artifacts/test-results/modal-axis-final/modal-axis_net10.0_20261129142612.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261129-062420/report.json", "screenshots": 84, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261129-062420/report.json", "screenshots": 161, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "SVG rendering verifies at least two visible numbered ticks and distinct adjacent labels for narrow ordinate and frequency ranges. Every plotted sample is unchanged by formatting/rendering.",
+    "Seven original/refined paths cover five curve forms, single/common main plots, available real-modal plots, stored single-analysis snapshots, result switching, refinement removal, save/reopen, reset and new-project clearing. Curve CSV text before/after is identical. Linked view-only operations preserve result identity and clean project state.",
+    "Both WPF workflows invoke actual presentation selectors in single, shared-pole and matrix viewers, render 720x540 and 1280x900 windows, validate visible distinct labels and paired plot alignment. Representative phase and precision screenshots were visually inspected after the margin correction.",
+    "Full regression includes prior independent-ordinate retention, frequency history, table/navigation, save/retry and export checks. Normal Debug rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "More precise tick text does not increase acquisition/FFT frequency resolution or alter physical values, fitting, normalization, stored data, export schemas or project format v40. This change targets modal-result plots, not every chart in the application.",
+    "Extra linked-viewer left space is estimated from manual-range labels for the current application font; it is session-local and reset with the view. Existing automatic scaling and stored samples remain intact.",
+    "All checks use generated fixtures and isolated offscreen windows; no actual hardware, user measurement files, user windows or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.25-win-x64.validation.json",
+  "status": "passed"
+}

@@ -116,7 +116,7 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
             {
                 primary.Axes[0].IsAxisVisible = false;
                 phase.Title = ""; phase.Legends.Clear(); phase.PlotMargins = new OxyThickness(74, 8, 12, 42);
-                phase.Axes[1].Minimum = -180; phase.Axes[1].Maximum = 180; phase.Axes[1].MajorStep = 180;
+                phase.Axes[1].Minimum = -180; phase.Axes[1].Maximum = 180; phase.Axes[1].IntervalLength = 30;
                 ModalResultPlots.MarkMode(phase, SelectedMode, showLabel: false);
             }
             ModalResultPlots.MarkMode(primary, SelectedMode, showLabel: false);

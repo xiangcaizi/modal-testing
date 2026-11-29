@@ -101,8 +101,8 @@ public sealed partial class MainWindowViewModel
             PlotModel Plot(string title, string unit)
             {
                 var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
-                plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = rows[0].FrequencyHz, Maximum = rows[^1].FrequencyHz });
-                plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = unit, StringFormat = "G3" });
+                plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = rows[0].FrequencyHz, Maximum = rows[^1].FrequencyHz });
+                plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = unit });
                 plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 10 });
                 return plot;
             }
@@ -129,7 +129,7 @@ public sealed partial class MainWindowViewModel
     {
         var source = VersionPlot ?? throw new ArgumentException("当前没有可用的版本对照曲线。");
         var copy = new PlotModel { Title = source.Title, TitleFontSize = 14, DefaultFont = source.DefaultFont, Background = OxyColors.White };
-        foreach (var axis in source.Axes) copy.Axes.Add(new LinearAxis { Position = axis.Position, Title = axis.Title, StringFormat = axis.StringFormat,
+        foreach (var axis in source.Axes) copy.Axes.Add(new ModalPlotAxis { Position = axis.Position, Title = axis.Title,
             Minimum = double.IsFinite(axis.ActualMinimum) ? axis.ActualMinimum : axis.Minimum, Maximum = double.IsFinite(axis.ActualMaximum) ? axis.ActualMaximum : axis.Maximum });
         copy.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal });
         foreach (var series in source.Series.OfType<LineSeries>())

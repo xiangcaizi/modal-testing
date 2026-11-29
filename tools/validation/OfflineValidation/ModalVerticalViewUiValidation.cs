@@ -59,6 +59,7 @@ internal static partial class Program
                     "Reset retained a hidden phase zoom");
             }
             await Shot("reset", 720, 540);
+            await ValidateModalAxes(viewer, prefix, output, images);
             Require(await vm.SaveProjectAsync(file), vm.ErrorMessage);
 
             void Check(string form)

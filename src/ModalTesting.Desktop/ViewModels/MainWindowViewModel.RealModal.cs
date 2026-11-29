@@ -111,8 +111,8 @@ public sealed partial class MainWindowViewModel
             var kind=AnalysisCurve.Kind;
             var plot=new PlotModel{Title="实测与实模态",TitleFontSize=13,DefaultFont="Microsoft YaHei UI",Background=OxyColors.White};
             plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});
-            plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});
-            plot.Axes.Add(new LinearAxis{Position=AxisPosition.Left,Title=kind==CurveKind.Phase?"相位 (°)":"位移/力 (m/N)"});
+            plot.Axes.Add(new ModalPlotAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});
+            plot.Axes.Add(new ModalPlotAxis{Position=AxisPosition.Left,Title=kind==CurveKind.Phase?"相位 (°)":"位移/力 (m/N)"});
             foreach(var (name,points,color) in new[]{("实测",baseline.Band,OxyColor.Parse("#64748B")),("实模态",fit.Samples,OxyColor.Parse("#147D64"))})
             {
                 var series=new LineSeries{Title=name,Color=color,StrokeThickness=1.5};

@@ -63,6 +63,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.24 的 `ModalComparisonModel.VerticalView` 按通道标识与曲线分量保留显式纵轴缩放，幅相组合与独立幅值／相位共用分量键。只记录轴变化事件，不把默认自动范围固化；重建图卡前解除旧轴订阅，构造后恢复手动范围。同输入结果／叠加／形式切换保留，输入变化、空结果与释放清空；全局重置也清除隐藏曲线形式，轴自身重置仅清除对应分量。`ModalVerticalViewWorkflowTests` 覆盖七种结果组合、独立范围、旧轴释放、切换与移除、保存重开、CSV 原文一致及自动范围恢复。`ModalVerticalViewUiValidation` 由两套 WPF 回归调用，检查真实形式／结果选择器、叠加、隐藏返回与重置按钮，并渲染小／宽窗口；全部使用生成工程和离屏窗口。
 
+0.77.25 的 `ModalPlotAxis` 共用于单条／共同结果、实模态图和已存单条曲线：依据范围量级与实际刻度步长选择必要有效位数（纵轴至少 4 位，频率轴至少 6 位，上限 17 位），保留本地绘图文化设置，不改频点或纵坐标。联动相位轴取消固定 180° 步长，使用自动刻度及紧凑间隔；默认范围仍为 ±180°。`UpdateOrdinateMargins` 按已存手动范围的格式化边界预估留白，所有图卡同步左边距，保持幅相对齐；重置缩放同时恢复默认留白。`ModalAxisWorkflowTests` 用实际 SVG 渲染后的刻度验证三类窄幅值及七种结果组合，并检查频率轴、曲线点不变、移除精修、保存重开和 CSV 原文一致。两套离屏 WPF 回归在 `ModalVerticalViewUiValidation` 内调用 `ModalAxisUiValidation`，检查小／宽窗口的相位刻度、长数字及幅相对齐。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

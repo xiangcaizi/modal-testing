@@ -38,10 +38,10 @@ internal static class ModalResultPlots
     {
         var plot = new PlotModel { Title = residual ? "复数残差幅值" : curve, TitleFontSize = 13,
             DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)",
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)",
             Minimum = result.MinimumHz, Maximum = result.MaximumHz, AbsoluteMinimum = result.MinimumHz, AbsoluteMaximum = result.MaximumHz,
             MinimumPadding = 0, MaximumPadding = 0 });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = residual ? "残差 (m/N)" : curve == "相位" ? "相位 (°)" : curve + " (m/N)", StringFormat = "G4" });
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = residual ? "残差 (m/N)" : curve == "相位" ? "相位 (°)" : curve + " (m/N)" });
         plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight, LegendFontSize = 10 });
         void Add(string name, IEnumerable<FrfSample> samples, OxyColor color, LineStyle style)
         {
