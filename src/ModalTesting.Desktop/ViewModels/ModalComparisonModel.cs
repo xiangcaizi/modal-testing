@@ -40,7 +40,7 @@ public sealed record ModalPlotCard(ModalPlotChannel Channel, PlotModel Primary, 
 }
 
 /// <summary>Shared single-/multi-FRF viewing behavior; adapters retain their own result semantics.</summary>
-public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
+public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDisposable
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     public MainWindowViewModel Source { get; }
@@ -72,6 +72,9 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
     protected ModalComparisonModel(MainWindowViewModel source)
     {
         Source = source; ResetCommand = new(() => linked?.Reset(), () => Cards.Count > 0);
+        ApplyViewRangeCommand = new(ApplyViewRange, () => HasViewRange && ViewRangeError.Length == 0);
+        LocateModeCommand = new(LocateMode, () => HasViewRange && SelectedMode is { } m &&
+            double.IsFinite(m.FrequencyHz) && m.FrequencyHz >= snapshot!.MinimumHz && m.FrequencyHz <= snapshot.MaximumHz);
         Source.PropertyChanged += SourceChanged;
     }
     protected abstract void SourceChanged(object? sender, PropertyChangedEventArgs e);
@@ -81,6 +84,7 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
     {
         foreach (var plot in Plots()) ModalResultPlots.MarkMode(plot, SelectedMode, showLabel: false);
         Notify(nameof(SelectedModeKey)); Notify(nameof(SelectedMode)); Notify(nameof(SelectedModeLabel));
+        LocateModeCommand.Refresh();
     }
     protected void Rebuild()
     {
@@ -98,7 +102,7 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
         if (resultsChanged) Results = results;
         if (modesChanged) Modes = modes;
         var range = sameInput ? linked?.Range : null;
-        linked?.Dispose(); linked = null; snapshot = next;
+        ReleaseLinkedPlots(); snapshot = next;
         Cards = next?.Channels.Select(c =>
         {
             var pair = presentation == "幅值 + 相位";
@@ -119,12 +123,15 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
         {
             linked = new(Plots(), next.MinimumHz, next.MaximumHz);
             if (range is { } r) linked.SetRange(r.Low, r.High);
+            linked.RangeChanged += ViewRangeChanged;
         }
+        if (!sameInput) SyncViewRange();
+        RefreshViewRange();
         if (resultsChanged) Notify(nameof(Results));
         if (modesChanged) Notify(nameof(Modes));
         foreach (var name in new[] { nameof(Cards), nameof(Summary), nameof(SelectedResultKey), nameof(SelectedModeKey), nameof(SelectedMode), nameof(SelectedModeLabel), nameof(CanCompareOriginal), nameof(CompareOriginal) }) Notify(name);
         ResetCommand.Refresh();
     }
     protected void Notify(string name) => PropertyChanged?.Invoke(this, new(name));
-    public void Dispose() { Source.PropertyChanged -= SourceChanged; linked?.Dispose(); linked = null; }
+    public void Dispose() { Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); }
 }

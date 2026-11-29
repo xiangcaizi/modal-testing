@@ -71,6 +71,7 @@ internal static class ModalResultPlots
 /// <summary>Links only frequency axes. Each channel keeps its own ordinate and scale.</summary>
 internal sealed class LinkedFrequencyPlots : IDisposable
 {
+    public event EventHandler? RangeChanged;
     private readonly PlotModel[] plots;
     private readonly double low, high;
     private bool linking;
@@ -99,6 +100,7 @@ internal sealed class LinkedFrequencyPlots : IDisposable
             foreach (var plot in plots) { plot.Axes[0].Zoom(minimum, maximum); plot.InvalidatePlot(false); }
         }
         finally { linking = false; }
+        RangeChanged?.Invoke(this, EventArgs.Empty);
     }
     public void Reset()
     {

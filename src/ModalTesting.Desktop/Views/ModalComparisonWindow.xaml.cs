@@ -102,4 +102,9 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
         if (owner.ShowActivated) owner.Activate();
     }
     private void CloseWindow(object sender, ExecutedRoutedEventArgs e) { e.Handled = true; Close(); }
+    private void ViewRangeKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None) return;
+        Model.ApplyViewRangeCommand.Execute(null); e.Handled = true;
+    }
 }

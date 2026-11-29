@@ -1,0 +1,61 @@
+{
+  "release": "0.77.22",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "3f09b3ae255d5752982118d80d9f7e7f784aab40",
+  "problem": "The shared linked viewer had mouse zoom/pan and reset but no precise frequency-range input. Selecting another mode after zooming could leave its marker outside the visible band, requiring repeated manual navigation.",
+  "implementation": [
+    "Add view-only minimum/maximum frequency fields, an Apply action and Enter handling to the shared modal viewer. Validate finite ascending bounds within the computed band; invalid drafts do not change plots.",
+    "Add Locate Mode: move the current frequency window around the selected mode, preserving its width and clamping to the calculated band. The full-band view remains full-band.",
+    "Publish range changes from LinkedFrequencyPlots so mouse zoom/pan and reset update the visible fields. Use round-trip number formatting without truncating narrow intervals.",
+    "Preserve range drafts and applied viewing limits when rebuilding cards for the same input; clear them for a new input or empty result. Detach range subscriptions when replacing or disposing the linked plots.",
+    "Keep ordinates independent; Reset restores the full calculated band and each plot's vertical range. Shared layout and commands cover single FRF, shared-pole and matrix paths."
+  ],
+  "tests": {
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalViewRangeWorkflowTests.cs",
+    "workflow_cases_in_full_run": 7,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-view-range-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-view-range\" --results-directory artifacts/test-results/modal-view-range-final",
+    "total_passed": 1799,
+    "core": 208,
+    "storage": 404,
+    "integration": 730,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-view-range-final/modal-view-range_net10.0_20261129131428.trx",
+      "artifacts/test-results/modal-view-range-final/modal-view-range_net10.0_20261129131434.trx",
+      "artifacts/test-results/modal-view-range-final/modal-view-range_net10.0_20261129131600.trx",
+      "artifacts/test-results/modal-view-range-final/modal-view-range_net10.0_20261129131630.trx",
+      "artifacts/test-results/modal-view-range-final/modal-view-range_net10.0_20261129131638.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-051314/report.json",
+      "screenshots": 73,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-051314/report.json",
+      "screenshots": 139,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined combinations verify locating a selected mode that initially lies outside 26.5-27.5 Hz, retaining the current width and synchronizing all frequency axes.",
+    "A narrow 27.1234567890123-27.1234567990123 Hz view retains exact double bounds and existing ordinate zoom. Scientific notation is accepted; empty, nonnumeric, nonfinite, reversed, equal and out-of-band inputs block Apply and preserve the plotted range.",
+    "Unapplied invalid drafts survive same-input curve and result switches. Reset repairs invalid drafts even when axes already show the full range. Mouse-equivalent axis zoom on the final card's phase plot updates all plots and editor fields.",
+    "View-only actions retain the source result object and clean project state. Parameter CSV text remains identical; saving/reopening restores the selected result, removing refinement returns to original, and empty projects clear and disable the new controls.",
+    "Both WPF workflows invoke real Apply/Locate buttons and update actual TextBox bindings, exercise an Enter routed event on the isolated input, and check error visibility and recovery. Controls fit at 720x540; wide rendering is checked at 1280x900. Before/after locating and invalid-input screenshots are recorded; representative screenshots were visually inspected.",
+    "Existing layout, result switching/removal, save failure/retry, navigation, table and export tests pass with the added range row. Normal Debug solution and isolated WPF harness builds have zero warnings and errors."
+  ],
+  "limits": [
+    "Viewing controls do not alter identification bands, frequency resolution, solver results, normalization, export ranges or project schema. Format remains v40.",
+    "View drafts and zoom are local to the open viewer. Explicitly closing the window does not persist them in the project.",
+    "Tests use generated fixtures, isolated offscreen windows and local routed input events. No hardware access, real measurement file edits, user window interaction or system clipboard changes."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.22-win-x64.validation.json",
+  "status": "passed"
+}
