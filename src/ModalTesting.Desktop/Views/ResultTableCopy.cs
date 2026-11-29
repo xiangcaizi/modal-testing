@@ -13,6 +13,7 @@ internal static class ResultTableCopy
 {
     public static void Enable(DataGrid grid, Action<string> status)
     {
+        grid.SelectedCellsChanged += (_, _) => status("");
         grid.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, e) =>
         {
             try { var text = SelectedText(grid); if (text.Length > 0) { Clipboard.SetDataObject(text, true); status("已复制所选单元格（含表头）。"); } }

@@ -35,7 +35,14 @@ public sealed partial class SignalWorkflowTests
             var components = (DataGrid)panel.FindName("Components");
             var errors = (DataGrid)panel.FindName("Errors");
             var parameters = (DataGrid)panel.FindName("Parameters");
-            tabs.SelectedIndex = 2; await Idle(); await Descending(components, 0);
+            tabs.SelectedIndex = 2; await Idle();
+            components.SelectedCells.Add(new(components.Items[0], components.Columns[0]));
+            components.SelectedCells.Add(new(components.Items[^1], components.Columns[2]));
+            var componentCells = components.SelectedCells.Select(c => (c.Item, c.Column)).ToArray();
+            await Descending(components, 0);
+            Assert.Equal(componentCells.Length, components.SelectedCells.Count);
+            Assert.All(componentCells, cell => Assert.Contains(components.SelectedCells,
+                c => ReferenceEquals(c.Item, cell.Item) && ReferenceEquals(c.Column, cell.Column)));
             vm.CommonMode = vm.CommonModes.Last(); await Idle();
             Assert.Equal(ListSortDirection.Descending, components.Columns[0].SortDirection);
             Assert.Equal(vm.CommonComponents.Select(c => c.Response).OrderDescending(), components.Items.Cast<CommonModalComponent>().Select(c => c.Response));
@@ -130,9 +137,15 @@ public sealed partial class SignalWorkflowTests
             var column = table.Columns[1];
             var header = SortChildren(table).OfType<DataGridColumnHeader>().Single(h => h.Column == column);
             Assert.True(column.CanUserSort && table.CanUserSortColumns);
+            table.SelectedCells.Add(new(table.Items[0], table.Columns[0]));
+            table.SelectedCells.Add(new(table.Items[1], column));
+            var selectedBeforeSort = table.SelectedCells.Select(c => (c.Item, c.Column)).ToArray();
             var click = typeof(DataGridColumnHeader).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!;
             click.Invoke(header, null); await Idle(); click.Invoke(header, null); await Idle();
             Check("sorted");
+            Assert.Equal(selectedBeforeSort.Length, table.SelectedCells.Count);
+            Assert.All(selectedBeforeSort, cell => Assert.Contains(table.SelectedCells,
+                c => ReferenceEquals(c.Item, cell.Item) && ReferenceEquals(c.Column, cell.Column)));
             Assert.False(vm.IsDirty);
             if (path == 0) vm.AnalysisCurve = vm.Curves.Single(c => c.Kind == CurveKind.Phase);
             else vm.CommonCurve = "相位";

@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-29",
+  "version": "0.77.28",
+  "project_format": 40,
+  "scope": "Preserve selected data during parameter-table sorting in single FRF, shared-pole and matrix modal analysis.",
+  "reproduced": [
+    "Seven actual WPF parameter-table cases failed before the change: clicking the frequency column header twice cleared two selected cells. The cases cover single original/complex/real results, shared original/complex results, and matrix original/real results.",
+    "Reusing a captured DataGridCellInfo after sorting was not sufficient because it contains collection-view position information. The final implementation snapshots row and column references and constructs a fresh cell descriptor after sorting."
+  ],
+  "implementation": [
+    "ResultTableSort snapshots selected row objects and columns only during an explicit sort action on a cell-selection table. After the existing sort refresh, it restores only rows still present by reference and columns still present and visible.",
+    "Selection preservation has no persistent cache: source/result replacement does not inherit previous selected cells, and explicit deselection is respected. Full-row selection tables retain their existing behavior.",
+    "ResultTableCopy clears its status text on selection changes so a previous copied/error message does not describe the newly selected range.",
+    "No solver, normalization, result selection, saved parameters, export ordering or precision rules were changed."
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-sort-selection-before/before_net10.0_20261129191720.trx",
+    "before_failed": 7,
+    "before_passed": 0,
+    "targeted_report": "artifacts/test-results/modal-sort-selection-targeted/selection_net10.0_20261129192038.trx",
+    "targeted_passed": 11,
+    "files": [
+      "tests/ModalTesting.Integration.Tests/ModalTableSortWorkflowTests.cs",
+      "tests/ModalTesting.Integration.Tests/ModalTableSelectionWorkflowTests.cs"
+    ],
+    "new_cases": 1,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-sort-selection-final-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-sort-selection\" --results-directory artifacts/test-results/modal-sort-selection-final",
+    "total_passed": 1842,
+    "core": 208,
+    "storage": 404,
+    "integration": 773,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-sort-selection-final/modal-sort-selection_net10.0_20261129192150.trx",
+      "artifacts/test-results/modal-sort-selection-final/modal-sort-selection_net10.0_20261129192159.trx",
+      "artifacts/test-results/modal-sort-selection-final/modal-sort-selection_net10.0_20261129192343.trx",
+      "artifacts/test-results/modal-sort-selection-final/modal-sort-selection_net10.0_20261129192412.trx",
+      "artifacts/test-results/modal-sort-selection-final/modal-sort-selection_net10.0_20261129192421.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-112144/report.json",
+      "screenshots": 91,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-112144/report.json",
+      "screenshots": 173,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven result combinations use actual header clicks and compare selected row/column identities. Existing assertions also check viewed-mode preservation, clean project state, original/refined switching, refinement removal, save/reopen, copy precision and unchanged CSV text.",
+    "Shared and matrix participation-component tables preserve their selected cells when sorted; the full-row error table still preserves its current channel.",
+    "A 24-row offscreen table checks virtualized rows, sparse cell selections, multiple sort keys, changed column order, hidden columns, exact TSV ordering and blank cells, full precision, explicit clearing, equal-valued new input objects and Copy command availability.",
+    "Both WPF workflows operate actual column headers and verify selected cell identities, cleared status, enabled Copy command and full-precision sorted text. Copy payloads are recorded as generated TSV files, without writing the system clipboard.",
+    "Compact single/shared/matrix selection screenshots were inspected. Selection shading follows the original data after descending sorting; the viewed-mode arrow remains independent.",
+    "Normal Debug rebuild and isolated WPF validation-tool build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "Only generated fixtures and isolated offscreen windows were used. No actual hardware, user windows, user measurements or system clipboard access.",
+    "Sort selection preservation applies to the current table data. Switching input/result requires a new copy selection. Exported CSV retains its defined model order rather than inheriting display sorting."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.28-win-x64.validation.json",
+  "status": "passed"
+}

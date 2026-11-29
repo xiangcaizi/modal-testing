@@ -75,6 +75,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 两张参数表冻结第一列，并显式保留编号列 52／60 DIP 最小宽度，避免星号列分配挤窄固定列后编号消失。WPF 检查实际横向滚动到右端，核对冻结状态、单元格位置及编号文字仍完整落在单元格内；不能仅凭 `FrozenColumnCount` 已设置判定可读。
 
+0.77.28 的 `ResultTableSort.Sort` 仅在用户排序操作中保存单元格的行对象与列引用，完成视图刷新后重新构造 `DataGridCellInfo`；不能重用含旧行索引的单元格结构。恢复只接受同一实例的仍存在行和可见列，不将选区缓存到下一套结果；整行选择表保留原行为。`ResultTableCopy` 在选区变化时清除旧状态提示。七种结果组合通过实际表头排序检查选中数据不变，并继续覆盖结果切换、移除、保存重开、CSV 一致；共同分量表增加同样检查。`ModalTableSelectionWorkflowTests` 覆盖未显示行、非连续选区、多列排序、列重排／隐藏、完整精度与空白单元格、主动清空、等值新对象替换及复制命令可用性。两套 WPF 入口在 `ModalTableSortUiValidation` 中检查实际表头操作、复制文本、状态和窄／宽窗口，不调用系统剪贴板。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

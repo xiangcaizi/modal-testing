@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
@@ -28,10 +30,20 @@ internal static partial class Program
         if (path != 0) ((TabControl)panel.FindName("ResultTabs")).SelectedIndex = 0;
         var table = (DataGrid)panel.FindName(path == 0 ? "CurrentParametersTable" : "Parameters");
         var result = Descendants(panel).OfType<ComboBox>().Single(c => c.GetBindingExpression(ComboBox.SelectedValueProperty)?.ParentBinding.Path.Path == (path == 0 ? "SelectedSingleModalResultKind" : "SelectedCommonResultKind"));
-        table.BringIntoView(); await Idle(); await ClickHeader(1); await ClickHeader(1);
-        Check(); await Render("refined", 960, 700);
+        table.BringIntoView(); await Idle();
+        table.SelectedCells.Clear();
+        table.SelectedCells.Add(new(table.Items[0], table.Columns[0]));
+        table.SelectedCells.Add(new(table.Items[0], table.Columns[1]));
+        table.SelectedCells.Add(new(table.Items[1], table.Columns[1]));
+        var selected = table.SelectedCells.Select(c => (c.Item, c.Column)).ToArray();
+        var copyStatus = (TextBlock)panel.FindName(path == 0 ? "ParameterCopyStatus" : "CopyStatus");
+        copyStatus.Text = "已复制所选单元格（含表头）。"; // Seed UI state only; never touch the clipboard.
+        await ClickHeader(1); CheckSelection(); await ClickHeader(1); CheckSelection();
+        Check(); await Render("refined", 960, 700); CheckSelection();
+        await Render("selection-compact", 760, 600); CheckSelection();
+        await File.WriteAllTextAsync(Path.Combine(output, prefix + "-sort-selected.tsv"), ResultTableCopy.SelectedText(table));
         result.SelectedValue = path == 0 ? (object)SingleModalResultKind.Original : CommonModalResultKind.Original;
-        await Idle(); Check();
+        await Idle(); Check(); Require(table.SelectedCells.Count == 0, "Another result inherited the copy selection");
         if (path == 0)
         {
             var curve = Descendants(panel).OfType<ComboBox>().Single(c => c.GetBindingExpression(ComboBox.SelectedItemProperty)?.ParentBinding.Path.Path == "AnalysisCurve");
@@ -56,6 +68,24 @@ internal static partial class Program
             var header = Descendants(table).OfType<DataGridColumnHeader>().Single(h => h.Column == table.Columns[index]);
             typeof(DataGridColumnHeader).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(header, null);
             await Idle();
+        }
+        void CheckSelection()
+        {
+            Require(table.SelectedCells.Count == selected.Length && selected.All(cell => table.SelectedCells.Any(c =>
+                ReferenceEquals(c.Item, cell.Item) && ReferenceEquals(c.Column, cell.Column))), "Sorting changed the selected data");
+            Require(copyStatus.Text.Length == 0, "A copied message remained after the selection changed");
+            Require(ApplicationCommands.Copy.CanExecute(null, table), "Sorting disabled copying");
+            var lines = ResultTableCopy.SelectedText(table).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+            Require(lines.Length == 3, "Sorted copy omitted selected rows");
+            for (var i = 0; i < table.Items.Count; i++)
+            {
+                var item = table.Items[i]; var values = lines[i + 1].Split('\t');
+                var frequency = item is SingleFrfParameter single ? single.FrequencyHz : ((CommonModalParameter)item).FrequencyHz;
+                var number = item is SingleFrfParameter p ? p.Number : ((CommonModalParameter)item).Number;
+                var hasNumber = selected.Any(c => ReferenceEquals(c.Item, item) && c.Column == table.Columns[0]);
+                Require(values[0] == (hasNumber ? number.ToString(CultureInfo.InvariantCulture) : "") &&
+                    values[1] == frequency.ToString("R", CultureInfo.InvariantCulture), "Copied values do not follow sorted rows at full precision");
+            }
         }
         void Check()
         {
