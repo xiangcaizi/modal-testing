@@ -22,6 +22,7 @@ public partial class ModalAnalysisView : UserControl
         Loaded += (_, _) =>
         {
             Observe(DataContext as MainWindowViewModel);
+            FollowCurrentMode();
             ResultsScroll.ScrollToTop();
             FollowRealModalRequest();
             FollowResultsRequest();
@@ -41,8 +42,7 @@ public partial class ModalAnalysisView : UserControl
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.CurrentEquivalentParameters)) ParameterCopyStatus.Text = "";
-        if (e.PropertyName == nameof(MainWindowViewModel.SelectedEquivalentParameter) && observedModel?.SelectedEquivalentParameter is { } mode && !Equals(CurrentParametersTable.CurrentCell.Item, mode))
-            CurrentParametersTable.CurrentCell = new(mode, CurrentParametersTable.CurrentCell.Column ?? CurrentParametersTable.Columns[0]);
+        if (e.PropertyName == nameof(MainWindowViewModel.SelectedEquivalentParameter)) FollowCurrentMode();
         if(e.PropertyName==nameof(MainWindowViewModel.SingleModalResultsRequested)) FollowResultsRequest();
         if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
@@ -53,6 +53,7 @@ public partial class ModalAnalysisView : UserControl
     {
         if (DataContext is MainWindowViewModel vm && CurrentParametersTable.CurrentCell.Item is SingleFrfParameter mode) vm.SelectedEquivalentParameter = mode;
     }
+    private void FollowCurrentMode() => ResultTableFocus.Follow(CurrentParametersTable, observedModel?.SelectedEquivalentParameter);
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasAdvancedReconstruction: true } vm) return;

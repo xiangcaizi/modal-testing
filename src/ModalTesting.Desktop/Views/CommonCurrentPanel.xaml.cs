@@ -24,12 +24,12 @@ public partial class CommonCurrentPanel : UserControl
         observed = DataContext as MainWindowViewModel;
         if (observed is not null) observed.PropertyChanged += SourceChanged;
         UpdateColumns();
+        FollowCurrentMode();
     }
     private void SourceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainWindowViewModel.CommonHasMass) or nameof(MainWindowViewModel.CommonModes)) { UpdateColumns(); CopyStatus.Text = ""; }
-        if (e.PropertyName == nameof(MainWindowViewModel.CommonMode) && observed?.CommonMode is { } mode && !Equals(Parameters.CurrentCell.Item, mode))
-            Parameters.CurrentCell = new(mode, Parameters.CurrentCell.Column ?? Parameters.Columns[0]);
+        if (e.PropertyName == nameof(MainWindowViewModel.CommonMode)) FollowCurrentMode();
     }
     private void UpdateColumns()
     {
@@ -40,6 +40,7 @@ public partial class CommonCurrentPanel : UserControl
     {
         if (DataContext is MainWindowViewModel vm && Parameters.CurrentCell.Item is CommonModalParameter mode) vm.CommonMode = mode;
     }
+    private void FollowCurrentMode() => ResultTableFocus.Follow(Parameters, observed?.CommonMode);
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasCommonCurrent: true } vm) return;

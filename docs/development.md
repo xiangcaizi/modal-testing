@@ -49,6 +49,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.17 的频点读取共用 `ModalResultPlots.ConfigureTracker`：设置 `CanTrackerInterpolatePoints=false` 并统一曲线名称、频率、物理量及单位。主结果、联动窗口、原重构叠加、实模态图、共同旧视图及已存分析均复用，已存图快照保留设置。`ModalTrackerWorkflowTests` 通过实际图表坐标变换和命中测试复现 179°／−179° 插值成 0° 的问题，并覆盖七种结果组合、曲线形式、保存重开、导出不变及旧查看入口；WPF 的 `ModalTrackerUiValidation` 在单条／共同检查中显示真实游标，检查中文读数、单位和紧凑布局。求解器、数据及文件格式不变。
 
+0.77.18 的 `ResultTableFocus` 共用于单条／共同参数表，重回页面时将当前单元格同步到模型当前查看的模态。根据表中实际行解析对象，保留可见列及复制选区，隐藏列改用首个可见列，无结果时清空当前单元格。`ModalTableReturnWorkflowTests` 使用真实离屏 WPF 页面卸载／加载，覆盖七种结果组合、反复返回、移除精修、隐藏质量列、保存重开、新工程及 CSV 不变；两套界面回归的 `ModalTableReturnUiValidation` 使用实际主窗口页面与联动窗口选择器检查参数行、曲线标记和不同窗口尺寸。不操作用户窗口或剪贴板。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

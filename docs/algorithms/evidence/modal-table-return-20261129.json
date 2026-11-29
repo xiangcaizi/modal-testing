@@ -1,0 +1,72 @@
+{
+  "release": "0.77.18",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "b15966f2d03a8eef7d01d733b955df401d45624e",
+  "changes": [
+    {
+      "problem": "After the modal page unloaded during navigation, selecting another mode in its linked viewer changed the model and chart markers, but returning to the page retained the table's previous current cell.",
+      "implementation": "Synchronize the table current cell on page load using the shared ResultTableFocus helper, also used by live mode updates in single and common result views. Resolve the current row from table items and preserve copy selections."
+    },
+    {
+      "problem": "Removing matrix real-modal refinement while away could leave the current table cell in a mass column that becomes hidden on return.",
+      "implementation": "Keep the prior column when visible; otherwise use the first visible column in display order. Empty results clear the current cell."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-table-before/before.trx",
+    "before": {
+      "failed": 7,
+      "passed": 0
+    },
+    "initial_fix_report": "artifacts/test-results/modal-table-after/after.trx",
+    "targeted_report": "artifacts/test-results/modal-table-after/expanded.trx",
+    "targeted_passed": 7,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-table-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-table\" --results-directory artifacts/test-results/modal-table-final",
+    "total_passed": 1764,
+    "core": 208,
+    "storage": 404,
+    "integration": 695,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-table-final/modal-table_net10.0_20261129112240.trx",
+      "artifacts/test-results/modal-table-final/modal-table_net10.0_20261129112246.trx",
+      "artifacts/test-results/modal-table-final/modal-table_net10.0_20261129112344.trx",
+      "artifacts/test-results/modal-table-final/modal-table_net10.0_20261129112414.trx",
+      "artifacts/test-results/modal-table-final/modal-table_net10.0_20261129112423.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-032136/report.json",
+      "screenshots": 57,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-032137/report.json",
+      "screenshots": 108,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined combinations exercise actual WPF page unload/load; each reproduced a table current-cell number of 1 while the viewer was on mode 2 before the fix.",
+    "Single original/complex/real-modal, shared original/complex, and matrix original/real-modal all return to the model's viewed mode.",
+    "Repeated navigation and saved-project reopen keep table and viewer aligned; removing refinement while away preserves the viewed mode and uses a visible column.",
+    "Switching only the viewed mode retains the selected copy cells, exact copied text, current result object, clean saved state and identical curve CSV.",
+    "New project while away returns to an empty table, invalid current cell and empty viewer without stale focus.",
+    "Paired offscreen WPF workflows navigate the actual main window to export, change the actual linked mode selector, return to parameters and remove refinement while away. Table numbers and plot annotations agree at 960x700 and 760x600.",
+    "Existing paired checks cover result switching, table/export agreement, save/reopen and refinement removal.",
+    "Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "This changes table viewing state only; it does not alter modal calculations, parameter meanings, normalization or export selection.",
+    "Copy selections are preserved when only the viewed mode changes; changing the computed result still refreshes table data according to the existing workflow.",
+    "Generated fixtures and isolated windows only; no real hardware, user measurement file or system clipboard access.",
+    "Project format remains v40 and export schemas are unchanged."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.18-win-x64.validation.json",
+  "status": "passed"
+}
