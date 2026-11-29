@@ -1,0 +1,66 @@
+{
+  "release": "0.77.21",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "e6c9db5bb3a149346e39b501e0a16509382a4ebe",
+  "problem": "Save was executable on the main project window but not inside the owned linked modal viewer. WPF routed commands do not cross the owner-window boundary. The viewer also required returning to the main modal page to find the current-result export action.",
+  "implementation": [
+    "Forward Save and Save As to the existing owner command bindings, preserving their busy and dialog policies, current project path and old-project upgrade behavior.",
+    "Add shared Save Project, Export Current Result and Close footer actions, plus Escape for closing only the viewer. Display the project's saved/dirty state and inline failures from saves started in this viewer; clear the error after retry.",
+    "Use single/common adapters to prepare their existing parameter export pages, retaining the selected original/refined result and each model's parameter semantics.",
+    "Hide the viewer when navigating to export. Both modal entry points use ShowForReview to restore the same window, selected mode, curve presentation and frequency zoom, including recovery from minimization. Closing releases the model and save-state subscriptions."
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-actions-before/before_net10.0_20261129121745.trx",
+    "before": { "failed": 3, "passed": 0 },
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalViewerActionWorkflowTests.cs",
+    "workflow_cases_in_full_run": 8,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-actions-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-actions\" --results-directory artifacts/test-results/modal-actions-final",
+    "total_passed": 1792,
+    "core": 208,
+    "storage": 404,
+    "integration": 723,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-actions-final/modal-actions_net10.0_20261129123148.trx",
+      "artifacts/test-results/modal-actions-final/modal-actions_net10.0_20261129123154.trx",
+      "artifacts/test-results/modal-actions-final/modal-actions_net10.0_20261129123318.trx",
+      "artifacts/test-results/modal-actions-final/modal-actions_net10.0_20261129123347.trx",
+      "artifacts/test-results/modal-actions-final/modal-actions_net10.0_20261129123355.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-043034/report.json",
+      "screenshots": 69,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-043034/report.json",
+      "screenshots": 131,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined combinations cover single FRF, shared-complex and matrix-real workflows. A routed Save from the viewer's mode selector writes an actual generated project file, and a subsequent read confirms the changed state.",
+    "Exclusively locking the target file makes Save fail. The viewer retains the dirty state, displays the failure, preserves the previous project on disk and successfully retries after the lock is released.",
+    "Save, Save As and Export are unavailable during saving; empty results disable Export. A separate fake-owner test verifies Save/Save As command and parameter forwarding and honors owner refusal without opening a file dialog.",
+    "The export action selects the correct source, parameter content and current result. Parameter CSV text is identical before and after navigation.",
+    "Hide/show and minimize/restore retain the same viewer, curve form, mode key and 26-31 Hz range. Removing refinement while hidden returns to the original result; reopening the saved project restores its chosen result. Closing a hidden owner releases the viewer model.",
+    "Both WPF workflows invoke actual footer buttons through automation peers on manually prepared offscreen windows. Save failure/retry, export page selection, returning viewer state, closing and footer bounds are checked at 720x540 and 760x600; export pages are rendered at 960x700. Representative screenshots were visually inspected.",
+    "Existing result switching, table copying, layout, export, navigation and refinement checks run in the full suite and both WPF workflows.",
+    "Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "This changes viewer actions only. Solver outputs, normalization, saved model fields and export schemas are unchanged; project format remains v40.",
+    "Curve form and zoom survive navigation within the same open viewer; they are not newly persisted in the project file. Explicitly closing the viewer ends that viewing session.",
+    "Save As forwarding is tested against a fake owner. Native file dialogs and physical keyboard input are not automated; routed command availability, propagation and the Escape binding are tested directly.",
+    "The existing page entry points were reviewed to call the tested ShowForReview method. Automated UI tests create the viewers offscreen rather than activating those entry points, to avoid disturbing the user's desktop.",
+    "Generated fixtures and isolated windows only; no actual hardware, user measurement file, user window or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.21-win-x64.validation.json",
+  "status": "passed"
+}

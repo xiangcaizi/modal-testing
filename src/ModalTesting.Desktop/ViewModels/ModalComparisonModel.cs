@@ -54,6 +54,7 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
     public abstract string? SelectedModeKey { get; set; }
     public abstract bool CompareOriginal { get; set; }
     public abstract bool CanCompareOriginal { get; }
+    internal abstract bool PrepareExport();
     public ModalPlotMode? SelectedMode
     {
         get => Modes.FirstOrDefault(m => m.Key == SelectedModeKey);

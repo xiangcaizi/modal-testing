@@ -18,6 +18,7 @@ public sealed class CommonComparisonModel : ModalComparisonModel
     public override string? SelectedModeKey { get => Source.CommonModeKey; set { if (value is not null) Source.CommonModeKey = value; } }
     public override bool CompareOriginal { get => Source.CommonCompareOriginal; set => Source.CommonCompareOriginal = value; }
     public override bool CanCompareOriginal => Source.CanCompareCommonOriginal;
+    internal override bool PrepareExport() => Source.PrepareCommonExport();
     public CommonComparisonModel(MainWindowViewModel source) : base(source) { Rebuild(); }
     protected override void SourceChanged(object? sender, PropertyChangedEventArgs e)
     {

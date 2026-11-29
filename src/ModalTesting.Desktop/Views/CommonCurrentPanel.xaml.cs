@@ -47,7 +47,7 @@ public partial class CommonCurrentPanel : UserControl
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasCommonCurrent: true } vm) return;
-        if (comparison is not null) { comparison.Activate(); return; }
+        if (comparison is not null) { comparison.ShowForReview(); return; }
         comparison = new(new CommonComparisonModel(vm)) { Owner = Window.GetWindow(this) };
         comparison.Closed += (_, _) => comparison = null;
         comparison.Show();

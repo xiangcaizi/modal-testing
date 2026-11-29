@@ -23,6 +23,7 @@ public sealed class SingleComparisonModel : ModalComparisonModel
     }
     public override bool CompareOriginal { get => Source.ShowSingleRefinementComparison; set => Source.ShowSingleRefinementComparison = value; }
     public override bool CanCompareOriginal => Source.CanCompareSingleOriginal;
+    internal override bool PrepareExport() => Source.PrepareCurrentDynamicsExport();
     public SingleComparisonModel(MainWindowViewModel source) : base(source) { Rebuild(); }
     protected override void SourceChanged(object? sender, PropertyChangedEventArgs e)
     {

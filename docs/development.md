@@ -55,6 +55,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.20 的 `ModalComparisonWindow` 使用共用 Grid 排版图卡：标题自动高度、幅相按剩余高度分配，单曲线隐藏第二行。保留绘图区最小高度（幅相各 125、单图 250 个 WPF 逻辑单位），与 UniformGrid／ScrollViewer 配合；布局测量决定何时滚动。`ModalPlotCard` 不再按窗口总高减常数或设置固定图高。`ModalViewerLayoutWorkflowTests` 覆盖七种结果组合和三条路径的 80 字标签、五种曲线、720×540／720×800／1280×1100 布局、缩放保留、移除、保存重开与 CSV 原文一致。两套 WPF 入口调用 `ModalViewerLayoutUiValidation` 操作实际选择器，核对长标题和滚动到底部可到达最后一张图；只使用生成工程与离屏窗口。
 
+0.77.21 的联动图窗把 Save／SaveAs 路由到所属 MainWindow，沿用保存、另存与旧工程升级流程；显示工程状态及本图窗发起的保存错误。PrepareExport 由单条／共同适配器调用既有领域入口。导出时隐藏图窗，再打开使用 ShowForReview 恢复原窗口、曲线形式、模态与缩放；关闭时解除模型及保存状态订阅。ModalViewerActionWorkflowTests 覆盖七种结果组合的真实保存、文件占用失败与重试、导出 CSV 一致性、忙碌禁用、原结果回退、重开工程、无结果禁用、最小化恢复及关闭释放。另存命令使用假 owner 验证转发，不弹出文件对话框。ModalViewerActionUiValidation 使用三条路径的实际离屏按钮检查保存／导出／关闭及小窗口错误布局；不访问用户文件、设备或剪贴板。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

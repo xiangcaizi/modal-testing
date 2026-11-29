@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using ModalTesting.Desktop.ViewModels;
 
@@ -8,20 +9,27 @@ namespace ModalTesting.Desktop.Views;
 
 public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
 {
+    public static RoutedUICommand ExportCurrentCommand { get; } = new("导出当前结果", nameof(ExportCurrentCommand), typeof(ModalComparisonWindow));
     public event PropertyChangedEventHandler? PropertyChanged;
     public ModalComparisonModel Model { get; }
     private int plotColumns = 2;
     private bool modeSelectionQueued;
+    private WindowState restoreState;
+    private bool savingFromViewer;
+    private string saveError = "";
+    public string SaveError => saveError;
     public int PlotColumns => plotColumns;
     public ModalComparisonWindow(ModalComparisonModel model)
     {
         Model = model; InitializeComponent(); DataContext = Model;
         Model.PropertyChanged += ModelChanged;
-        Closed += (_, _) => { Model.PropertyChanged -= ModelChanged; DataContext = null; Model.Dispose(); };
+        Model.Source.PropertyChanged += SaveStateChanged;
+        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) restoreState = WindowState; };
+        Closed += (_, _) => { Model.PropertyChanged -= ModelChanged; Model.Source.PropertyChanged -= SaveStateChanged; DataContext = null; Model.Dispose(); };
     }
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Model.Cards)) UpdateColumns();
+        if (e.PropertyName == nameof(Model.Cards)) { UpdateColumns(); CommandManager.InvalidateRequerySuggested(); }
         if (e.PropertyName is nameof(Model.Modes) or nameof(Model.SelectedMode)) QueueModeSelection();
     }
     private void QueueModeSelection()
@@ -46,5 +54,52 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
         if (count == plotColumns) return;
         plotColumns = count; PropertyChanged?.Invoke(this, new(nameof(PlotColumns)));
     }
-    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    public void ShowForReview()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = restoreState;
+        if (!IsVisible) Show();
+        QueueModeSelection();
+        if (ShowActivated) Activate();
+    }
+    private void CanForwardProjectCommand(object sender, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = Owner is { IsVisible: true } owner && e.Command is RoutedCommand command && command.CanExecute(e.Parameter, owner);
+        e.Handled = true;
+    }
+    private void ForwardProjectCommand(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (Owner is { IsVisible: true } owner && e.Command is RoutedCommand command && command.CanExecute(e.Parameter, owner))
+        {
+            savingFromViewer = true; SetSaveError("");
+            command.Execute(e.Parameter, owner);
+            // A cancelled Save As dialog may return without starting a save operation.
+            if (!Model.Source.IsBusy) savingFromViewer = false;
+        }
+        e.Handled = true;
+    }
+    private void SaveStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.ErrorMessage) && (savingFromViewer || Model.Source.ErrorMessage.Length == 0))
+            SetSaveError(Model.Source.ErrorMessage);
+        if (e.PropertyName == nameof(MainWindowViewModel.IsBusy) && !Model.Source.IsBusy) savingFromViewer = false;
+    }
+    private void SetSaveError(string value)
+    {
+        if (saveError == value) return;
+        saveError = value; PropertyChanged?.Invoke(this, new(nameof(SaveError)));
+    }
+    private void CanExportCurrent(object sender, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = Owner is { IsVisible: true, IsEnabled: true } && !Model.Source.IsBusy && Model.Cards.Count > 0;
+        e.Handled = true;
+    }
+    private void ExportCurrent(object sender, ExecutedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (Owner is not { IsVisible: true, IsEnabled: true } owner || !Model.PrepareExport()) return;
+        // Keep curve form and frequency zoom available when the user returns from the export page.
+        Hide();
+        if (owner.ShowActivated) owner.Activate();
+    }
+    private void CloseWindow(object sender, ExecutedRoutedEventArgs e) { e.Handled = true; Close(); }
 }

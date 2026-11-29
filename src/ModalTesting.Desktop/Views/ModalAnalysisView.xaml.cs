@@ -58,7 +58,7 @@ public partial class ModalAnalysisView : UserControl
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasAdvancedReconstruction: true } vm) return;
-        if (comparison is not null) { comparison.Activate(); return; }
+        if (comparison is not null) { comparison.ShowForReview(); return; }
         comparison = new(new SingleComparisonModel(vm)) { Owner = Window.GetWindow(this) };
         comparison.Closed += (_, _) => comparison = null;
         comparison.Show();
