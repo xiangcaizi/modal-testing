@@ -29,7 +29,7 @@
     <Button x:Name="ApplyViewRange" Content="应用" Command="{Binding ApplyViewRangeCommand}" Margin="0,0,8,8" ToolTip="应用查看频段（Enter）。"/>
     <Button x:Name="LocateMode" Content="定位模态" Command="{Binding LocateModeCommand}" Margin="0,0,8,8" ToolTip="保留当前频段宽度，将所选模态移到图中；接近边界时自动贴边。"/>
     <Button x:Name="PreviousView" Content="上一频段" Command="{Binding PreviousViewCommand}" Margin="0,0,8,8" ToolTip="返回上一个查看频段（Alt+←），保留纵轴缩放。"/>
-    <Button Content="重置缩放" Command="{Binding ResetCommand}" Margin="0,0,0,8" ToolTip="恢复完整计算频段与各图纵轴范围。"/>
+    <Button Content="重置缩放" Command="{Binding ResetCommand}" Margin="0,0,0,8" ToolTip="恢复完整计算频段，并清除各曲线形式的纵轴缩放。"/>
    </WrapPanel>
    <TextBlock x:Name="ViewRangeError" Text="{Binding ViewRangeError}" TextWrapping="Wrap" Foreground="#B3261E" AutomationProperties.LiveSetting="Polite">
     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>

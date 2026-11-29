@@ -61,6 +61,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.23 使用 ModalViewHistory 记录联动图窗的频率范围，最多 32 步；连续轴变化间隔不超过 500 ms 时合并。显式应用／定位／重置和返回操作结束连续分组，重复范围不入栈。查看历史只在当前窗口内存在，同一输入重建图卡保留，新输入重置；返回通过原 LinkedFrequencyPlots 同步各图，不修改纵轴或源模型。ModalViewHistoryWorkflowTests 覆盖七种结果组合、精度、重复与连续操作、重置返回、草稿撤回、切换／移除、同工程重开、新输入清理和 CSV 一致；时钟可注入以确定性检查合并边界与容量。ModalViewerActionWorkflowTests 另外检查三个入口在导入取消和直接保存后无需额外输入即可恢复实际按钮。两项 WPF 入口调用 ModalViewHistoryUiValidation 检查实际按钮、Alt+Left 绑定、隐藏再显示、紧凑／宽窗口。全部使用生成工程与离屏窗口。
 
+0.77.24 的 `ModalComparisonModel.VerticalView` 按通道标识与曲线分量保留显式纵轴缩放，幅相组合与独立幅值／相位共用分量键。只记录轴变化事件，不把默认自动范围固化；重建图卡前解除旧轴订阅，构造后恢复手动范围。同输入结果／叠加／形式切换保留，输入变化、空结果与释放清空；全局重置也清除隐藏曲线形式，轴自身重置仅清除对应分量。`ModalVerticalViewWorkflowTests` 覆盖七种结果组合、独立范围、旧轴释放、切换与移除、保存重开、CSV 原文一致及自动范围恢复。`ModalVerticalViewUiValidation` 由两套 WPF 回归调用，检查真实形式／结果选择器、叠加、隐藏返回与重置按钮，并渲染小／宽窗口；全部使用生成工程和离屏窗口。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

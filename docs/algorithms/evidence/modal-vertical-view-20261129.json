@@ -1,0 +1,53 @@
+{
+  "release": "0.77.24",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "b116f4270b0e2bd749e3a03538d330ee0c6a5fc2",
+  "finding": "The shared linked viewer rebuilt plots when changing presentation, result or original overlay. Horizontal frequency limits survived, but manually adjusted ordinate limits were lost. All seven original/refined test combinations reproduced this before the fix.",
+  "implementation": [
+    "Remember explicit ordinate zoom/pan per measurement channel and curve component in ModalComparisonModel.VerticalView. Paired amplitude/phase and standalone views share the corresponding component ranges; real and imaginary ranges stay separate.",
+    "Preserve manual ranges through same-input result/presentation/overlay changes, refinement removal and hide/show. Leave untouched axes automatic rather than caching their calculated limits.",
+    "Reset Zoom clears all cached ordinate ranges, including hidden presentations, and invokes the existing full frequency/ordinate reset. An individual ordinate Reset clears only its own channel/component. Previous Band continues to restore frequency only.",
+    "Detach discarded axes before plot rebuilding. Clear state on changed input, empty results or disposal. Keep the state local to the open viewer; update the existing reset tooltip without adding controls."
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-vertical-before/before_net10.0_20261129134959.trx",
+    "before_passed": 0,
+    "before_failed": 7,
+    "targeted_report": "artifacts/test-results/modal-vertical-targeted/after_net10.0_20261129135037.trx",
+    "targeted_passed": 7,
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalVerticalViewWorkflowTests.cs",
+    "new_cases_in_full_run": 7,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-vertical-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-vertical\" --results-directory artifacts/test-results/modal-vertical-final",
+    "total_passed": 1818,
+    "core": 208,
+    "storage": 404,
+    "integration": 749,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-vertical-final/modal-vertical_net10.0_20261129135451.trx",
+      "artifacts/test-results/modal-vertical-final/modal-vertical_net10.0_20261129135457.trx",
+      "artifacts/test-results/modal-vertical-final/modal-vertical_net10.0_20261129135628.trx",
+      "artifacts/test-results/modal-vertical-final/modal-vertical_net10.0_20261129135657.trx",
+      "artifacts/test-results/modal-vertical-final/modal-vertical_net10.0_20261129135705.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261129-055350/report.json", "screenshots": 80, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261129-055350/report.json", "screenshots": 153, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Seven original/refined combinations cover independent per-channel and per-component ranges, paired/standalone switching, result/overlay changes and refinement removal. A discarded real-axis zoom does not overwrite the current saved range, verifying event detachment.",
+    "Same-project save/reopen preserves the open viewer's ranges. Exported curve CSV text is identical before/after. View-only changes preserve source result identity and clean project state. Another generated input restores automatic limits.",
+    "Individual ordinate Reset affects only its channel/component; global Reset clears currently hidden forms as well. Automatic limits are compared with a fresh reference model. Previous Band does not revive old ordinate zoom.",
+    "Both WPF workflows use actual form/result selectors, original-overlay checkbox and reset button across single, shared-pole and matrix paths. Hide/show retains limits; reset restores the hidden standalone phase scale. New 720x540 and 1280x900 screenshots were rendered; representative amplitude, phase and paired views were visually inspected.",
+    "Full regression, both UI workflows and normal Debug solution rebuild passed. The normal rebuild completed with zero warnings and errors. Existing save/retry, navigation, parameter/export and frequency-history checks continue to pass."
+  ],
+  "limits": [
+    "Ordinate state is session-local and is not persisted in project files. Switching inputs or closing the viewer clears it. Solver outputs, normalization, export schemas and project format v40 are unchanged.",
+    "Generated fixtures and isolated offscreen windows only; no actual hardware, user measurement files, user windows or system clipboard access. UI automation invokes controls locally rather than sending desktop input."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.24-win-x64.validation.json",
+  "status": "passed"
+}

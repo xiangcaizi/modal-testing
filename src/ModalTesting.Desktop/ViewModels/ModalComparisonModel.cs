@@ -71,7 +71,7 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     public RelayCommand ResetCommand { get; }
     protected ModalComparisonModel(MainWindowViewModel source)
     {
-        Source = source; ResetCommand = new(() => ChangeView(() => linked?.Reset()), () => Cards.Count > 0);
+        Source = source; ResetCommand = new(ResetViewerZoom, () => Cards.Count > 0);
         ApplyViewRangeCommand = new(ApplyViewRange, () => HasViewRange && ViewRangeError.Length == 0);
         PreviousViewCommand = new(PreviousView, () => HasViewRange && viewHistory.CanGoBack);
         LocateModeCommand = new(LocateMode, () => HasViewRange && SelectedMode is { } m &&
@@ -91,6 +91,8 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     {
         var next = Snapshot();
         var sameInput = next is not null && snapshot?.Fingerprint == next.Fingerprint && snapshot.MinimumHz == next.MinimumHz && snapshot.MaximumHz == next.MaximumHz;
+        DetachVerticalViews();
+        if (!sameInput) verticalViews.Clear();
         // WPF keeps selection by item identity. Reuse unchanged choices across repeated source notifications.
         var results = ResultChoices().Select(r => Results.FirstOrDefault(old => old == r) ?? r).ToArray();
         var modes = ModeChoices().Select(m =>
@@ -120,6 +122,7 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
             ModalResultPlots.MarkMode(primary, SelectedMode, showLabel: false);
             return new ModalPlotCard(c, primary, phase);
         }).ToArray() ?? [];
+        AttachVerticalViews();
         if (next is not null)
         {
             linked = new(Plots(), next.MinimumHz, next.MaximumHz);
@@ -135,5 +138,9 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
         ResetCommand.Refresh();
     }
     protected void Notify(string name) => PropertyChanged?.Invoke(this, new(name));
-    public void Dispose() { Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); viewHistory.Reset(null); }
+    public void Dispose()
+    {
+        Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); DetachVerticalViews();
+        viewHistory.Reset(null); verticalViews.Clear();
+    }
 }
