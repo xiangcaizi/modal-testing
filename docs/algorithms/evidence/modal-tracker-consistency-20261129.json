@@ -1,0 +1,72 @@
+{
+  "release": "0.77.17",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "a7ab775906e0b958e0854f41672c9d27a071301f",
+  "changes": [
+    {
+      "problem": "Single main plots snapped to stored points, but linked plots, common results and original overlays allowed linearly interpolated tracker values. A 27 Hz / 179-degree sample and a 28 Hz / -179-degree sample produced an invented 27.5 Hz / 0-degree reading.",
+      "implementation": "Share ModalResultPlots.ConfigureTracker across main results, linked windows, overlays, real-modal plots, legacy shared/matrix plots and saved single-analysis views. Disable tracker interpolation and preserve settings in saved-plot snapshots."
+    },
+    {
+      "problem": "Tracker labels and units differed between modal views.",
+      "implementation": "Show the series name, frequency in Hz, curve quantity and unit. Phase uses degrees; displacement/force components and residual magnitude use m/N. Render at most 12 significant digits. The generic analysis preview retains its actual source unit."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-tracker-before/before.trx",
+    "before": {
+      "failed": 8,
+      "passed": 0
+    },
+    "initial_fix_report": "artifacts/test-results/modal-tracker-after/after.trx",
+    "targeted_report": "artifacts/test-results/modal-tracker-after/expanded.trx",
+    "targeted_passed": 8,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-tracker-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-tracker\" --results-directory artifacts/test-results/modal-tracker-final",
+    "total_passed": 1757,
+    "core": 208,
+    "storage": 404,
+    "integration": 688,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-tracker-final/modal-tracker_net10.0_20261129100345.trx",
+      "artifacts/test-results/modal-tracker-final/modal-tracker_net10.0_20261129100351.trx",
+      "artifacts/test-results/modal-tracker-final/modal-tracker_net10.0_20261129100440.trx",
+      "artifacts/test-results/modal-tracker-final/modal-tracker_net10.0_20261129100510.trx",
+      "artifacts/test-results/modal-tracker-final/modal-tracker_net10.0_20261129100519.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-020233/report.json",
+      "screenshots": 55,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-020233/report.json",
+      "screenshots": 104,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Actual OxyPlot render transforms and hit tests reproduce the phase-wrap midpoint error before the fix and return a stored point after it.",
+    "Seven original/refined combinations perform numerical refinement where applicable and verify five linked presentations, main plot forms, residuals and original overlays.",
+    "Tracker values correspond to stored plotted points. Labels include the quantity, frequency and correct unit. No numeric sample arrays are rewritten.",
+    "Changing presentation and reading plots preserves the current result object and identical curve CSV content; save/reopen and saved single-analysis plot snapshots retain tracking semantics.",
+    "Legacy shared/matrix plots and single real-modal plots use the same rules.",
+    "Both isolated WPF workflows display actual OxyPlot trackers after switching the curve selector. Chinese tracker text and units are rendered at 760x600; screenshots were visually inspected.",
+    "Existing paired WPF regressions cover result switching, refinement removal, current selection, save/reopen, table copy and export agreement.",
+    "Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "Only tracker selection and displayed labels change. Curve geometry, algorithms, modal parameters, normalization and export values are unchanged.",
+    "Snapping and longer numeric labels do not increase frequency resolution. Full numerical precision remains available through exports.",
+    "No actual device, user measurement file or system clipboard access. Verification uses generated fixtures and isolated windows.",
+    "Project format remains v40; no export schema changes."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.17-win-x64.validation.json",
+  "status": "passed"
+}

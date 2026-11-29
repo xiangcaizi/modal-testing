@@ -98,6 +98,7 @@ public sealed partial class MainWindowViewModel
             plot.Axes.Add(new LinearAxis { Position=AxisPosition.Bottom,Title="频率 (Hz)" });
             plot.Axes.Add(new LinearAxis { Position=AxisPosition.Left,Title=PolyCurve=="相位"?"相位 (°)":PolyCurve+" (m/N)" });
             var measured=new LineSeries { Title="实测" };var fitted=new LineSeries { Title="实模态",LineStyle=LineStyle.Dash };
+            ModalResultPlots.ConfigureTracker(measured, PolyCurve); ModalResultPlots.ConfigureTracker(fitted, PolyCurve);
             for(var k=0;k<fit.Input.Frequencies.Count;k++)
             {
                 var f=fit.Input.Frequencies[k];measured.Points.Add(new(f,ModalCurveValue(fit.Input.Values[cell.Index][k],PolyCurve)));

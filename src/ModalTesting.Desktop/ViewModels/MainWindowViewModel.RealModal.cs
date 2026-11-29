@@ -116,6 +116,7 @@ public sealed partial class MainWindowViewModel
             foreach(var (name,points,color) in new[]{("实测",baseline.Band,OxyColor.Parse("#64748B")),("实模态",fit.Samples,OxyColor.Parse("#147D64"))})
             {
                 var series=new LineSeries{Title=name,Color=color,StrokeThickness=1.5};
+                ModalResultPlots.ConfigureTracker(series, AnalysisCurve.Label);
                 foreach(var s in points) series.Points.Add(new(s.FrequencyHz,kind switch {CurveKind.Phase=>s.Magnitude==0?double.NaN:s.Value.Phase*180/Math.PI,CurveKind.Real=>s.Value.Real,CurveKind.Imaginary=>s.Value.Imaginary,_=>s.Magnitude}));
                 plot.Series.Add(series);
             }

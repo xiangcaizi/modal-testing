@@ -186,7 +186,7 @@ public sealed partial class MainWindowViewModel
             {
                 var plot=new PlotModel{Title=point.Name+(residual ? " · 复数残差幅值" : " · 输入与共享极点重构"),TitleFontSize=14,DefaultFont="Microsoft YaHei UI",Background=OxyColors.White};
                 plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)"});plot.Axes.Add(new LinearAxis{Position=AxisPosition.Left,Title=residual ? "幅值 (m/N)" : SharedCurve == "相位" ? "相位 (°)" : SharedCurve + " (m/N)",StringFormat="G4"});
-                void Add(string title,IEnumerable<FrfSample> values,OxyColor color){var series=new LineSeries{Title=title,Color=color,LineStyle=title=="重构" ? LineStyle.Dash : LineStyle.Solid};foreach(var v in values)series.Points.Add(new(v.FrequencyHz,residual ? v.Magnitude : ModalCurveValue(v.Value,SharedCurve)));plot.Series.Add(series);}
+                void Add(string title,IEnumerable<FrfSample> values,OxyColor color){var series=new LineSeries{Title=title,Color=color,LineStyle=title=="重构" ? LineStyle.Dash : LineStyle.Solid};ModalResultPlots.ConfigureTracker(series,residual ? "残差幅值" : SharedCurve);foreach(var v in values)series.Points.Add(new(v.FrequencyHz,residual ? v.Magnitude : ModalCurveValue(v.Value,SharedCurve)));plot.Series.Add(series);}
                 Add(residual ? "残差" : "输入",residual ? channel.ResidualSamples : channel.Band,OxyColor.Parse("#2458A6"));
                 if(!residual){plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopRight});Add("重构",channel.Samples,OxyColor.Parse("#B76816"));}
                 if(r.Refinement is { } refined)

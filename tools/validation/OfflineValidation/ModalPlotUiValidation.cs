@@ -61,6 +61,7 @@ internal static partial class Program
             plots[0].Axes[0].Zoom(samples[240].FrequencyHz, samples[285].FrequencyHz);
             foreach (var p in plots) p.InvalidatePlot(false);
             shot = Path.Combine(output, prefix + "-phase-gap-linked.png"); await RenderVersionWindow(viewer, shot, 1200, 820); images.Add(shot);
+            await ValidateModalTracker(viewer, prefix, output, images);
         }
         finally { viewer.Close(); }
 

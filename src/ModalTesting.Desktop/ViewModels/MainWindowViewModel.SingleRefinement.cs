@@ -179,6 +179,8 @@ public sealed partial class MainWindowViewModel
         var samples = baseline.Samples;
         var line = new LineSeries { Title = name, Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot, StrokeThickness = 1.8 };
         var residual = new LineSeries { Title = name + "残差", Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot };
+        ModalResultPlots.ConfigureTracker(line, AnalysisCurve.Label);
+        ModalResultPlots.ConfigureTracker(residual, "残差幅值");
         for (var k = 0; k < samples.Count; k++)
         {
             var s = samples[k]; var row = new AnalysisInputRow(s.FrequencyHz, s.Value);

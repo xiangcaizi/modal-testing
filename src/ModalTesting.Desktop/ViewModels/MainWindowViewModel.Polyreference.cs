@@ -326,6 +326,7 @@ public sealed partial class MainWindowViewModel
             plot.Axes[1].Title = PolyCurve == "相位" ? "相位 (°)" : PolyCurve + " (m/N)";
             double Y(Complex value) => ModalCurveValue(value, PolyCurve);
             var actual = new LineSeries { Title = "输入" }; var fitted = new LineSeries { Title = "重构", LineStyle = LineStyle.Dash }; var delta = new LineSeries();
+            ModalResultPlots.ConfigureTracker(actual, PolyCurve); ModalResultPlots.ConfigureTracker(fitted, PolyCurve); ModalResultPlots.ConfigureTracker(delta, "残差幅值");
             for (var k = 0; k < result.Scan.Input.Frequencies.Count; k++)
             {
                 var f = result.Scan.Input.Frequencies[k]; var h = result.Scan.Input.Values[cell.Index][k]; actual.Points.Add(new(f, Y(h)));

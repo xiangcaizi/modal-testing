@@ -347,8 +347,8 @@ public sealed partial class MainWindowViewModel
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
         void Add(string name, IEnumerable<AnalysisInputRow> rows, OxyColor color, LineStyle style)
         {
-            var line = new LineSeries { Title = name, Color = color, LineStyle = style, StrokeThickness = 1.7, CanTrackerInterpolatePoints = false,
-                TrackerFormatString = "{0}\n频率: {2:0.######} Hz\n数值: {4:G8}" };
+            var line = new LineSeries { Title = name, Color = color, LineStyle = style, StrokeThickness = 1.7 };
+            ModalResultPlots.ConfigureTracker(line, residual ? "残差幅值" : AnalysisCurve.Label, unit);
             foreach (var row in rows)
             {
                 var value = residual ? row.Magnitude : AnalysisCurve.Kind switch

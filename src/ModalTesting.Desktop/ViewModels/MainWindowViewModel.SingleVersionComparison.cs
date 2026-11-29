@@ -112,6 +112,7 @@ public sealed partial class MainWindowViewModel
             void Add(PlotModel plot, string title, string color, LineStyle style, Func<VersionCurveSample, double?> value)
             {
                 var series = new LineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style, StrokeThickness = 1.6 };
+                ModalResultPlots.ConfigureTracker(series, ReferenceEquals(plot, VersionResidualPlot) ? "残差幅值" : VersionCurve);
                 foreach (var r in rows) series.Points.Add(value(r) is { } y && double.IsFinite(y) ? new(r.FrequencyHz, y) : DataPoint.Undefined);
                 plot.Series.Add(series);
             }
@@ -132,7 +133,8 @@ public sealed partial class MainWindowViewModel
             Minimum = double.IsFinite(axis.ActualMinimum) ? axis.ActualMinimum : axis.Minimum, Maximum = double.IsFinite(axis.ActualMaximum) ? axis.ActualMaximum : axis.Maximum });
         copy.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal });
         foreach (var series in source.Series.OfType<LineSeries>())
-        { var line = new LineSeries { Title = series.Title, Color = series.Color, LineStyle = series.LineStyle, StrokeThickness = series.StrokeThickness }; line.Points.AddRange(series.Points); copy.Series.Add(line); }
+        { var line = new LineSeries { Title = series.Title, Color = series.Color, LineStyle = series.LineStyle, StrokeThickness = series.StrokeThickness,
+            CanTrackerInterpolatePoints = series.CanTrackerInterpolatePoints, TrackerFormatString = series.TrackerFormatString }; line.Points.AddRange(series.Points); copy.Series.Add(line); }
         return copy;
     }
     public async Task<bool> ExportSingleVersionComparisonAsync(string path, bool candidates, bool overwrite = false)

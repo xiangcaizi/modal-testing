@@ -22,6 +22,12 @@ internal static class CommonModalPlots
 
 internal static class ModalResultPlots
 {
+    internal static void ConfigureTracker(LineSeries series, string curve, string unit = "m/N")
+    {
+        // Read stored frequency bins; interpolating wrapped phase can invent a 0-degree crossing.
+        series.CanTrackerInterpolatePoints = false;
+        series.TrackerFormatString = "{0}\n频率: {2:G12} Hz\n" + curve + ": {4:G12} " + (curve == "相位" ? "°" : unit);
+    }
     internal static double Component(Complex value, string curve) => curve switch
     {
         "相位" => value.Magnitude == 0 ? double.NaN : value.Phase * 180 / Math.PI,
@@ -40,6 +46,7 @@ internal static class ModalResultPlots
         void Add(string name, IEnumerable<FrfSample> samples, OxyColor color, LineStyle style)
         {
             var series = new LineSeries { Title = name, Color = color, LineStyle = style };
+            ConfigureTracker(series, residual ? "残差幅值" : curve);
             foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, residual ? s.Magnitude : Component(s.Value, curve)));
             plot.Series.Add(series);
         }
