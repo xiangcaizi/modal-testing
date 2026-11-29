@@ -1,0 +1,63 @@
+{
+  "release": "0.77.20",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "4f350d32fa215488870c6de00c23f1b22a9cf6fb",
+  "problem": "The shared modal viewer stretched its card containers but kept the actual plots at fixed heights. At 1280x1100 the gap from the last plot to the viewport bottom was 312 logical units for single FRFs, 602 for two shared FRFs, and 143 for the four-channel matrix fixture, instead of the roughly 21 units of card padding and margin.",
+  "implementation": [
+    "Replace each card's fixed-height StackPanel with a Grid: automatic heading height, remaining plot space divided between amplitude and phase, and no second row in single-form views.",
+    "Use WPF measurement and the existing UniformGrid/ScrollViewer to stretch plots when space permits and scroll when their minimum sizes cannot fit. Each paired plot has a 125-unit minimum; a single plot has a 250-unit minimum.",
+    "Remove window-height subtraction, upper height cap and per-card resize notifications from ModalPlotCard. Single and common adapters use the same layout and retain their own data/parameter semantics.",
+    "Extend generated fixtures to include 80-character measurement and point labels, preserving matching physical coordinates on both sides of matrix FRFs."
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-layout-before/before-plot-area_net10.0_20261129115859.trx",
+    "before": { "failed": 7, "passed": 0 },
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalViewerLayoutWorkflowTests.cs",
+    "workflow_cases_in_full_run": 10,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-layout-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-layout\" --results-directory artifacts/test-results/modal-layout-final",
+    "total_passed": 1784,
+    "core": 208,
+    "storage": 404,
+    "integration": 715,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-layout-final/modal-layout_net10.0_20261129120655.trx",
+      "artifacts/test-results/modal-layout-final/modal-layout_net10.0_20261129120701.trx",
+      "artifacts/test-results/modal-layout-final/modal-layout_net10.0_20261129120819.trx",
+      "artifacts/test-results/modal-layout-final/modal-layout_net10.0_20261129120849.trx",
+      "artifacts/test-results/modal-layout-final/modal-layout_net10.0_20261129120858.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-040547/report.json",
+      "screenshots": 65,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-040547/report.json",
+      "screenshots": 125,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined result combinations plus long-label single, shared-complex and matrix-real cases exercise all five curve forms at 720x540, 720x800 and 1280x1100.",
+    "Assertions measure actual PlotView bounds, not just their stretched containers. Plots fill available space, keep minimum heights and remain reachable at the bottom of the scroll viewport. One/two-column transitions remain correct.",
+    "Repeated resizing and curve-form changes preserve the viewed modal key, linked 26-31 Hz range, source result object, clean saved state and identical curve CSV text.",
+    "Save/reopen, switching to original results, removing refinement and creating an empty project keep the viewer layout coherent.",
+    "Actual offscreen WPF result/curve selectors exercise long headings, paired and single plots, wide windows and scrolling in minimum-size windows. Representative final screenshots were visually inspected.",
+    "Existing paired presentation, table copying, export, navigation and refinement tests run in the full suite and both WPF workflows.",
+    "Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "This changes viewer layout only. Solver outputs, normalization, parameter meanings, saved data and export schemas are unchanged; project format remains v40.",
+    "Small windows and many FRFs may still require scrolling so plots and full labels remain readable. No claim that all channels fit on one screen.",
+    "Generated fixtures and isolated windows only; no actual hardware, user measurement file or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.20-win-x64.validation.json",
+  "status": "passed"
+}

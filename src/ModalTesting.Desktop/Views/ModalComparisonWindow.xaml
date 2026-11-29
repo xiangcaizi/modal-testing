@@ -17,17 +17,21 @@
    </WrapPanel>
    <WrapPanel Margin="0,0,0,8"><CheckBox Content="叠加原重构" IsChecked="{Binding CompareOriginal}" IsEnabled="{Binding CanCompareOriginal}" Margin="0,0,18,0"/><TextBlock Text="{Binding SelectedModeLabel}" VerticalAlignment="Center"/></WrapPanel>
   </StackPanel>
-  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <ScrollViewer x:Name="PlotViewport" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <ItemsControl x:Name="PlotCards" ItemsSource="{Binding Cards}">
     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding PlotColumns,ElementName=ComparisonWindow}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate><DataTemplate>
      <Border BorderBrush="#DCE3EC" BorderThickness="1" Background="White" CornerRadius="5" Padding="10" Margin="0,0,10,10">
-      <StackPanel>
-       <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-       <TextBlock Text="{Binding Detail}" Foreground="#526278" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
-       <oxy:PlotView Model="{Binding Primary}" Height="{Binding PrimaryHeight}"/>
-       <oxy:PlotView Model="{Binding Phase}" Height="{Binding PhaseHeight}" Visibility="{Binding HasPhase,Converter={StaticResource VisibleWhen}}"/>
-      </StackPanel>
+      <Grid>
+       <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="62*"/>
+        <RowDefinition><RowDefinition.Style><Style TargetType="RowDefinition"><Setter Property="Height" Value="0"/><Style.Triggers><DataTrigger Binding="{Binding HasPhase}" Value="True"><Setter Property="Height" Value="38*"/></DataTrigger></Style.Triggers></Style></RowDefinition.Style></RowDefinition>
+       </Grid.RowDefinitions>
+       <StackPanel><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock Text="{Binding Detail}" Foreground="#526278" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/></StackPanel>
+       <oxy:PlotView Grid.Row="1" Model="{Binding Primary}"><oxy:PlotView.Style><Style TargetType="oxy:PlotView"><Setter Property="MinHeight" Value="125"/><Style.Triggers><DataTrigger Binding="{Binding HasPhase}" Value="False"><Setter Property="MinHeight" Value="250"/></DataTrigger></Style.Triggers></Style></oxy:PlotView.Style></oxy:PlotView>
+       <oxy:PlotView Grid.Row="2" Model="{Binding Phase}" MinHeight="125" Visibility="{Binding HasPhase,Converter={StaticResource VisibleWhen}}"/>
+      </Grid>
      </Border>
     </DataTemplate></ItemsControl.ItemTemplate>
    </ItemsControl>

@@ -32,20 +32,11 @@ public sealed record ModalPlotChannel(MeasurementDefinition Definition, string R
 }
 public sealed record ModalPlotSnapshot(string Fingerprint, double MinimumHz, double MaximumHz, string Label,
     IReadOnlyList<ModalPlotChannel> Channels);
-public sealed record ModalPlotCard(ModalPlotChannel Channel, PlotModel Primary, PlotModel? Phase, bool Single) : INotifyPropertyChanged
+public sealed record ModalPlotCard(ModalPlotChannel Channel, PlotModel Primary, PlotModel? Phase)
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
     public string Title => Channel.Response + " ← " + Channel.Excitation;
     public string Detail => Channel.Name + (Channel.ErrorPercent is { } e ? $" · 误差 {e:G5}%" : " · 误差不可用");
     public bool HasPhase => Phase is not null;
-    private double availableHeight = 480;
-    public double PrimaryHeight => Single ? HasPhase ? availableHeight - PhaseHeight : availableHeight : HasPhase ? 155 : 270;
-    public double PhaseHeight => Single ? Math.Max(125, availableHeight * .38) : 115;
-    internal void Resize(double windowHeight)
-    {
-        availableHeight = Math.Clamp(windowHeight - 280, 250, 560);
-        PropertyChanged?.Invoke(this, new(nameof(PrimaryHeight))); PropertyChanged?.Invoke(this, new(nameof(PhaseHeight)));
-    }
 }
 
 /// <summary>Shared single-/multi-FRF viewing behavior; adapters retain their own result semantics.</summary>
@@ -121,7 +112,7 @@ public abstract class ModalComparisonModel : INotifyPropertyChanged, IDisposable
                 ModalResultPlots.MarkMode(phase, SelectedMode, showLabel: false);
             }
             ModalResultPlots.MarkMode(primary, SelectedMode, showLabel: false);
-            return new ModalPlotCard(c, primary, phase, next.Channels.Count == 1);
+            return new ModalPlotCard(c, primary, phase);
         }).ToArray() ?? [];
         if (next is not null)
         {

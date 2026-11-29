@@ -42,7 +42,6 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
     private void WindowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateColumns();
     private void UpdateColumns()
     {
-        foreach (var card in Model.Cards) card.Resize(ActualHeight);
         var count = ActualWidth >= 1000 && Model.Cards.Count > 1 ? 2 : 1;
         if (count == plotColumns) return;
         plotColumns = count; PropertyChanged?.Invoke(this, new(nameof(PlotColumns)));

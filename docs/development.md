@@ -53,6 +53,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.19 的 `ResultTableSort` 共用于单条参数表及共同参数／分量／误差表。排序状态以列对象和方向保存，支持 Shift 多列优先级；ItemsSource 绑定启用 `NotifyOnTargetUpdated`，在 WPF 替换集合视图后恢复排序和表头箭头；共用 `SortableResultHeader` 显式显示方向，避免现有表头背景下方向不可见。页面脱离时的空 DataContext 不清除会话顺序，真实空结果清除；隐藏或移除的列不再参与排序。`ModalTableSortWorkflowTests` 覆盖七种结果组合、完整精度复制与 CSV 原文一致、模态定位、移除、保存重开、新建、多列及隐藏质量列。两套 WPF 入口调用 `ModalTableSortUiValidation` 操作实际列标题、结果及曲线选择器，检查不同窗口尺寸与页面返回。排序不写入工程，不调整模型编号或导出顺序。
 
+0.77.20 的 `ModalComparisonWindow` 使用共用 Grid 排版图卡：标题自动高度、幅相按剩余高度分配，单曲线隐藏第二行。保留绘图区最小高度（幅相各 125、单图 250 个 WPF 逻辑单位），与 UniformGrid／ScrollViewer 配合；布局测量决定何时滚动。`ModalPlotCard` 不再按窗口总高减常数或设置固定图高。`ModalViewerLayoutWorkflowTests` 覆盖七种结果组合和三条路径的 80 字标签、五种曲线、720×540／720×800／1280×1100 布局、缩放保留、移除、保存重开与 CSV 原文一致。两套 WPF 入口调用 `ModalViewerLayoutUiValidation` 操作实际选择器，核对长标题和滚动到底部可到达最后一张图；只使用生成工程与离屏窗口。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
