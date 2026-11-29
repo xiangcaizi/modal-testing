@@ -289,7 +289,7 @@
                     <TextBlock Text="{Binding CurrentBoundaryWarning}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
                         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
                     </TextBlock>
-                    <DataGrid x:Name="CurrentParametersTable" ItemsSource="{Binding CurrentEquivalentParameters}" SelectionUnit="Cell" SelectionMode="Extended" CurrentCellChanged="ParameterCellChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
+                    <DataGrid x:Name="CurrentParametersTable" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CurrentEquivalentParameters, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" CurrentCellChanged="ParameterCellChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="210">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="模态" Binding="{Binding Number}" Width="52"/>
                             <DataGridTextColumn Header="频率&#10;Hz" Binding="{Binding FrequencyHz, StringFormat=G7}" Width="*" MinWidth="72"/>

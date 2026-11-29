@@ -115,6 +115,22 @@
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="SortableResultHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+        <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+            <DockPanel>
+                <Path x:Name="ResultSortArrow" DockPanel.Dock="Right" Width="8" Height="5" Margin="6,0,0,0" VerticalAlignment="Center" Fill="{StaticResource MutedBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Ascending">
+                    <Setter TargetName="ResultSortArrow" Property="Visibility" Value="Visible" /><Setter TargetName="ResultSortArrow" Property="Data" Value="M 0,5 L 4,0 L 8,5 Z" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Descending">
+                    <Setter TargetName="ResultSortArrow" Property="Visibility" Value="Visible" /><Setter TargetName="ResultSortArrow" Property="Data" Value="M 0,0 L 4,5 L 8,0 Z" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="NumericCellText" TargetType="TextBlock">
         <Setter Property="TextWrapping" Value="NoWrap" />
         <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />

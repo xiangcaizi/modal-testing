@@ -12,6 +12,9 @@ public partial class CommonCurrentPanel : UserControl
     public CommonCurrentPanel()
     {
         InitializeComponent();
+        ResultTableSort.Enable(Parameters);
+        ResultTableSort.Enable(Components);
+        ResultTableSort.Enable(Errors);
         ResultTableCopy.Enable(Parameters, text => CopyStatus.Text = text);
         ResultTableCopy.Enable(Components, text => ComponentsCopyStatus.Text = text);
         Loaded += (_, _) => Observe();

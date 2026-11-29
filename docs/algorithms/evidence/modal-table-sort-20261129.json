@@ -1,0 +1,69 @@
+{
+  "release": "0.77.19",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "7cf477568ab51e1371aa0fd50601a5611bc224aa",
+  "changes": [
+    {
+      "problem": "Changing the single-modal curve form replaced the parameter collection and discarded the user's sort. Switching common original/refined results also discarded sorting.",
+      "implementation": "ResultTableSort retains column identity, direction and multi-column priority, restoring the collection view after binding target updates. Single parameters and common parameters, components and channel errors share this behavior. A detached page's null source preserves session preferences; actual empty results clear them. Hidden columns stop participating."
+    },
+    {
+      "problem": "Screenshots showed that the themed result headers did not visibly render the native sort direction even when SortDirection was populated.",
+      "implementation": "SortableResultHeader explicitly displays a small ascending/descending vector indicator on the four result tables. Existing header behavior and labels are retained."
+    }
+  ],
+  "tests": {
+    "before_report": "artifacts/test-results/modal-sort-before/before-reproduced_net10.0_20261129113643.trx",
+    "before": { "failed": 5, "passed": 2 },
+    "before_detail": "Three single-modal result kinds lost sorting after changing curve form; shared complex and matrix real-modal paths lost it after selecting original results. The two common-original paths without a result change already passed.",
+    "targeted_report": "artifacts/test-results/modal-sort-after/targeted_net10.0_20261129114049.trx",
+    "targeted_passed": 10,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-sort-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-sort\" --results-directory artifacts/test-results/modal-sort-final",
+    "total_passed": 1774,
+    "core": 208,
+    "storage": 404,
+    "integration": 705,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-sort-final/modal-sort_net10.0_20261129114343.trx",
+      "artifacts/test-results/modal-sort-final/modal-sort_net10.0_20261129114350.trx",
+      "artifacts/test-results/modal-sort-final/modal-sort_net10.0_20261129114456.trx",
+      "artifacts/test-results/modal-sort-final/modal-sort_net10.0_20261129114526.trx",
+      "artifacts/test-results/modal-sort-final/modal-sort_net10.0_20261129114534.trx"
+    ],
+    "after_header_style_integration_report": "artifacts/test-results/modal-sort-after/final-ui_net10.0_20261129114801.trx",
+    "after_header_style_integration_passed": 705
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-034654/report.json",
+      "screenshots": 59,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-034654/report.json",
+      "screenshots": 113,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven result combinations exercise actual WPF column-header click handling, curve changes, original/refined switching, save/reopen, refinement removal, page detach/reattach and new empty projects.",
+    "Sorting leaves the current model object, viewed mode key and clean saved state unchanged. Changing only curve form retains identical parameter CSV text. Copied numeric cells follow displayed row order with full precision and original mode numbers.",
+    "Common component sorting survives selecting another mode. Channel error sorting survives current-result changes without changing the viewed channel.",
+    "Switching matrix real-modal results to original removes the now-hidden mass column's sorting and does not resurrect it on returning to the refined result.",
+    "Multiple sort keys retain their priority across source replacement and column reordering; a plain click replaces prior keys.",
+    "Offscreen WPF workflows check actual result/curve selectors and header sort indicators at 960x700 and 760x600, including return from export. Final screenshots were visually inspected for visible sort arrows.",
+    "Normal Debug solution rebuild and isolated WPF harness build both completed with zero warnings and errors. Full integration was repeated after the header styling change."
+  ],
+  "limits": [
+    "Ordering is a session display preference, not a project setting. CSV retains canonical mode/channel ordering; copying uses displayed order. Neither changes parameter values or numbering.",
+    "Shared UI behavior only; no solver, normalization, measurement semantics or file-format change.",
+    "Generated fixtures and isolated windows only; no real hardware, user measurement files or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.19-win-x64.validation.json",
+  "status": "passed"
+}

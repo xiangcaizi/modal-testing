@@ -14,7 +14,7 @@
     <StackPanel Margin="12">
      <TextBlock Text="{Binding CommonBoundaryNotice}" TextWrapping="Wrap" Foreground="#8B4B12" Margin="0,0,0,8" />
      <WrapPanel Margin="0,0,0,8"><Button Content="复制所选" Command="Copy" CommandTarget="{Binding ElementName=Parameters}" ToolTip="也可按 Ctrl+C；复制包含中文表头及完整精度数值。"/><TextBlock x:Name="CopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
-     <DataGrid x:Name="Parameters" ItemsSource="{Binding CommonModes}" CurrentCellChanged="ParameterCellChanged" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="共同模态参数，可选择单元格复制">
+     <DataGrid x:Name="Parameters" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CommonModes, NotifyOnTargetUpdated=True}" CurrentCellChanged="ParameterCellChanged" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="共同模态参数，可选择单元格复制">
       <DataGrid.Columns>
        <DataGridTextColumn Header="模态" Binding="{Binding Number}" ClipboardContentBinding="{Binding Number}" Width="60" />
        <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" ClipboardContentBinding="{Binding FrequencyHz,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="105" />
@@ -42,7 +42,7 @@
      <oxy:PlotView x:Name="FitPlot" Model="{Binding CommonFitPlot}" Height="300" />
      <Expander Header="残差曲线"><oxy:PlotView Model="{Binding CommonResidualPlot}" Height="220" /></Expander>
      <TextBlock Text="逐条频响误差" FontWeight="SemiBold" Margin="0,12,0,8" />
-     <DataGrid x:Name="Errors" ItemsSource="{Binding CommonChannels}" SelectedValuePath="Definition.Id" SelectedValue="{Binding CommonChannelId}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180" HeadersVisibility="Column">
+     <DataGrid x:Name="Errors" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CommonChannels, NotifyOnTargetUpdated=True}" SelectedValuePath="Definition.Id" SelectedValue="{Binding CommonChannelId}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180" HeadersVisibility="Column">
       <DataGrid.Columns><DataGridTextColumn Header="频响项" Binding="{Binding Name}" Width="*" /><DataGridTextColumn Header="响应" Binding="{Binding Response}" Width="*" /><DataGridTextColumn Header="激励" Binding="{Binding Excitation}" Width="*" /><DataGridTextColumn Header="误差 %" Binding="{Binding ErrorPercent, StringFormat=G5, TargetNullValue=不可用}" Width="100" /></DataGrid.Columns>
      </DataGrid>
      <TextBlock Text="{Binding CommonChannel.Coordinates}" Margin="0,8,0,0" TextWrapping="Wrap" />
@@ -53,7 +53,7 @@
      <WrapPanel><TextBlock Text="模态" Margin="0,0,10,8" VerticalAlignment="Center" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" DisplayMemberPath="Number" Width="100" Margin="0,0,0,8" AutomationProperties.Name="查看共同模态分量" /></WrapPanel>
      <TextBlock Text="{Binding CommonComponentMeaning}" TextWrapping="Wrap" Margin="0,0,0,10" />
      <WrapPanel Margin="0,0,0,8"><Button Content="复制所选分量" Command="Copy" CommandTarget="{Binding ElementName=Components}"/><TextBlock x:Name="ComponentsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
-     <DataGrid x:Name="Components" ItemsSource="{Binding CommonComponents}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column">
+     <DataGrid x:Name="Components" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CommonComponents, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column">
       <DataGrid.Columns><DataGridTextColumn Header="响应自由度" Binding="{Binding Response}" Width="*" /><DataGridTextColumn Header="归一化参考" Binding="{Binding Reference}" Width="*" /><DataGridTextColumn Header="实部" Binding="{Binding Real, StringFormat=G6}" ClipboardContentBinding="{Binding Real,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="虚部" Binding="{Binding Imaginary, StringFormat=G6}" ClipboardContentBinding="{Binding Imaginary,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="幅值" Binding="{Binding Magnitude, StringFormat=G6}" ClipboardContentBinding="{Binding Magnitude,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="相位 °" Binding="{Binding PhaseDegrees, StringFormat=G6}" ClipboardContentBinding="{Binding PhaseDegrees,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" /></DataGrid.Columns>
      </DataGrid>
     </StackPanel>
