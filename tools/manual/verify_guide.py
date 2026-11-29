@@ -1,0 +1,63 @@
+"""Check portable references, numerical answers, Unicode text and PDF pages."""
+import csv
+import hashlib
+import json
+from pathlib import Path
+import re
+import zipfile
+from urllib.parse import unquote
+
+import pdfplumber
+from guide_content import PAGES
+
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.77.28-release'
+bundle = root / 'ModalTesting-0.77.28-操作手册与练习'
+verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
+assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
+assert len(verification['RelocatedProjects']) == 4
+assert verification['RawUnchanged'] and not verification['BindingErrors']
+report = verification['Reports']
+assert report[0]['AverageCount'] == 7
+assert abs(report[0]['Statistics']['Rms'] - 1.6093476939431082) < 1e-9
+assert all(abs(v['FrequencyHz'] - f) < .25 and abs(v['DampingRatio'] - z) < .001 for v, f, z in zip(report[1]['Modes'], [60, 150], [.02, .03]))
+assert all(abs(v['MassKg'] - m) / m < .01 for v, m in zip(report[1]['Equivalent'], [1.25, 1/.35]))
+csv_path = bundle / '参考结果/02-实模态参数.csv'
+rows = list(csv.DictReader(csv_path.read_text(encoding='utf-8-sig').splitlines()))
+assert len(rows) == 2 and abs(float(rows[0]['等效质量 m (kg)']) - 1.25) < 1e-9
+assert abs(float(rows[1]['等效刚度 k (N/m)']) - 2537898.2745658) < 1e-3
+for project in bundle.rglob('*.mtproj'):
+    data = json.loads(project.read_text(encoding='utf-8-sig'))
+    def check_paths(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == 'path' and isinstance(v, str) and v.endswith('.mtsignal'):
+                    assert not Path(v).is_absolute(), (project, v)
+                    assert (project.parent / v).is_file(), (project, v)
+                check_paths(v)
+        elif isinstance(node, list):
+            for n in node: check_paths(n)
+    check_paths(data)
+html_text = (bundle / '开始阅读.html').read_text(encoding='utf-8')
+for ref in re.findall(r'(?:src|href|data-image)="([^"]+)"', html_text):
+    if not ref.startswith('#'):
+        assert (bundle / unquote(ref)).is_file(), ref
+pdf = pdfplumber.open(next(bundle.glob('*.pdf')))
+assert len(pdf.pages) == len(PAGES)
+for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
+    text = page.extract_text()
+    assert specification['title'] in text, (i, specification['title'])
+    assert '完成检查' in text and '0.77.28' in text
+    assert '\ufffd' not in text and '\x00' not in text
+    assert len(text) > 250, i
+    for char in page.chars:
+        assert char['x0'] >= 0 and char['top'] >= 0 and char['x1'] <= page.width + 1 and char['bottom'] <= page.height + 1, (i, char['text'])
+checksums = json.loads((bundle / '文件校验.json').read_text(encoding='utf-8'))
+assert all(hashlib.sha256((bundle / p).read_bytes()).hexdigest() == digest for p, digest in checksums.items())
+with zipfile.ZipFile(root / (bundle.name + '.zip')) as archive:
+    assert archive.testzip() is None
+    assert not any(n.endswith('.lock') for n in archive.namelist())
+    assert all('..' not in Path(n).parts for n in archive.namelist())
+result = {'status': 'passed', 'pages': len(pdf.pages), 'screenshots': sum('shot' in p for p in PAGES), 'portableProjects': 4,
+          'localLinks': True, 'numericAnswers': True, 'pdfTextAndBounds': True, 'zipAndChecksums': True}
+(root / 'guide-check.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+print(json.dumps(result))

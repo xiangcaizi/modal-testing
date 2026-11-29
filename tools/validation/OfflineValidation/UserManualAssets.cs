@@ -1,0 +1,314 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Numerics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using MathNet.Numerics.IntegralTransforms;
+using ModalTesting.Core.Acquisition;
+using ModalTesting.Core.Models;
+using ModalTesting.Core.Signals;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Storage.Exports;
+using ModalTesting.Storage.Projects;
+using ModalTesting.Storage.Signals;
+
+internal static partial class Program
+{
+    // Reproducible teaching data, never an acquisition source and never labelled as measured.
+    private static async Task BuildUserManualAssets()
+    {
+        var output = Path.GetFullPath("artifacts/user-manual/0.77.28-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.77.28-操作手册与练习");
+        var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
+        var shots = Path.Combine(output, "source-images");
+        foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
+        var hardware = new UnifiedNoHardware();
+        var errors = new BindingErrors(); var old = PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(errors); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        var reports = new List<object>();
+        var signal = await ManualSignal(Path.Combine(cases, "01-双频信号.mtsignal"), false);
+        var impacts = await ManualSignal(Path.Combine(cases, "02-三次敲击.mtsignal"), true);
+        var hashes = new[] { signal, impacts }.ToDictionary(p => p, p => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p))));
+        var vm = new MainWindowViewModel(hardware); var window = new MainWindow(vm); PrepareOffscreen(window); window.Show();
+        try
+        {
+            await vm.InitializeSignalWorkspaceAsync(Path.Combine(output, "isolated-workspace.json"));
+            vm.NewProject(); vm.SelectedTab = 0;
+            await Shot("01-home");
+            vm.SelectedTab = 10;
+            await Shot("02-open-record");
+            await vm.OpenSignalAsync(signal); Require(vm.HasSignalRecording, vm.ErrorMessage);
+            vm.SignalCurve = vm.SignalCurves.Single(c => c.Kind == 0);
+            vm.SelectedSignalChannel = 0; vm.SignalStartSeconds = "0"; vm.SignalEndSeconds = "8";
+            vm.SignalSegmentLength = "4096"; vm.SignalWindow = vm.SignalWindows.Single(w => w.Kind == SignalWindow.Hann); vm.SignalOverlap = 50; vm.SignalRemoveMean = true;
+            await Shot("03-signal-range");
+            await vm.AnalyzeSignalAsync(); Require(vm.SignalResult is not null, vm.ErrorMessage);
+            var analysis = Descendants((FrameworkElement)window.Content).OfType<SignalAnalysisView>().Single();
+            ((ComboBox)analysis.FindName("PlotLayoutSelector")).SelectedIndex = 3;
+            vm.SignalSpectrumPlot!.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Bottom).Zoom(0, 250); vm.SignalSpectrumPlot.InvalidatePlot(false);
+            await Shot("04-fft");
+            ((ComboBox)analysis.FindName("PlotLayoutSelector")).SelectedIndex = 2;
+            vm.SignalTimePlot!.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Bottom).Zoom(0, .1); vm.SignalTimePlot.InvalidatePlot(false);
+            await vm.RefreshSignalViewportAsync(0, .1, 798);
+            await Shot("04b-time-detail");
+            ((ComboBox)analysis.FindName("PlotLayoutSelector")).SelectedIndex = 3;
+            var result = vm.SignalResult!;
+            var peaks = new[] { 50d, 120d }.Select(hz => result.Spectrum.MinBy(p => Math.Abs(p.FrequencyHz - hz))!).ToArray();
+            Require(Math.Abs(peaks[0].FftPeakAmplitude - 2) < 1e-8 && Math.Abs(peaks[1].FftPeakAmplitude - 1) < 1e-8, "Teaching FFT amplitudes differ from truth.");
+            ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 1;
+            await Shot("05-statistics");
+            await vm.SaveSignalOutputAsync(Path.Combine(answers, "01-频谱.csv"), "spectrum");
+            await vm.SaveSignalOutputAsync(Path.Combine(answers, "01-时域.csv"), "time");
+            Require(await vm.SaveProjectAsync(Path.Combine(answers, "01-后处理完成.mtproj")), vm.ErrorMessage);
+            reports.Add(new { Case = 1, SampleRate = 2048, Duration = 12, AnalysisRange = new[] { 0, 8 }, Segment = 4096,
+                Resolution = .5, result.AverageCount, result.Statistics, Peaks = peaks });
+            ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 0;
+            vm.SignalCurve = vm.SignalCurves.Last(); await Shot("06-psd");
+            ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 2; await Shot("07-signal-quality");
+
+            vm.NewProject(); await vm.OpenSignalAsync(impacts); vm.SelectedTab = 10;
+            vm.SelectedSignalChannel = 0; vm.SignalStartSeconds = "0"; vm.SignalEndSeconds = "22"; vm.SignalSegmentLength = "8192";
+            ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 0;
+            ((ComboBox)analysis.FindName("PlotLayoutSelector")).SelectedIndex = 2;
+            await Shot("08-impact-record");
+            Require(vm.OpenFrequencyForCurrentRecord(), vm.ErrorMessage);
+            var transfer = vm.FrequencyTransferEditor!;
+            transfer.ReferenceIndex = 0; transfer.AnalysisMode = 1;
+            foreach (var response in transfer.Responses) response.Included = response.Index != 0;
+            transfer.ImpactThreshold = "5"; transfer.ImpactPreTrigger = "128";
+            await Shot("09-impact-channels");
+            var frequency = Descendants((FrameworkElement)window.Content).OfType<FrequencyWorkspaceView>().Single();
+            var transferView = (SignalTransferView)frequency.FindName("TransferWorkspace");
+            ((TabControl)transferView.FindName("TransferTabs")).SelectedIndex = 1;
+            await Shot("10-impact-settings");
+            await vm.DetectSignalImpactsAsync(transfer); Require(transfer.ImpactRows.Count == 3, transfer.Message);
+            ((TabControl)transferView.FindName("ImpactTabs")).SelectedIndex = 1;
+            await Shot("11-impact-review");
+            transfer.ImpactIndex = 0; transfer.ImpactResponseIndex = 2;
+            await vm.PreviewSignalImpactAsync(transfer);
+            ((TabControl)transferView.FindName("ImpactTabs")).SelectedIndex = 2;
+            await Shot("12-impact-waveform");
+            transfer.AcceptCleanImpacts(); Require(transfer.ImpactReview?.AcceptedCount == 3, string.Join(";", transfer.ImpactRows.Select(r => r.Quality)));
+            await vm.ComputeSignalTransferAsync(transfer); Require(transfer.Results.Count == 3, transfer.Message);
+            transfer.MinimumHz = "20"; transfer.MaximumHz = "220"; transfer.ResultIndex = 2;
+            ((TabControl)transferView.FindName("TransferTabs")).SelectedIndex = 2;
+            await Shot("13-h1");
+            ((TabControl)transferView.FindName("ChartTabs")).SelectedIndex = 1;
+            await Shot("14-coherence");
+            vm.EnterModalFromFrequency(); Require(vm.CurrentSignalTransfer is not null, vm.ErrorMessage);
+            Require(await vm.SaveProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
+            vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
+            vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.Lscf);
+            vm.AnalysisMinimum = "20"; vm.AnalysisMaximum = "220"; vm.AdvancedLowOrder = "4"; vm.AdvancedHighOrder = "16";
+            await Shot("15-modal-settings");
+            await vm.ScanAdvancedAsync(); Require(vm.HasAdvancedScan, vm.ErrorMessage);
+            var modal = Descendants((FrameworkElement)window.Content).OfType<ModalAnalysisView>().Single();
+            await Shot("16-stability", (FrameworkElement)modal.FindName("StabilityPlot"));
+            foreach (var row in vm.AdvancedRows) row.Included = false;
+            foreach (var hz in new[] { 60d, 150d })
+            {
+                var row = vm.AdvancedRows.Where(r => r.Pole.Order >= 8).MinBy(r => Math.Abs(r.Pole.FrequencyHz - hz))!;
+                Require(Math.Abs(row.Pole.FrequencyHz - hz) < .25, "Teaching scan missed mode " + hz);
+                row.Included = true;
+            }
+            await Shot("16b-selected-poles", (FrameworkElement)modal.FindName("StabilityPlot"));
+            await vm.ReconstructAdvancedAsync(); Require(vm.HasAdvancedReconstruction, vm.ErrorMessage);
+            await Shot("17-modal-parameters", (FrameworkElement)modal.FindName("CurrentParametersPanel"));
+            ((TabItem)modal.FindName("SingleRefinementPanel")).IsSelected = true;
+            await Shot("17b-complex-settings", (FrameworkElement)modal.FindName("RefinementWorkspace"));
+            ((TabItem)modal.FindName("RealDynamicsPanel")).IsSelected = true;
+            await Shot("18-real-settings", (FrameworkElement)modal.FindName("RefinementWorkspace"));
+            await vm.FitRealModalAsync(); Require(vm.HasRealModal, vm.ErrorMessage);
+            await Shot("19-real-parameters", (FrameworkElement)modal.FindName("CurrentParametersPanel"));
+            using (var link = new ManualWindowLifetime(new ModalComparisonWindow(new SingleComparisonModel(vm))))
+                await Capture(link.Window, "20-linked-curves");
+            Require(vm.PrepareCurrentDynamicsExport(), vm.ErrorMessage); await Shot("21-export");
+            Require(await vm.ExportResultsAsync(Path.Combine(answers, "02-实模态参数.csv"), overwrite: true), vm.ErrorMessage);
+            vm.SelectedExportContentKind = ExportContent.DynamicsComparison;
+            Require(await vm.ExportResultsAsync(Path.Combine(answers, "02-拟合频响.csv"), overwrite: true), vm.ErrorMessage);
+            var single = Path.Combine(answers, "02-单条模态完成.mtproj");
+            Require(await vm.SaveProjectAsync(single), vm.ErrorMessage);
+            var modes = vm.CurrentModalParameters.ToArray();
+            Require(modes.Count() == 2 && modes.All(p => new[] { 60d, 150d }.Any(hz => Math.Abs(p.FrequencyHz - hz) < .25)), "Refined frequencies differ from truth.");
+            reports.Add(new { Case = 2, Rate = 2048, Duration = 22, Segment = 8192, Resolution = .25, Hits = transfer.ImpactRows.Select(r => new { r.Candidate.TriggerSample, r.Candidate.Decision, r.Quality }), Modes = modes,
+                Equivalent = vm.CurrentEquivalentParameters, TruthFrequency = new[] { 60, 150 }, TruthDamping = new[] { .02, .03 }, TruthZContribution = new[] { .8, .35 } });
+            Require(await vm.OpenProjectAsync(single), vm.ErrorMessage);
+            Require(vm.HasRealModal && vm.AdvancedModal!.CurrentResult == SingleModalResultKind.RealModal, "Saved single result differs.");
+
+            Require(await vm.OpenProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
+            vm.SelectedTab = 7; vm.UseSharedAdvanced = true; vm.SharedMinimum = "20"; vm.SharedMaximum = "220";
+            vm.SharedLowOrder = "4"; vm.SharedHighOrder = "16";
+            foreach (var selection in vm.SharedSelections) selection.IsSelected = true;
+            vm.SharedReferenceConfirmed = true; vm.CommonWorkflowStep = 0;
+            await Shot("22-common-input");
+            await vm.ScanSharedAdvancedAsync(); Require(vm.AdvancedSharedModal is not null, vm.ErrorMessage);
+            vm.CommonWorkflowStep = 1;
+            var sharedPanel = Descendants((FrameworkElement)window.Content).OfType<AdvancedSharedPanel>().Single();
+            await Shot("23-common-stability", Descendants(sharedPanel).OfType<OxyPlot.Wpf.PlotView>().First());
+            foreach (var row in vm.SharedAdvancedRows) row.Included = false;
+            foreach (var hz in new[] { 60d, 150d }) vm.SharedAdvancedRows.Where(r => r.Pole.Order >= 8).MinBy(r => Math.Abs(r.Pole.FrequencyHz - hz))!.Included = true;
+            await vm.ReconstructSharedAdvancedAsync(); Require(vm.HasCommonCurrent, vm.ErrorMessage);
+            vm.CommonWorkflowStep = 2; await Shot("24-common-parameters");
+            var common = Descendants((FrameworkElement)window.Content).OfType<CommonCurrentPanel>().Single();
+            ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 1; await Shot("25-common-fit");
+            ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 2; await Shot("26-common-components");
+            Require(vm.PrepareCommonExport(), vm.ErrorMessage);
+            Require(await vm.ExportResultsAsync(Path.Combine(answers, "03-共同模态参数.csv"), overwrite: true), vm.ErrorMessage);
+            var commonPath = Path.Combine(answers, "03-共同模态完成.mtproj");
+            Require(await vm.SaveProjectAsync(commonPath), vm.ErrorMessage);
+            Require(await vm.OpenProjectAsync(commonPath), vm.ErrorMessage); Require(vm.HasCommonCurrent, "Saved common result missing.");
+            reports.Add(new { Case = 3, Modes = vm.CommonModes });
+
+            vm.NewProject(); vm.SelectedTab = 9; await Shot("27-capture");
+            vm.SignalCaptureMode = 1; await Shot("28-live-impacts");
+            // This dialog is a UI example only. It never contacts a DAQ device or starts acquisition.
+            var header = ManualHeader(true);
+            var setup = header.Configuration!.Setup;
+            var inputs = new[] { "Dev1/ai0", "Dev1/ai1", "Dev1/ai2", "Dev1/ai3" };
+            var editor = new SignalSetupEditorModel(setup, inputs, inputs, iepeCurrentAmps: .0021, inputRangeVolts: 10);
+            using (var dialog = new ManualWindowLifetime(new SignalSetupWindow(editor)))
+            {
+                await Capture(dialog.Window, "29-channel-settings");
+                ((FrameworkElement)dialog.Window.FindName("SensitivityValue")).BringIntoView();
+                await Capture(dialog.Window, "30-sensor-settings");
+            }
+            Require(hardware.Calls == 0, "Hardware was used.");
+            Require(hashes.All(p => p.Value == Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p.Key)))), "Practice raw data changed.");
+            Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages));
+            var relocation = Path.Combine(output, "relocation-check", Guid.NewGuid().ToString("N"));
+            foreach (var file in Directory.EnumerateFiles(bundle, "*", SearchOption.AllDirectories).Where(p => Path.GetExtension(p) is ".mtproj" or ".mtsignal"))
+            {
+                var destination = Path.Combine(relocation, Path.GetRelativePath(bundle, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!); File.Copy(file, destination);
+            }
+            var relocatedProjects = new List<string>();
+            var portable = new MainWindowViewModel(hardware);
+            try
+            {
+                await portable.InitializeSignalWorkspaceAsync(Path.Combine(relocation, "workspace.json"));
+                foreach (var project in Directory.EnumerateFiles(relocation, "*.mtproj", SearchOption.AllDirectories))
+                {
+                    Require(await portable.OpenProjectAsync(project), portable.ErrorMessage);
+                    Require(portable.ProjectSignalRecords.Count == 1 && portable.ProjectSignalRecords.All(r => r.FilePath.StartsWith(relocation + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)), "Relocated project still uses the original folder.");
+                    portable.SelectedProjectSignal = portable.ProjectSignalRecords[0]; await portable.OpenProjectSignalAsync();
+                    Require(portable.HasSignalRecording && !portable.HasError, portable.ErrorMessage);
+                    relocatedProjects.Add(Path.GetRelativePath(relocation, project));
+                }
+            }
+            finally { portable.DisposeSignals(); }
+            Require(hardware.Calls == 0 && relocatedProjects.Count == 4, "Portability validation incomplete.");
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.77.28", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
+            Console.WriteLine("Manual assets verified: " + bundle);
+        }
+        finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
+
+        async Task Shot(string name, FrameworkElement? focus = null)
+        {
+            window.Width = 1280; window.Height = 900;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+            if (name == "04b-time-detail")
+            {
+                await Task.Delay(300); // Let the real view's viewport debounce finish after layout.
+                await vm.RefreshSignalViewportAsync(0, .1, 798);
+                Require(vm.SignalTimePlot!.Title.Contains("原始样本"), "Teaching waveform captured before viewport loading finished.");
+            }
+            focus?.BringIntoView(); await Capture(window, name);
+        }
+        async Task Capture(Window target, string name)
+        {
+            target.Width = 1280; target.Height = 900;
+            var root = (FrameworkElement)target.Content;
+            root.Measure(new Size(1280, 900)); root.Arrange(new Rect(0, 0, 1280, 900)); root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
+            var bitmap = new RenderTargetBitmap(2560, 1800, 192, 192, PixelFormats.Pbgra32);
+            var background = new DrawingVisual(); using (var draw = background.RenderOpen()) draw.DrawRectangle(Brushes.White, null, new Rect(0, 0, 1280, 900));
+            bitmap.Render(background); bitmap.Render(root);
+            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (var file = File.Create(Path.Combine(shots, name + ".png"))) encoder.Save(file);
+            var offset = VisualTreeHelper.GetOffset(root);
+            var nodes = Descendants(root).OfType<FrameworkElement>().Where(e => e.IsVisible && e.ActualWidth > 0 && e.ActualHeight > 0)
+                .Select(e => { var r = e.TransformToAncestor(root).TransformBounds(new Rect(e.RenderSize)); return new { e.Name, Type = e.GetType().Name,
+                    Text = e is TextBlock t ? t.Text : e is ContentControl c ? c.Content as string : e is TextBox b ? b.Text : "",
+                    Automation = AutomationProperties.GetName(e), X = r.X + offset.X, Y = r.Y + offset.Y, W = r.Width, H = r.Height }; })
+                .Where(e => e.Y >= 0 && e.Y < 900 && (e.Name.Length > 0 || e.Automation.Length > 0 || !string.IsNullOrEmpty(e.Text))).ToArray();
+            await File.WriteAllTextAsync(Path.Combine(shots, name + ".json"), JsonSerializer.Serialize(nodes, ManualJson));
+            Console.WriteLine("Captured " + name);
+        }
+    }
+    private static readonly JsonSerializerOptions ManualJson = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private sealed class ManualWindowLifetime : IDisposable
+    {
+        public Window Window { get; }
+        public ManualWindowLifetime(Window window) { Window = window; PrepareOffscreen(window); window.Show(); }
+        public void Dispose() { Window.DataContext = null; Window.Close(); }
+    }
+    private static SignalHeader ManualHeader(bool impacts)
+    {
+        var names = impacts ? new[] { "练习力锤", "响应 X", "响应 Y", "响应 Z" } : new[] { "双频加速度", "电压信号" };
+        var channels = names.Select((name, i) => new SignalChannel(name, "practice/ai" + i, "V", "DC", 10, 0)).ToArray();
+        var setup = new SignalSetup(ManualId($"setup-{impacts}"), 1, channels.Select((c, i) => new SignalChannelSetup(ManualId($"channel-{impacts}-{i}"), c.Name,
+            impacts ? "P1" : "S" + (i + 1), impacts && i == 1 ? MeasurementDirection.PositiveX : impacts && i == 2 ? MeasurementDirection.PositiveY : MeasurementDirection.PositiveZ,
+            impacts ? i == 0 ? SignalChannelRole.Reference : SignalChannelRole.Response : SignalChannelRole.General,
+            !impacts && i == 1 ? null : new SignalSensorSnapshot(ManualId($"sensor-{impacts}-{(impacts && i > 0 ? 1 : 0)}"), ManualId($"component-{impacts}-{i}"), impacts && i > 0 ? "练习三轴加速度计" : c.Name, "教学解析模型", "PRACTICE", impacts && i > 0 ? new[] { "", "X", "Y", "Z" }[i] : "单轴", 1,
+                impacts && i == 0 ? new(SignalSensorKind.Force, 10, SignalSensitivityUnit.MillivoltsPerNewton, SignalOutputUnit.Newton) :
+                new(SignalSensorKind.Acceleration, 10, SignalSensitivityUnit.MillivoltsPerAcceleration, SignalOutputUnit.MetresPerSecondSquared)), c.PhysicalChannel)).ToArray());
+        return new SignalHeader(ManualId($"record-{impacts}"), new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
+            "教学练习数据（解析生成，非实测）", "PRACTICE-07728", 2048, 2048, channels).WithSetup(setup);
+    }
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.77.28-" + key)).AsSpan(0, 16));
+    private static async Task<string> ManualSignal(string path, bool impacts)
+    {
+        if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.
+        var header = ManualHeader(impacts); var count = 2048 * (impacts ? 22 : 12);
+        var values = Enumerable.Range(0, header.Channels.Count).Select(_ => new double[count]).ToArray();
+        if (!impacts)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var t = i / 2048d;
+                values[0][i] = .01 * (.3 + 2 * Math.Sin(2 * Math.PI * 50 * t) + Math.Sin(2 * Math.PI * 120 * t));
+                values[1][i] = .2 * Math.Sin(2 * Math.PI * 80 * t) + (t >= 8 ? .1 * Math.Sin(2 * Math.PI * 180 * t) : 0);
+            }
+        }
+        else
+        {
+            const int n = 8192, pre = 128;
+            double[][] gains = [[.25, -.12], [-.18, .22], [.8, .35]];
+            foreach (var (second, amplitude) in new[] { (4, 40d), (10, 35d), (16, 45d) })
+            {
+                var force = new Complex[n];
+                for (var i = 0; i < 8; i++) force[pre + i] = amplitude * Math.Sin(Math.PI * (i + 1) / 9);
+                for (var i = 0; i < n; i++) values[0][second * 2048 - pre + i] += force[i].Real * .01;
+                Fourier.Forward(force, FourierOptions.Matlab);
+                for (var c = 0; c < 3; c++)
+                {
+                    var response = new Complex[n];
+                    for (var k = 1; k < n / 2; k++)
+                    {
+                        var s = new Complex(0, 2 * Math.PI * k * 2048d / n); var h = Complex.Zero;
+                        for (var m = 0; m < 2; m++)
+                        { var w = 2 * Math.PI * (m == 0 ? 60 : 150); var z = m == 0 ? .02 : .03; h += gains[c][m] / (s * s + 2 * z * w * s + w * w); }
+                        response[k] = s * s * h * force[k]; response[n - k] = Complex.Conjugate(response[k]);
+                    }
+                    Fourier.Inverse(response, FourierOptions.Matlab);
+                    for (var i = 0; i < n; i++) values[c + 1][second * 2048 - pre + i] += response[i].Real * .01;
+                }
+            }
+        }
+        await using var writer = await SignalFileWriter.CreateAsync(path, header);
+        for (var start = 0; start < count; start += 4096)
+            await writer.AppendAsync(new RawVoltageBlock(start, values.Length, Enumerable.Range(start, Math.Min(4096, count - start)).SelectMany(i => values.Select(c => c[i]))));
+        await writer.CompleteAsync(new(count, header.StartedUtc.AddSeconds(count / 2048d), SignalCompletion.Stopped, "教学练习数据；未使用采集设备"));
+        return path;
+    }
+}
