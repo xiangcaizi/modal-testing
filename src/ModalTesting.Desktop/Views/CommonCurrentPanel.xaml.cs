@@ -12,6 +12,7 @@ public partial class CommonCurrentPanel : UserControl
     public CommonCurrentPanel()
     {
         InitializeComponent();
+        ResultTableFocus.Enable(Parameters);
         ResultTableSort.Enable(Parameters);
         ResultTableSort.Enable(Components);
         ResultTableSort.Enable(Errors);

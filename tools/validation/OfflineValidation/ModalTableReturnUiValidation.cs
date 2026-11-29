@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
@@ -44,12 +45,53 @@ internal static partial class Program
             Require(table.CurrentCell.Column.Visibility == Visibility.Visible, "Current cell retained a hidden mass column");
             table.BringIntoView(); await Idle();
             shot = Path.Combine(output, prefix + "-table-return-removed.png"); await RenderVersionWindow(owner, shot, 760, 600); images.Add(shot);
+            if (path != 2)
+            {
+                var many = Path.Combine(output, prefix + "-table-many.mtproj");
+                await new ProjectStore().SaveFileAsync(many, ModalSelectionFixture.ManyResults(path == 1));
+                Require(await vm.OpenProjectAsync(many), vm.ErrorMessage);
+                vm.SelectedTab = path == 0 ? 2 : 7; vm.CommonWorkflowStep = 2; await Idle();
+                table = (DataGrid)(path == 0 ? (FrameworkElement)Descendants(owner).OfType<ModalAnalysisView>().Single() : Descendants(owner).OfType<CommonCurrentPanel>().Single())
+                    .FindName(path == 0 ? "CurrentParametersTable" : "Parameters");
+                selector.SelectedItem = viewer.Model.Modes.Last(); await Idle();
+                Require(viewer.Model.SelectedMode!.Number == 14, "Many-row fixture did not select the last mode");
+                table.BringIntoView(); await Idle(); CheckRow();
+                Descendants(table).OfType<ScrollViewer>().First().ScrollToRightEnd(); await Idle(); CheckRow();
+                shot = Path.Combine(output, prefix + "-table-last-mode.png"); await RenderVersionWindow(owner, shot, 960, 700); images.Add(shot); CheckRow();
+                shot = Path.Combine(output, prefix + "-table-last-mode-compact.png"); await RenderVersionWindow(owner, shot, 760, 600); images.Add(shot); CheckRow();
+            }
             void Check()
             {
                 var number = table.CurrentCell.Item switch { SingleFrfParameter p => p.Number, CommonModalParameter p => p.Number, _ => -1 };
                 Require(number == 2 && viewer.Model.SelectedMode!.Number == 2, "Returning table retained another mode");
+                CheckRow();
                 foreach (var card in viewer.Model.Cards)
                     Require(card.Primary.Annotations.OfType<LineAnnotation>().Single().X == viewer.Model.SelectedMode!.FrequencyHz, "Marker and table focus disagree");
+            }
+            void CheckRow()
+            {
+                var row = table.ItemContainerGenerator.ContainerFromItem(table.CurrentCell.Item) as DataGridRow;
+                Require(row is not null, "Viewed mode has no visible row");
+                var viewport = Descendants(table).OfType<ScrollContentPresenter>().First();
+                var numberCell = Descendants(row!).OfType<DataGridCell>().Single(c => c.Column == table.Columns[0]);
+                Require(table.FrozenColumnCount == 1 && table.Columns[0].IsFrozen && table.Columns[0].DisplayIndex == 0,
+                    $"Mode column is not frozen: count={table.FrozenColumnCount}, frozen={table.Columns[0].IsFrozen}, index={table.Columns[0].DisplayIndex}");
+                var numberText = Descendants(numberCell).OfType<TextBlock>().Single();
+                Require(numberText.TranslatePoint(new Point(), numberCell).X + numberText.ActualWidth <= numberCell.ActualWidth + .5,
+                    "Mode number is squeezed out of its frozen cell");
+                Require(numberCell.TranslatePoint(new Point(), table).X >= table.RowHeaderWidth - .5,
+                    "Horizontal scrolling hid the viewed mode number");
+                for (var parent = System.Windows.Media.VisualTreeHelper.GetParent(table); parent is not null; parent = System.Windows.Media.VisualTreeHelper.GetParent(parent))
+                    if (parent is ScrollViewer outer)
+                    {
+                        Require(table.ActualHeight <= Math.Max(100, outer.ViewportHeight) + .5, "Parameter table is taller than the containing page viewport");
+                        break;
+                    }
+                var y = row!.TranslatePoint(new Point(), viewport).Y;
+                Require(y >= -.5 && y + row.ActualHeight <= viewport.ActualHeight + .5,
+                    $"Viewed mode is clipped outside the table: top={y}, row={row.ActualHeight}, viewport={viewport.ActualHeight}");
+                var marks = Descendants(table).OfType<System.Windows.Shapes.Path>().Where(p => p.Name == "ViewedModeMark" && p.IsVisible).ToArray();
+                Require(marks.Length == 1 && Equals(marks[0].DataContext, table.CurrentCell.Item), "Current-mode marker is missing or attached to another row");
             }
         }
         finally { viewer.Close(); }

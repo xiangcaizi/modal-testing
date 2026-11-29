@@ -17,6 +17,7 @@ public partial class ModalAnalysisView : UserControl
     public ModalAnalysisView()
     {
         InitializeComponent();
+        ResultTableFocus.Enable(CurrentParametersTable);
         ResultTableSort.Enable(CurrentParametersTable);
         ResultTableCopy.Enable(CurrentParametersTable, text => ParameterCopyStatus.Text = text);
         DataContextChanged += (_, _) => Observe(DataContext as MainWindowViewModel);

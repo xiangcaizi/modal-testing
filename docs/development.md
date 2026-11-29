@@ -69,6 +69,12 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 同轮截图检查补充复现了共同／矩阵图窗从精修结果打开另一输入后，结果选择框 SelectedIndex 为 -1 的问题。`QueueSelections` 统一在绑定更新后校正结果和模态两个选择框，通过 SetCurrentValue 设置当前集合内索引并保留原绑定；不存在结果时设为 -1。上述三路径输入切换测试与两套 UI 检查增加真实选择框和模型结果键的一致性验证，空工程清空选择。
 
+0.77.27 的 `ResultTableFocus` 在当前模态变化、表格加载／显示及尺寸变化后合并一次 Loaded 优先级定位，读取当时的当前单元格，避免延迟回调定位旧行；未加载／隐藏／空表不滚动。只调整内部行列可见性，不获取键盘焦点或重置复制选区；无键盘焦点时截住内部行、单元格与滚动容器的 BringIntoView 冒泡，显式表格导航和键盘导航仍可滚动外层。共用 `CurrentModalRowHeader` 用小箭头区分查看模态与复制选区，比较实际行对象而非屏幕序号，支持排序和虚拟化。`ModalTableFocusWorkflowTests` 验证 24 行虚拟化、反向排序、卸载重载、连续切换、空选择及外层滚动保持；原有 `ModalTableReturnWorkflowTests` 在七种结果组合中追加可见性和唯一标记检查，覆盖结果移除、保存重开、复制和 CSV 一致性。两套离屏 WPF 回归在 `ModalTableReturnUiValidation` 中追加 14 阶显示样例与窄窗口检查；该样例仅用于显示测试，不作为识别准确度证据。
+
+参数表的最大高度同时限制在最近外层滚动视口内，上限仍为原有 210／300 DIP；至少保留 100 DIP 以容纳表头和一行。加载时订阅视口高度变化，卸载时解除，重新加载重新定位祖先；外层范围变化不会反复触发高度调整。此处理避免极窄窗口中工具栏换行后，表格本身比剩余空间更高。
+
+两张参数表冻结第一列，并显式保留编号列 52／60 DIP 最小宽度，避免星号列分配挤窄固定列后编号消失。WPF 检查实际横向滚动到右端，核对冻结状态、单元格位置及编号文字仍完整落在单元格内；不能仅凭 `FrozenColumnCount` 已设置判定可读。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

@@ -5,6 +5,22 @@ namespace ModalTesting.TestSupport;
 
 public static class ModalSelectionFixture
 {
+    // Display/scroll fixture: deliberately many stored modes, not an identification-accuracy benchmark.
+    public static ModalProject ManyResults(bool shared)
+    {
+        var project = SingleOrShared(shared, "many");
+        if (shared)
+        {
+            var scan = project.AdvancedSharedModal!;
+            var fit = AdvancedModalIdentifier.ReconstructShared(scan, scan.Channels[0].Orders[0].Poles.Select(p => p.Key));
+            return new(project.Measurements, project.SelectedMeasurementId, advancedSharedModal: fit);
+        }
+        var item = project.SelectedMeasurement;
+        var single = item.Data.AdvancedModal!;
+        var result = AdvancedModalIdentifier.Reconstruct(single, single.Orders[0].Poles.Select(p => p.Key));
+        return new([new(item.Definition, new(result.Input, view: item.Data.View, advancedModal: result))], item.Definition.Id);
+    }
+
     public static ModalProject SingleOrShared(bool shared, string selection)
     {
         var items = NoisySharedFixture.Create(.0001);

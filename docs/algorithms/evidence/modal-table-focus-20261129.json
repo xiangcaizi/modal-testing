@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-29",
+  "version": "0.77.27",
+  "project_format": 40,
+  "scope": "Visible current-mode rows and readable parameter tables across single FRF, shared poles and matrix modal results.",
+  "reproduced": [
+    "Before the fix, following the 24th mode changed DataGrid.CurrentCell but left its virtualized row unrealized and outside the viewport when the table did not have keyboard focus.",
+    "A first ScrollIntoView implementation moved the surrounding results page from offset 600 to 551.92. A regression test reproduced the unwanted outer scroll; the final implementation confines unfocused programmatic row following to the table.",
+    "The compact single-FRF UI check exposed a partly clipped last row after resizing. Visual review additionally found that the fixed-height table could exceed the containing page viewport.",
+    "Freezing the first column alone did not guarantee readable mode numbers: the narrow single table compressed that column to 20 DIP. Diagnostic output in artifacts/validation/single-frf/20261129-074909/single-table-layout.json showed IsFrozen=true but insufficient cell width. Explicit minimum widths fix the observed clipping."
+  ],
+  "implementation": [
+    "ResultTableFocus coalesces reveal requests at Loaded priority after mode changes, load/show and size changes. It uses the current cell at execution time and skips unloaded, hidden or empty tables.",
+    "The table retains copy selections and does not take keyboard focus. Internal row/cell/ScrollViewer bring-into-view requests are contained while the table lacks keyboard focus; explicit table navigation remains available.",
+    "Parameter table maximum height follows the nearest outer viewport, capped by the original 210/300 DIP and floored at 100 DIP. The outer viewport subscription is released on unload and renewed on reload.",
+    "A shared row-header style marks the viewed mode with a small arrow independently of copy-selection shading. Both tables freeze the mode-number column and preserve 52/60 DIP minimum widths.",
+    "Selection, sorting, model identity, result semantics, project format and export computation remain unchanged."
+  ],
+  "tests": {
+    "files": [
+      "tests/ModalTesting.Integration.Tests/ModalTableFocusWorkflowTests.cs",
+      "tests/ModalTesting.Integration.Tests/ModalTableReturnWorkflowTests.cs"
+    ],
+    "new_cases": 2,
+    "targeted_report": "artifacts/test-results/modal-table-focus-release/table-focus-release_net10.0_20261129154527.trx",
+    "targeted_passed": 16,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-table-focus-final-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-table-focus\" --results-directory artifacts/test-results/modal-table-focus-final-v3",
+    "full_reports_directory": "artifacts/test-results/modal-table-focus-final-v3",
+    "first_full_attempt": {
+      "directory": "artifacts/test-results/modal-table-focus-final",
+      "status": "aborted",
+      "reason": "The integration test host stopped after 658 passing cases with a CLR thread-state teardown assertion. This run is not counted as a passing full run; the cause has not been established."
+    },
+    "previous_complete_run": {
+      "directory": "artifacts/test-results/modal-table-focus-final-v2",
+      "total_passed": 1841,
+      "note": "Passed before the final frozen-column minimum-width adjustment; the final source is covered by the full run recorded above."
+    },
+    "total_passed": 1841,
+    "core": 208,
+    "storage": 404,
+    "integration": 772,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-table-focus-final-v3/modal-table-focus_net10.0_20261129155026.trx",
+      "artifacts/test-results/modal-table-focus-final-v3/modal-table-focus_net10.0_20261129155030.trx",
+      "artifacts/test-results/modal-table-focus-final-v3/modal-table-focus_net10.0_20261129155212.trx",
+      "artifacts/test-results/modal-table-focus-final-v3/modal-table-focus_net10.0_20261129155238.trx",
+      "artifacts/test-results/modal-table-focus-final-v3/modal-table-focus_net10.0_20261129155244.trx"
+    ]
+  },
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261129-075023/report.json",
+      "screenshots": 90,
+      "binding_errors": [],
+      "hardware_calls": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261129-075023/report.json",
+      "screenshots": 171,
+      "binding_errors": [],
+      "hardware_calls": 0
+    }
+  ],
+  "checks": [
+    "Seven original/refined combinations check current-row visibility and one matching row marker, page and inner-tab return, result removal, save/reopen, copy text and unchanged CSV output.",
+    "Additional offscreen tests exercise 24-row virtualization, descending sort, unload/reload, rapid mode changes, empty selection, keyboard-focus preservation, explicit table navigation and outer-page position during height changes.",
+    "Both WPF workflows operate actual result/mode selectors. A 14-mode display fixture exercises last-row following and horizontal scrolling in 960x700 and 760x600 windows. The many-mode fixture is a display regression fixture, not an identification-accuracy benchmark.",
+    "Final compact single/shared and matrix screenshots were inspected. The single compact view visibly includes mode number 14 and its arrow; row text is checked against actual cell bounds.",
+    "Normal Debug rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "Only generated fixtures and isolated offscreen windows were used; no hardware, user measurement files, user windows or system clipboard access.",
+    "This is a presentation change. It does not modify solvers, modal normalization, saved model values or exported values.",
+    "The row indicator is independent of the selected cells used for copying. Viewing a mode does not filter exported modes."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.27-win-x64.validation.json",
+  "status": "passed"
+}

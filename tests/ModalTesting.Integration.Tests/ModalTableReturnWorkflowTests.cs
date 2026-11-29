@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
@@ -34,6 +35,9 @@ public sealed partial class SignalWorkflowTests
             using ModalComparisonModel viewer = path == 0 ? new SingleComparisonModel(vm) : new CommonComparisonModel(vm);
             window.Show(); await Idle();
             var table = (DataGrid)view.FindName(path == 0 ? "CurrentParametersTable" : "Parameters");
+            // A small viewport exercises internal scrolling with every result kind, not only current-cell identity.
+            table.MaxHeight = 88;
+            await Idle();
             Assert.True(table.Items.Count >= 2);
             table.CurrentCell = new(table.Items[0], table.Columns[1]);
             table.SelectedCells.Add(new(table.Items[0], table.Columns[1]));
@@ -48,6 +52,7 @@ public sealed partial class SignalWorkflowTests
             Assert.Equal(2, viewer.SelectedMode!.Number);
             pages.SelectedIndex = 0; await Idle(); Assert.True(view.IsLoaded);
             Assert.Equal(2, TableNumber()); Assert.Equal(chosen, viewer.SelectedModeKey);
+            CheckVisible();
             Assert.Equal(copied, ResultTableCopy.SelectedText(table));
             Assert.Same(result, path == 0 ? (object?)vm.AdvancedModal : vm.CommonCurrent); Assert.False(vm.IsDirty);
             Assert.True(await vm.ExportResultsAsync(files.Path("after.csv")), vm.ErrorMessage);
@@ -57,9 +62,18 @@ public sealed partial class SignalWorkflowTests
             {
                 pages.SelectedIndex = 1; await Idle(); viewer.SelectedMode = viewer.Modes[i % 2];
                 pages.SelectedIndex = 0; await Idle(); Assert.Equal(i % 2 + 1, TableNumber());
+                CheckVisible();
+            }
+            if (path != 0)
+            {
+                var resultTabs = (TabControl)view.FindName("ResultTabs");
+                resultTabs.SelectedIndex = 1; await Idle();
+                viewer.SelectedMode = viewer.Modes.Last();
+                resultTabs.SelectedIndex = 0; await Idle(); CheckVisible();
             }
             Assert.True(await vm.OpenProjectAsync(files.Path("saved.mtproj")), vm.ErrorMessage); await Idle();
             Assert.Equal(viewer.SelectedMode!.Number, TableNumber());
+            CheckVisible();
             if (path == 2 && kind == 2) table.CurrentCell = new(table.Items[1], table.Columns[3]);
             pages.SelectedIndex = 1; await Idle(); viewer.SelectedMode = viewer.Modes.Last();
             if (kind > 0)
@@ -69,12 +83,24 @@ public sealed partial class SignalWorkflowTests
                 else vm.ClearRealModalCommand.Execute(null);
             }
             pages.SelectedIndex = 0; await Idle(); Assert.Equal(2, TableNumber());
+            CheckVisible();
             Assert.Equal(Visibility.Visible, table.CurrentCell.Column.Visibility);
             if (path == 2 && kind == 2) Assert.NotEqual(table.Columns[3], table.CurrentCell.Column);
             pages.SelectedIndex = 1; await Idle(); vm.NewProject(); pages.SelectedIndex = 0; await Idle();
             Assert.Empty(table.Items); Assert.False(table.CurrentCell.IsValid); Assert.Empty(viewer.Cards);
             Assert.Equal(0, hardware.OpenCalls);
             int TableNumber() => table.CurrentCell.Item switch { SingleFrfParameter p => p.Number, CommonModalParameter p => p.Number, _ => -1 };
+            void CheckVisible()
+            {
+                Assert.Equal(1, table.FrozenColumnCount); Assert.True(table.Columns[0].IsFrozen);
+                var row = Assert.IsType<DataGridRow>(table.ItemContainerGenerator.ContainerFromItem(table.CurrentCell.Item));
+                var viewport = ViewerChildren(table).OfType<ScrollContentPresenter>().First();
+                var top = row.TranslatePoint(new Point(), viewport).Y;
+                Assert.True(top >= -.5 && top + row.ActualHeight <= viewport.ActualHeight + .5,
+                    $"Viewed row is clipped: top={top}, height={row.ActualHeight}, viewport={viewport.ActualHeight}");
+                var marks = ViewerChildren(table).OfType<System.Windows.Shapes.Path>().Where(p => p.Name == "ViewedModeMark" && p.IsVisible).ToArray();
+                Assert.Single(marks); Assert.Same(row.DataContext, marks[0].DataContext);
+            }
         }
         finally { window.DataContext = null; window.Close(); vm.DisposeSignals(); }
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout(); }
