@@ -15,6 +15,44 @@ namespace ModalTesting.Integration.Tests;
 
 public sealed partial class SignalWorkflowTests
 {
+    [Theory][InlineData(0)][InlineData(1)][InlineData(2)]
+    public Task ViewerButtonsRecoverAfterCancelledWorkWithoutAdditionalInput(int path) => OnDispatcher(async () =>
+    {
+        using var files = new Files(); var vm = new MainWindowViewModel(new NoHardware());
+        var owner = new MainWindow(vm) { Left = -10000, Top = -10000, WindowStyle = WindowStyle.None,
+            WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+        ModalComparisonWindow? viewer = null;
+        try
+        {
+            await new ProjectStore().SaveFileAsync(files.Path("input.mtproj"), ModalPlotFixture.Create(path));
+            Assert.True(await vm.OpenProjectAsync(files.Path("input.mtproj")), vm.ErrorMessage);
+            owner.Show();
+            viewer = new(path == 0 ? new SingleComparisonModel(vm) : new CommonComparisonModel(vm))
+            { Owner = owner, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None,
+                WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false, ShowInTaskbar = false };
+            viewer.Show(); await Idle();
+            var save = (Button)viewer.FindName("SaveProject"); var export = (Button)viewer.FindName("ExportCurrentResult");
+            Assert.True(save.IsEnabled && export.IsEnabled);
+            await File.WriteAllTextAsync(files.Path("cancel.frf"), "100 1 2\n200 3 4");
+            var busyChecked = false;
+            await vm.ImportAsync(files.Path("cancel.frf"), _ =>
+            {
+                var frame = new DispatcherFrame();
+                viewer.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                Dispatcher.PushFrame(frame);
+                Assert.True(vm.IsBusy); Assert.False(save.IsEnabled); Assert.False(export.IsEnabled);
+                busyChecked = true; return null;
+            });
+            await Idle(); Assert.True(busyChecked); Assert.False(vm.IsBusy);
+            Assert.True(save.IsEnabled, "Save stayed disabled after the operation ended");
+            Assert.True(export.IsEnabled, "Export stayed disabled after the operation ended");
+            Assert.True(await vm.SaveProjectAsync(files.Path("saved.mtproj")), vm.ErrorMessage); await Idle();
+            Assert.True(save.IsEnabled && export.IsEnabled);
+        }
+        finally { viewer?.Close(); vm.NewProject(); owner.DataContext = null; owner.Close(); vm.DisposeSignals(); }
+        async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); owner.UpdateLayout(); viewer?.UpdateLayout(); }
+    });
+
     [Theory][InlineData(0, 0)][InlineData(0, 1)][InlineData(0, 2)]
     [InlineData(1, 0)][InlineData(1, 1)][InlineData(2, 0)][InlineData(2, 2)]
     public Task LinkedModalWindowCanSaveItsOwningProject(int path, int kind) => OnDispatcher(async () =>

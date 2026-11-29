@@ -8,7 +8,7 @@
   <CommandBinding Command="ApplicationCommands.Close" Executed="CloseWindow"/>
   <CommandBinding Command="{x:Static local:ModalComparisonWindow.ExportCurrentCommand}" Executed="ExportCurrent" CanExecute="CanExportCurrent"/>
  </Window.CommandBindings>
- <Window.InputBindings><KeyBinding Key="Escape" Command="ApplicationCommands.Close"/></Window.InputBindings>
+ <Window.InputBindings><KeyBinding Key="Escape" Command="ApplicationCommands.Close"/><KeyBinding Key="Left" Modifiers="Alt" Command="{Binding PreviousViewCommand}"/></Window.InputBindings>
  <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="VisibleWhen" /></ResourceDictionary></Window.Resources>
  <Grid Margin="16">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -28,6 +28,7 @@
     <TextBox x:Name="ViewMaximum" Text="{Binding ViewMaximum,UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,8,8" ToolTip="{Binding ViewMaximum}" AutomationProperties.Name="查看结束频率" PreviewKeyDown="ViewRangeKeyDown"/>
     <Button x:Name="ApplyViewRange" Content="应用" Command="{Binding ApplyViewRangeCommand}" Margin="0,0,8,8" ToolTip="应用查看频段（Enter）。"/>
     <Button x:Name="LocateMode" Content="定位模态" Command="{Binding LocateModeCommand}" Margin="0,0,8,8" ToolTip="保留当前频段宽度，将所选模态移到图中；接近边界时自动贴边。"/>
+    <Button x:Name="PreviousView" Content="上一频段" Command="{Binding PreviousViewCommand}" Margin="0,0,8,8" ToolTip="返回上一个查看频段（Alt+←），保留纵轴缩放。"/>
     <Button Content="重置缩放" Command="{Binding ResetCommand}" Margin="0,0,0,8" ToolTip="恢复完整计算频段与各图纵轴范围。"/>
    </WrapPanel>
    <TextBlock x:Name="ViewRangeError" Text="{Binding ViewRangeError}" TextWrapping="Wrap" Foreground="#B3261E" AutomationProperties.LiveSetting="Polite">

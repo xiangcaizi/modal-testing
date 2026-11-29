@@ -71,8 +71,9 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     public RelayCommand ResetCommand { get; }
     protected ModalComparisonModel(MainWindowViewModel source)
     {
-        Source = source; ResetCommand = new(() => linked?.Reset(), () => Cards.Count > 0);
+        Source = source; ResetCommand = new(() => ChangeView(() => linked?.Reset()), () => Cards.Count > 0);
         ApplyViewRangeCommand = new(ApplyViewRange, () => HasViewRange && ViewRangeError.Length == 0);
+        PreviousViewCommand = new(PreviousView, () => HasViewRange && viewHistory.CanGoBack);
         LocateModeCommand = new(LocateMode, () => HasViewRange && SelectedMode is { } m &&
             double.IsFinite(m.FrequencyHz) && m.FrequencyHz >= snapshot!.MinimumHz && m.FrequencyHz <= snapshot.MaximumHz);
         Source.PropertyChanged += SourceChanged;
@@ -125,7 +126,8 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
             if (range is { } r) linked.SetRange(r.Low, r.High);
             linked.RangeChanged += ViewRangeChanged;
         }
-        if (!sameInput) SyncViewRange();
+        if (!sameInput) { viewHistory.Reset(linked?.Range); SyncViewRange(); }
+        else viewHistory.BreakGroup();
         RefreshViewRange();
         if (resultsChanged) Notify(nameof(Results));
         if (modesChanged) Notify(nameof(Modes));
@@ -133,5 +135,5 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
         ResetCommand.Refresh();
     }
     protected void Notify(string name) => PropertyChanged?.Invoke(this, new(name));
-    public void Dispose() { Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); }
+    public void Dispose() { Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); viewHistory.Reset(null); }
 }

@@ -59,6 +59,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.22 的查看频段与模态定位集中在 ModalComparisonModel.ViewRange.cs，共用于单条和共同图窗。LinkedFrequencyPlots 通知频率轴变化，输入框以可往返解析的数值回填；直接编辑不会改变曲线，应用或 Enter 才设置范围。定位保留已有频宽并限制在计算频段内，纵轴独立。重置清除未应用草稿；同一输入重建图卡保留草稿，新输入清除；释放联动器时解除范围订阅。ModalViewRangeWorkflowTests 覆盖七种结果组合、窄频段精度、无效输入保护、鼠标范围回填、结果切换／移除、保存重开、CSV 原文及工程未修改状态。两套 WPF 检查调用 ModalViewRangeUiValidation，使用离屏输入框、按钮和局部 Enter 路由事件，检查小窗口布局、输入反馈与空结果禁用；不向用户桌面发送键盘事件。
 
+0.77.23 使用 ModalViewHistory 记录联动图窗的频率范围，最多 32 步；连续轴变化间隔不超过 500 ms 时合并。显式应用／定位／重置和返回操作结束连续分组，重复范围不入栈。查看历史只在当前窗口内存在，同一输入重建图卡保留，新输入重置；返回通过原 LinkedFrequencyPlots 同步各图，不修改纵轴或源模型。ModalViewHistoryWorkflowTests 覆盖七种结果组合、精度、重复与连续操作、重置返回、草稿撤回、切换／移除、同工程重开、新输入清理和 CSV 一致；时钟可注入以确定性检查合并边界与容量。ModalViewerActionWorkflowTests 另外检查三个入口在导入取消和直接保存后无需额外输入即可恢复实际按钮。两项 WPF 入口调用 ModalViewHistoryUiValidation 检查实际按钮、Alt+Left 绑定、隐藏再显示、紧凑／宽窗口。全部使用生成工程与离屏窗口。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

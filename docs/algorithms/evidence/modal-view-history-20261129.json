@@ -1,0 +1,52 @@
+{
+  "release": "0.77.23",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "f77f58dd5e577998c464ce76368b8db6875f1f7d",
+  "finding": "The linked viewer supported precise viewing ranges and locating modes, but returning from an accidental zoom or a mode jump required manually recreating the prior range. A separate button-state audit found that existing Save/Export controls already recovered correctly after cancellation and direct saving, so their production logic was retained.",
+  "implementation": [
+    "Add Previous Band and Alt+Left to the shared single/common modal viewer. Restore the previous frequency range through LinkedFrequencyPlots, retaining current independent ordinate scales.",
+    "Keep up to 32 previous ranges. Consecutive axis changes no more than 500 ms apart form one group. Explicit Apply, Locate, Reset and Previous actions delimit groups; duplicate ranges do not add steps.",
+    "Preserve viewing history across same-input curve/result changes, refinement removal and hide/show. Reset it when the input changes, results become empty or the viewer is disposed. History remains local to the open window.",
+    "Restoring a prior range synchronizes the editor and discards unapplied range drafts. Out-of-band validation now displays round-trip bounds instead of eight significant digits."
+  ],
+  "tests": {
+    "audit_report": "artifacts/test-results/modal-polish-audit/button-audit_net10.0_20261129133248.trx",
+    "audit_passed": 3,
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalViewHistoryWorkflowTests.cs",
+    "new_cases_in_full_run": 12,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-polish-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-polish\" --results-directory artifacts/test-results/modal-polish-final",
+    "total_passed": 1811,
+    "core": 208,
+    "storage": 404,
+    "integration": 742,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-polish-final/modal-polish_net10.0_20261129133828.trx",
+      "artifacts/test-results/modal-polish-final/modal-polish_net10.0_20261129133833.trx",
+      "artifacts/test-results/modal-polish-final/modal-polish_net10.0_20261129134001.trx",
+      "artifacts/test-results/modal-polish-final/modal-polish_net10.0_20261129134031.trx",
+      "artifacts/test-results/modal-polish-final/modal-polish_net10.0_20261129134039.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261129-053722/report.json", "screenshots": 76, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261129-053722/report.json", "screenshots": 145, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Seven original/refined combinations verify exact range restoration after Apply, Locate and Reset, no redundant step for duplicate ranges, grouped mouse-equivalent axis changes, draft-error recovery and independent ordinate retention.",
+    "Source result identity and clean project state survive view-only actions. Parameter CSV text is identical before/after; same-project reopening, curve/result changes and refinement removal retain applicable history. A different generated input clears history even with the same numeric band.",
+    "Injected time verifies gesture grouping at 100/500 ms and a separate step after 501 ms without timing sleeps. Capacity tests keep the most recent 32 return points and clear state on input reset.",
+    "Three actual offscreen MainWindow/viewer pairs verify Save and Export buttons disable during a cancelled import's unit-selection callback and recover after cancellation and direct saving without extra keyboard or mouse input.",
+    "Both WPF workflows use actual Previous/Apply/Locate buttons, verify Alt+Left binding and execute its command locally, check hide/show and empty-state disabling, and render 720x540 and 1280x900 layouts. Representative return/locate/full-band screenshots were visually inspected.",
+    "Existing range, layout, save/retry, table, navigation and export checks pass in the full suite and both UI workflows. Normal Debug solution rebuild and isolated WPF harness build completed with zero warnings and errors."
+  ],
+  "limits": [
+    "Previous Band restores frequency limits only, not prior ordinate scaling, curve forms, selected modes or model edits. It is viewing navigation, not project undo.",
+    "History is session-local and is not written into project files; there is no forward-history action. Solver outputs, normalization, export schemas and project format v40 are unchanged.",
+    "Keyboard binding execution and local UI automation were tested without sending physical keypresses to the desktop. Generated fixtures and isolated offscreen windows only; no actual hardware, user measurement files, user windows or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.23-win-x64.validation.json",
+  "status": "passed"
+}
