@@ -13,7 +13,7 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
     public ModalComparisonModel Model { get; }
     private int plotColumns = 2;
-    private bool modeSelectionQueued;
+    private bool selectionQueued;
     private WindowState restoreState;
     private bool savingFromViewer;
     private string saveError = "";
@@ -24,22 +24,32 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
         Model = model; InitializeComponent(); DataContext = Model;
         Model.PropertyChanged += ModelChanged;
         Model.Source.PropertyChanged += SaveStateChanged;
+        scrollInput = Model.InputIdentity;
+        PlotViewport.ScrollChanged += ViewerScrollChanged;
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) restoreState = WindowState; };
         Closed += (_, _) => { Model.PropertyChanged -= ModelChanged; Model.Source.PropertyChanged -= SaveStateChanged; DataContext = null; Model.Dispose(); };
     }
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(Model.Cards)) { UpdateColumns(); CommandManager.InvalidateRequerySuggested(); }
-        if (e.PropertyName is nameof(Model.Modes) or nameof(Model.SelectedMode)) QueueModeSelection();
+        if (e.PropertyName == nameof(Model.Cards))
+        {
+            if (scrollInput != Model.InputIdentity) { scrollInput = Model.InputIdentity; scrollAnchor = null; }
+            QueueScrollRestore(); UpdateColumns(); CommandManager.InvalidateRequerySuggested();
+        }
+        if (e.PropertyName is nameof(Model.Modes) or nameof(Model.SelectedMode) or nameof(Model.Results) or nameof(Model.SelectedResultKey)) QueueSelections();
     }
-    private void QueueModeSelection()
+    private void QueueSelections()
     {
-        if (modeSelectionQueued) return;
-        modeSelectionQueued = true;
+        if (selectionQueued) return;
+        selectionQueued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            modeSelectionQueued = false;
+            selectionQueued = false;
             if (!IsLoaded || !ReferenceEquals(DataContext, Model)) return;
+            var result = Model.Results.FirstOrDefault(r => r.Key == Model.SelectedResultKey);
+            var resultIndex = result is null ? -1 : CurrentResult.Items.IndexOf(result);
+            if (CurrentResult.SelectedIndex != resultIndex)
+                CurrentResult.SetCurrentValue(Selector.SelectedIndexProperty, resultIndex);
             var selected = Model.SelectedMode;
             if (ReferenceEquals(SelectedMode.SelectedItem, selected) && (selected is null || SelectedMode.SelectedIndex >= 0)) return;
             // A removed current item can leave WPF's replacement item present but SelectedIndex=-1.
@@ -47,7 +57,7 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
             SelectedMode.SetCurrentValue(Selector.SelectedIndexProperty, selected is null ? -1 : SelectedMode.Items.IndexOf(selected));
         }));
     }
-    private void WindowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateColumns();
+    private void WindowSizeChanged(object sender, SizeChangedEventArgs e) { QueueScrollRestore(); UpdateColumns(); }
     private void UpdateColumns()
     {
         var count = ActualWidth >= 1000 && Model.Cards.Count > 1 ? 2 : 1;
@@ -58,7 +68,7 @@ public partial class ModalComparisonWindow : Window, INotifyPropertyChanged
     {
         if (WindowState == WindowState.Minimized) WindowState = restoreState;
         if (!IsVisible) Show();
-        QueueModeSelection();
+        QueueSelections();
         if (ShowActivated) Activate();
     }
     private void CanForwardProjectCommand(object sender, CanExecuteRoutedEventArgs e)

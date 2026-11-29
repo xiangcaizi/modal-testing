@@ -16,7 +16,7 @@
    <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10"/>
    <WrapPanel>
     <TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,8,8"/>
-    <ComboBox ItemsSource="{Binding Results}" SelectedValuePath="Key" SelectedValue="{Binding SelectedResultKey}" DisplayMemberPath="Label" Width="180" Margin="0,0,16,8" IsEnabled="{Binding Source.CanImport}" AutomationProperties.Name="联动窗口当前结果"/>
+    <ComboBox x:Name="CurrentResult" ItemsSource="{Binding Results}" SelectedValuePath="Key" SelectedValue="{Binding SelectedResultKey}" DisplayMemberPath="Label" Width="180" Margin="0,0,16,8" IsEnabled="{Binding Source.CanImport}" AutomationProperties.Name="联动窗口当前结果"/>
     <TextBlock Text="模态" VerticalAlignment="Center" Margin="0,0,8,8"/>
     <ComboBox x:Name="SelectedMode" ItemsSource="{Binding Modes}" SelectedValuePath="Key" SelectedItem="{Binding SelectedMode}" DisplayMemberPath="Label" Width="160" Margin="0,0,16,8" AutomationProperties.Name="联动标记模态"/>
     <ComboBox ItemsSource="{Binding Presentations}" SelectedItem="{Binding Presentation}" Width="130" Margin="0,0,12,8" AutomationProperties.Name="联动曲线形式"/>

@@ -65,6 +65,10 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.25 的 `ModalPlotAxis` 共用于单条／共同结果、实模态图和已存单条曲线：依据范围量级与实际刻度步长选择必要有效位数（纵轴至少 4 位，频率轴至少 6 位，上限 17 位），保留本地绘图文化设置，不改频点或纵坐标。联动相位轴取消固定 180° 步长，使用自动刻度及紧凑间隔；默认范围仍为 ±180°。`UpdateOrdinateMargins` 按已存手动范围的格式化边界预估留白，所有图卡同步左边距，保持幅相对齐；重置缩放同时恢复默认留白。`ModalAxisWorkflowTests` 用实际 SVG 渲染后的刻度验证三类窄幅值及七种结果组合，并检查频率轴、曲线点不变、移除精修、保存重开和 CSV 原文一致。两套离屏 WPF 回归在 `ModalVerticalViewUiValidation` 内调用 `ModalAxisUiValidation`，检查小／宽窗口的相位刻度、长数字及幅相对齐。
 
+0.77.26 在 `ModalComparisonWindow.Scroll` 统一维护图卡滚动位置，以通道标识和卡内相对偏移定位，不沿用重排前的像素偏移。只从本 ScrollViewer 的普通滚动更新位置，布局导致的范围变化不覆盖浏览位置；图卡更新、窗口尺寸或视口变化后合并一次 Loaded 优先级恢复，先完成布局再滚动，并在恢复期间忽略自身滚动事件。`ModalComparisonModel.InputIdentity` 使用输入指纹与频段；输入变化／空结果清空位置，窗口关闭后的排队回调通过加载状态和 DataContext 检查退出。`ModalViewerScrollWorkflowTests` 先复现三个输入路径未回顶部及矩阵列数切换丢失所看频响，再覆盖七种结果组合的形式切换、尺寸往返、主动滚回顶部、隐藏返回、保存重开、移除精修和 CSV 原文一致。两套离屏 WPF 检查调用 `ModalViewerScrollUiValidation`，操作真实曲线／结果选择器并渲染长测点标签的窄／宽窗口。
+
+同轮截图检查补充复现了共同／矩阵图窗从精修结果打开另一输入后，结果选择框 SelectedIndex 为 -1 的问题。`QueueSelections` 统一在绑定更新后校正结果和模态两个选择框，通过 SetCurrentValue 设置当前集合内索引并保留原绑定；不存在结果时设为 -1。上述三路径输入切换测试与两套 UI 检查增加真实选择框和模型结果键的一致性验证，空工程清空选择。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

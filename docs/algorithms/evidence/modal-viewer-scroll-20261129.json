@@ -1,0 +1,58 @@
+{
+  "release": "0.77.26",
+  "date": "2026-11-29",
+  "project_format": 40,
+  "baseline": "1ef603984770c05d1f12a3b5bf43fb363aad00d8",
+  "findings": [
+    "Changing a matrix viewer from one column to two retained the old pixel scroll offset, moving the previously viewed second channel above the viewport. Opening another input retained offsets of 65, 446 and 1208 pixels in the single/shared/matrix fixtures instead of returning to the top.",
+    "Screenshot inspection also found a blank current-result selector after opening an original-only input from a refined common result. Separate assertions reproduced SelectedIndex=-1 for shared and matrix paths even though the model and plot already displayed Original; the single path passed."
+  ],
+  "implementation": [
+    "The shared ModalComparisonWindow records the top visible channel and its relative position within the card. Normal scrolling updates this anchor; extent/viewport changes and internally restored scrolling do not replace it.",
+    "Cards changes, resizing and viewport reflow coalesce one Loaded-priority restore after layout. Restore by channel identity in the new layout and clamp through the existing ScrollViewer. Retain the anchor while all cards fit, so narrowing again can return to the prior channel.",
+    "Expose the existing snapshot fingerprint and band as an internal InputIdentity. Changed input or empty results clear the scroll anchor. Queued callbacks check loaded state and DataContext, so closed windows are not restored.",
+    "QueueSelections synchronizes both result and mode selectors against their actual current items after binding updates. SetCurrentValue preserves bindings; empty results clear the index. No new controls or persistent hints were added."
+  ],
+  "tests": {
+    "scroll_before_report": "artifacts/test-results/modal-scroll-before/before_net10.0_20261129150726.trx",
+    "scroll_before_passed": 0,
+    "scroll_before_failed": 4,
+    "selector_before_report": "artifacts/test-results/modal-scroll-before/selector-before_net10.0_20261129151454.trx",
+    "selector_before_passed": 1,
+    "selector_before_failed": 2,
+    "targeted_report": "artifacts/test-results/modal-scroll-targeted/after-selector_net10.0_20261129151540.trx",
+    "targeted_passed": 11,
+    "workflow_file": "tests/ModalTesting.Integration.Tests/ModalViewerScrollWorkflowTests.cs",
+    "new_cases_in_full_run": 11,
+    "full_command": "dotnet test ModalTesting.sln --artifacts-path artifacts/modal-scroll-final-build --nologo -m:1 -nr:false -v:minimal --logger \"trx;LogFilePrefix=modal-scroll\" --results-directory artifacts/test-results/modal-scroll-final-v2",
+    "total_passed": 1839,
+    "core": 208,
+    "storage": 404,
+    "integration": 770,
+    "numerics": 356,
+    "acquisition": 101,
+    "reports": [
+      "artifacts/test-results/modal-scroll-final-v2/modal-scroll_net10.0_20261129151620.trx",
+      "artifacts/test-results/modal-scroll-final-v2/modal-scroll_net10.0_20261129151624.trx",
+      "artifacts/test-results/modal-scroll-final-v2/modal-scroll_net10.0_20261129151805.trx",
+      "artifacts/test-results/modal-scroll-final-v2/modal-scroll_net10.0_20261129151830.trx",
+      "artifacts/test-results/modal-scroll-final-v2/modal-scroll_net10.0_20261129151836.trx"
+    ]
+  },
+  "ui": [
+    { "report": "artifacts/validation/single-frf/20261129-071643/report.json", "screenshots": 88, "binding_errors": [], "hardware_calls": 0 },
+    { "report": "artifacts/validation/common-current/20261129-071643/report.json", "screenshots": 169, "binding_errors": [], "hardware_calls": 0 }
+  ],
+  "checks": [
+    "Seven original/refined combinations use actual offscreen viewers to check five forms, width round-trips, user scrolling back to the top, hide/show, result/overlay switches, same-project save/reopen and refinement removal. Frequency limits stay at 26–31 Hz, linked viewing preserves source identity and clean state, and curve CSV text is identical before/after.",
+    "Three input-switch cases verify top reset, actual selected index and result key, then empty-project selection clearing. A separate matrix case verifies that the second channel remains visible after changing columns and returns to its former top position when narrowed again.",
+    "Both UI workflows operate real result/presentation selectors and render long-label 720x540 and 1280x540 viewers. Representative narrow/returned/wide/new-input screenshots were inspected. The final new-input matrix screenshot shows Original in the selector, matching the summary and curves.",
+    "Full tests and both UI workflows passed after the selection correction. Normal Debug rebuild and isolated WPF harness build completed with zero warnings and errors. Existing save/retry, export, layout, zoom/history, precision and table checks remain covered."
+  ],
+  "limits": [
+    "The scroll anchor belongs only to the open viewer and is not saved to project files. It tracks the top visible channel and relative card position, not a particular waveform sample or a selected mode.",
+    "Solver outputs, normalization, file formats and exported values are unchanged. Generated fixtures and isolated offscreen windows only; no actual hardware, user measurement files, user windows or system clipboard access."
+  ],
+  "portable_validation": "artifacts/packages/ModalTesting-0.77.26-win-x64.validation.json",
+  "status": "passed"
+}

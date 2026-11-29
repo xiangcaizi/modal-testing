@@ -68,6 +68,8 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     private ModalPlotSnapshot? snapshot;
     private LinkedFrequencyPlots? linked;
     internal (double Low, double High)? FrequencyRange => linked?.Range;
+    internal (string Fingerprint, double MinimumHz, double MaximumHz)? InputIdentity =>
+        snapshot is { } s ? (s.Fingerprint, s.MinimumHz, s.MaximumHz) : null;
     public RelayCommand ResetCommand { get; }
     protected ModalComparisonModel(MainWindowViewModel source)
     {
