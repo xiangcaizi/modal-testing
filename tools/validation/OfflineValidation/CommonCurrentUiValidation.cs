@@ -159,6 +159,7 @@ internal static partial class Program
             await ValidateCommonMethodNavigation(vm, window, output, images);
             foreach (var matrix in new[] { false, true }) await ValidateModalExportConsistency(vm, window, matrix, output, images);
             foreach (var path in new[] { 1, 2 }) await ValidateRefinementResultNavigation(vm, window, path, output, images);
+            await ValidateRefinementTables(vm, window, true, output, images);
             foreach (var matrix in new[] { false, true }) await ValidateModalResultReset(vm, window, true, matrix, output, images);
             foreach (var matrix in new[] { false, true }) await ValidateModalScanInput(vm, window, true, matrix, output, images);
             await ValidateCommonReadiness(vm, window, output, images);

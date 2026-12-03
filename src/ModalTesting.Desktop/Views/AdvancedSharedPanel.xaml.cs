@@ -2,7 +2,12 @@ using System.Windows.Controls;
 namespace ModalTesting.Desktop.Views;
 public partial class AdvancedSharedPanel : UserControl
 {
-    public AdvancedSharedPanel() => InitializeComponent();
+    public AdvancedSharedPanel()
+    {
+        InitializeComponent();
+        ResultTableCopy.Enable(SharedRefinementErrorsTable, text => RefinementErrorsCopyStatus.Text = text);
+        ResultTableSort.Enable(SharedRefinementErrorsTable);
+    }
     private void ShowCandidateEvidence(object sender,System.Windows.RoutedEventArgs e)
     { CandidateResponseEvidence.IsExpanded=true;CandidateResponseEvidence.UpdateLayout();CandidateResponseEvidence.BringIntoView(); }
     private void ShowRefinementReview(object sender,System.Windows.RoutedEventArgs e)

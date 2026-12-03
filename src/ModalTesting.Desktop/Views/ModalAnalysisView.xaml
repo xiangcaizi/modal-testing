@@ -220,14 +220,7 @@
                             </StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                         </StackPanel></Expander>
                         <Expander x:Name="ComplexReviewDetails" Header="本次变化与局部复核"><StackPanel Margin="0,8,0,0">
-                        <DataGrid x:Name="SingleRefinementParameters" ItemsSource="{Binding SingleRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="200" HeadersVisibility="Column" Margin="0,0,0,8">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="原 Hz" Binding="{Binding BeforeHz, StringFormat=G7}" Width="*" MinWidth="85" />
-                                <DataGridTextColumn Header="精修 Hz" Binding="{Binding AfterHz, StringFormat=G7}" Width="*" MinWidth="85" />
-                                <DataGridTextColumn Header="原阻尼 %" Binding="{Binding BeforeDampingPercent, StringFormat=G5}" Width="*" MinWidth="80" />
-                                <DataGridTextColumn Header="精修 %" Binding="{Binding AfterDampingPercent, StringFormat=G5}" Width="*" MinWidth="80" />
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <local:RefinementChangesTable x:Name="SingleRefinementParameters" Rows="{Binding SingleRefinementRows}" Margin="0,0,0,8"/>
                         <TextBlock Text="同批数据质量复核 · 选择已精修候选" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <ComboBox ItemsSource="{Binding SingleReviewRows}" SelectedItem="{Binding SingleReviewSelection}" DisplayMemberPath="Name" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" AutomationProperties.Name="单响应精修复核候选" />
                         <TextBlock Text="{Binding SingleReviewSummary}" TextWrapping="Wrap" Margin="0,0,0,8" /><Expander Header="完整复核依据与门槛" Margin="0,0,0,8"><TextBlock Text="{Binding SingleReviewDetail}" TextWrapping="Wrap" Margin="0,8,0,0" /></Expander>

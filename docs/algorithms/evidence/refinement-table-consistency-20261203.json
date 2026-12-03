@@ -1,0 +1,44 @@
+{
+  "version": "0.78.8",
+  "date": "2026-12-03",
+  "baseline": "7a668591b9676f2682bd922f18615dae2fbe26b1",
+  "sourceAudit": [
+    "单条与共享极点复数精修前后表使用不同列名，均默认整行选择，缺少统一复制入口与反馈",
+    "共同逐响应前后误差表同样默认整行选择，未复用结果表的复制和排序行为",
+    "共同精修与矩阵动力学说明仍含旧按钮、独立曲线入口和过时的当前工程版本描述"
+  ],
+  "beforeFix": {
+    "failed": 2,
+    "reason": "两个实际 WPF 入口均为 FullRow，期望 Cell",
+    "log": "artifacts/refinement-table-red.log",
+    "precisionNote": "修复前原始复制数值已保留精度；没有复现数值舍入缺陷。"
+  },
+  "regression": {
+    "passed": 173,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/refinement-table-regression.log",
+    "checks": ["两入口列名一致", "实际表头排序后选区不变", "单元格复制中文表头和完整精度", "前后误差复制", "移除清空选区", "原重构、复数、实模态与共同结果既有回归"]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-101425/report.json",
+    "common": "artifacts/validation/common-current/20261203-101425/report.json",
+    "checks": ["实际复制按钮可用性", "实际表头排序与选区", "1200/760 宽度布局", "移除无旧表残留", "保存重开参数一致", "表格操作前后 CSV 原文一致"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.8-release",
+    "pages": 49,
+    "annotatedScreenshots": 45,
+    "portableProjects": 6,
+    "numericAnswers": true,
+    "localLinks": true,
+    "pdfTextAndBounds": true,
+    "htmlViewerAndCompactLayout": true,
+    "zipAndChecksums": true,
+    "visualReview": "49 页渲染复核；新增第 21 页单独复核并调整两个标注的锚点，避免编号重叠。"
+  },
+  "unchanged": ["求解算法", "归一化语义", "CSV 导出列名", "工程格式 v41"]
+}

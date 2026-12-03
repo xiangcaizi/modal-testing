@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.8 的 `RefinementChangesTable` 共用于单条与共享极点复数精修前后参数，复用 `ResultTableCopy`／`ResultTableSort`，列名及显式完整精度复制绑定保持一致。共同前后误差表采用相同组件行为。`RefinementTableCopyWorkflowTests` 先复现两入口整行选择，再核对实际表头排序、选区、中文表头、完整数值及移除清空；两套 WPF 入口追加 `ValidateRefinementTables`，实际复制按钮可用性、排序、宽窄截图、CSV 原文不变和保存重开均检查，不写入系统剪贴板。旧表的原始复制值本已保留精度，本轮不声称修复数值舍入缺陷。手册增加实际精修前后表的截图与操作。
+
 0.78.7 移除矩阵精修面板独立的 `MatrixDynamicsPlot` 和当前行状态，参数／曲线统一使用 `CommonCurrentPanel`。五类“查看精修结果”命令复用现有结果选择；单条复用 `RequestSingleModalResults`，共同通过输入指纹、方法和结果类型校验一次性定位请求。`ModalRefinementResultWorkflowTests` 覆盖五种精修的草稿保留、导出原文一致、保存重开、移除失效及旧请求丢弃；两套 WPF 入口调用 `ValidateRefinementResultNavigation`，实际点击按钮并检查顺序、当前结果、参数页定位和宽窄布局。矩阵专项验证也使用统一结果区。
 
 0.78.6 的矩阵精修导出复用 `SelectCommonResult`／`PrepareCommonExport`，UI 来源列表不再重复提供 `MatrixDynamics`，底层旧格式和模型包仍可通过 `ResultExport` 调用。`ClearMatrixDynamicsCommand` 为本类移除，顶部当前移除委托到同一实现。`ModalExportConsistencyTests`、`MatrixDynamicsWorkflowTests` 检查双入口 CSV、边界草稿、保存重开和旧模型包兼容；`ModalErrorTableWorkflowTests` 核对误差表单元格复制、完整精度及曲线焦点。`--common-current` 内的 `ValidateModalExportConsistency` 使用实际按钮与选择器复查窄／宽窗口、复制选区保持、当前结果和本类移除的区别；不写系统剪贴板。共享表格仍使用 `ResultTableCopy`、`ResultTableFocus` 和 `ResultTableSort`。

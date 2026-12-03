@@ -156,19 +156,13 @@
       <Button Content="移除本类精修" Command="{Binding ClearSharedRefinementCommand}" Margin="0,0,0,8" />
      </WrapPanel>
      <TextBlock Text="{Binding SharedRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-     <DataGrid ItemsSource="{Binding SharedRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="220" Margin="0,0,0,8">
-      <DataGrid.Columns>
-       <DataGridTextColumn Header="原频率 Hz" Binding="{Binding BeforeHz, StringFormat=G7}" Width="110" />
-       <DataGridTextColumn Header="精修 Hz" Binding="{Binding AfterHz, StringFormat=G7}" Width="110" />
-       <DataGridTextColumn Header="原阻尼 %" Binding="{Binding BeforeDampingPercent, StringFormat=G5}" Width="100" />
-       <DataGridTextColumn Header="精修阻尼 %" Binding="{Binding AfterDampingPercent, StringFormat=G5}" Width="110" />
-      </DataGrid.Columns>
-     </DataGrid>
-     <DataGrid ItemsSource="{Binding SharedRefinementErrors}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="180">
+     <local:RefinementChangesTable x:Name="SharedRefinementParameters" Rows="{Binding SharedRefinementRows}" Margin="0,0,0,12"/>
+     <WrapPanel Margin="0,0,0,8"><Button x:Name="CopyRefinementErrorsButton" Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=SharedRefinementErrorsTable}" ToolTip="复制所选单元格，包含表头与完整精度数值。"/><TextBlock x:Name="RefinementErrorsCopyStatus" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/></WrapPanel>
+     <DataGrid x:Name="SharedRefinementErrorsTable" ItemsSource="{Binding SharedRefinementErrors, NotifyOnTargetUpdated=True}" ColumnHeaderStyle="{StaticResource SortableResultHeader}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="180" AutomationProperties.Name="精修前后逐响应误差，可选择单元格复制">
       <DataGrid.Columns>
        <DataGridTextColumn Header="响应" Binding="{Binding Name}" Width="*" MinWidth="100" />
-       <DataGridTextColumn Header="原误差 %" Binding="{Binding BeforePercent, StringFormat=G5}" Width="110" />
-       <DataGridTextColumn Header="精修误差 %" Binding="{Binding AfterPercent, StringFormat=G5}" Width="110" />
+       <DataGridTextColumn Header="原误差 %" Binding="{Binding BeforePercent, StringFormat=G5}" ClipboardContentBinding="{Binding BeforePercent,StringFormat=R,ConverterCulture=en-US}" Width="110" />
+       <DataGridTextColumn Header="精修误差 %" Binding="{Binding AfterPercent, StringFormat=G5}" ClipboardContentBinding="{Binding AfterPercent,StringFormat=R,ConverterCulture=en-US}" Width="110" />
       </DataGrid.Columns>
      </DataGrid>
     </StackPanel>
