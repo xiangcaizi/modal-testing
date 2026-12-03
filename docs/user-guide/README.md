@@ -1,9 +1,9 @@
 # 用户说明
 
-当前源码 **0.78.12** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、复制及导出操作；单条与共同方法均恢复保存时的查看位置，单条各方法的会话设置独立保留。本地生成的对应图解资料包含 52 页分步说明、48 张实际页面框选截图及练习。工程格式 v42，旧工程读取后另存新版。下面公开下载链接暂为 **0.78.2**，本地资料位于 `artifacts/user-manual/0.78.12-release/`。
+当前版本 **0.78.12** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、复制及导出操作；单条与共同方法均恢复保存时的查看位置，单条各方法的会话设置独立保留。对应图解资料包含 52 页分步说明、48 张实际页面框选截图及练习。工程格式 v42，旧工程读取后另存新版。下面提供同版本的公开下载链接，本地资料位于 `artifacts/user-manual/0.78.12-release/`。
 
-- [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
-- [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2)：选择 Windows x64 软件包。
+- [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.12/ModalTesting-0.78.12-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
+- [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.12)：选择 Windows x64 软件包。
 - [下载与分享说明](github-sharing.md)：公开仓库可直接分享链接。
 
 先练习“双频信号后处理”，再练习“三次敲击 → H1 → 单条模态”，再练习“单参考三响应共同实模态”，最后完成“X/Y 双参考矩阵”。这些文件明确标为非实测，不需要采集卡。包内有保存与重开、中文导出、传感器配置、连续采集与实时敲击的操作步骤。工程和同名 `.data` 文件夹应一起保存、移动。
@@ -12,7 +12,7 @@
 
 ## 历史版本说明
 
-以下保留开发历程，部分入口、参数解释和导出形式已被后续版本替换。初次操作请优先使用上面的 0.78.2 图解手册。
+以下保留开发历程，部分入口、参数解释和导出形式已被后续版本替换。初次操作请优先使用上面的 0.78.12 图解手册。
 
 0.69.0：[动力学导出](dynamics-export.md)默认中文表格，区分复数精修与实模态结果，解释质量空值并直接进入动力学参数；模型包保留英文程序接口，工程仍为 v34。
 

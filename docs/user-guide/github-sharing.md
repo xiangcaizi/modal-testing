@@ -4,16 +4,18 @@
 
 ## 下载与使用
 
-在 [0.78.2 发行页](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2) 下载：
+在 [0.78.12 发行页](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.12) 下载；也可分享[最新发行版入口](https://github.com/xiangcaizi/modal-testing/releases/latest)：
 
 | 附件 | 用途 |
 | --- | --- |
-| `ModalTesting-0.78.2-win-x64.zip` | 完整解压后运行 `ModalTesting.Desktop.exe`，自带 .NET 运行时 |
-| `ModalTesting-0.78.2-UserGuide-and-Examples.zip` | 完整解压，打开 `开始阅读.html`，包含中文 PDF、四组离线练习与参考结果 |
-| `ModalTesting-0.78.2-Source.zip` | 与软件构建提交对应的源码、构建脚本及依赖锁文件 |
+| `ModalTesting-0.78.12-win-x64.zip` | 完整解压后运行 `ModalTesting.Desktop.exe`，自带 .NET 运行时 |
+| `ModalTesting-0.78.12-UserGuide-and-Examples.zip` | 完整解压，打开 `开始阅读.html`，包含 52 页中文图解、四组离线练习、六份工程与参考结果 |
+| `ModalTesting-0.78.12-Source.zip` | 与软件构建提交对应的源码、构建脚本及依赖锁文件 |
 | `SHA256SUMS.txt` | 核对附件的 SHA-256 校验值 |
 
 软件包与手册包须分别下载。源码归档不能代替 Windows 软件包。离线练习无需采集卡；实际采集须单独安装设备驱动。分享测量工程时，将 `.mtproj` 与同名 `.data` 文件夹一起复制。
+
+0.78.12 工程格式为 v42，可读取旧工程，首次保存须另存升级；旧程序不能打开 v42 工程。软件标签和 Source 附件对应构建提交 `65665bb597228382f2d578c2c65cdf0535c0b0b0`，默认分支另有发布说明与下载入口更新。
 
 ## 开源许可
 

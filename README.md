@@ -4,12 +4,12 @@
 
 ## 开始使用
 
-普通使用者请在本仓库的 [0.78.2 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2) 中下载以下两个附件。公开链接可直接访问和分享。
+普通使用者请在本仓库的 [0.78.12 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.12) 中下载以下两个附件。公开链接可直接访问和分享。
 
 | 下载内容 | 用途 |
 | --- | --- |
-| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-win-x64.zip) | 免安装软件，自带 .NET 运行时 |
-| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-UserGuide-and-Examples.zip) | 48 页图解说明、44 张框选截图、四组教学练习及参考结果 |
+| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.12/ModalTesting-0.78.12-win-x64.zip) | 免安装软件，自带 .NET 运行时 |
+| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.12/ModalTesting-0.78.12-UserGuide-and-Examples.zip) | 52 页图解说明、48 张框选截图、四组教学练习及六份工程 |
 
 1. 完整解压软件包，双击 `ModalTesting.Desktop.exe`。不需要安装 VS Code 或 .NET SDK；不要仅复制 exe，也不要直接在压缩包中运行。
 2. 解压手册资料包，打开 `开始阅读.html`，按“双频信号后处理 → 三次敲击与单条模态 → 单参考共同模态 → 双参考矩阵”顺序练习。教学数据为非实测，离线练习无需采集卡。
@@ -20,7 +20,7 @@ GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请�
 
 分享链接、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
 
-当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.2 发布说明](docs/releases/0.78.2.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
+当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.12 发布说明](docs/releases/0.78.12.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
 
 ## 开源许可
 
@@ -30,11 +30,11 @@ GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请�
 
 ## 当前源码版本：0.78.12
 
-单条分析按来源和拟合方法分别保留会话中的频段、初值草稿。工程记住各频响项正在查看的方法与来源，重开不会因为另一种结果存在而跳回高级识别；共同方法的未计算页面也可恢复。工程格式升级为 v42，旧工程另存升级。见[0.78.12 说明](docs/releases/0.78.12.md)。本地软件及 52 页图解手册已更新，上方公开发行附件暂为 0.78.2。
+单条分析按来源和拟合方法分别保留会话中的频段、初值草稿。工程记住各频响项正在查看的方法与来源，重开不会因为另一种结果存在而跳回高级识别；共同方法的未计算页面也可恢复。工程格式升级为 v42，旧工程另存升级。见[0.78.12 说明](docs/releases/0.78.12.md)。对应软件、52 页图解手册、练习及源码已作为公开发行附件提供。
 
 ## 0.78.3
 
-统一三个稳定图入口的点选、取消、候选复选框和选中标记，同一普通链自动替换代表点，多参考重复组保留整组选取。操作见[选择模态](docs/user-guide/modal-selection.md)，改动见[0.78.3 说明](docs/releases/0.78.3.md)。本地软件及手册已更新；上方公开发行附件暂为 0.78.2。
+统一三个稳定图入口的点选、取消、候选复选框和选中标记，同一普通链自动替换代表点，多参考重复组保留整组选取。操作见[选择模态](docs/user-guide/modal-selection.md)，改动见[0.78.3 说明](docs/releases/0.78.3.md)。这些改动已包含在 0.78.12 公开发行版中。
 
 ## 0.78.2
 
