@@ -176,6 +176,7 @@ internal static partial class Program
             foreach (var path in new[] { 1, 2 }) await ValidateModalViewerScroll(vm, window, path, output, images);
             await ValidateLocalSharedPresentation(vm, window, output, images);
             await ValidateCommonViewerMethods(vm, window, output, images);
+            foreach (var path in new[] { 1, 2, 3 }) await ValidateModalPageReturn(vm, window, path, output, images);
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages)); Require(hardware.Calls == 0, "Hardware accessed");
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, SavedSelectionRestored = true, CorrectedDefaultsUnblockFit=true, RemovingRefinementPreservesDraft=true, SavedHistoryMatchesCurrent=true, LinkedFrequencyAndModeSelection=true, FullPrecisionCopyMatchesCsv=true, CellRangeCopyVerified=true, SystemClipboardModified=false, Screenshots = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Common current UI passed: " + output);

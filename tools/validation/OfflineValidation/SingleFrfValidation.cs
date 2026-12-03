@@ -124,6 +124,7 @@ internal static partial class Program
             await ValidateModalVerticalView(vm, window, 0, output, images);
             await ValidateModalViewerScroll(vm, window, 0, output, images);
             await ValidateLocalSinglePresentation(vm, window, output, images);
+            foreach (var methodPath in new[] { 0, 4 }) await ValidateModalPageReturn(vm, window, methodPath, output, images);
             await ValidateSingleMethodNavigation(vm, window, output, images);
             Require(hardware.Calls==0,"Hardware used");Require(errors.Messages.Count==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new {HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Screenshots=images,Reopened=true,LinkedViewer=true,AllResultKinds=true,CopyMatchesExport=true,SystemClipboardModified=false},new JsonSerializerOptions {WriteIndented=true}));

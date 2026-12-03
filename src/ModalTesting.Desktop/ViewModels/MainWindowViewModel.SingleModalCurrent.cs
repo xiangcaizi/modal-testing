@@ -19,7 +19,7 @@ public sealed partial class MainWindowViewModel
         SingleModalResultsRequested=true;Changed(nameof(SingleModalResultsRequested));
     }
     private static readonly SingleModalResultOption[] SingleResultOptions = [new(SingleModalResultKind.Original,"原重构"), new(SingleModalResultKind.ComplexRefinement,"复数精修"), new(SingleModalResultKind.RealModal,"实模态精修")];
-    public IReadOnlyList<SingleModalResultOption> SingleModalResults => SingleResultOptions.Where(o => o.Kind == SingleModalResultKind.Original || o.Kind == SingleModalResultKind.ComplexRefinement && HasSingleRefinement || o.Kind == SingleModalResultKind.RealModal && HasRealModal).ToArray();
+    public IReadOnlyList<SingleModalResultOption> SingleModalResults => !HasAdvancedReconstruction ? [] : SingleResultOptions.Where(o => o.Kind == SingleModalResultKind.Original || o.Kind == SingleModalResultKind.ComplexRefinement && HasSingleRefinement || o.Kind == SingleModalResultKind.RealModal && HasRealModal).ToArray();
     public SingleModalResultOption SelectedSingleModalResult
     {
         get => SingleResultOptions.Single(o => o.Kind == (AdvancedModal?.CurrentResult ?? SingleModalResultKind.Original));

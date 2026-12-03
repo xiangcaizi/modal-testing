@@ -13,6 +13,7 @@ public partial class ModalAnalysisView : UserControl
     { if (DataContext is MainWindowViewModel model) model.OpenSavedFrequencyWorkspace(); }
     private MainWindowViewModel? observedModel;
     private ModalComparisonWindow? comparison;
+    private object? scrollContext;
 
     public ModalAnalysisView()
     {
@@ -28,7 +29,7 @@ public partial class ModalAnalysisView : UserControl
         {
             Observe(DataContext as MainWindowViewModel);
             FollowCurrentMode();
-            ResultsScroll.ScrollToTop();
+            FollowAnalysisContext();
             FollowRealModalRequest();
             FollowResultsRequest();
         };
@@ -42,6 +43,7 @@ public partial class ModalAnalysisView : UserControl
         if (observedModel is not null) observedModel.PropertyChanged -= ModelChanged;
         observedModel = model;
         if (observedModel is not null) observedModel.PropertyChanged += ModelChanged;
+        if (IsLoaded) FollowAnalysisContext();
     }
 
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
@@ -52,7 +54,16 @@ public partial class ModalAnalysisView : UserControl
         if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
             or nameof(MainWindowViewModel.SelectedMeasurement))
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
+            FollowAnalysisContext();
+    }
+    private void FollowAnalysisContext()
+    {
+        if (observedModel is not { } vm) return;
+        var context = (vm, vm.CurrentMeasurement?.Id, vm.AnalysisSource.Kind, vm.AnalysisMethod.Kind);
+        if (Equals(scrollContext, context)) return;
+        scrollContext = context;
+        // Returning from export is the same page; a different measurement, source or method starts at the top.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ResultsScroll.ScrollToTop));
     }
     private void ParameterCellChanged(object? sender, EventArgs e)
     {

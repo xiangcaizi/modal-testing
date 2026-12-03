@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<CommonModalParameter> CommonModes => CommonCurrent?.Modes ?? [];
     public IReadOnlyList<CommonModalChannel> CommonChannels => CommonCurrent?.Channels ?? [];
     public IReadOnlyList<CommonModalComponent> CommonComponents => CommonCurrent?.Components.Where(c => c.Number == CommonMode?.Number).ToArray() ?? [];
-    public IReadOnlyList<CommonResultOption> CommonResults => CommonResultChoices.Where(c => c.Kind == CommonModalResultKind.Original ||
+    public IReadOnlyList<CommonResultOption> CommonResults => !HasCommonCurrent ? [] : CommonResultChoices.Where(c => c.Kind == CommonModalResultKind.Original ||
         UsePolyreference && c.Kind == CommonModalResultKind.RealModal && Polyreference?.RealModal is not null ||
         ShowSharedAdvanced && c.Kind == CommonModalResultKind.ComplexRefinement && AdvancedSharedModal?.Refinement is not null ||
         ShowSharedAdvanced && c.Kind == CommonModalResultKind.RealModal && AdvancedSharedModal?.RealRefinement is not null)
@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
     }
     public CommonModalResultKind? SelectedCommonResultKind
     {
-        get => SelectedCommonResult.Kind;
+        get => HasCommonCurrent ? SelectedCommonResult.Kind : null;
         set { if (value is { } kind) SelectCommonResult(kind); }
     }
     public bool SelectCommonResult(CommonModalResultKind kind)

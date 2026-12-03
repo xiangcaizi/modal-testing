@@ -1,0 +1,67 @@
+{
+  "version": "0.78.15",
+  "date": "2026-12-03",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": [
+    "Returning to single local and advanced modal analysis preserves the reading position, consistent with common analysis pages.",
+    "Changing measurement, input source or method starts single analysis at the top, including changes while hidden.",
+    "Single, shared and matrix advanced result selectors contain only available results after clear, new project and reopen."
+  ],
+  "beforeFix": {
+    "pageReturn": {
+      "failed": 2,
+      "passed": 3,
+      "log": "artifacts/modal-page-return-before.log"
+    },
+    "emptyResults": {
+      "failed": 3,
+      "log": "artifacts/modal-empty-results-before.log"
+    }
+  },
+  "integrationTests": {
+    "passed": 855,
+    "failed": 0,
+    "skipped": 0,
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "log": "artifacts/modal-page-state-full-tests.log"
+  },
+  "actualWpfUi": {
+    "single": {
+      "status": "passed",
+      "screenshots": 125,
+      "report": "artifacts/validation/single-frf/20261203-135437/report.json"
+    },
+    "common": {
+      "status": "passed",
+      "screenshots": 222,
+      "report": "artifacts/validation/common-current/20261203-135437/report.json"
+    },
+    "newChecks": [
+      "Five analysis paths leave and return three times at 960 and 760 pixel widths.",
+      "Clearing each advanced path leaves an empty result selector; shared and matrix selectors are disabled."
+    ],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "root": "artifacts/user-manual/0.78.15-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "generatedFromCurrentWpf": true,
+    "relocatedProjectChecks": "passed",
+    "numericAnswers": "passed",
+    "pdfTextAndBounds": "passed",
+    "zipAndChecksums": "passed",
+    "htmlLinksAndImageViewer": "passed",
+    "renderedPageReview": "All 52 pages reviewed in contact sheets; changed page 27 inspected separately."
+  },
+  "limits": [
+    "Checks use isolated generated fixtures, not actual acquisition hardware or user measurements.",
+    "Reading position is session UI state, not a new saved project field.",
+    "Algorithms, units, signs, normalization and export parameter meanings are unchanged.",
+    "This version is local; public GitHub release attachments remain at 0.78.12."
+  ]
+}
