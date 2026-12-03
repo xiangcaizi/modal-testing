@@ -39,7 +39,7 @@ public sealed class SharedRealWorkflowTests : IDisposable
             Assert.Equal(mode.Normalization, row["归一化说明"]);
             if (driving) Assert.Equal(mode.MassKg, row.Number("测点等效质量 kg"));
             else Assert.Equal("", row["测点等效质量 kg"]);
-            foreach (var component in model.Components.Where(c => c.Number == mode.Number)) Assert.Equal(component.Real, row.Number("参与分量 " + component.Response));
+            foreach (var component in model.Components.Where(c => c.Number == mode.Number)) Assert.Equal(component.Real, row.Number("振型分量 φ · " + component.Response));
             foreach (var c in model.Channels)
             {
                 var a = c.Contributions.Single(v => v.Number == mode.Number).RealCoefficient!.Value;
@@ -90,7 +90,7 @@ public sealed class SharedRealWorkflowTests : IDisposable
         var rows = ExportCsv.Read(await File.ReadAllTextAsync(PathFor("complex.csv")));
         Assert.Contains("没有实模态", rows[0]["参数说明"]);
         foreach (var c in vm.CommonCurrent!.Components.Where(c => c.Number == 1))
-        { Assert.Equal(c.Real, rows[0].Number("分量实部 " + c.Response)); Assert.Equal(c.Imaginary, rows[0].Number("分量虚部 " + c.Response)); }
+        { Assert.Equal(c.Real, rows[0].Number("振型实部 φ · " + c.Response)); Assert.Equal(c.Imaginary, rows[0].Number("振型虚部 φ · " + c.Response)); }
         vm.SelectCommonResult(CommonModalResultKind.RealModal); vm.SharedNoiseAssumptionsConfirmed = true;
         vm.ClearCommonRefinementCommand.Execute(null);
         Assert.True(vm.SharedNoiseAssumptionsConfirmed);

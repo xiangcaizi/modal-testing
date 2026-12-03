@@ -10,8 +10,8 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.78.0-release'
-bundle = root / 'ModalTesting-0.78.0-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.78.1-release'
+bundle = root / 'ModalTesting-0.78.1-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
 assert len(verification['RelocatedProjects']) == 6
@@ -42,7 +42,17 @@ for index, filename, masses, components in [
         assert float(row['阻尼系数 N·s/m']) == mode['DampingNsPerM']
         assert float(row['刚度 N/m']) == mode['StiffnessNPerM']
         for c in actual['Components']:
-            if c['Number'] == mode['Number']: assert float(row['参与分量 '+c['Response']]) == c['Real']
+            if c['Number'] == mode['Number']: assert float(row['振型分量 φ · '+c['Response']]) == c['Real']
+    shape_name = '03-振型分量.csv' if index == 2 else '04-振型分量.csv'
+    shape_rows = list(csv.DictReader((bundle/'参考结果'/shape_name).read_text(encoding='utf-8-sig').splitlines()))
+    assert len(shape_rows) == len(actual['Components'])
+    for row, component in zip(shape_rows, actual['Components']):
+        assert int(row['模态序号']) == component['Number']
+        assert row['响应自由度'] == component['Response']
+        assert row['归一化参考'] == component['Reference']
+        assert float(row['振型实部 φ']) == component['Real']
+        assert float(row['振型虚部 φ']) == component['Imaginary']
+        assert row['振型类型'] == '实振型' and '已测自由度' in row['坐标约定']
 assert report[3]['ReferenceCount'] == report[3]['ResponseCount'] == report[3]['Records'] == 2
 assert report[3]['HitsPerRecord'] == 3
 for project in bundle.rglob('*.mtproj'):
@@ -66,7 +76,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.78.0' in text
+    assert '完成检查' in text and '0.78.1' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:

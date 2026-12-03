@@ -39,6 +39,10 @@ public partial class CommonCurrentPanel : UserControl
     {
         var visibility = observed?.CommonHasMass == true ? Visibility.Visible : Visibility.Collapsed;
         foreach (var column in new[] { MassColumn, DampingColumn, StiffnessColumn, ReferenceColumn }) column.Visibility = visibility;
+        var realShape = observed?.CommonHasMass == true;
+        ShapeRealColumn.Header = realShape ? "振型分量 φ" : "振型实部 φ";
+        foreach (var column in new[] { ShapeImaginaryColumn, ShapeMagnitudeColumn, ShapePhaseColumn })
+            column.Visibility = realShape ? Visibility.Collapsed : Visibility.Visible;
     }
     private void ParameterCellChanged(object? sender, EventArgs e)
     {

@@ -19,7 +19,7 @@ public sealed partial class ResultExport
             $"{model.Parameters.Count} 个共同实模态 · {model.Input.Layout.Rows.Count} 个自由度 · "+(model.NeedsReview?"需复核，可导出":"当前拟合条件满足")) { MatrixDynamics=model };
     }
     internal static string[] MatrixParameterHeaders(MatrixRealModalFit model,bool chinese) => chinese
-        ? ["格式","算法","输入指纹","频段下限 Hz","频段上限 Hz","归一化方式","复核状态","复核原因","模态编号","频率 Hz","阻尼比（无量纲）","参考自由度索引（从零）","参考自由度","测点等效质量 kg","阻尼系数 N·s/m","刚度 N/m",..model.Input.Layout.Rows.Select(d=>"参与分量 "+d.Label)]
+        ? ["格式","算法","输入指纹","频段下限 Hz","频段上限 Hz","归一化方式","复核状态","复核原因","模态编号","频率 Hz","阻尼比（无量纲）","参考自由度索引（从零）","参考自由度","测点等效质量 kg","阻尼系数 N·s/m","刚度 N/m",..model.Input.Layout.Rows.Select(d=>"振型分量 φ · "+d.Label)]
         : ["schema","algorithm","input_fingerprint","minimum_hz","maximum_hz","normalization","review_status","review_reason","mode_number","frequency_hz","damping_ratio","reference_index","reference_dof","mass_kg","damping_n_s_per_m","stiffness_n_per_m",..Enumerable.Range(1,model.Input.Layout.Rows.Count).Select(i=>"phi_"+i)];
     internal static IEnumerable<object?[]> MatrixParameterRows(MatrixRealModalFit model,bool chinese) => model.Parameters.Select(p=>(object?[])
         ["modal-matrix-dynamics-v1",model.Data.Algorithm,model.Input.Fingerprint,model.Input.MinimumHz,model.Input.MaximumHz,

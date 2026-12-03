@@ -48,14 +48,22 @@
      <TextBlock Text="{Binding CommonChannel.Coordinates}" Margin="0,8,0,0" TextWrapping="Wrap" />
     </StackPanel>
    </TabItem>
-   <TabItem Header="振型与参与分量" Style="{StaticResource WorkspaceTabItem}">
+   <TabItem Header="振型分量" Style="{StaticResource WorkspaceTabItem}">
     <StackPanel Margin="12">
-     <WrapPanel><TextBlock Text="模态" Margin="0,0,10,8" VerticalAlignment="Center" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" DisplayMemberPath="Number" Width="100" Margin="0,0,0,8" AutomationProperties.Name="查看共同模态分量" /></WrapPanel>
+     <WrapPanel><TextBlock Text="模态" Margin="0,0,10,8" VerticalAlignment="Center" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding CommonModes}" SelectedValuePath="Key" SelectedValue="{Binding CommonModeKey}" DisplayMemberPath="Number" Width="100" Margin="0,0,12,8" AutomationProperties.Name="查看共同模态振型分量" /><TextBlock x:Name="ShapeSummary" Text="{Binding CommonShapeSummary}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" /></WrapPanel>
      <TextBlock Text="{Binding CommonComponentMeaning}" TextWrapping="Wrap" Margin="0,0,0,10" />
-     <WrapPanel Margin="0,0,0,8"><Button Content="复制所选分量" Command="Copy" CommandTarget="{Binding ElementName=Components}"/><TextBlock x:Name="ComponentsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
-     <DataGrid x:Name="Components" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CommonComponents, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column">
-      <DataGrid.Columns><DataGridTextColumn Header="响应自由度" Binding="{Binding Response}" Width="*" /><DataGridTextColumn Header="归一化参考" Binding="{Binding Reference}" Width="*" /><DataGridTextColumn Header="实部" Binding="{Binding Real, StringFormat=G6}" ClipboardContentBinding="{Binding Real,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="虚部" Binding="{Binding Imaginary, StringFormat=G6}" ClipboardContentBinding="{Binding Imaginary,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="幅值" Binding="{Binding Magnitude, StringFormat=G6}" ClipboardContentBinding="{Binding Magnitude,StringFormat=R,ConverterCulture=en-US}" Width="*" /><DataGridTextColumn Header="相位 °" Binding="{Binding PhaseDegrees, StringFormat=G6}" ClipboardContentBinding="{Binding PhaseDegrees,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" /></DataGrid.Columns>
+     <WrapPanel Margin="0,0,0,8"><Button Content="复制所选振型" Command="Copy" CommandTarget="{Binding ElementName=Components}" Margin="0,0,8,0"/><Button x:Name="ExportShapes" Content="导出全部模态振型…" Command="{Binding ExportCommonShapesCommand}" ToolTip="导出当前结果的全部模态、全部已测自由度，不受当前查看模态或表格选区限制。"/><TextBlock x:Name="ComponentsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#526278"/></WrapPanel>
+     <DataGrid x:Name="Components" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding CommonComponents, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="归一化振型分量，可选择单元格复制">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="测点与方向" Binding="{Binding Response}" Width="*" MinWidth="120" />
+       <DataGridTextColumn Header="归一化参考" Binding="{Binding Reference}" Width="*" MinWidth="120" />
+       <DataGridTextColumn x:Name="ShapeRealColumn" Header="振型实部 φ" Binding="{Binding Real, StringFormat=G6}" ClipboardContentBinding="{Binding Real,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="120" />
+       <DataGridTextColumn x:Name="ShapeImaginaryColumn" Header="振型虚部 φ" Binding="{Binding Imaginary, StringFormat=G6}" ClipboardContentBinding="{Binding Imaginary,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="120" />
+       <DataGridTextColumn x:Name="ShapeMagnitudeColumn" Header="振型幅值 |φ|" Binding="{Binding Magnitude, StringFormat=G6}" ClipboardContentBinding="{Binding Magnitude,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="120" />
+       <DataGridTextColumn x:Name="ShapePhaseColumn" Header="振型相位 °" Binding="{Binding PhaseDegrees, StringFormat=G6}" ClipboardContentBinding="{Binding PhaseDegrees,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="110" />
+      </DataGrid.Columns>
      </DataGrid>
+     <Expander Header="振型范围与归一化" Margin="0,10,0,0"><TextBlock Margin="8" TextWrapping="Wrap" Text="φ 为所测自由度下的归一化振型分量，无量纲；正负号或复数相位表示相对振动关系。m/c/k 须与同一结果、同一归一化的 φ 配套使用。单个三轴测点仅提供该点 X/Y/Z 分量；空间振型图还需要多个测点及几何连接，未测自由度不补零。"/></Expander>
     </StackPanel>
    </TabItem>
   </TabControl>

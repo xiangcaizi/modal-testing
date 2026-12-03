@@ -29,10 +29,10 @@ public sealed partial class ResultExport
         {
             headers = [..common, ..Headers(["模态序号", "模态标识", "频率 Hz", "阻尼比", "阻尼 %", "频率下限 Hz", "频率上限 Hz", "阻尼下限 %", "阻尼上限 %", "频率边界状态", "阻尼边界状态"], ["mode", "mode_key", "frequency_hz", "damping_ratio", "damping_percent", "frequency_min_hz", "frequency_max_hz", "damping_min_percent", "damping_max_percent", "frequency_bound_state", "damping_bound_state"])];
             if (model.Kind == CommonModalResultKind.RealModal)
-                headers = [..headers, ..Headers(["参考自由度", "测点等效质量 kg", "阻尼系数 N·s/m", "刚度 N/m", "归一化说明"], ["reference_dof", "modal_mass_kg", "damping_ns_per_m", "stiffness_n_per_m", "normalization"]), ..model.Components.Where(c => c.Number == 1).Select(c => (chinese ? "参与分量 " : "phi ") + c.Response)];
+                headers = [..headers, ..Headers(["参考自由度", "测点等效质量 kg", "阻尼系数 N·s/m", "刚度 N/m", "归一化说明"], ["reference_dof", "modal_mass_kg", "damping_ns_per_m", "stiffness_n_per_m", "normalization"]), ..model.Components.Where(c => c.Number == 1).Select(c => (chinese ? "振型分量 φ · " : "phi ") + c.Response)];
             else
                 headers = [..headers, ..Headers(["归一化参考", "参数说明"], ["normalization_reference", "parameter_note"]),
-                    ..model.Components.Where(c => c.Number == 1).SelectMany(c => Headers(["分量实部 " + c.Response, "分量虚部 " + c.Response], ["phi_real " + c.Response, "phi_imaginary " + c.Response]))];
+                    ..model.Components.Where(c => c.Number == 1).SelectMany(c => Headers(["振型实部 φ · " + c.Response, "振型虚部 φ · " + c.Response], ["phi_real " + c.Response, "phi_imaginary " + c.Response]))];
             if (model.IsSingleReferenceReal)
                 headers = [..headers, ..model.Channels.SelectMany(c => Headers(
                     [$"实贡献 1/kg · {c.Name}", $"传递等效质量 kg · {c.Name}", $"传递等效阻尼 N·s/m · {c.Name}", $"传递等效刚度 N/m · {c.Name}", $"换算说明 · {c.Name}"],
@@ -45,7 +45,7 @@ public sealed partial class ResultExport
                     b?.Bounds.MinimumFrequencyHz, b?.Bounds.MaximumFrequencyHz, b?.Bounds.MinimumDampingRatio * 100, b?.Bounds.MaximumDampingRatio * 100, State(b?.FrequencyState), State(b?.DampingState)];
                 if (model.Kind != CommonModalResultKind.RealModal)
                     return [..row, model.Components.First(c => c.Number == m.Number).Reference,
-                        chinese ? "相对复分量与频率、阻尼同时输出；当前复数模型没有实模态 m/c/k" : "Relative complex components; real-modal m/c/k are not defined for this complex result",
+                        chinese ? "相对复振型分量与频率、阻尼同时输出；当前复数模型没有实模态 m/c/k" : "Relative complex components; real-modal m/c/k are not defined for this complex result",
                         ..model.Components.Where(c => c.Number == m.Number).SelectMany(c => new object?[] { c.Real, c.Imaginary })];
                 row = [..row, m.Reference, m.MassKg, m.DampingNsPerM, m.StiffnessNPerM,
                     chinese ? m.Normalization : m.MassKg is null ? "Common m/c/k undetermined; relative components only. See driving-point conditions." : "Reference component +1 per mode; retain participation components",
@@ -66,9 +66,12 @@ public sealed partial class ResultExport
         }
         else if (request.Content == ExportContent.CommonShapes)
         {
-            headers = [..common, ..Headers(["模态序号", "频率 Hz", "响应自由度", "归一化参考", "分量实部", "分量虚部", "分量幅值", "分量相位 °"],
-                ["mode", "frequency_hz", "response_dof", "normalization_reference", "component_real", "component_imaginary", "component_magnitude", "component_phase_deg"])];
-            rows = () => model.Components.Select(c => (object?[])[..metadata, c.Number, model.Modes[c.Number - 1].FrequencyHz, c.Response, c.Reference, c.Real, c.Imaginary, c.Magnitude, c.PhaseDegrees]);
+            headers = [..common, ..Headers(["模态序号", "频率 Hz", "响应自由度", "归一化参考", "振型实部 φ", "振型虚部 φ", "振型幅值 |φ|", "振型相位 °", "振型类型", "坐标约定", "归一化说明"],
+                ["mode", "frequency_hz", "response_dof", "normalization_reference", "component_real", "component_imaginary", "component_magnitude", "component_phase_deg", "shape_kind", "coordinates", "normalization"])];
+            rows = () => model.Components.Select(c => (object?[])[..metadata, c.Number, model.Modes[c.Number - 1].FrequencyHz, c.Response, c.Reference, c.Real, c.Imaginary, c.Magnitude, c.PhaseDegrees,
+                chinese ? model.Kind == CommonModalResultKind.RealModal ? "实振型" : "相对复振型" : model.Kind == CommonModalResultKind.RealModal ? "real" : "relative_complex",
+                chinese ? "正坐标；仅包含已测自由度；φ 无量纲" : "Positive coordinates; measured DOFs only; dimensionless phi",
+                chinese ? model.Kind == CommonModalResultKind.RealModal ? model.Modes[c.Number - 1].Normalization : "参考分量归一为 1；不是质量归一化" : "Reference component +1 per mode; use the matching modal parameters"]);
         }
         else
         {

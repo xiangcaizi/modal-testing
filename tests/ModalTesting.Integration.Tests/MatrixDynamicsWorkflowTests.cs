@@ -61,7 +61,7 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
         Assert.True(vm.ShowDynamicsTableLanguage);
         Assert.True(await vm.ExportResultsAsync(PathOf("中文.csv")),vm.ErrorMessage);
         var chinese=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("中文.csv")));
-        Assert.Equal(8,chinese.Count);Assert.True(chinese[0].Number("测点等效质量 kg")>0);Assert.Contains("参与分量 P1 +Y",chinese[0].Keys);
+        Assert.Equal(8,chinese.Count);Assert.True(chinese[0].Number("测点等效质量 kg")>0);Assert.Contains("振型分量 φ · P1 +Y",chinese[0].Keys);
         var prior=vm.MatrixDynamics;await vm.FitMatrixDynamicsAsync(new(true));Assert.Same(prior,vm.MatrixDynamics);
         await vm.ReconstructPolyreferenceAsync();Assert.False(vm.HasError,vm.ErrorMessage);Assert.Null(vm.MatrixDynamics);
         Assert.DoesNotContain(vm.ExportSources,s=>s.Kind==ExportSource.MatrixDynamics);

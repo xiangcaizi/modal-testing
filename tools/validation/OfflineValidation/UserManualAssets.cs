@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.78.0-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.78.0-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.78.1-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.78.1-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -174,6 +174,11 @@ internal static partial class Program
             Require(vm.CommonModes.All(m => m.MassKg > 0), "Teaching shared driving-point masses missing.");
             Require(vm.PrepareCommonExport(), vm.ErrorMessage); await Shot("26c-common-real-export");
             Require(await vm.ExportResultsAsync(Path.Combine(answers, "03-共同实模态完整参数.csv"), overwrite: true), vm.ErrorMessage);
+            vm.SelectedTab = 7; ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 2;
+            vm.CommonMode = vm.CommonModes[1]; await Shot("26d-common-real-shapes", (FrameworkElement)common.FindName("Components"));
+            vm.ExportCommonShapesCommand.Execute(null);
+            Require(vm.SelectedExportContentKind == ExportContent.CommonShapes, "Shape export navigation failed.");
+            Require(await vm.ExportResultsAsync(Path.Combine(answers, "03-振型分量.csv"), overwrite: true), vm.ErrorMessage);
             var commonPath = Path.Combine(answers, "03-共同模态完成.mtproj");
             Require(await vm.SaveProjectAsync(commonPath), vm.ErrorMessage);
             Require(await vm.OpenProjectAsync(commonPath), vm.ErrorMessage); Require(vm.HasCommonCurrent, "Saved common result missing.");
@@ -222,7 +227,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.0", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.1", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -279,9 +284,9 @@ internal static partial class Program
                 impacts && i == 0 ? new(SignalSensorKind.Force, 10, SignalSensitivityUnit.MillivoltsPerNewton, SignalOutputUnit.Newton) :
                 new(SignalSensorKind.Acceleration, 10, SignalSensitivityUnit.MillivoltsPerAcceleration, SignalOutputUnit.MetresPerSecondSquared)), c.PhysicalChannel)).ToArray());
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
-            "教学练习数据（解析生成，非实测）", "PRACTICE-0780", 2048, 2048, channels).WithSetup(setup);
+            "教学练习数据（解析生成，非实测）", "PRACTICE-0781", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.0-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.1-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

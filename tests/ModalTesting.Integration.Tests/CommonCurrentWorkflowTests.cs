@@ -76,7 +76,7 @@ public sealed partial class CommonCurrentWorkflowTests : IDisposable
                     if (kind == CommonModalResultKind.RealModal)
                     {
                         Assert.Equal(m.MassKg, row.Number("测点等效质量 kg")); Assert.Equal(m.DampingNsPerM, row.Number("阻尼系数 N·s/m")); Assert.Equal(m.StiffnessNPerM, row.Number("刚度 N/m"));
-                        foreach (var c in model.Components.Where(c => c.Number == m.Number)) Assert.Equal(c.Real, row.Number("参与分量 " + c.Response));
+                        foreach (var c in model.Components.Where(c => c.Number == m.Number)) Assert.Equal(c.Real, row.Number("振型分量 φ · " + c.Response));
                     }
                 }
             if (content == ExportContent.CommonCurves)

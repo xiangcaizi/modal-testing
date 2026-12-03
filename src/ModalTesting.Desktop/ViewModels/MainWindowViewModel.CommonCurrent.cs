@@ -55,7 +55,7 @@ public sealed partial class MainWindowViewModel
     }
     public CommonModalChannel? CommonChannel { get => commonChannel; set { if (value is not null && CommonChannels.Contains(value) && Set(ref commonChannel, value)) { Changed(nameof(CommonChannelId)); RebuildCommonCurve(); } } }
     public Guid? CommonChannelId { get => CommonChannel?.Definition.Id; set { if (CommonChannels.FirstOrDefault(c => c.Definition.Id == value) is { } channel) CommonChannel = channel; } }
-    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { commonModeFocus.Select(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key), value.Key); Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); Changed(nameof(CommonComponentMeaning)); UpdateCommonModeMarkers(); } } }
+    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { commonModeFocus.Select(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key), value.Key); Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); Changed(nameof(CommonComponentMeaning)); Changed(nameof(CommonShapeSummary)); UpdateCommonModeMarkers(); } } }
     public string? CommonModeKey { get => CommonMode?.Key; set { if (CommonModes.FirstOrDefault(m => m.Key == value) is { } mode) CommonMode = mode; } }
     public string CommonCurve { get => commonCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref commonCurve, value)) RebuildCommonCurve(); } }
     public bool CommonCompareOriginal { get => commonCompareOriginal; set { if (Set(ref commonCompareOriginal, value)) RebuildCommonCurve(); } }
@@ -74,7 +74,14 @@ public sealed partial class MainWindowViewModel
     }
     public string CommonCurrentSummary => CommonCurrent is not { } r ? "先在“识别与选模态”中计算所选模态。" : $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响 · {r.MinimumHz:G7}—{r.MaximumHz:G7} Hz";
     public string CommonCurrentReview => CommonCurrent?.Review ?? "";
-    public string CommonComponentMeaning => CommonHasMass ? CommonMode?.Normalization ?? "参考分量为 +1；m、c、k 与这些参与分量配套使用。" : "正坐标下的相对复分量，参考分量归一为 1；不是质量归一化。";
+    public string CommonComponentMeaning => CommonHasMass ? CommonMode?.Normalization ?? "参考分量为 +1；m、c、k 与这些振型分量配套使用。" : "正坐标下的相对复振型分量，参考分量归一为 1；不是质量归一化。";
+    public string CommonShapeSummary => CommonMode is not { } m ? "" :
+        $"第 {m.Number} 阶 · {m.FrequencyHz:G8} Hz · {(CommonHasMass ? "实振型" : "相对复振型")} · 归一化参考：{CommonComponents.FirstOrDefault()?.Reference}";
+    private RelayCommand? exportCommonShapesCommand;
+    public RelayCommand ExportCommonShapesCommand => exportCommonShapesCommand ??= new(() =>
+    {
+        if (PrepareCommonExport()) SelectedExportContentKind = ExportContent.CommonShapes;
+    }, () => !IsBusy && HasCommonCurrent);
     private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand, resetCommonZoomCommand;
     public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => commonLinkedPlots?.Reset(), () => !IsBusy && HasCommonCurrent);
     public RelayCommand CommonIdentifyCommand => commonIdentifyCommand ??= new(() => CommonWorkflowStep = 1, () => true);
@@ -106,12 +113,12 @@ public sealed partial class MainWindowViewModel
         commonChannel = CommonChannels.FirstOrDefault(c => c.Definition.Id == commonChannel?.Definition.Id) ?? CommonChannels.FirstOrDefault();
         var modeKey = commonModeFocus.Resolve(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key));
         commonMode = CommonModes.FirstOrDefault(m => m.Key == modeKey);
-        foreach (var n in new[] { nameof(CommonCurrent), nameof(HasCommonCurrent), nameof(CommonHasMass), nameof(CommonModes), nameof(CommonChannels), nameof(CommonComponents), nameof(CommonResults), nameof(SelectedCommonResult), nameof(SelectedCommonResultKind), nameof(CommonChannel), nameof(CommonChannelId), nameof(CommonMode), nameof(CommonModeKey), nameof(CommonCurrentSummary), nameof(CommonCurrentReview), nameof(CanCompareCommonOriginal), nameof(CommonComponentMeaning) }) Changed(n);
+        foreach (var n in new[] { nameof(CommonCurrent), nameof(HasCommonCurrent), nameof(CommonHasMass), nameof(CommonModes), nameof(CommonChannels), nameof(CommonComponents), nameof(CommonResults), nameof(SelectedCommonResult), nameof(SelectedCommonResultKind), nameof(CommonChannel), nameof(CommonChannelId), nameof(CommonMode), nameof(CommonModeKey), nameof(CommonCurrentSummary), nameof(CommonCurrentReview), nameof(CanCompareCommonOriginal), nameof(CommonComponentMeaning), nameof(CommonShapeSummary) }) Changed(n);
         RestoreCommonSearch(); NotifyCommonWorkflow(); RebuildCommonCurve(); RefreshCommonCommands();
     }
     private void RefreshCommonCommands()
     {
-        commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); resetCommonZoomCommand?.Refresh();
+        commonExportCommand?.Refresh(); exportCommonShapesCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); resetCommonZoomCommand?.Refresh();
         restoreCommonScanSettingsCommand?.Refresh(); commonInputsCommand?.Refresh();
         sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();sharedRealSearch?.RefreshCommands();
         foreach (var name in new[] { nameof(SharedScanPending), nameof(CommonScanPending), nameof(CommonScanNotice),
@@ -134,7 +141,7 @@ public sealed partial class MainWindowViewModel
         }
         Changed(nameof(CommonFitPlot)); Changed(nameof(CommonResidualPlot));
     }
-    private static readonly ExportContentOption[] CommonExportContents = [new(ExportContent.CommonParameters, "共同模态参数"), new(ExportContent.CommonCurves, "实测、拟合与残差"), new(ExportContent.CommonContributions, "各频响的模态贡献"), new(ExportContent.CommonShapes, "振型／参与分量")];
+    private static readonly ExportContentOption[] CommonExportContents = [new(ExportContent.CommonParameters, "共同模态参数（含振型）"), new(ExportContent.CommonCurves, "实测、拟合与残差"), new(ExportContent.CommonContributions, "各频响的模态贡献"), new(ExportContent.CommonShapes, "振型分量（逐测点）")];
     public bool IsCommonCurrentExport => exportSource?.Kind is ExportSource.AdvancedSharedModes or ExportSource.PolyreferenceModes && CommonExportContents.Any(c => c.Kind == exportContent.Kind);
     public IReadOnlyList<CommonResultOption> CommonExportResults => CommonResultChoices.Where(c => c.Kind == CommonModalResultKind.Original ||
         exportSource?.Kind == ExportSource.PolyreferenceModes && c.Kind == CommonModalResultKind.RealModal && Polyreference?.RealModal is not null ||

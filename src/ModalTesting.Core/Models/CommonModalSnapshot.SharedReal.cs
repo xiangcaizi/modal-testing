@@ -34,7 +34,7 @@ public sealed partial class CommonModalSnapshot
             if (mass is null || damping is null || stiffness is null) { mass = null; damping = null; stiffness = null; calibrated = false; }
             var reference = PositivePoint(channels[anchor].Definition.Response);
             var normalization = calibrated
-                ? "驱动点分量 +1；正坐标实模态假设下的测点等效 m/c/k，与参与分量配套使用"
+                ? "驱动点分量 +1；正坐标实模态假设下的测点等效 m/c/k，与振型分量配套使用"
                 : drive < 0 ? "缺少驱动点响应：仅相对实分量；共同 m/c/k 未确定，逐频响传递等效值另列"
                 : "驱动点贡献非正、接近零或换算溢出：共同 m/c/k 未确定；仅相对实分量";
             modes.Add(new(number, p.OriginalKey, p.FrequencyHz, p.DampingRatio, mass, damping, stiffness, reference, normalization));

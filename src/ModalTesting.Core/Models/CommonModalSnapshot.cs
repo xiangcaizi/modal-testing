@@ -4,7 +4,7 @@ namespace ModalTesting.Core.Models;
 
 public enum CommonModalResultKind { Original, ComplexRefinement, RealModal }
 public sealed record CommonModalParameter(int Number, string Key, double FrequencyHz, double DampingRatio,
-    double? MassKg = null, double? DampingNsPerM = null, double? StiffnessNPerM = null, string Reference = "", string Normalization = "每阶参考分量为 +1；须与参与分量一起使用")
+    double? MassKg = null, double? DampingNsPerM = null, double? StiffnessNPerM = null, string Reference = "", string Normalization = "每阶参考分量为 +1；须与振型分量一起使用")
 {
     public double DampingPercent => DampingRatio * 100;
     public Complex Pole => new(-2 * Math.PI * FrequencyHz * DampingRatio, 2 * Math.PI * FrequencyHz * Math.Sqrt(1 - DampingRatio * DampingRatio));

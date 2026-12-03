@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-03",
+  "version": "0.78.1",
+  "status": "passed",
+  "scope": "共同模态振型呈现、复制、全部模态导出和图解手册",
+  "algorithmChanged": false,
+  "normalizationChanged": false,
+  "projectSchema": 41,
+  "hardwareCalls": 0,
+  "userRecordsModified": false,
+  "systemClipboardUsed": false,
+  "tests": {
+    "command": "dotnet test ModalTesting.sln --configuration Release --artifacts-path artifacts/mode-shape-build",
+    "core": 208,
+    "acquisition": 101,
+    "storage": 404,
+    "numerics": 362,
+    "integration": 781,
+    "totalPassed": 1856,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/mode-shape-tests.log",
+    "addedCoverage": [
+      "单参考原重构、复数精修和实模态结果",
+      "多参考原重构和耦合实模态结果",
+      "实/复结果切换对应表头及可见列",
+      "所选单元格的完整精度复制文本",
+      "全部模态振型导出不受当前查看模态或选区限制",
+      "中文与英文导出数值、参考、类型一致",
+      "保存重开后振型一致，新建工程清空并禁用导出"
+    ]
+  },
+  "manual": {
+    "root": "artifacts/user-manual/0.78.1-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "practiceCases": 4,
+    "relocatedProjects": 6,
+    "newPages": [33, 40],
+    "newExports": ["03-振型分量.csv", "04-振型分量.csv"],
+    "validation": [
+      "实际离屏 WPF 页面截图，绑定错误为零",
+      "原始教学记录完整性与六个工程换目录重新打开",
+      "两份振型 CSV 逐行与已计算结果比较",
+      "48 页 PDF 中文、文本边界和本地链接检查",
+      "HTML 目录、截图弹窗、原尺寸、Esc 关闭及窄屏布局",
+      "资料包 ZIP 完整性与文件 SHA256 校验",
+      "全部 48 页渲染后目视检查，新增两页放大核对"
+    ]
+  },
+  "compatibility": {
+    "existingEnglishColumnNamesPreserved": true,
+    "chineseShapeHeadersRenamed": true,
+    "shapeDetailColumnsAppended": ["shape_kind", "coordinates", "normalization"],
+    "oldExportsRewritten": false,
+    "spatialAnimationAdded": false,
+    "singleFrfSemanticsChanged": false
+  }
+}

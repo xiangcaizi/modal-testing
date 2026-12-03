@@ -61,6 +61,11 @@ internal static partial class Program
             var expectedMass = i == 0 ? 2d : 4d;
             Require(Math.Abs(vm.CommonModes[i].MassKg!.Value / expectedMass - 1) < .01, "Matrix teaching mass differs.");
         }
+        ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 2; vm.CommonMode = vm.CommonModes[1];
+        await shot("36b-matrix-shapes", (FrameworkElement)common.FindName("Components"));
+        vm.ExportCommonShapesCommand.Execute(null);
+        Require(vm.SelectedExportContentKind == ExportContent.CommonShapes, "Matrix shape export navigation failed.");
+        Require(await vm.ExportResultsAsync(Path.Combine(answers, "04-振型分量.csv"), overwrite: true), vm.ErrorMessage);
         Require(vm.PrepareCommonExport(), vm.ErrorMessage); await shot("37-matrix-export", null);
         Require(await vm.ExportResultsAsync(Path.Combine(answers, "04-双参考完整模态参数.csv"), overwrite: true), vm.ErrorMessage);
         vm.SelectedExportContentKind = ExportContent.CommonCurves;
