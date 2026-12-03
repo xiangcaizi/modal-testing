@@ -30,7 +30,13 @@
    </StackPanel></Expander>
   </StackPanel>
   <TextBlock x:Name="RunBlocker" Text="{Binding RealModalRunBlocker}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite"/>
-  <WrapPanel><Button x:Name="FitButton" Content="开始精修" Command="{Binding FitRealModalCommand}" Margin="0,0,8,8"/><Button x:Name="ExportButton" Content="导出精修…" Command="{Binding ExportRealModalCommand}" Margin="0,0,8,8"/><Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,8,8"/><Button x:Name="RemoveButton" Content="移除本类精修" Command="{Binding ClearRealModalCommand}" Margin="0,0,0,8"/></WrapPanel>
+  <WrapPanel>
+   <Button x:Name="FitButton" Content="开始精修" Command="{Binding FitRealModalCommand}" Margin="0,0,8,8"/>
+   <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,8,8"/>
+   <Button x:Name="ViewResultButton" Content="查看精修结果" Command="{Binding ViewSingleRealResultCommand}" Margin="0,0,8,8"/>
+   <Button x:Name="ExportButton" Content="导出精修…" Command="{Binding ExportRealModalCommand}" Margin="0,0,8,8"/>
+   <Button x:Name="RemoveButton" Content="移除本类精修" Command="{Binding ClearRealModalCommand}" Margin="0,0,0,8"/>
+  </WrapPanel>
   <TextBlock Text="结果与诊断" Style="{StaticResource SectionTitle}" Margin="0,6,0,8"/>
   <TextBlock Text="{Binding RealModalState}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
   <Expander x:Name="AppliedDetails" Header="上次计算的范围与停止原因" Visibility="{Binding HasRealModal, Converter={StaticResource VisibleWhen}}"><StackPanel Margin="0,8,0,0">

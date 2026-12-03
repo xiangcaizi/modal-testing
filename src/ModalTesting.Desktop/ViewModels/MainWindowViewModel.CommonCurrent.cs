@@ -119,6 +119,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshCommonCommands()
     {
+        viewCommonComplexResult?.Refresh(); viewCommonRealResult?.Refresh();
         commonExportCommand?.Refresh(); exportCommonShapesCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); resetCommonZoomCommand?.Refresh();
         restoreCommonScanSettingsCommand?.Refresh(); commonInputsCommand?.Refresh();
         sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();sharedRealSearch?.RefreshCommands();

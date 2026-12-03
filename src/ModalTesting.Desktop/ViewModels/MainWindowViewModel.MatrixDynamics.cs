@@ -1,27 +1,14 @@
 using ModalTesting.Core.Models;
 using ModalTesting.Numerics.ModalFitting;
 using ModalTesting.Storage.Exports;
-using OxyPlot;
-using OxyPlot.Axes;
-using OxyPlot.Legends;
-using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     private bool matrixDynamicsExpanded;
-    private MatrixModalParameter? matrixDynamicsMode;
     public MatrixRealModalFit? MatrixDynamics => Polyreference?.RealModal;
     public bool MatrixDynamicsExpanded { get=>matrixDynamicsExpanded; set=>Set(ref matrixDynamicsExpanded,value); }
     public IReadOnlyList<MatrixModalParameter> MatrixDynamicsModes => MatrixDynamics?.Parameters.OrderBy(p=>p.Number).ToArray()??[];
-    public MatrixModalParameter? MatrixDynamicsMode
-    {
-        get=>matrixDynamicsMode;
-        set { if(value is not null && MatrixDynamicsModes.Contains(value) && Set(ref matrixDynamicsMode,value)) Changed(nameof(MatrixDynamicsModeDetail)); }
-    }
-    public string MatrixDynamicsModeDetail => MatrixDynamicsMode is not { } p || MatrixDynamics is not { } model ? "选择一阶查看刚度、阻尼和方向分量。" :
-        $"模态 {p.Number} · 阻尼系数 {p.DampingNsPerM:G7} N·s/m · 刚度 {p.StiffnessNPerM:G7} N/m\n"+
-        string.Join("   ",p.Shape.Select((v,i)=>$"{model.Input.Layout.Rows[i].Label}：{v:G6}"));
     public string MatrixDynamicsInputStatus
     {
         get
@@ -38,7 +25,6 @@ public sealed partial class MainWindowViewModel
         $"迭代 {m.Data.Iterations} 次 · {m.StopLabel} · 输入互易差异 {m.ReciprocityError:P2}\n"+
         string.Join("\n",m.RelativeErrors.Select((e,c)=>$"{m.Input.Measurements[c].Definition.Name}：{(e is null?"输入为零，相对误差不可用":e.Value.ToString("P3"))}"))+
         (m.ReviewReasons.Count==0?"":"\n"+string.Join("\n",m.ReviewReasons));
-    public PlotModel? MatrixDynamicsPlot { get; private set; }
     public RelayCommand OpenMatrixDynamicsCommand { get; private set; } = null!;
     public RelayCommand FitMatrixDynamicsCommand { get; private set; } = null!;
     public RelayCommand ExportMatrixDynamicsCommand { get; private set; } = null!;
@@ -89,31 +75,10 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshMatrixDynamics()
     {
-        matrixDynamicsMode=MatrixDynamicsModes.FirstOrDefault(p=>p.Number==matrixDynamicsMode?.Number)??MatrixDynamicsModes.FirstOrDefault();
         if(Polyreference is null) matrixDynamicsExpanded=false;
-        foreach(var name in new[]{nameof(MatrixDynamics),nameof(MatrixDynamicsModes),nameof(MatrixDynamicsMode),nameof(MatrixDynamicsModeDetail),
+        foreach(var name in new[]{nameof(MatrixDynamics),nameof(MatrixDynamicsModes),
             nameof(MatrixDynamicsExpanded),nameof(MatrixDynamicsInputStatus),nameof(MatrixDynamicsSummary),nameof(MatrixDynamicsReview)}) Changed(name);
         OpenMatrixDynamicsCommand?.Refresh();FitMatrixDynamicsCommand?.Refresh();ExportMatrixDynamicsCommand?.Refresh();ClearMatrixDynamicsCommand?.Refresh();
-        RebuildMatrixDynamicsPlot();
-    }
-    private void RebuildMatrixDynamicsPlot()
-    {
-        MatrixDynamicsPlot=null;
-        if(MatrixDynamics is { } fit && PolyCell is { } cell && cell.Index<fit.Input.Values.Count)
-        {
-            var plot=new PlotModel { Title=cell.Reference+" → "+cell.Response,TitleFontSize=14,DefaultFont="Microsoft YaHei UI" };
-            plot.Axes.Add(new ModalPlotAxis { Position=AxisPosition.Bottom,Title="频率 (Hz)" });
-            plot.Axes.Add(new ModalPlotAxis { Position=AxisPosition.Left,Title=PolyCurve=="相位"?"相位 (°)":PolyCurve+" (m/N)" });
-            var measured=new LineSeries { Title="实测" };var fitted=new LineSeries { Title="实模态",LineStyle=LineStyle.Dash };
-            ModalResultPlots.ConfigureTracker(measured, PolyCurve); ModalResultPlots.ConfigureTracker(fitted, PolyCurve);
-            for(var k=0;k<fit.Input.Frequencies.Count;k++)
-            {
-                var f=fit.Input.Frequencies[k];measured.Points.Add(new(f,ModalCurveValue(fit.Input.Values[cell.Index][k],PolyCurve)));
-                fitted.Points.Add(new(f,ModalCurveValue(fit.Samples[cell.Index][k],PolyCurve)));
-            }
-            plot.Series.Add(measured);plot.Series.Add(fitted);plot.Legends.Add(new Legend());MatrixDynamicsPlot=plot;
-        }
-        Changed(nameof(MatrixDynamicsPlot));
     }
     public bool IsMatrixDynamicsExport => exportSource?.Kind==ExportSource.MatrixDynamics;
     private string MatrixDynamicsExportSummary => MatrixDynamics is not { } fit ? "尚无耦合动力学结果。" :

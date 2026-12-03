@@ -81,7 +81,6 @@ public sealed class ModalTrackerWorkflowTests : IDisposable
                 else
                 {
                     vm.PolyCurve = curve.Label; Check(vm.PolyFitPlot!, curve.Label); Check(vm.PolyResidualPlot!, "残差幅值");
-                    if (vm.MatrixDynamicsPlot is { } matrix) Check(matrix, curve.Label);
                 }
             }
         }

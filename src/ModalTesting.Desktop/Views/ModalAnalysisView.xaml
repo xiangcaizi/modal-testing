@@ -203,8 +203,9 @@
                         <TextBlock Text="{Binding ComplexRunBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
                         <WrapPanel>
                             <Button x:Name="FitComplexButton" Content="开始精修" Command="{Binding FitComplexModalCommand}" Margin="0,0,8,8"/>
-                            <Button Content="导出精修…" Command="{Binding ExportSingleRefinementCommand}" Margin="0,0,8,8"/>
                             <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,8,8"/>
+                            <Button x:Name="ViewComplexResultButton" Content="查看精修结果" Command="{Binding ViewSingleComplexResultCommand}" Margin="0,0,8,8"/>
+                            <Button Content="导出精修…" Command="{Binding ExportSingleRefinementCommand}" Margin="0,0,8,8"/>
                             <Button x:Name="RemoveComplexButton" Content="移除本类精修" Command="{Binding ClearSingleRefinementCommand}" Margin="0,0,0,8"/>
                         </WrapPanel>
                         <TextBlock Text="结果与诊断" Style="{StaticResource SectionTitle}" Margin="0,6,0,8"/>

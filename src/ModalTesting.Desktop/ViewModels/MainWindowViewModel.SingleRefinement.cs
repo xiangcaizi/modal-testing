@@ -125,6 +125,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RefreshSingleRefinementCommands()
     {
+        viewSingleComplexResult?.Refresh(); viewSingleRealResult?.Refresh();
         RefreshSingleScanInput();
         RefreshSingleReconstructionInput();
         foreach (var name in new[] { nameof(HasSingleRefinement), nameof(SingleWorkflowStatus), nameof(SingleSelectionPending), nameof(SingleScanPending), nameof(SingleAdoptionStatus), nameof(SingleAdoptionDetail) }) Changed(name);

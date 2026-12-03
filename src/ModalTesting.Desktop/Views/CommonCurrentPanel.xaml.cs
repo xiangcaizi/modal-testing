@@ -23,6 +23,7 @@ public partial class CommonCurrentPanel : UserControl
         Loaded += (_, _) => Observe();
         Unloaded += (_, _) => { if (observed is not null) observed.PropertyChanged -= SourceChanged; observed = null; };
         DataContextChanged += (_, _) => Observe();
+        IsVisibleChanged += (_, _) => { if (IsVisible) FollowResultsRequest(); };
     }
     private void Observe()
     {
@@ -32,12 +33,23 @@ public partial class CommonCurrentPanel : UserControl
         UpdateColumns();
         FollowCurrentMode();
         FollowCurrentChannel();
+        FollowResultsRequest();
     }
     private void SourceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainWindowViewModel.CommonHasMass) or nameof(MainWindowViewModel.CommonModes)) { UpdateColumns(); CopyStatus.Text = ""; }
         if (e.PropertyName == nameof(MainWindowViewModel.CommonMode)) FollowCurrentMode();
         if (e.PropertyName == nameof(MainWindowViewModel.CommonChannel)) FollowCurrentChannel();
+        if (e.PropertyName == nameof(MainWindowViewModel.CommonModalResultsRequested)) FollowResultsRequest();
+    }
+    private void FollowResultsRequest()
+    {
+        if (!IsLoaded || !IsVisible || observed?.ConsumeCommonModalResultsRequest() != true) return;
+        ResultTabs.SelectedIndex = 0;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (IsVisible) BringIntoView(new Rect(0, 0, ActualWidth, Math.Min(320, ActualHeight)));
+        }));
     }
     private void UpdateColumns()
     {

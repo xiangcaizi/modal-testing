@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.7 移除矩阵精修面板独立的 `MatrixDynamicsPlot` 和当前行状态，参数／曲线统一使用 `CommonCurrentPanel`。五类“查看精修结果”命令复用现有结果选择；单条复用 `RequestSingleModalResults`，共同通过输入指纹、方法和结果类型校验一次性定位请求。`ModalRefinementResultWorkflowTests` 覆盖五种精修的草稿保留、导出原文一致、保存重开、移除失效及旧请求丢弃；两套 WPF 入口调用 `ValidateRefinementResultNavigation`，实际点击按钮并检查顺序、当前结果、参数页定位和宽窄布局。矩阵专项验证也使用统一结果区。
+
 0.78.6 的矩阵精修导出复用 `SelectCommonResult`／`PrepareCommonExport`，UI 来源列表不再重复提供 `MatrixDynamics`，底层旧格式和模型包仍可通过 `ResultExport` 调用。`ClearMatrixDynamicsCommand` 为本类移除，顶部当前移除委托到同一实现。`ModalExportConsistencyTests`、`MatrixDynamicsWorkflowTests` 检查双入口 CSV、边界草稿、保存重开和旧模型包兼容；`ModalErrorTableWorkflowTests` 核对误差表单元格复制、完整精度及曲线焦点。`--common-current` 内的 `ValidateModalExportConsistency` 使用实际按钮与选择器复查窄／宽窗口、复制选区保持、当前结果和本类移除的区别；不写系统剪贴板。共享表格仍使用 `ResultTableCopy`、`ResultTableFocus` 和 `ResultTableSort`。
 
 0.78.5 补充共同结果移除与导航回归：`CommonCurrentRemovalTests` 验证原重构不能删除隐藏精修，识别页及结果页导出同一当前结果；`SharedRealWorkflowTests` 核对两类精修互不影响。`--common-current` 用实际选择器检查按钮状态及两种方法、识别／结果两步骤的滚动复位；`--modal-selection-ui` 检查三个入口的候选列表都紧随稳定图。单条面板的“移除本类精修”仍按明确的面板类型执行，不能套用共同页“当前结果”的判断。

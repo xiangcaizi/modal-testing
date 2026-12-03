@@ -1,33 +1,16 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.MatrixDynamicsPanel"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:ModalTesting.Desktop.Views">
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:ModalTesting.Desktop.Views">
  <StackPanel Margin="8">
   <local:CommonSearchPanel DataContext="{Binding MatrixSearch}" IsEnabled="{Binding DataContext.CanImport, RelativeSource={RelativeSource AncestorType=UserControl}}" />
      <TextBlock Text="{Binding MatrixDynamicsInputStatus}" TextWrapping="Wrap" Margin="0,0,0,10" />
   <WrapPanel>
    <Button Content="计算耦合实模态" Command="{Binding FitMatrixDynamicsCommand}" Margin="0,0,8,8" />
    <Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,8,8" />
+   <Button x:Name="ViewResultButton" Content="查看精修结果" Command="{Binding ViewCommonRealResultCommand}" Margin="0,0,8,8" />
    <Button x:Name="ExportRefinementButton" Content="导出精修…" Command="{Binding ExportMatrixDynamicsCommand}" Margin="0,0,8,8" />
    <Button x:Name="RemoveRefinementButton" Content="移除本类精修" Command="{Binding ClearMatrixDynamicsCommand}" Margin="0,0,0,8" />
   </WrapPanel>
   <TextBlock Text="{Binding MatrixDynamicsSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
-  <DataGrid x:Name="Parameters" ItemsSource="{Binding MatrixDynamicsModes}" SelectedItem="{Binding MatrixDynamicsMode}" AutoGenerateColumns="False"
-   IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220" RowHeight="36" Margin="0,0,0,10">
-   <DataGrid.Columns>
-    <DataGridTextColumn Header="#" Binding="{Binding Number}" Width="32" />
-    <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G7}" Width="*" />
-    <DataGridTextColumn Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G5}" Width="*" />
-    <DataGridTextColumn Header="参考自由度" Binding="{Binding Reference}" Width="*" />
-    <DataGridTextColumn Header="等效质量 kg" Binding="{Binding MassKg, StringFormat=G7, TargetNullValue=未确定}" Width="*" />
-   </DataGrid.Columns>
-  </DataGrid>
-  <TextBlock Text="{Binding MatrixDynamicsModeDetail}" TextWrapping="Wrap" Margin="0,0,0,12" />
-  <WrapPanel>
-   <TextBlock Text="组合" VerticalAlignment="Center" Margin="0,0,8,8" />
-   <ComboBox ItemsSource="{Binding PolyCells}" SelectedItem="{Binding PolyCell}" DisplayMemberPath="Name" Width="180" Margin="0,0,12,8" />
-   <TextBlock Text="曲线" VerticalAlignment="Center" Margin="0,0,8,8" />
-   <ComboBox ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding PolyCurve}" Width="110" Margin="0,0,0,8" />
-  </WrapPanel>
-  <oxy:PlotView x:Name="MatrixFitPlot" Model="{Binding MatrixDynamicsPlot}" Height="270" Margin="0,0,0,10" />
   <Expander Header="拟合依据与参数含义">
    <StackPanel Margin="8">
     <TextBlock Text="{Binding MatrixDynamicsReview}" TextWrapping="Wrap" Margin="0,0,0,8" />

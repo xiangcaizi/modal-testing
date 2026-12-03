@@ -335,6 +335,6 @@ public sealed partial class MainWindowViewModel
             plot.Series.Add(actual); if (result.Reconstruction is not null) plot.Series.Add(fitted); plot.Legends.Add(new Legend()); residual.Series.Add(delta);
             PolyFitPlot = plot; PolyResidualPlot = result.Reconstruction is null ? null : residual;
         }
-        UpdatePolyCursor(); Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot)); RebuildMatrixDynamicsPlot();
+        UpdatePolyCursor(); Changed(nameof(PolyFitPlot)); Changed(nameof(PolyResidualPlot));
     }
 }

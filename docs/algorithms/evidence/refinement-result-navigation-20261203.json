@@ -1,0 +1,38 @@
+{
+  "version": "0.78.7",
+  "date": "2026-12-03",
+  "baseline": "0fa358b21014a4f9c20fa8484fa4473c67105e4e",
+  "sourceAudit": [
+    "MatrixDynamicsPanel 独立绑定 MatrixDynamicsMode、PolyCell、PolyCurve，与 CommonCurrentPanel 的当前模态、频响及曲线形式分别维护",
+    "矩阵精修旧参数表和旧绘图未使用统一结果表及联动绘图入口",
+    "五类精修缺少一致的返回本类结果入口，导出、取消、移除按钮顺序不同"
+  ],
+  "regression": {
+    "passed": 206,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/refinement-view-regression.log",
+    "checks": ["五类精修选择正确结果", "查看保留未完成搜索范围", "查看前后 CSV 原文一致", "保存重开保留所选结果", "移除后查看不可用", "旧共同定位请求不跳到其他输入或结果", "焦点、曲线、缩放和导出既有回归"]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-094340/report.json",
+    "common": "artifacts/validation/common-current/20261203-094340/report.json",
+    "matrix": "artifacts/validation/matrix-dynamics/20261203-094340/report.json",
+    "checks": ["五类精修实际按钮调用", "动作按钮顺序一致", "原重构切回本类精修", "共同结果返回模态参数页", "参数区域滚入可见范围", "1200/760 宽度布局", "矩阵面板不再包含独立结果表及绘图区"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.7-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "portableProjects": 6,
+    "numericAnswers": true,
+    "localLinks": true,
+    "pdfTextAndBounds": true,
+    "htmlViewerAndCompactLayout": true,
+    "zipAndChecksums": true,
+    "visualReview": "48 页渲染复核通过，精修设置截图及结果查看步骤已同步。"
+  }
+}
