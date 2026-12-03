@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-03",
+  "applicationVersion": "0.78.0",
+  "projectFormat": 41,
+  "status": "passed",
+  "changes": [
+    "SIMO real-modal variable projection with per-mode bounds",
+    "Independent complex and real refinement selection/removal/persistence",
+    "Unified modal parameter and participation CSV",
+    "Four executable teaching cases including two-reference 2x2 FRF"
+  ],
+  "tests": {
+    "fullSuite": 1851,
+    "core": 208,
+    "acquisition": 101,
+    "storage": 404,
+    "numerics": 362,
+    "integration": 776,
+    "failures": 0,
+    "postRemovalConfirmationRegression": 72
+  },
+  "commands": [
+    "dotnet test ModalTesting.sln --configuration Release --artifacts-path artifacts/shared-real-build --no-restore",
+    "dotnet test tests/ModalTesting.Integration.Tests --configuration Release --artifacts-path artifacts/shared-real-build --no-restore --filter FullyQualifiedName~SharedRealWorkflow|FullyQualifiedName~RefinementRemoval|FullyQualifiedName~CommonSearchWorkflow"
+  ],
+  "newTests": [
+    "SharedRealModalTests",
+    "SharedRealWorkflowTests"
+  ],
+  "manual": {
+    "pages": 46,
+    "annotatedScreenshots": 42,
+    "cases": 4,
+    "relocatedProjects": 6,
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "rawUnchanged": true,
+    "htmlChecks": "local links, screenshot enlargement, original scale, Escape, narrow layout",
+    "pdfChecks": "all pages rendered and visually reviewed; text and bounds checked"
+  },
+  "evidence": [
+    "artifacts/shared-real-all.log",
+    "artifacts/shared-real-removal.log",
+    "artifacts/user-manual/0.78.0-release/verification.json",
+    "artifacts/user-manual/0.78.0-release/guide-check.json",
+    "artifacts/user-manual/0.78.0-release/html-check.json"
+  ],
+  "limitations": [
+    "Offline verification does not validate real sensor calibration or hardware accuracy",
+    "SIMO common m/c/k require a usable positive-coordinate driving-point coefficient",
+    "Transfer equivalents are not elements of a physical mass matrix"
+  ]
+}

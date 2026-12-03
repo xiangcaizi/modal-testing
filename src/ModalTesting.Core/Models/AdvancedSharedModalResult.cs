@@ -66,7 +66,7 @@ public sealed record AdvancedComplexShape(string PoleKey, Guid AnchorMeasurement
 public sealed class AdvancedSharedModalResult
 {
     public const string Algorithm = "simo-lscf-equal-channel-lsfd-v1";
-    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null, SharedRefinementData? refinement = null, CommonModalResultKind currentResult = CommonModalResultKind.Original)
+    public AdvancedSharedModalResult(AdvancedSharedModalInput input, IEnumerable<AdvancedModalResult> channels, SharedModalConsistency? consistency = null, SharedRefinementData? refinement = null, CommonModalResultKind currentResult = CommonModalResultKind.Original, SharedRefinementData? realRefinement = null)
     {
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(channels);
         var results = channels.ToArray();
@@ -100,13 +100,17 @@ public sealed class AdvancedSharedModalResult
         }
         Shapes = shapes.AsReadOnly();
         Refinement = refinement is null ? null : new SharedModalRefinement(input, Channels, refinement);
-        if (currentResult != CommonModalResultKind.Original && (currentResult != CommonModalResultKind.ComplexRefinement || Refinement is null))
+        if (refinement?.Algorithm == SharedModalRefinement.SharedRealAlgorithm || realRefinement is not null && realRefinement.Algorithm != SharedModalRefinement.SharedRealAlgorithm)
+            throw new ArgumentException("共同精修模型类型与结果位置不一致。");
+        RealRefinement = realRefinement is null ? null : new SharedModalRefinement(input, Channels, realRefinement);
+        if (!Enum.IsDefined(currentResult) || currentResult == CommonModalResultKind.ComplexRefinement && Refinement is null || currentResult == CommonModalResultKind.RealModal && RealRefinement is null)
             throw new ArgumentException("所选共同模态结果不存在。");
         CurrentResult = currentResult;
     }
     public CommonModalResultKind CurrentResult { get; }
-    public AdvancedSharedModalResult WithCurrentResult(CommonModalResultKind kind) => new(Input, Channels, Consistency, Refinement?.Data, kind);
+    public AdvancedSharedModalResult WithCurrentResult(CommonModalResultKind kind) => new(Input, Channels, Consistency, Refinement?.Data, kind, RealRefinement?.Data);
     public SharedModalRefinement? Refinement { get; }
+    public SharedModalRefinement? RealRefinement { get; }
     public SharedModalConsistency? Consistency { get; }
     public AdvancedSharedModalInput Input { get; }
     public IReadOnlyList<AdvancedModalResult> Channels { get; }

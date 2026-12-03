@@ -14,7 +14,19 @@ public static class SharedModalRefiner
         var seeds = searchSettings?.SeedSource == ComplexModalSeedSource.PreviousComplex
             ? baseline.Refinement?.Data.Poles.Select(p => new RealModalSeed(p.OriginalKey,p.FrequencyHz,p.DampingRatio)).ToArray() ?? throw new ArgumentException("尚无可继续的共同复数精修。") : null;
         var data = RefineData(new ModalRefinementInput(baseline.Input), baseline.Scan, weighting, assumptionsConfirmed, token, progress, searchSettings: searchSettings, sharedSeeds: seeds);
-        return new(baseline.Input, baseline.Channels, baseline.Consistency, data);
+        return new(baseline.Input, baseline.Channels, baseline.Consistency, data, realRefinement: baseline.RealRefinement?.Data);
+    }
+    public static AdvancedSharedModalResult RefineReal(AdvancedSharedModalResult baseline, SharedRefinementWeighting weighting,
+        ComplexModalSearchSettings searchSettings, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(searchSettings);
+        // The common editor uses PreviousComplex to mean the previous result of its own model family.
+        var seeds = searchSettings.SeedSource == ComplexModalSeedSource.PreviousComplex
+            ? baseline.RealRefinement?.Data.Poles.Select(p => new RealModalSeed(p.OriginalKey, p.FrequencyHz, p.DampingRatio)).ToArray()
+                ?? throw new ArgumentException("尚无可继续的共同实模态精修。") : null;
+        var data = RefineData(new ModalRefinementInput(baseline.Input), baseline.Scan, weighting, assumptionsConfirmed,
+            token, progress, searchSettings: searchSettings, sharedSeeds: seeds, realModel: true);
+        return new(baseline.Input, baseline.Channels, baseline.Consistency, baseline.Refinement?.Data, CommonModalResultKind.RealModal, data);
     }
     public static AdvancedModalResult RefineSingle(AdvancedModalResult baseline, ModalTesting.Core.Signals.SignalTransferInput? transfer,
         SharedRefinementWeighting weighting, bool assumptionsConfirmed = false, CancellationToken token = default, IProgress<int>? progress = null, ComplexModalSearchSettings? searchSettings = null)
@@ -38,7 +50,7 @@ public static class SharedModalRefiner
         return new(baseline.Input, baseline.Options, baseline.Orders, baseline.Selected, baseline.UpperResidual, baseline.LowerResidual, data, transfer, baseline.CandidateReview?.Data, realModal: baseline.RealModal?.Data);
     }
     private static SharedRefinementData RefineData(ModalRefinementInput input, AdvancedModalResult baseline, SharedRefinementWeighting weighting,
-        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05, ComplexModalSearchSettings? searchSettings = null, IReadOnlyList<RealModalSeed>? sharedSeeds = null)
+        bool assumptionsConfirmed, CancellationToken token, IProgress<int>? progress, double frequencyFraction = .05, ComplexModalSearchSettings? searchSettings = null, IReadOnlyList<RealModalSeed>? sharedSeeds = null, bool realModel = false)
     {
         token.ThrowIfCancellationRequested();
         if(searchSettings is not null)
@@ -125,19 +137,26 @@ public static class SharedModalRefiner
         }
         if (searchSettings is null && Enumerable.Range(0, dimension).Any(j => Math.Min(x[j] - low[j], high[j] - x[j]) < 1e-7)) stop = SharedRefinementStop.Boundary;
         token.ThrowIfCancellationRequested();
-        return new SharedRefinementData(searchSettings is not null ? (input.IsSingleResponse ? SharedModalRefinement.SingleBoundedAlgorithm : SharedModalRefinement.SharedBoundedAlgorithm) : input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null,searchSettings,searchSettings is null?null:initial.ToArray(),searchSettings is null?null:initialWeightedError);
+        return new SharedRefinementData(realModel ? SharedModalRefinement.SharedRealAlgorithm : searchSettings is not null ? (input.IsSingleResponse ? SharedModalRefinement.SingleBoundedAlgorithm : SharedModalRefinement.SharedBoundedAlgorithm) : input.IsSingleResponse ? expanded ? SharedModalRefinement.SingleExpandedAlgorithm : SharedModalRefinement.SingleAlgorithm : SharedModalRefinement.Algorithm, weighting, assumptionsConfirmed, iterations, stop, best.Poles, best.Channels, input.IsSingleResponse ? input.Transfers[0]?.Spectrum.Fingerprint : null,searchSettings,searchSettings is null?null:initial.ToArray(),searchSettings is null?null:initialWeightedError);
 
         Evaluation Evaluate(Vector<double> parameters)
         {
             token.ThrowIfCancellationRequested();
             var poles = initial.Select((p, j) => new RefinedModalPole(p.PoleKey, searchSettings is { } fs?Math.Clamp(Math.Exp(parameters[2*j]),fs.Bounds[j].MinimumFrequencyHz,fs.Bounds[j].MaximumFrequencyHz):Math.Exp(parameters[2*j]),searchSettings is { } zs?Math.Clamp(Math.Exp(parameters[2*j+1]),zs.Bounds[j].MinimumDampingRatio,zs.Bounds[j].MaximumDampingRatio):Math.Exp(parameters[2*j+1]))).ToArray();
-            var n = input.Channels[0].Samples.Count; var columns = dimension + 2;
+            var n = input.Channels[0].Samples.Count; var columns = (realModel ? initial.Count : dimension) + 2;
             var basis = Matrix<double>.Build.Dense(2 * n, columns);
             for (var k = 0; k < n; k++)
             {
                 var s = new Complex(0, 2 * Math.PI * input.Channels[0].Samples[k].FrequencyHz);
                 for (var j = 0; j < poles.Length; j++)
                 {
+                    if (realModel)
+                    {
+                        var w = 2 * Math.PI * poles[j].FrequencyHz;
+                        var response = 1 / (s * s + 2 * poles[j].DampingRatio * w * s + w * w);
+                        basis[k, j] = response.Real; basis[k + n, j] = response.Imaginary;
+                        continue;
+                    }
                     var a = 1 / (s - poles[j].Pole); var b = 1 / (s - Complex.Conjugate(poles[j].Pole));
                     var real = a + b; var imaginary = Complex.ImaginaryOne * (a - b);
                     basis[k, 2 * j] = real.Real; basis[k + n, 2 * j] = real.Imaginary;
@@ -162,7 +181,9 @@ public static class SharedModalRefiner
                 var solution = qr.Solve(y); var errors = matrix * solution - y;
                 for (var k = 0; k < errors.Count; k++) residual[2 * n * c + k] = errors[k];
                 for (var j = 0; j < columns; j++) solution[j] *= scale / columnScales[j];
-                channels.Add(new(input.Channels[c].Id, poles.Select((p, j) => new ModalResidue(p.OriginalKey, solution[2 * j], solution[2 * j + 1])).ToArray(), solution[^2], solution[^1]));
+                channels.Add(new(input.Channels[c].Id, poles.Select((p, j) => realModel
+                    ? new ModalResidue(p.OriginalKey, 0, -solution[j] / (2 * p.Pole.Imaginary))
+                    : new ModalResidue(p.OriginalKey, solution[2 * j], solution[2 * j + 1])).ToArray(), solution[^2], solution[^1]));
             }
             if (residual.Any(v => !double.IsFinite(v))) throw new ArgumentException("精修数值溢出。");
             return new(poles, channels.ToArray(), residual);

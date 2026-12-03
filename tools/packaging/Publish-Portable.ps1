@@ -36,6 +36,9 @@ try {
         $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
+    foreach ($doc in @('user-guide/shared-real-refinement.md', 'algorithms/shared-real-refinement.md')) {
+        Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
+    }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/current-measurement.md') -Destination (Join-Path $docPath 'user-guide/current-measurement.md')
     foreach ($doc in @('user-guide/common-modal-current.md', 'user-guide/refinement-settings.md', 'user-guide/real-modal-search-bounds.md', 'user-guide/single-frf-parameters.md', 'user-guide/matrix-dynamics.md', 'algorithms/matrix-dynamics.md', 'formats/matrix-dynamics-model.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)

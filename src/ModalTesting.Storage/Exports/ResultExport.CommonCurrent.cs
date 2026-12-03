@@ -30,14 +30,38 @@ public sealed partial class ResultExport
             headers = [..common, ..Headers(["模态序号", "模态标识", "频率 Hz", "阻尼比", "阻尼 %", "频率下限 Hz", "频率上限 Hz", "阻尼下限 %", "阻尼上限 %", "频率边界状态", "阻尼边界状态"], ["mode", "mode_key", "frequency_hz", "damping_ratio", "damping_percent", "frequency_min_hz", "frequency_max_hz", "damping_min_percent", "damping_max_percent", "frequency_bound_state", "damping_bound_state"])];
             if (model.Kind == CommonModalResultKind.RealModal)
                 headers = [..headers, ..Headers(["参考自由度", "测点等效质量 kg", "阻尼系数 N·s/m", "刚度 N/m", "归一化说明"], ["reference_dof", "modal_mass_kg", "damping_ns_per_m", "stiffness_n_per_m", "normalization"]), ..model.Components.Where(c => c.Number == 1).Select(c => (chinese ? "参与分量 " : "phi ") + c.Response)];
+            else
+                headers = [..headers, ..Headers(["归一化参考", "参数说明"], ["normalization_reference", "parameter_note"]),
+                    ..model.Components.Where(c => c.Number == 1).SelectMany(c => Headers(["分量实部 " + c.Response, "分量虚部 " + c.Response], ["phi_real " + c.Response, "phi_imaginary " + c.Response]))];
+            if (model.IsSingleReferenceReal)
+                headers = [..headers, ..model.Channels.SelectMany(c => Headers(
+                    [$"实贡献 1/kg · {c.Name}", $"传递等效质量 kg · {c.Name}", $"传递等效阻尼 N·s/m · {c.Name}", $"传递等效刚度 N/m · {c.Name}", $"换算说明 · {c.Name}"],
+                    [$"real_coefficient {c.Definition.Id}", $"transfer_mass_kg {c.Definition.Id}", $"transfer_damping_ns_per_m {c.Definition.Id}", $"transfer_stiffness_n_per_m {c.Definition.Id}", $"conversion_note {c.Definition.Id}"]))];
             rows = () => model.Modes.Select(m =>
             {
                 var b = model.Search?.Boundaries.Single(v => v.PoleKey == m.Key);
                 object? State(ModalBoundState? state) => !chinese ? state?.ToString() : state switch { ModalBoundState.Fixed => "固定", ModalBoundState.Lower => "达到下限", ModalBoundState.Upper => "达到上限", ModalBoundState.Interior => "范围内", _ => null };
                 object?[] row = [..metadata, m.Number, m.Key, m.FrequencyHz, m.DampingRatio, m.DampingPercent,
                     b?.Bounds.MinimumFrequencyHz, b?.Bounds.MaximumFrequencyHz, b?.Bounds.MinimumDampingRatio * 100, b?.Bounds.MaximumDampingRatio * 100, State(b?.FrequencyState), State(b?.DampingState)];
-                return model.Kind != CommonModalResultKind.RealModal ? row : [..row, m.Reference, m.MassKg, m.DampingNsPerM, m.StiffnessNPerM,
-                    chinese ? "每阶参考分量为 +1；须与参与分量一起使用" : "Reference component +1 per mode; retain participation components", ..model.Components.Where(c => c.Number == m.Number).Select(c => (object?)c.Real)];
+                if (model.Kind != CommonModalResultKind.RealModal)
+                    return [..row, model.Components.First(c => c.Number == m.Number).Reference,
+                        chinese ? "相对复分量与频率、阻尼同时输出；当前复数模型没有实模态 m/c/k" : "Relative complex components; real-modal m/c/k are not defined for this complex result",
+                        ..model.Components.Where(c => c.Number == m.Number).SelectMany(c => new object?[] { c.Real, c.Imaginary })];
+                row = [..row, m.Reference, m.MassKg, m.DampingNsPerM, m.StiffnessNPerM,
+                    chinese ? m.Normalization : m.MassKg is null ? "Common m/c/k undetermined; relative components only. See driving-point conditions." : "Reference component +1 per mode; retain participation components",
+                    ..model.Components.Where(c => c.Number == m.Number).Select(c => (object?)c.Real)];
+                if (model.IsSingleReferenceReal)
+                    row = [..row, ..model.Channels.SelectMany(c =>
+                    {
+                        var a = c.Contributions.Single(v => v.Number == m.Number).RealCoefficient!.Value;
+                        var w = 2 * Math.PI * m.FrequencyHz;
+                        var mass = a == 0 ? null : CommonModalSnapshot.Finite(1 / a);
+                        var damping = mass is { } dm ? CommonModalSnapshot.Finite(2 * m.DampingRatio * w * dm) : null;
+                        var stiffness = mass is { } km ? CommonModalSnapshot.Finite(w * w * km) : null;
+                        if (mass is null || damping is null || stiffness is null) mass = damping = stiffness = null;
+                        return new object?[] { a, mass, damping, stiffness, chinese ? mass is null ? "贡献为零或换算溢出" : "保留测量符号；仅对应本条频响，不是共同模态质量" : mass is null ? "Zero coefficient or numerical overflow" : "Signed transfer equivalent for this FRF only; not the common modal mass" };
+                    })];
+                return row;
             });
         }
         else if (request.Content == ExportContent.CommonShapes)
@@ -65,6 +89,17 @@ public sealed partial class ResultExport
                     return (object?[])[..Channel(c), s.FrequencyHz, s.Value.Real, s.Value.Imaginary, f.Value.Real, f.Value.Imaginary, s.Magnitude, f.Magnitude,
                         s.Magnitude == 0 ? null : s.Value.Phase * 180 / Math.PI, f.Magnitude == 0 ? null : f.Value.Phase * 180 / Math.PI, residual.Real, residual.Imaginary]; }));
             }
+        }
+        if (request.Content == ExportContent.CommonParameters)
+        {
+            // Put the values people use first; keep reproducibility metadata in the same file.
+            var oldHeaders = headers; var oldRows = rows;
+            var important = Headers(["模态序号", "频率 Hz", "阻尼比", "阻尼 %", "参考自由度", "测点等效质量 kg", "阻尼系数 N·s/m", "刚度 N/m", "归一化说明", "归一化参考", "参数说明"],
+                ["mode", "frequency_hz", "damping_ratio", "damping_percent", "reference_dof", "modal_mass_kg", "damping_ns_per_m", "stiffness_n_per_m", "normalization", "normalization_reference", "parameter_note"]);
+            var first = important.Select(h => Array.IndexOf(oldHeaders, h)).Where(i => i >= 0).ToArray();
+            var order = first.Concat(Enumerable.Range(0, headers.Length).Where(i => !first.Contains(i) && i >= common.Length)).Concat(Enumerable.Range(0, common.Length)).ToArray();
+            headers = order.Select(i => oldHeaders[i]).ToArray();
+            rows = () => oldRows().Select(row => order.Select(i => row[i]).ToArray());
         }
         return new(request, headers, rows, null, FrfUnit.MetresPerNewton, model.Label + " · 当前共同模态结果");
     }

@@ -13,7 +13,7 @@ public sealed partial class MainWindowViewModel
     public bool SharedNoiseAssumptionsConfirmed
     {
         get => sharedNoiseAssumptionsConfirmed;
-        set { if (!IsBusy && Set(ref sharedNoiseAssumptionsConfirmed, value)) RefineSharedNoiseCommand.Refresh(); }
+        set { if (!IsBusy && Set(ref sharedNoiseAssumptionsConfirmed, value)) { RefineSharedNoiseCommand.Refresh(); RefreshSharedRealCommands(); } }
     }
     public string SharedNoiseEvidence { get; private set; } = "请先提交共享极点重构。";
     public IReadOnlyList<SharedRefinementRow> SharedRefinementRows => AdvancedSharedModal?.Refinement is not { } r ? [] :
@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModel
         ClearSharedRefinementCommand = new(() =>
         {
             var r = AdvancedSharedModal!;
-            AdvancedSharedModal = new(r.Input, r.Channels, r.Consistency);
+            AdvancedSharedModal = new(r.Input, r.Channels, r.Consistency, currentResult: r.CurrentResult == CommonModalResultKind.RealModal ? CommonModalResultKind.RealModal : CommonModalResultKind.Original, realRefinement: r.RealRefinement?.Data);
             var confirmed = sharedNoiseAssumptionsConfirmed;
             RestoreSharedRefinement();sharedNoiseAssumptionsConfirmed=confirmed;Changed(nameof(SharedNoiseAssumptionsConfirmed));
             Changed(nameof(AdvancedSharedModal));RebuildSharedAdvancedPlots();RefreshSharedAdvancedCommands();RefreshCommonCurrent();
@@ -74,7 +74,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreSharedRefinement()
     {
         RestoreRefinementReview();
-        sharedNoiseAssumptionsConfirmed = AdvancedSharedModal?.Refinement?.Data.AssumptionsConfirmed ?? false;
+        sharedNoiseAssumptionsConfirmed = (AdvancedSharedModal?.CurrentResult == CommonModalResultKind.RealModal ? AdvancedSharedModal.RealRefinement : AdvancedSharedModal?.Refinement)?.Data.AssumptionsConfirmed ?? false;
         sharedNoiseUnavailable = "请先提交共同极点重构。"; SharedNoiseEvidence = sharedNoiseUnavailable;
         if (AdvancedSharedModal is { } r)
         {
@@ -85,5 +85,5 @@ public sealed partial class MainWindowViewModel
         RefreshSharedRefinementCommands();
     }
     private void RefreshSharedRefinementCommands()
-    { RefineSharedEqualCommand?.Refresh(); RefineSharedNoiseCommand?.Refresh(); CancelSharedRefinementCommand?.Refresh(); ClearSharedRefinementCommand?.Refresh(); ExportSharedRefinementCommand?.Refresh(); }
+    { RefineSharedEqualCommand?.Refresh(); RefineSharedNoiseCommand?.Refresh(); CancelSharedRefinementCommand?.Refresh(); ClearSharedRefinementCommand?.Refresh(); ExportSharedRefinementCommand?.Refresh(); RefreshSharedRealCommands(); }
 }

@@ -25,7 +25,7 @@
        <DataGridTextColumn x:Name="ReferenceColumn" Header="归一化参考" Binding="{Binding Reference}" Width="*" MinWidth="140" Visibility="Collapsed" />
       </DataGrid.Columns>
      </DataGrid>
-     <TextBlock Text="参考分量归一为 +1；m、c、k 需与“振型与参与分量”配套使用。" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding CommonHasMass,Converter={StaticResource VisibleWhen}}"/>
+     <TextBlock Text="{Binding CommonComponentMeaning}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding CommonHasMass,Converter={StaticResource VisibleWhen}}"/>
      <Expander Header="本次计算详情" Margin="0,12,0,0"><StackPanel Margin="8"><TextBlock Text="{Binding CommonCurrentReview}" TextWrapping="Wrap" /><TextBlock Text="{Binding CommonAppliedSearch}" TextWrapping="Wrap" Margin="0,8,0,0" /></StackPanel></Expander>
     </StackPanel>
    </TabItem>

@@ -10,11 +10,11 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.77.28-release'
-bundle = root / 'ModalTesting-0.77.28-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.78.0-release'
+bundle = root / 'ModalTesting-0.78.0-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
-assert len(verification['RelocatedProjects']) == 4
+assert len(verification['RelocatedProjects']) == 6
 assert verification['RawUnchanged'] and not verification['BindingErrors']
 report = verification['Reports']
 assert report[0]['AverageCount'] == 7
@@ -25,6 +25,26 @@ csv_path = bundle / '参考结果/02-实模态参数.csv'
 rows = list(csv.DictReader(csv_path.read_text(encoding='utf-8-sig').splitlines()))
 assert len(rows) == 2 and abs(float(rows[0]['等效质量 m (kg)']) - 1.25) < 1e-9
 assert abs(float(rows[1]['等效刚度 k (N/m)']) - 2537898.2745658) < 1e-3
+for index, filename, masses, components in [
+        (2, '03-共同实模态完整参数.csv', [1.25, 1/.35], [.3125, -.225, 1, -.12/.35, .22/.35, 1]),
+        (3, '04-双参考完整模态参数.csv', [2, 4], [1, .4, -.5, 1])]:
+    actual = report[index]
+    assert len(actual['Modes']) == 2
+    for mode, hz, zeta, mass in zip(actual['Modes'], [60,150], [.02,.03], masses):
+        assert abs(mode['FrequencyHz']-hz) < .01 and abs(mode['DampingRatio']-zeta) < 1e-5
+        assert abs(mode['MassKg']/mass-1) < 1e-5
+    assert all(abs(c['Real']-expected) < 1e-5 for c, expected in zip(actual['Components'], components))
+    table = list(csv.DictReader((bundle/'参考结果'/filename).read_text(encoding='utf-8-sig').splitlines()))
+    assert len(table) == 2
+    for row, mode in zip(table, actual['Modes']):
+        assert float(row['频率 Hz']) == mode['FrequencyHz']
+        assert float(row['测点等效质量 kg']) == mode['MassKg']
+        assert float(row['阻尼系数 N·s/m']) == mode['DampingNsPerM']
+        assert float(row['刚度 N/m']) == mode['StiffnessNPerM']
+        for c in actual['Components']:
+            if c['Number'] == mode['Number']: assert float(row['参与分量 '+c['Response']]) == c['Real']
+assert report[3]['ReferenceCount'] == report[3]['ResponseCount'] == report[3]['Records'] == 2
+assert report[3]['HitsPerRecord'] == 3
 for project in bundle.rglob('*.mtproj'):
     data = json.loads(project.read_text(encoding='utf-8-sig'))
     def check_paths(node):
@@ -46,7 +66,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.77.28' in text
+    assert '完成检查' in text and '0.78.0' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:
@@ -57,7 +77,7 @@ with zipfile.ZipFile(root / (bundle.name + '.zip')) as archive:
     assert archive.testzip() is None
     assert not any(n.endswith('.lock') for n in archive.namelist())
     assert all('..' not in Path(n).parts for n in archive.namelist())
-result = {'status': 'passed', 'pages': len(pdf.pages), 'screenshots': sum('shot' in p for p in PAGES), 'portableProjects': 4,
+result = {'status': 'passed', 'pages': len(pdf.pages), 'screenshots': sum('shot' in p for p in PAGES), 'portableProjects': 6,
           'localLinks': True, 'numericAnswers': True, 'pdfTextAndBounds': True, 'zipAndChecksums': True}
 (root / 'guide-check.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
 print(json.dumps(result))

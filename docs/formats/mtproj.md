@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.75.0；写入工程格式版本：40，支持读取版本 1—40。
+应用版本：0.78.0；写入工程格式版本：41，支持读取版本 1—41。
+
+v41：`advancedSharedModal.realRefinement` 保存单参考多响应实模态精修，算法 `simo-real-modal-variable-projection-user-bounds-v1`。复用已有精修数据结构与边界校验，额外要求留数实部为零、实贡献有限；与 `refinement` 复数结果分槽存储，禁止交叉算法。共享极点的 `currentResult=2` 必须有对应实模态结果。当前结果及命名分析版本均保存，不重新优化；共同归一化 m/c/k 与参与分量由已保存测量定义和系数派生。低于 v41 的工程（包括命名版本）拒绝携带该非空字段。
 
 v40：共同复数精修算法 `simo-variable-projection-user-bounds-v2` 保存 `searchSettings`、`seeds`、`initialWeightedError`，用逐阶范围取代旧内部范围。耦合实模态算法 `matrix-real-modal-user-bounds-v2` 增加 `searchSettings`、`initialModes`（截断后的频率／阻尼及完整静态向量）、`initialRelativeError`。范围与初值按极点键对应，固定参数上下限相等；停止原因独立于触界状态。加载按已存参数重构，不运行优化。低于 v40 的工程及命名分析版本不能携带这些字段或新算法。旧算法保留原义。
 

@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 40;
+    public const int FormatVersion = 41;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -164,6 +164,8 @@ public sealed partial class ProjectStore
         else if (document.Version >= 14 && document.SignalSetup?.Channels.Any(c => c.Sensor is not null) == true)
             throw new FormatException("工程缺少已绑定传感器的档案。");
         if (document.Version is < 1 or > FormatVersion) throw new FormatException($"不支持工程格式版本 {document.Version}，当前支持版本 1—{FormatVersion}。");
+        if (document.Version < 41 && new[] { document.AdvancedSharedModal }.Concat(document.AnalysisVersions?.Select(v => v?.Shared) ?? []).Any(s => s?.RealRefinement is not null))
+            throw new FormatException("单参考共同实模态精修需要工程格式版本 41。");
         if (document.Version < 40 && (
             new[] { document.AdvancedSharedModal }.Concat(document.AnalysisVersions?.Select(v => v?.Shared) ?? []).Any(s => s?.Refinement is { } r && (r.SearchSettings is not null || r.Seeds is not null || r.InitialWeightedError is not null || r.Algorithm == SharedModalRefinement.SharedBoundedAlgorithm)) ||
             new[] { document.Polyreference }.Concat(document.AnalysisVersions?.Select(v => v?.Polyreference) ?? []).Any(p => p?.RealModal is { } r && (r.SearchSettings is not null || r.InitialModes is not null || r.InitialRelativeError is not null || r.Algorithm == MatrixRealModalFit.BoundedAlgorithm))))

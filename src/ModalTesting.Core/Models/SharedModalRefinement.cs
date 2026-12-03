@@ -68,6 +68,7 @@ public sealed class SharedModalRefinement
     public const string SingleAlgorithm = "siso-variable-projection-log-poles-h1-diagonal-v1";
     public const string SingleExpandedAlgorithm = "siso-variable-projection-expanded-frequency-v2";
     public const string SharedBoundedAlgorithm = "simo-variable-projection-user-bounds-v2";
+    public const string SharedRealAlgorithm = "simo-real-modal-variable-projection-user-bounds-v1";
     public const string SingleBoundedAlgorithm = "siso-variable-projection-user-bounds-v3";
     public const int MaximumBoundedIterations = 100;
     public const int MaximumIterations = 40;
@@ -75,7 +76,8 @@ public sealed class SharedModalRefinement
     public SharedModalRefinement(AdvancedSharedModalInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data) : this(new ModalRefinementInput(input), baseline, data) { }
     public SharedModalRefinement(ModalRefinementInput input, IReadOnlyList<AdvancedModalResult> baseline, SharedRefinementData data)
     {
-        var bounded = data?.Algorithm == (input.IsSingleResponse ? SingleBoundedAlgorithm : SharedBoundedAlgorithm);
+        var real = !input.IsSingleResponse && data?.Algorithm == SharedRealAlgorithm;
+        var bounded = real || data?.Algorithm == (input.IsSingleResponse ? SingleBoundedAlgorithm : SharedBoundedAlgorithm);
         var expanded = input.IsSingleResponse && data?.Algorithm == SingleExpandedAlgorithm;
         if (data is null || !bounded && !expanded && data.Algorithm != (input.IsSingleResponse ? SingleAlgorithm : Algorithm) || !Enum.IsDefined(data.Weighting) || !Enum.IsDefined(data.Stop) ||
             data.Iterations < 0 || data.Iterations > (bounded ? MaximumBoundedIterations : expanded ? MaximumExpandedIterations : MaximumIterations) || data.Poles is null || data.Channels is null ||
@@ -125,6 +127,9 @@ public sealed class SharedModalRefinement
                 !channel.Residues.Select(r => r?.PoleKey).SequenceEqual(data.Poles.Select(p => p.OriginalKey)) ||
                 channel.Residues.Any(r => r is null || !double.IsFinite(r.Real) || !double.IsFinite(r.Imaginary)) ||
                 !double.IsFinite(channel.UpperResidual) || !double.IsFinite(channel.LowerResidual)) throw new ArgumentException("精修响应参数无效。");
+            if (real && channel.Residues.Any(r => r.Real != 0)) throw new ArgumentException("共同实模态必须保留实数贡献，不能载入一般复留数。");
+            if (real && channel.Residues.Where((r, j) => !double.IsFinite(-2 * data.Poles[j].Pole.Imaginary * r.Imaginary)).Any())
+                throw new ArgumentException("共同实模态贡献换算溢出。");
         }
         Data = data with { Poles = Array.AsReadOnly(data.Poles.ToArray()), Channels = Array.AsReadOnly(data.Channels.Select(c => c with { Residues = Array.AsReadOnly(c.Residues.ToArray()) }).ToArray()) };
         Data=Data with {SearchSettings=data.SearchSettings is { } settings?settings with {Bounds=Array.AsReadOnly(settings.Bounds.ToArray())}:null,Seeds=data.Seeds is { } seeds?Array.AsReadOnly(seeds.ToArray()):null};

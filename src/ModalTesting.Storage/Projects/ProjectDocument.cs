@@ -62,7 +62,7 @@ internal sealed record SharedModalDocument(string Algorithm, string Normalizatio
 internal sealed record SharedPoleDocument(double FrequencyHz, double DampingRatio);
 internal sealed record SharedChannelDocument(Guid MeasurementId, double[] Coefficients, double BackgroundReal, double BackgroundImaginary);
 
-internal sealed record AdvancedSharedModalDocument(string Algorithm, bool ReferenceConfirmed, Guid[] MeasurementIds, string InputFingerprint, ModalScanOptions Options, ModalOrderResult[] Orders, AdvancedSharedChannelDocument[] Channels, SharedConsistencyDocument? Consistency = null, SharedRefinementData? Refinement = null, CommonModalResultKind? CurrentResult = null);
+internal sealed record AdvancedSharedModalDocument(string Algorithm, bool ReferenceConfirmed, Guid[] MeasurementIds, string InputFingerprint, ModalScanOptions Options, ModalOrderResult[] Orders, AdvancedSharedChannelDocument[] Channels, SharedConsistencyDocument? Consistency = null, SharedRefinementData? Refinement = null, CommonModalResultKind? CurrentResult = null, SharedRefinementData? RealRefinement = null);
 internal sealed record AdvancedSharedChannelDocument(Guid MeasurementId, ModalResidue[] Residues, double UpperResidual, double LowerResidual);
 
 internal sealed record SharedConsistencyDocument(string Algorithm, SharedConsistencyOptions Options, SharedOrderEstimateDocument[] Estimates);

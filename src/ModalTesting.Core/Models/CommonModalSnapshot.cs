@@ -4,7 +4,7 @@ namespace ModalTesting.Core.Models;
 
 public enum CommonModalResultKind { Original, ComplexRefinement, RealModal }
 public sealed record CommonModalParameter(int Number, string Key, double FrequencyHz, double DampingRatio,
-    double? MassKg = null, double? DampingNsPerM = null, double? StiffnessNPerM = null, string Reference = "")
+    double? MassKg = null, double? DampingNsPerM = null, double? StiffnessNPerM = null, string Reference = "", string Normalization = "每阶参考分量为 +1；须与参与分量一起使用")
 {
     public double DampingPercent => DampingRatio * 100;
     public Complex Pole => new(-2 * Math.PI * FrequencyHz * DampingRatio, 2 * Math.PI * FrequencyHz * Math.Sqrt(1 - DampingRatio * DampingRatio));
@@ -28,7 +28,7 @@ public sealed record CommonModalChannel(MeasurementDefinition Definition, string
 }
 
 /// <summary>One immutable presentation/export projection of the selected, already computed model. No fitting occurs here.</summary>
-public sealed class CommonModalSnapshot
+public sealed partial class CommonModalSnapshot
 {
     private CommonModalSnapshot(CommonModalResultKind kind, string fingerprint, string algorithm, double low, double high,
         IEnumerable<CommonModalParameter> modes, IEnumerable<CommonModalChannel> channels, IEnumerable<CommonModalComponent> components, string review, CommonModalSearchInfo? search = null)
@@ -37,7 +37,8 @@ public sealed class CommonModalSnapshot
         Modes = Array.AsReadOnly(modes.ToArray()); Channels = Array.AsReadOnly(channels.ToArray()); Components = Array.AsReadOnly(components.ToArray()); Review = review;
     }
     public CommonModalResultKind Kind { get; }
-    public string Label => Kind switch { CommonModalResultKind.ComplexRefinement => "共同复数精修", CommonModalResultKind.RealModal => "耦合实模态精修", _ => "原重构" };
+    public bool IsSingleReferenceReal => Kind == CommonModalResultKind.RealModal && Algorithm == SharedModalRefinement.SharedRealAlgorithm;
+    public string Label => Kind switch { CommonModalResultKind.ComplexRefinement => "共同复数精修", CommonModalResultKind.RealModal => IsSingleReferenceReal ? "共同实模态精修" : "耦合实模态精修", _ => "原重构" };
     public string Fingerprint { get; }
     public string Algorithm { get; }
     public double MinimumHz { get; }
@@ -54,6 +55,7 @@ public sealed class CommonModalSnapshot
     public static CommonModalSnapshot From(AdvancedSharedModalResult result)
     {
         if (result.Scan.Selected.Count == 0) throw new ArgumentException("请先计算所选共同模态。");
+        if (result.CurrentResult == CommonModalResultKind.RealModal) return FromSharedReal(result);
         var refined = result.CurrentResult == CommonModalResultKind.ComplexRefinement ? result.Refinement! : null;
         var source = refined is null ? result.Scan.SelectedPoles.Select(p => new RefinedModalPole(p.Key, p.FrequencyHz, p.DampingRatio)).ToArray() : refined.Data.Poles.ToArray();
         var order = Enumerable.Range(0, source.Length).OrderBy(i => source[i].FrequencyHz).ToArray();

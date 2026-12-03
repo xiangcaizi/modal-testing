@@ -176,7 +176,28 @@
      </DataGrid>
     </StackPanel>
    </Expander>
-   <Expander x:Name="RefinementQuality" Header="精修复核详情" Margin="0,0,0,12">
+   <Expander x:Name="RealRefinementPanel" Header="共同实模态精修" Margin="0,0,0,12">
+    <StackPanel Margin="8">
+     <TextBlock Text="共同调整频率与阻尼，分别拟合各响应的实数贡献。参数表同时输出参与分量与逐频响等效值；具备有效驱动点响应时给出共同归一化的 m/c/k。" TextWrapping="Wrap" Margin="0,0,0,8"/>
+     <local:CommonSearchPanel DataContext="{Binding SharedRealSearch}" IsEnabled="{Binding DataContext.CanImport, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+     <TextBlock Text="{Binding SharedRealRunBlocker}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8"/>
+     <WrapPanel>
+      <Button Content="开始实模态精修" Command="{Binding RefineSharedRealCommand}" Margin="0,0,8,8"/>
+      <Button Content="取消计算" Command="{Binding CancelSharedRefinementCommand}" Margin="0,0,8,8"/>
+      <Button Content="移除本类精修" Command="{Binding ClearSharedRealCommand}" Margin="0,0,8,8"/>
+      <Button Content="导出实模态结果…" Command="{Binding ExportSharedRealCommand}" Margin="0,0,8,8"/>
+     </WrapPanel>
+     <Expander Header="H1 噪声加权（可选）" Margin="0,0,0,8">
+      <StackPanel Margin="8">
+       <TextBlock Text="{Binding SharedNoiseEvidence}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+       <CheckBox IsChecked="{Binding SharedNoiseAssumptionsConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,8"><TextBlock Text="已核对参考噪声可忽略，输出噪声与输入不相关，记录满足对应 H1 噪声估计条件。" TextWrapping="Wrap"/></CheckBox>
+       <Button Content="按 H1 噪声精修实模态" Command="{Binding RefineSharedRealNoiseCommand}" HorizontalAlignment="Left"/>
+      </StackPanel>
+     </Expander>
+     <TextBlock Text="{Binding SharedRealSummary}" TextWrapping="Wrap"/>
+    </StackPanel>
+   </Expander>
+   <Expander x:Name="RefinementQuality" Header="共同复数精修复核详情" Margin="0,0,0,12">
     <StackPanel Margin="8">
      <TextBlock Text="{Binding RefinementReviewSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
      <TextBlock Text="已精修候选" Margin="0,0,0,4" />

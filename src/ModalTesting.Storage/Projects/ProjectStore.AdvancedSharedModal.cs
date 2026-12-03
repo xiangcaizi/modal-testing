@@ -8,7 +8,7 @@ public sealed partial class ProjectStore
         AdvancedSharedModalResult.Algorithm, true, r.Input.Channels.Select(c => c.Definition.Id).ToArray(), r.Input.Fingerprint,
         r.Input.Options, r.Scan.Orders.ToArray(), r.Channels.Select((c,i) => new AdvancedSharedChannelDocument(r.Input.Channels[i].Definition.Id,
             c.Selected.ToArray(), c.UpperResidual, c.LowerResidual)).ToArray(), r.Consistency is not { } s ? null : new(SharedModalConsistency.Algorithm,s.Options,
-            s.Estimates.Select(e=>new SharedOrderEstimateDocument(e.Order,e.Failure,e.Channels.Select(c=>new AdvancedSharedChannelDocument(c.MeasurementId,c.Residues.ToArray(),c.UpperResidual,c.LowerResidual)).ToArray())).ToArray()), r.Refinement?.Data, r.CurrentResult);
+            s.Estimates.Select(e=>new SharedOrderEstimateDocument(e.Order,e.Failure,e.Channels.Select(c=>new AdvancedSharedChannelDocument(c.MeasurementId,c.Residues.ToArray(),c.UpperResidual,c.LowerResidual)).ToArray())).ToArray()), r.Refinement?.Data, r.CurrentResult, r.RealRefinement?.Data);
 
     private static void ValidateAdvancedShared(AdvancedSharedModalDocument? r)
     {
@@ -31,6 +31,6 @@ public sealed partial class ProjectStore
         var channels=r.Channels.Select((c,i) => new AdvancedModalResult(input.Channels[i].Response, r.Options, r.Orders, c.Residues, c.UpperResidual, c.LowerResidual)).ToArray();
         var consistency=r.Consistency is not { } s ? null : new SharedModalConsistency(input,channels[0],s.Options,s.Estimates.Select(e=>
             new SharedOrderEstimate(e.Order,e.Failure,e.Channels.Select(c=>new SharedChannelEstimate(c.MeasurementId,c.Residues,c.UpperResidual,c.LowerResidual)).ToArray())));
-        return new(input,channels,consistency,r.Refinement,r.CurrentResult ?? CommonModalResultKind.Original);
+        return new(input,channels,consistency,r.Refinement,r.CurrentResult ?? CommonModalResultKind.Original,r.RealRefinement);
     }
 }

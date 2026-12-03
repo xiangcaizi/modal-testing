@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.77.28-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.77.28-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.78.0-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.78.0-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -37,7 +37,8 @@ internal static partial class Program
         var reports = new List<object>();
         var signal = await ManualSignal(Path.Combine(cases, "01-双频信号.mtsignal"), false);
         var impacts = await ManualSignal(Path.Combine(cases, "02-三次敲击.mtsignal"), true);
-        var hashes = new[] { signal, impacts }.ToDictionary(p => p, p => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p))));
+        var matrixSignals = new[] { await ManualSignal(Path.Combine(cases, "04-X方向敲击.mtsignal"), true, 0), await ManualSignal(Path.Combine(cases, "04-Y方向敲击.mtsignal"), true, 1) };
+        var hashes = new[] { signal, impacts }.Concat(matrixSignals).ToDictionary(p => p, p => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p))));
         var vm = new MainWindowViewModel(hardware); var window = new MainWindow(vm); PrepareOffscreen(window); window.Show();
         try
         {
@@ -163,10 +164,22 @@ internal static partial class Program
             ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 2; await Shot("26-common-components");
             Require(vm.PrepareCommonExport(), vm.ErrorMessage);
             Require(await vm.ExportResultsAsync(Path.Combine(answers, "03-共同模态参数.csv"), overwrite: true), vm.ErrorMessage);
+            vm.SelectedTab = 7; vm.CommonWorkflowStep = 2;
+            var realPanel = (Expander)sharedPanel.FindName("RealRefinementPanel"); realPanel.IsExpanded = true;
+            await Shot("26a-common-real-settings", realPanel);
+            await vm.RefineSharedRealAsync(); Require(vm.AdvancedSharedModal?.RealRefinement is not null, vm.ErrorMessage);
+            realPanel.IsExpanded = false;
+            ((TabControl)common.FindName("ResultTabs")).SelectedIndex = 0;
+            await Shot("26b-common-real-results", (FrameworkElement)common.FindName("Parameters"));
+            Require(vm.CommonModes.All(m => m.MassKg > 0), "Teaching shared driving-point masses missing.");
+            Require(vm.PrepareCommonExport(), vm.ErrorMessage); await Shot("26c-common-real-export");
+            Require(await vm.ExportResultsAsync(Path.Combine(answers, "03-共同实模态完整参数.csv"), overwrite: true), vm.ErrorMessage);
             var commonPath = Path.Combine(answers, "03-共同模态完成.mtproj");
             Require(await vm.SaveProjectAsync(commonPath), vm.ErrorMessage);
             Require(await vm.OpenProjectAsync(commonPath), vm.ErrorMessage); Require(vm.HasCommonCurrent, "Saved common result missing.");
-            reports.Add(new { Case = 3, Modes = vm.CommonModes });
+            reports.Add(new { Case = 3, Modes = vm.CommonModes, Components = vm.CommonCurrent!.Components });
+
+            await BuildManualMatrix(vm, window, matrixSignals, cases, answers, Shot, reports);
 
             vm.NewProject(); vm.SelectedTab = 9; await Shot("27-capture");
             vm.SignalCaptureMode = 1; await Shot("28-live-impacts");
@@ -198,15 +211,18 @@ internal static partial class Program
                 foreach (var project in Directory.EnumerateFiles(relocation, "*.mtproj", SearchOption.AllDirectories))
                 {
                     Require(await portable.OpenProjectAsync(project), portable.ErrorMessage);
-                    Require(portable.ProjectSignalRecords.Count == 1 && portable.ProjectSignalRecords.All(r => r.FilePath.StartsWith(relocation + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)), "Relocated project still uses the original folder.");
-                    portable.SelectedProjectSignal = portable.ProjectSignalRecords[0]; await portable.OpenProjectSignalAsync();
-                    Require(portable.HasSignalRecording && !portable.HasError, portable.ErrorMessage);
+                    Require(portable.ProjectSignalRecords.Count >= 1 && portable.ProjectSignalRecords.All(r => r.FilePath.StartsWith(relocation + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)), "Relocated project still uses the original folder.");
+                    foreach (var record in portable.ProjectSignalRecords.ToArray())
+                    {
+                        portable.SelectedProjectSignal = record; await portable.OpenProjectSignalAsync();
+                        Require(portable.HasSignalRecording && !portable.HasError, portable.ErrorMessage);
+                    }
                     relocatedProjects.Add(Path.GetRelativePath(relocation, project));
                 }
             }
             finally { portable.DisposeSignals(); }
-            Require(hardware.Calls == 0 && relocatedProjects.Count == 4, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.77.28", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
+            Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.0", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -252,24 +268,24 @@ internal static partial class Program
         public ManualWindowLifetime(Window window) { Window = window; PrepareOffscreen(window); window.Show(); }
         public void Dispose() { Window.DataContext = null; Window.Close(); }
     }
-    private static SignalHeader ManualHeader(bool impacts)
+    private static SignalHeader ManualHeader(bool impacts, int? reference = null)
     {
-        var names = impacts ? new[] { "练习力锤", "响应 X", "响应 Y", "响应 Z" } : new[] { "双频加速度", "电压信号" };
+        var names = reference is { } r ? new[] { r == 0 ? "练习力锤 X" : "练习力锤 Y", "响应 X", "响应 Y" } : impacts ? new[] { "练习力锤", "响应 X", "响应 Y", "响应 Z" } : new[] { "双频加速度", "电压信号" };
         var channels = names.Select((name, i) => new SignalChannel(name, "practice/ai" + i, "V", "DC", 10, 0)).ToArray();
-        var setup = new SignalSetup(ManualId($"setup-{impacts}"), 1, channels.Select((c, i) => new SignalChannelSetup(ManualId($"channel-{impacts}-{i}"), c.Name,
-            impacts ? "P1" : "S" + (i + 1), impacts && i == 1 ? MeasurementDirection.PositiveX : impacts && i == 2 ? MeasurementDirection.PositiveY : MeasurementDirection.PositiveZ,
+        var setup = new SignalSetup(ManualId($"setup-{impacts}-{reference}"), 1, channels.Select((c, i) => new SignalChannelSetup(ManualId($"channel-{impacts}-{reference}-{i}"), c.Name,
+            impacts ? "P1" : "S" + (i + 1), i == 0 && reference is { } axis ? axis == 0 ? MeasurementDirection.PositiveX : MeasurementDirection.PositiveY : impacts && i == 1 ? MeasurementDirection.PositiveX : impacts && i == 2 ? MeasurementDirection.PositiveY : MeasurementDirection.PositiveZ,
             impacts ? i == 0 ? SignalChannelRole.Reference : SignalChannelRole.Response : SignalChannelRole.General,
             !impacts && i == 1 ? null : new SignalSensorSnapshot(ManualId($"sensor-{impacts}-{(impacts && i > 0 ? 1 : 0)}"), ManualId($"component-{impacts}-{i}"), impacts && i > 0 ? "练习三轴加速度计" : c.Name, "教学解析模型", "PRACTICE", impacts && i > 0 ? new[] { "", "X", "Y", "Z" }[i] : "单轴", 1,
                 impacts && i == 0 ? new(SignalSensorKind.Force, 10, SignalSensitivityUnit.MillivoltsPerNewton, SignalOutputUnit.Newton) :
                 new(SignalSensorKind.Acceleration, 10, SignalSensitivityUnit.MillivoltsPerAcceleration, SignalOutputUnit.MetresPerSecondSquared)), c.PhysicalChannel)).ToArray());
-        return new SignalHeader(ManualId($"record-{impacts}"), new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
-            "教学练习数据（解析生成，非实测）", "PRACTICE-07728", 2048, 2048, channels).WithSetup(setup);
+        return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
+            "教学练习数据（解析生成，非实测）", "PRACTICE-0780", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.77.28-" + key)).AsSpan(0, 16));
-    private static async Task<string> ManualSignal(string path, bool impacts)
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.0-" + key)).AsSpan(0, 16));
+    private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.
-        var header = ManualHeader(impacts); var count = 2048 * (impacts ? 22 : 12);
+        var header = ManualHeader(impacts, reference); var count = 2048 * (impacts ? 22 : 12);
         var values = Enumerable.Range(0, header.Channels.Count).Select(_ => new double[count]).ToArray();
         if (!impacts)
         {
@@ -284,13 +300,18 @@ internal static partial class Program
         {
             const int n = 8192, pre = 128;
             double[][] gains = [[.25, -.12], [-.18, .22], [.8, .35]];
+            if (reference is { } drive)
+            {
+                double[][] shapes = [[1, .4], [-.5, 1]];
+                gains = Enumerable.Range(0, 2).Select(c => Enumerable.Range(0, 2).Select(m => shapes[m][c] * shapes[m][drive] / (m == 0 ? 2 : 4)).ToArray()).ToArray();
+            }
             foreach (var (second, amplitude) in new[] { (4, 40d), (10, 35d), (16, 45d) })
             {
                 var force = new Complex[n];
                 for (var i = 0; i < 8; i++) force[pre + i] = amplitude * Math.Sin(Math.PI * (i + 1) / 9);
                 for (var i = 0; i < n; i++) values[0][second * 2048 - pre + i] += force[i].Real * .01;
                 Fourier.Forward(force, FourierOptions.Matlab);
-                for (var c = 0; c < 3; c++)
+                for (var c = 0; c < gains.Length; c++)
                 {
                     var response = new Complex[n];
                     for (var k = 1; k < n / 2; k++)

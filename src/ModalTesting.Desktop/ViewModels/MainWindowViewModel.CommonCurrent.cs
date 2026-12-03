@@ -32,10 +32,12 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<CommonModalComponent> CommonComponents => CommonCurrent?.Components.Where(c => c.Number == CommonMode?.Number).ToArray() ?? [];
     public IReadOnlyList<CommonResultOption> CommonResults => CommonResultChoices.Where(c => c.Kind == CommonModalResultKind.Original ||
         UsePolyreference && c.Kind == CommonModalResultKind.RealModal && Polyreference?.RealModal is not null ||
-        ShowSharedAdvanced && c.Kind == CommonModalResultKind.ComplexRefinement && AdvancedSharedModal?.Refinement is not null).ToArray();
+        ShowSharedAdvanced && c.Kind == CommonModalResultKind.ComplexRefinement && AdvancedSharedModal?.Refinement is not null ||
+        ShowSharedAdvanced && c.Kind == CommonModalResultKind.RealModal && AdvancedSharedModal?.RealRefinement is not null)
+        .Select(c => !UsePolyreference && c.Kind == CommonModalResultKind.RealModal ? new CommonResultOption(c.Kind, "共同实模态精修") : c).ToArray();
     public CommonResultOption SelectedCommonResult
     {
-        get => CommonResultChoices.Single(c => c.Kind == (UsePolyreference ? Polyreference?.CurrentResult : AdvancedSharedModal?.CurrentResult).GetValueOrDefault());
+        get => CommonResults.FirstOrDefault(c => c.Kind == (UsePolyreference ? Polyreference?.CurrentResult : AdvancedSharedModal?.CurrentResult).GetValueOrDefault()) ?? CommonResultChoices[0];
         set { if (value is not null && CommonResults.Contains(value)) SelectCommonResult(value.Kind); }
     }
     public CommonModalResultKind? SelectedCommonResultKind
@@ -53,7 +55,7 @@ public sealed partial class MainWindowViewModel
     }
     public CommonModalChannel? CommonChannel { get => commonChannel; set { if (value is not null && CommonChannels.Contains(value) && Set(ref commonChannel, value)) { Changed(nameof(CommonChannelId)); RebuildCommonCurve(); } } }
     public Guid? CommonChannelId { get => CommonChannel?.Definition.Id; set { if (CommonChannels.FirstOrDefault(c => c.Definition.Id == value) is { } channel) CommonChannel = channel; } }
-    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { commonModeFocus.Select(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key), value.Key); Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); UpdateCommonModeMarkers(); } } }
+    public CommonModalParameter? CommonMode { get => commonMode; set { if (value is not null && CommonModes.Contains(value) && Set(ref commonMode, value)) { commonModeFocus.Select(CommonCurrent?.Fingerprint, CommonModes.Select(m => m.Key), value.Key); Changed(nameof(CommonModeKey)); Changed(nameof(CommonComponents)); Changed(nameof(CommonComponentMeaning)); UpdateCommonModeMarkers(); } } }
     public string? CommonModeKey { get => CommonMode?.Key; set { if (CommonModes.FirstOrDefault(m => m.Key == value) is { } mode) CommonMode = mode; } }
     public string CommonCurve { get => commonCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref commonCurve, value)) RebuildCommonCurve(); } }
     public bool CommonCompareOriginal { get => commonCompareOriginal; set { if (Set(ref commonCompareOriginal, value)) RebuildCommonCurve(); } }
@@ -72,7 +74,7 @@ public sealed partial class MainWindowViewModel
     }
     public string CommonCurrentSummary => CommonCurrent is not { } r ? "先在“识别与选模态”中计算所选模态。" : $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响 · {r.MinimumHz:G7}—{r.MaximumHz:G7} Hz";
     public string CommonCurrentReview => CommonCurrent?.Review ?? "";
-    public string CommonComponentMeaning => CommonHasMass ? "参考分量为 +1；m、c、k 与这些参与分量配套使用。" : "正坐标下的相对复分量，参考分量归一为 1；不是质量归一化。";
+    public string CommonComponentMeaning => CommonHasMass ? CommonMode?.Normalization ?? "参考分量为 +1；m、c、k 与这些参与分量配套使用。" : "正坐标下的相对复分量，参考分量归一为 1；不是质量归一化。";
     private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand, resetCommonZoomCommand;
     public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => commonLinkedPlots?.Reset(), () => !IsBusy && HasCommonCurrent);
     public RelayCommand CommonIdentifyCommand => commonIdentifyCommand ??= new(() => CommonWorkflowStep = 1, () => true);
@@ -89,9 +91,10 @@ public sealed partial class MainWindowViewModel
             Polyreference=new(p.Scan,p.Reconstruction);Changed(nameof(Polyreference));
             RefreshMatrixDynamics();RebuildPolyFit();RefreshPolyreferenceCommands();
         }
+        else if (AdvancedSharedModal?.CurrentResult == CommonModalResultKind.RealModal || AdvancedSharedModal?.Refinement is null) ClearSharedRealCommand.Execute(null);
         else ClearSharedRefinementCommand.Execute(null);
         CommonWorkflowStep = 2; MarkProjectChanged(); RefreshCommonCurrent();
-    }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null));
+    }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null || AdvancedSharedModal?.RealRefinement is not null));
     private void NotifyCommonWorkflow()
     {
         foreach (var n in new[] { nameof(CommonWorkflowStep), nameof(ShowCommonInput), nameof(ShowCommonIdentification), nameof(ShowCommonResults), nameof(ShowCommonCurrent), nameof(ShowCommonLocalResults) }) Changed(n);
@@ -110,7 +113,7 @@ public sealed partial class MainWindowViewModel
     {
         commonExportCommand?.Refresh(); commonRefinedExportCommand?.Refresh(); clearCommonRefinementCommand?.Refresh(); resetCommonZoomCommand?.Refresh();
         restoreCommonScanSettingsCommand?.Refresh(); commonInputsCommand?.Refresh();
-        sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();
+        sharedSearch?.RefreshCommands();matrixSearch?.RefreshCommands();sharedRealSearch?.RefreshCommands();
         foreach (var name in new[] { nameof(SharedScanPending), nameof(CommonScanPending), nameof(CommonScanNotice),
             nameof(CommonCalculationPending), nameof(CommonSelectionPending), nameof(CommonSelectionNotice) }) Changed(name);
     }
@@ -135,10 +138,12 @@ public sealed partial class MainWindowViewModel
     public bool IsCommonCurrentExport => exportSource?.Kind is ExportSource.AdvancedSharedModes or ExportSource.PolyreferenceModes && CommonExportContents.Any(c => c.Kind == exportContent.Kind);
     public IReadOnlyList<CommonResultOption> CommonExportResults => CommonResultChoices.Where(c => c.Kind == CommonModalResultKind.Original ||
         exportSource?.Kind == ExportSource.PolyreferenceModes && c.Kind == CommonModalResultKind.RealModal && Polyreference?.RealModal is not null ||
-        exportSource?.Kind == ExportSource.AdvancedSharedModes && c.Kind == CommonModalResultKind.ComplexRefinement && AdvancedSharedModal?.Refinement is not null).ToArray();
+        exportSource?.Kind == ExportSource.AdvancedSharedModes && c.Kind == CommonModalResultKind.ComplexRefinement && AdvancedSharedModal?.Refinement is not null ||
+        exportSource?.Kind == ExportSource.AdvancedSharedModes && c.Kind == CommonModalResultKind.RealModal && AdvancedSharedModal?.RealRefinement is not null)
+        .Select(c => exportSource?.Kind == ExportSource.AdvancedSharedModes && c.Kind == CommonModalResultKind.RealModal ? new CommonResultOption(c.Kind, "共同实模态精修") : c).ToArray();
     public CommonResultOption SelectedCommonExportResult
     {
-        get => CommonResultChoices.Single(c => c.Kind == (exportSource?.Kind == ExportSource.PolyreferenceModes ? Polyreference?.CurrentResult : AdvancedSharedModal?.CurrentResult).GetValueOrDefault());
+        get => CommonExportResults.FirstOrDefault(c => c.Kind == (exportSource?.Kind == ExportSource.PolyreferenceModes ? Polyreference?.CurrentResult : AdvancedSharedModal?.CurrentResult).GetValueOrDefault()) ?? CommonResultChoices[0];
         set
         {
             if (IsBusy || !IsCommonCurrentExport || value is null || !CommonExportResults.Contains(value) || value.Kind == SelectedCommonExportResult.Kind) return;
