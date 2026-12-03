@@ -4,6 +4,7 @@ using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 using OxyPlot;
+using OxyPlot.Legends;
 using OxyPlot.Series;
 
 namespace ModalTesting.Integration.Tests;
@@ -50,6 +51,13 @@ public sealed class ModalSelectionInteractionTests : IDisposable
             await Export("before.csv");
             Focus(vm, module, child.Key);
             Assert.Equal(committedKeys, Keys(vm, module)); // Looking at a row is not selection for computation.
+            var legend = Assert.Single(plot.Legends);
+            Assert.True(plot.IsLegendVisible); Assert.Equal(LegendPlacement.Outside, legend.LegendPlacement);
+            Assert.Equal(LegendOrientation.Horizontal, legend.LegendOrientation);
+            Assert.Equal("当前查看的链", Assert.Single(plot.Series, s => Equals(s.Tag, "candidate-chain")).Title);
+            if (module < 2)
+                Assert.Equal(new[] { "新候选", "仅频率稳定", "频率与阻尼稳定" }, plot.Series.Take(3).Select(s => s.Title));
+            var legendTitles = plot.Series.Select(s => s.Title).ToArray();
             foreach (var row in rows) row.Set(false);
             parent.Set(true); Toggle(vm, module, child.Key);
             Assert.False(parent.Included()); Assert.True(child.Included()); Assert.Single(Keys(vm, module));
@@ -59,6 +67,8 @@ public sealed class ModalSelectionInteractionTests : IDisposable
             Toggle(vm, module, child.Key); Assert.False(child.Included());
             parent.Set(true); child.Set(true); Assert.False(parent.Included()); Assert.True(child.Included());
             Toggle(vm, module, "missing-key"); Assert.True(child.Included());
+            Assert.Single(plot.Legends);
+            Assert.Equal(legendTitles, plot.Series.Select(s => s.Title));
             Assert.Same(plot, Plot(vm, module)); Assert.Same(result, Result(vm, module)); Assert.False(vm.IsDirty);
             await Export("after.csv"); Assert.Equal(await File.ReadAllTextAsync(PathOf("before.csv")), await File.ReadAllTextAsync(PathOf("after.csv")));
             Assert.True(await vm.SaveProjectAsync(PathOf("saved.mtproj")), vm.ErrorMessage);

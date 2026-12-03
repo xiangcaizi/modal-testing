@@ -111,7 +111,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if (PolyCandidate is not { } row || Polyreference is not { } r) return "选择候选行或点击稳定图查看依据；选中行不会自动勾选。";
+            if (PolyCandidate is not { } row || Polyreference is not { } r) return "点击极点选入或取消；选择候选行查看依据。";
             var p = row.Pole; var o = r.Scan.Options;
             string Change(double? value) => value is null ? "无前次比较" : value.Value.ToString("P3", CultureInfo.InvariantCulture);
             return $"{p.FrequencyHz:G9} Hz · 阻尼 {p.DampingRatio:P5} · 次数 {p.Degree} · {(PolyModes.Any(m => m.Key == p.Key) ? "已重构" : "尚未提交重构")}\n" +
@@ -281,8 +281,8 @@ public sealed partial class MainWindowViewModel
     {
         if (Polyreference is { } result)
         {
-            var plot = PolyStabilityPlot ?? new PlotModel { Title = "pLSCF 稳定图 · 次数不是模态数", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI" };
-            plot.Series.Clear(); plot.Legends.Clear();
+            var plot = PolyStabilityPlot ?? new PlotModel { Title = "pLSCF 稳定图 · 次数不是模态数", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12, Background = OxyColors.White };
+            plot.Series.Clear();
             if (plot.Axes.Count == 0)
             {
             plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = result.Scan.Input.MinimumHz, Maximum = result.Scan.Input.MaximumHz });
@@ -290,27 +290,28 @@ public sealed partial class MainWindowViewModel
             }
             foreach (var group in PolyCandidates.GroupBy(r => r.Group?.Recommended == true ? 3 : r.Pole.RepeatedCluster ? 2 : r.Pole.StableTransitions >= result.Scan.Options.StableTransitions ? 1 : 0))
             {
-                var series = new ScatterSeries { Title = group.Key == 3 ? "组稳定候选" : group.Key == 2 ? "重复组待复核" : group.Key == 1 ? "稳定候选" : "待复核", MarkerType = group.Key >= 2 ? MarkerType.Diamond : group.Key == 1 ? MarkerType.Circle : MarkerType.Cross, MarkerSize = 4, MarkerFill = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue };
+                var series = new ScatterSeries { Title = group.Key == 3 ? "组稳定候选" : group.Key == 2 ? "重复组待复核" : group.Key == 1 ? "稳定候选" : "待复核", MarkerType = group.Key >= 2 ? MarkerType.Diamond : group.Key == 1 ? MarkerType.Circle : MarkerType.Cross, MarkerSize = 4, MarkerFill = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue,
+                    MarkerStroke = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue, MarkerStrokeThickness = 1.2 };
                 foreach (var r in group) series.Points.Add(new(r.Pole.FrequencyHz, r.Pole.Degree)); plot.Series.Add(series);
             }
             plot.Series.Add(ModalCandidateSelection.SelectedSeries(PolyCandidates.Where(r => r.Included).Select(r => (r.Pole.FrequencyHz, (double)r.Pole.Degree))));
             if (PolyCandidate?.Group is { } selectedGroup)
             {
                 var members = GroupChainMembers(selectedGroup);
-                var line = new LineSeries { Title = "当前组匹配链", Color = OxyColor.Parse("#7549AC"), MarkerType = MarkerType.Diamond, MarkerSize = 5 };
+                var line = new LineSeries { Title = ModalCandidateSelection.InspectedChainTitle, Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), MarkerType = MarkerType.Diamond, MarkerSize = 5 };
                 foreach (var g in PolyGroups.Where(g => g.Members.Any(members.Contains)).OrderBy(g => g.Degree)) line.Points.Add(new(g.FrequencyHz, g.Degree));
                 plot.Series.Add(line);
             }
             else if (PolyCandidate is { } selected)
             {
-                var chain = new LineSeries { Title = "当前匹配链", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5 };
+                var chain = new LineSeries { Title = ModalCandidateSelection.InspectedChainTitle, Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5 };
                 var map = result.Scan.Poles.ToDictionary(p => p.Key); var p = selected.Pole; var values = new List<PolyreferencePole> { p };
                 while (p.PreviousIndex is { } i && map.TryGetValue($"{p.Degree - 2}:{i}", out p!)) values.Add(p);
                 p = selected.Pole;
                 while (result.Scan.Poles.FirstOrDefault(q => q.Degree == p.Degree + 2 && q.PreviousIndex == p.Index) is { } next) { values.Add(next); p = next; }
                 foreach (var v in values.OrderBy(v => v.Degree)) chain.Points.Add(new(v.FrequencyHz, v.Degree)); plot.Series.Add(chain);
             }
-            plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight }); PolyStabilityPlot = plot; plot.InvalidatePlot(true);
+            ModalCandidateSelection.ConfigureLegend(plot); PolyStabilityPlot = plot; plot.InvalidatePlot(true);
         }
         Changed(nameof(PolyStabilityPlot));
     }

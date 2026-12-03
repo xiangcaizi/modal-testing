@@ -1,4 +1,4 @@
-模态测试软件 0.78.3 使用说明
+模态测试软件 0.78.4 使用说明
 
 1. 启动
 完整解压软件包，双击 ModalTesting.Desktop.exe。无需安装 VS Code、.NET SDK 或 Python。不要单独复制 exe，也不要在压缩包内运行。

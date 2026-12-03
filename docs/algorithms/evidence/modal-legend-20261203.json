@@ -1,0 +1,24 @@
+{
+  "version": "0.78.4",
+  "date": "2026-12-03",
+  "scope": "三种稳定图图例、标记描边与窄窗口高度；不改变识别算法",
+  "regression": { "passed": 71, "failed": 0, "skipped": 0, "log": "artifacts/legend-tests.log" },
+  "ui": {
+    "selection": "artifacts/validation/modal-selection-interaction/20261203-071247/verification.json",
+    "single": "artifacts/validation/single-frf/20261203-070915/report.json",
+    "common": "artifacts/validation/common-current/20261203-070915/report.json",
+    "matrix": "artifacts/validation/polyreference-ui/20261203-070940/report.json",
+    "checks": ["三个入口均显示中文图例", "图例在绘图区外且不截断", "760×600 和 1200×820", "稳定图绘图区域至少高 100", "点击与查看时图例顺序保持", "点击图例不选入极点", "原结果与精修切换、保存重开、复制及导出一致"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.4-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "pdfTextAndBounds": "passed",
+    "htmlViewerAndCompactLayout": "passed"
+  }
+}

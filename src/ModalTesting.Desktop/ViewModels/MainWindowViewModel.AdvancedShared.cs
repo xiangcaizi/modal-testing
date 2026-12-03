@@ -160,9 +160,7 @@ public sealed partial class MainWindowViewModel
         RefreshSharedReconstructionInput();
         if(SharedAdvancedStabilityPlot is { } plot)
         {
-            foreach(var old in plot.Series.Where(s=>Equals(s.Tag,"included-poles")).ToArray()) plot.Series.Remove(old);
-            var selected=ModalCandidateSelection.SelectedSeries(SharedAdvancedRows.Where(r=>r.Included).Select(r=>(r.Pole.FrequencyHz,(double)r.Pole.Order)));
-            plot.Series.Add(selected);plot.InvalidatePlot(false);
+            ModalCandidateSelection.RefreshSelectedSeries(plot, SharedAdvancedRows.Where(r=>r.Included).Select(r=>(r.Pole.FrequencyHz,(double)r.Pole.Order)));
         }
         Changed(nameof(SharedAdvancedSelection));
         NotifySharedCandidateList();

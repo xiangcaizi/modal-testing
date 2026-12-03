@@ -14,6 +14,7 @@ using ModalTesting.Desktop.Views;
 using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 using OxyPlot.Axes;
+using OxyPlot.Legends;
 using OxyPlot.Wpf;
 
 internal static partial class Program
@@ -76,6 +77,25 @@ internal static partial class Program
                     Require(!Click(new(-20, -20), new(-20, -20)), "A click outside the plot toggled a candidate");
                     var shot = Path.Combine(output, $"{name}-{(int)size.Item1}.png");
                     await RenderVersionWindow(window, shot, (int)size.Item1, (int)size.Item2); images.Add(shot);
+                    var legend = plot.Model.Legends.Single();
+                    Require(plot.Model.IsLegendVisible && legend.LegendPlacement == LegendPlacement.Outside && legend.LegendArea.Height > 0,
+                        "Stability legend is missing");
+                    Require(legend.LegendArea.Left >= -1 && legend.LegendArea.Right <= plot.ActualWidth + 1 &&
+                        legend.LegendArea.Bottom <= plot.Model.PlotArea.Top + 1 && plot.Model.PlotArea.Height >= 100,
+                        "Stability legend clips or overlaps the plotting area");
+                    var legendPoint = new Point(legend.LegendArea.Center.X, legend.LegendArea.Center.Y);
+                    Require(!Click(legendPoint, legendPoint), "Legend click changed pole selection");
+                    var chartShot = Path.Combine(output, $"{name}-chart-{(int)size.Item1}.png");
+                    var visual = new System.Windows.Media.DrawingVisual();
+                    using (var draw = visual.RenderOpen())
+                        draw.DrawRectangle(new System.Windows.Media.VisualBrush(plot), null, new Rect(0, 0, plot.ActualWidth, plot.ActualHeight));
+                    var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(plot.ActualWidth),
+                        (int)Math.Ceiling(plot.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                    bitmap.Render(visual);
+                    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                    using (var stream = File.Create(chartShot)) encoder.Save(stream);
+                    images.Add(chartShot);
                     Require(Click(point, point) && !(bool)included.GetValue(row)!, "Second chart click did not remove candidate");
                 }
                 window.Width = 1200; window.Height = 820;
@@ -109,7 +129,7 @@ internal static partial class Program
             Require(hardware.Calls == 0, "Selection validation touched hardware");
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages));
             File.WriteAllText(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Status = "passed", Modules = 3,
-                ChartToggle = true, CheckboxToggle = true, PreviewOnly = true, DragDoesNotSelect = true, ScrollPreserved = true,
+                ChartToggle = true, CheckboxToggle = true, PreviewOnly = true, DragDoesNotSelect = true, ScrollPreserved = true, LegendsOutsidePlot = true,
                 HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, Images = images }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Unified modal selection UI passed: " + output);
         }

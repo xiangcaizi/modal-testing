@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel
             { keys.Add(parent.Key); p = parent; }
             foreach (var next in scan.Poles.OrderBy(p => p.Order))
                 if (next.PreviousIndex is { } prior && keys.Contains($"{next.Order-2}:{prior}")) keys.Add(next.Key);
-            var line = new LineSeries { Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5, MarkerFill = OxyColors.Transparent, MarkerStroke = OxyColor.Parse("#7549AC") };
+            var line = new LineSeries { Title = ModalCandidateSelection.InspectedChainTitle, Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5, MarkerFill = OxyColors.Transparent, MarkerStroke = OxyColor.Parse("#7549AC") };
             foreach (var pole in scan.Poles.Where(p => keys.Contains(p.Key)).OrderBy(p => p.Order)) line.Points.Add(new(pole.FrequencyHz,pole.Order));
             plot.Series.Add(line);
         }
