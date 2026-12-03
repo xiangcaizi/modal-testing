@@ -93,10 +93,9 @@ public sealed partial class MainWindowViewModel
     }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null));
     public RelayCommand ClearCommonRefinementCommand => clearCommonRefinementCommand ??= new(() =>
     {
-        if (UsePolyreference && Polyreference is { } p)
+        if (UsePolyreference)
         {
-            Polyreference=new(p.Scan,p.Reconstruction);Changed(nameof(Polyreference));
-            RefreshMatrixDynamics();RebuildPolyFit();RefreshPolyreferenceCommands();
+            ClearMatrixDynamicsCommand.Execute(null); CommonWorkflowStep = 2; return;
         }
         else if (AdvancedSharedModal?.CurrentResult == CommonModalResultKind.RealModal) ClearSharedRealCommand.Execute(null);
         else ClearSharedRefinementCommand.Execute(null);
@@ -168,7 +167,16 @@ public sealed partial class MainWindowViewModel
         get => SelectedCommonExportResult.Kind;
         set { if (CommonExportResults.FirstOrDefault(r => r.Kind == value) is { } result) SelectedCommonExportResult = result; }
     }
-    private string CommonExportSummary => CommonExportSnapshot is not { } r ? "尚无共同模态重构。" : $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响\n{r.MinimumHz:G7}—{r.MaximumHz:G7} Hz · {exportContent.Label} · {(EnglishDynamicsTable ? "英文列名" : "中文列名")}\n与共同模态页面的当前结果一致。";
+    private string CommonExportSummary
+    {
+        get
+        {
+            if (CommonExportSnapshot is not { } r) return "尚无共同模态重构。";
+            var review = r.Kind == CommonModalResultKind.RealModal && exportSource?.Kind == ExportSource.PolyreferenceModes && Polyreference?.RealModal?.NeedsReview == true
+                ? "需复核，可导出。" : "";
+            return $"{r.Label} · {r.Modes.Count} 个模态 · {r.Channels.Count} 条频响\n{r.MinimumHz:G7}—{r.MaximumHz:G7} Hz · {exportContent.Label} · CSV · {(EnglishDynamicsTable ? "英文列名" : "中文列名")}\n{review}{r.Review}\n与共同模态页面的当前结果一致。";
+        }
+    }
     public bool PrepareCommonExport()
     {
         if (IsBusy || !HasCommonCurrent) return false;

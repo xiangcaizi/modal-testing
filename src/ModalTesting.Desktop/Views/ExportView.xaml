@@ -9,7 +9,7 @@
             <TextBlock x:Name="MassNotice" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,18">
                 <TextBlock.Style><Style TargetType="TextBlock">
                     <Setter Property="Text" Value="导出当前测量的参数、曲线或报告。" />
-                    <Style.Triggers><DataTrigger Binding="{Binding IsDynamicsExport}" Value="True"><Setter Property="Text" Value="{Binding DynamicsMassNotice}" /></DataTrigger></Style.Triggers>
+                    <Style.Triggers><DataTrigger Binding="{Binding IsDynamicsExport}" Value="True"><Setter Property="Text" Value="{Binding DynamicsMassNotice}" /></DataTrigger><DataTrigger Binding="{Binding IsCommonCurrentExport}" Value="True"><Setter Property="Text" Value="导出共同模态当前结果的参数、振型或频响曲线。" /></DataTrigger></Style.Triggers>
                 </Style></TextBlock.Style>
             </TextBlock>
             <StackPanel IsEnabled="{Binding CanImport}">

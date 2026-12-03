@@ -44,7 +44,7 @@ public sealed partial class MainWindowViewModel
     public bool CanShowExportDiagnostics => exportSource?.Kind == ExportSource.AdvancedModes && HasAdvancedReconstruction || exportSource?.Kind is ExportSource.AdvancedSharedModes or ExportSource.PolyreferenceModes && CommonExportSnapshot is not null;
     public bool IsDynamicsExport => exportSource?.Kind == ExportSource.AdvancedModes &&
         exportContent.Kind is ExportContent.DynamicsParameters or ExportContent.DynamicsComparison or ExportContent.DynamicsPackage;
-    public bool ShowStandardExportOptions => !IsDynamicsExport && !IsMatrixDynamicsExport;
+    public bool ShowStandardExportOptions => !IsDynamicsExport && !IsMatrixDynamicsExport && !IsCommonCurrentExport;
     private DynamicsModelExport? SelectedDynamicsModel => IsDynamicsExport && CurrentMeasurement is not null && AdvancedModal is { Selected.Count: > 0 } &&
         (dynamicsResult.Kind == DynamicsResultSelection.Original || dynamicsResult.Kind==DynamicsResultSelection.Refinement && AdvancedModal.Refinement is not null || dynamicsResult.Kind==DynamicsResultSelection.RealModal && HasRealModal)
         ? new(CaptureProject().SelectedMeasurement, dynamicsResult.Kind) : null;

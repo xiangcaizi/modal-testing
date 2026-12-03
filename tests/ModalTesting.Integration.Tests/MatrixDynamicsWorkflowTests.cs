@@ -12,7 +12,7 @@ using ModalTesting.TestSupport;
 
 namespace ModalTesting.Integration.Tests;
 
-public sealed class MatrixDynamicsWorkflowTests : IDisposable
+public sealed partial class MatrixDynamicsWorkflowTests : IDisposable
 {
     private readonly string directory=Directory.CreateTempSubdirectory("matrix-dynamics-").FullName;
     private string PathOf(string name)=>Path.Combine(directory,name);
@@ -34,7 +34,7 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
         Assert.NotNull(vm.VersionA!.Snapshot.Polyreference!.RealModal);
         Assert.True(vm.LoadAnalysisVersion(),vm.ErrorMessage);Assert.Equal(serialized,JsonSerializer.Serialize(vm.MatrixDynamics.Data));
         vm.ExportMatrixDynamicsCommand.Execute(null);
-        Assert.Equal(ExportSource.MatrixDynamics,vm.SelectedExportSource!.Kind);Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);
+        Assert.Equal(ExportSource.PolyreferenceModes,vm.SelectedExportSource!.Kind);Assert.Equal(ExportContent.CommonParameters,vm.SelectedExportContent.Kind);
         Assert.True(vm.ShowDynamicsTableLanguage);Assert.False(vm.ShowStandardExportOptions);Assert.False(vm.CanGenerateReport);
         Assert.False(vm.CanChooseExportUnit);Assert.False(vm.CanEditExportRange);Assert.False(vm.IsDynamicsExport);
         Assert.True(await vm.ExportResultsAsync(PathOf("screen.csv")),vm.ErrorMessage);
@@ -57,7 +57,7 @@ public sealed class MatrixDynamicsWorkflowTests : IDisposable
                 Assert.InRange((actual-new Complex(row.Number("fitted_real"),row.Number("fitted_imaginary"))).Magnitude,0,1e-16);
             }
         }
-        vm.SelectedExportContentKind=ExportContent.DynamicsParameters;
+        vm.SelectedExportContentKind=ExportContent.CommonParameters;
         Assert.True(vm.ShowDynamicsTableLanguage);
         Assert.True(await vm.ExportResultsAsync(PathOf("中文.csv")),vm.ErrorMessage);
         var chinese=ExportCsv.Read(await File.ReadAllTextAsync(PathOf("中文.csv")));

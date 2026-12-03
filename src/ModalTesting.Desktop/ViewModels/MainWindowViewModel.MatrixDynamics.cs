@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel
     public RelayCommand OpenMatrixDynamicsCommand { get; private set; } = null!;
     public RelayCommand FitMatrixDynamicsCommand { get; private set; } = null!;
     public RelayCommand ExportMatrixDynamicsCommand { get; private set; } = null!;
+    public RelayCommand ClearMatrixDynamicsCommand { get; private set; } = null!;
     private bool CanFitMatrixDynamics
     {
         get
@@ -54,12 +55,18 @@ public sealed partial class MainWindowViewModel
     {
         OpenMatrixDynamicsCommand=new(()=>MatrixDynamicsExpanded=true,()=>!IsBusy && Polyreference?.Reconstruction is not null);
         FitMatrixDynamicsCommand=new(()=>_ = FitMatrixDynamicsAsync(),()=>CanFitMatrixDynamics);
+        ClearMatrixDynamicsCommand=new(() =>
+        {
+            var result = Polyreference!;
+            Polyreference = new(result.Scan, result.Reconstruction);
+            Changed(nameof(Polyreference)); RefreshMatrixDynamics(); RebuildPolyFit(); RefreshPolyreferenceCommands();
+            RefreshCommonCurrent(); MarkProjectChanged(); ErrorMessage = "";
+            StatusText = "已移除耦合实模态精修；原重构和待计算设置保留。";
+        }, () => !IsBusy && MatrixDynamics is not null);
         ExportMatrixDynamicsCommand=new(()=>
         {
-            SelectedExportSource=ExportSources.Single(s=>s.Kind==ExportSource.MatrixDynamics);
-            SelectedExportContent=ExportContents.Single(c=>c.Kind==ExportContent.DynamicsParameters);
-            SelectedTab=6;
-        },()=>!IsBusy && MatrixDynamics is not null);
+            if (SelectCommonResult(CommonModalResultKind.RealModal)) PrepareCommonExport();
+        },()=>!IsBusy && UsePolyreference && MatrixDynamics is not null);
     }
     public async Task FitMatrixDynamicsAsync(CancellationToken token=default)
     {
@@ -86,7 +93,7 @@ public sealed partial class MainWindowViewModel
         if(Polyreference is null) matrixDynamicsExpanded=false;
         foreach(var name in new[]{nameof(MatrixDynamics),nameof(MatrixDynamicsModes),nameof(MatrixDynamicsMode),nameof(MatrixDynamicsModeDetail),
             nameof(MatrixDynamicsExpanded),nameof(MatrixDynamicsInputStatus),nameof(MatrixDynamicsSummary),nameof(MatrixDynamicsReview)}) Changed(name);
-        OpenMatrixDynamicsCommand?.Refresh();FitMatrixDynamicsCommand?.Refresh();ExportMatrixDynamicsCommand?.Refresh();
+        OpenMatrixDynamicsCommand?.Refresh();FitMatrixDynamicsCommand?.Refresh();ExportMatrixDynamicsCommand?.Refresh();ClearMatrixDynamicsCommand?.Refresh();
         RebuildMatrixDynamicsPlot();
     }
     private void RebuildMatrixDynamicsPlot()

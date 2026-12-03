@@ -262,7 +262,7 @@ public sealed partial class MainWindowViewModel
         Changed(nameof(PolyInputError)); Changed(nameof(CmifInputError)); Changed(nameof(CommonInputError)); CalculateCmifCommand?.Refresh();
         ResetPolyZoomCommand?.Refresh(); FocusPolyPoleCommand?.Refresh();
         SelectPolyGroupCommand?.Refresh();
-        OpenMatrixDynamicsCommand?.Refresh(); FitMatrixDynamicsCommand?.Refresh(); ExportMatrixDynamicsCommand?.Refresh();
+        OpenMatrixDynamicsCommand?.Refresh(); FitMatrixDynamicsCommand?.Refresh(); ExportMatrixDynamicsCommand?.Refresh(); ClearMatrixDynamicsCommand?.Refresh();
         ScanPolyCommand?.Refresh(); SuggestPolyCommand?.Refresh(); ReconstructPolyCommand?.Refresh(); ClearPolyCommand?.Refresh(); ExportPolyCommand?.Refresh(); CancelPolyCommand?.Refresh();
         Changed(nameof(PolySettingsChanged)); Changed(nameof(PolySettingsStatus)); Changed(nameof(PolySelectionSummary));
     }

@@ -1,0 +1,39 @@
+{
+  "version": "0.78.6",
+  "date": "2026-12-03",
+  "scope": "矩阵精修导出和移除、共同导出说明与无关控件、误差表单元格复制和频响焦点同步",
+  "beforeFix": {
+    "log": "artifacts/export-consistency-red.log",
+    "reproduced": ["矩阵面板导出走旧来源", "两种共同结果导出显示无关的曲线单位", "两种共同误差表仅能整行选择"]
+  },
+  "regression": {
+    "passed": 190,
+    "failed": 0,
+    "skipped": 0,
+    "runs": [
+      { "passed": 175, "log": "artifacts/export-consistency-tests.log" },
+      { "passed": 15, "log": "artifacts/export-consistency-extra-tests.log" }
+    ]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-083311/report.json",
+    "common": "artifacts/validation/common-current/20261203-083311/report.json",
+    "matrix": "artifacts/validation/matrix-dynamics/20261203-083311/report.json",
+    "checks": ["矩阵面板与结果页导出 CSV 逐字一致", "导出精修选择本类结果", "误差表单元格与频响选择器同步", "复制选区保留且数值为完整精度", "共同导出隐藏固定曲线单位并展示当前复核说明", "原重构下的本类移除可用而当前移除不可用", "移除后原重构和边界草稿保留", "宽窄布局、保存重开、两类精修切换和旧模型包兼容"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.6-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "portableProjects": 6,
+    "numericAnswers": true,
+    "localLinks": true,
+    "pdfTextAndBounds": true,
+    "htmlViewerAndCompactLayout": true,
+    "zipAndChecksums": true,
+    "visualReview": "48 页渲染复核通过；第 28 页滚动至误差表后重新截图，完整展示三行误差和复制按钮。"
+  }
+}

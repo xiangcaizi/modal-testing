@@ -151,8 +151,8 @@
       <Button Content="等通道精修" Command="{Binding RefineSharedEqualCommand}" Margin="0,0,8,8" />
       <Button Content="按 H1 噪声精修" Command="{Binding RefineSharedNoiseCommand}" Margin="0,0,8,8" />
       <Button Content="取消计算" Command="{Binding CancelSharedRefinementCommand}" Margin="0,0,8,8" />
-      <Button Content="移除精修结果" Command="{Binding ClearSharedRefinementCommand}" Margin="0,0,8,8" />
-      <Button Content="导出精修结果…" Command="{Binding ExportCommonRefinedCommand}" Margin="0,0,8,8" />
+      <Button Content="移除本类精修" Command="{Binding ClearSharedRefinementCommand}" Margin="0,0,8,8" />
+      <Button Content="导出精修…" Command="{Binding ExportCommonRefinedCommand}" Margin="0,0,8,8" />
      </WrapPanel>
      <TextBlock Text="{Binding SharedRefinementSummary}" TextWrapping="Wrap" Margin="0,0,0,8" />
      <DataGrid ItemsSource="{Binding SharedRefinementRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="220" Margin="0,0,0,8">
@@ -181,7 +181,7 @@
       <Button Content="开始实模态精修" Command="{Binding RefineSharedRealCommand}" Margin="0,0,8,8"/>
       <Button Content="取消计算" Command="{Binding CancelSharedRefinementCommand}" Margin="0,0,8,8"/>
       <Button Content="移除本类精修" Command="{Binding ClearSharedRealCommand}" Margin="0,0,8,8"/>
-      <Button Content="导出实模态结果…" Command="{Binding ExportSharedRealCommand}" Margin="0,0,8,8"/>
+      <Button Content="导出精修…" Command="{Binding ExportSharedRealCommand}" Margin="0,0,8,8"/>
      </WrapPanel>
      <Expander Header="H1 噪声加权（可选）" Margin="0,0,0,8">
       <StackPanel Margin="8">

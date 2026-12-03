@@ -13,11 +13,13 @@ public partial class CommonCurrentPanel : UserControl
     {
         InitializeComponent();
         ResultTableFocus.Enable(Parameters);
+        ResultTableFocus.Enable(Errors);
         ResultTableSort.Enable(Parameters);
         ResultTableSort.Enable(Components);
         ResultTableSort.Enable(Errors);
         ResultTableCopy.Enable(Parameters, text => CopyStatus.Text = text);
         ResultTableCopy.Enable(Components, text => ComponentsCopyStatus.Text = text);
+        ResultTableCopy.Enable(Errors, text => ErrorsCopyStatus.Text = text);
         Loaded += (_, _) => Observe();
         Unloaded += (_, _) => { if (observed is not null) observed.PropertyChanged -= SourceChanged; observed = null; };
         DataContextChanged += (_, _) => Observe();
@@ -29,11 +31,13 @@ public partial class CommonCurrentPanel : UserControl
         if (observed is not null) observed.PropertyChanged += SourceChanged;
         UpdateColumns();
         FollowCurrentMode();
+        FollowCurrentChannel();
     }
     private void SourceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainWindowViewModel.CommonHasMass) or nameof(MainWindowViewModel.CommonModes)) { UpdateColumns(); CopyStatus.Text = ""; }
         if (e.PropertyName == nameof(MainWindowViewModel.CommonMode)) FollowCurrentMode();
+        if (e.PropertyName == nameof(MainWindowViewModel.CommonChannel)) FollowCurrentChannel();
     }
     private void UpdateColumns()
     {
@@ -49,6 +53,11 @@ public partial class CommonCurrentPanel : UserControl
         if (DataContext is MainWindowViewModel vm && Parameters.CurrentCell.Item is CommonModalParameter mode) vm.CommonMode = mode;
     }
     private void FollowCurrentMode() => ResultTableFocus.Follow(Parameters, observed?.CommonMode);
+    private void ErrorCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && Errors.CurrentCell.Item is CommonModalChannel channel) vm.CommonChannel = channel;
+    }
+    private void FollowCurrentChannel() => ResultTableFocus.Follow(Errors, observed?.CommonChannel);
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasCommonCurrent: true } vm) return;

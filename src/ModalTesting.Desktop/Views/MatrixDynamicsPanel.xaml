@@ -6,7 +6,8 @@
   <WrapPanel>
    <Button Content="计算耦合实模态" Command="{Binding FitMatrixDynamicsCommand}" Margin="0,0,8,8" />
    <Button Content="取消计算" Command="{Binding CancelPolyCommand}" Margin="0,0,8,8" />
-   <Button Content="导出动力学模型…" Command="{Binding ExportMatrixDynamicsCommand}" Margin="0,0,0,8" />
+   <Button x:Name="ExportRefinementButton" Content="导出精修…" Command="{Binding ExportMatrixDynamicsCommand}" Margin="0,0,8,8" />
+   <Button x:Name="RemoveRefinementButton" Content="移除本类精修" Command="{Binding ClearMatrixDynamicsCommand}" Margin="0,0,0,8" />
   </WrapPanel>
   <TextBlock Text="{Binding MatrixDynamicsSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
   <DataGrid x:Name="Parameters" ItemsSource="{Binding MatrixDynamicsModes}" SelectedItem="{Binding MatrixDynamicsMode}" AutoGenerateColumns="False"
