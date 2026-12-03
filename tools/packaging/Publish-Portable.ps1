@@ -1,4 +1,4 @@
-﻿#requires -Version 7.2
+#requires -Version 7.2
 param([ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Suffix, [switch]$AllowDirty, [switch]$UpdateLockFiles)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -91,6 +91,16 @@ try {
         Copy-Item -LiteralPath $nuspec.FullName -Destination $destination
         $dependencies.Add([ordered]@{ Package = $library; Notices = "licenses/$libraryName" })
     }
+    @"
+ModalTesting $version - GPL-3.0-only
+Source commit: $sourceCommit
+Complete corresponding project source and build scripts:
+https://github.com/xiangcaizi/modal-testing/tree/$sourceCommit
+https://github.com/xiangcaizi/modal-testing/releases/tag/v$version
+Build instructions: docs/development.md
+Third-party sources and licenses: THIRD-PARTY-NOTICES.md and licenses/
+"@ | Set-Content -LiteralPath (Join-Path $stagePath 'SOURCE.txt') -Encoding utf8
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/development.md') -Destination (Join-Path $docPath 'development.md')
     $files = @(Get-ChildItem -LiteralPath $stagePath -Recurse -File | Sort-Object FullName | ForEach-Object {
         [ordered]@{ Path = [IO.Path]::GetRelativePath($stagePath, $_.FullName).Replace('\', '/'); Bytes = $_.Length; Sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
     })

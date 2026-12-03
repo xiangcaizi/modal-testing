@@ -24,7 +24,7 @@ function Assert-PackageFiles {
 Assert-PackageFiles
 $runtimeConfig = Get-Content -LiteralPath (Join-Path $packagePath 'ModalTesting.Desktop.runtimeconfig.json') -Raw | ConvertFrom-Json -AsHashtable
 if ($runtimeConfig.runtimeOptions.ContainsKey('framework') -or $runtimeConfig.runtimeOptions.ContainsKey('frameworks')) { throw 'Package depends on an installed shared runtime.' }
-foreach ($required in @('ModalTesting.Desktop.exe', 'coreclr.dll', 'hostfxr.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll')) {
+foreach ($required in @('ModalTesting.Desktop.exe', 'coreclr.dll', 'hostfxr.dll', 'System.Private.CoreLib.dll', 'PresentationFramework.dll', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'SOURCE.txt')) {
     if (-not (Test-Path -LiteralPath (Join-Path $packagePath $required))) { throw "Missing self-contained component: $required" }
 }
 $emptyRuntime = Join-Path $evidencePath 'empty-dotnet'

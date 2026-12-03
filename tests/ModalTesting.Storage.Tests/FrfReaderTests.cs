@@ -11,14 +11,21 @@ public class FrfReaderTests
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
     [Fact]
-    public async Task ReadsHmcAndKeepsFirstDataRowWithEmbeddedHeader()
+    public async Task ReadsAnalyticalFixtureAndKeepsFirstDataRowWithEmbeddedHeader()
     {
-        var result = (await reader.ReadFileAsync(Fixture("hmc-x-metric.frf"))).ResolveUnit();
+        var result = (await reader.ReadFileAsync(Fixture("three-mode-metric.frf"))).ResolveUnit();
         Assert.Equal(5001, result.Samples.Count);
         Assert.Equal(0, result.MinimumFrequencyHz);
         Assert.Equal(5000, result.MaximumFrequencyHz);
-        Assert.Equal(-0.04592060, result.Samples[0].Value.Real);
-        Assert.Equal(1.237024e-8, result.Samples[^1].Value.Real);
+        double ExpectedReal(double f) => new[] { (1280d, .015, .8), (640d, .025, 1.25), (2300d, .04, 2d) }
+            .Sum(mode =>
+            {
+                var w = 2 * Math.PI * f; var wn = 2 * Math.PI * mode.Item1;
+                var real = mode.Item3 * (wn * wn - w * w); var imaginary = 2 * mode.Item2 * mode.Item3 * wn * w;
+                return real / (real * real + imaginary * imaginary);
+            });
+        Assert.InRange(Math.Abs(result.Samples[0].Value.Real / ExpectedReal(0) - 1), 0, 1e-12);
+        Assert.InRange(Math.Abs(result.Samples[^1].Value.Real / ExpectedReal(5000) - 1), 0, 1e-12);
         Assert.Equal(FrfUnit.MetresPerNewton, result.SourceUnit);
         Assert.Equal(UnitOrigin.FileHeader, result.UnitOrigin);
     }
@@ -26,11 +33,11 @@ public class FrfReaderTests
     [Fact]
     public async Task LegacyFileRequiresExplicitUnitAndMatchesMetricWhenSpecified()
     {
-        var legacy = await reader.ReadFileAsync(Fixture("hmc-x-legacy.frf"));
+        var legacy = await reader.ReadFileAsync(Fixture("three-mode-legacy.frf"));
         Assert.Null(legacy.HeaderUnit);
         Assert.Throws<InvalidOperationException>(() => legacy.ResolveUnit());
         var resolved = legacy.ResolveUnit(FrfUnit.MetresPerNewton);
-        var metric = (await reader.ReadFileAsync(Fixture("hmc-x-metric.frf"))).ResolveUnit();
+        var metric = (await reader.ReadFileAsync(Fixture("three-mode-metric.frf"))).ResolveUnit();
         Assert.Equal(UnitOrigin.UserSelection, resolved.UnitOrigin);
         Assert.Equal(metric.Samples, resolved.Samples);
     }
@@ -38,8 +45,8 @@ public class FrfReaderTests
     [Fact]
     public async Task ImperialAndMetricReferenceCurvesAgreeAfterConversion()
     {
-        var metric = (await reader.ReadFileAsync(Fixture("gxx-metric.frf"))).ResolveUnit();
-        var imperial = (await reader.ReadFileAsync(Fixture("gxx-imperial.frf"))).ResolveUnit();
+        var metric = (await reader.ReadFileAsync(Fixture("unit-metric.frf"))).ResolveUnit();
+        var imperial = (await reader.ReadFileAsync(Fixture("unit-imperial.frf"))).ResolveUnit();
         Assert.Equal(900, metric.Samples.Count);
         Assert.Equal(metric.Samples.Count, imperial.Samples.Count);
         double errorSquared = 0, normSquared = 0;
@@ -49,7 +56,7 @@ public class FrfReaderTests
             errorSquared += Math.Pow((metric.Samples[i].Value - imperial.Samples[i].Value).Magnitude, 2);
             normSquared += Math.Pow(metric.Samples[i].Magnitude, 2);
         }
-        // Reference text is rounded; permit 10 ppm relative L2 difference, not bitwise equality.
+        // Generated text is rounded; permit 10 ppm relative L2 difference, not bitwise equality.
         Assert.InRange(Math.Sqrt(errorSquared / normSquared), 0, 1e-5);
     }
 

@@ -23,5 +23,10 @@
 
   <ItemGroup><InternalsVisibleTo Include="ModalTesting.Integration.Tests" /></ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup><Resource Include="Assets/ModalTesting.ico" /><Resource Include="Assets/ModalTesting.png" /><InternalsVisibleTo Include="OfflineValidation" /></ItemGroup>
 </Project>

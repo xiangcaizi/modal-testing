@@ -19,7 +19,7 @@
 # Original archives and reproducible extracted reference data
 /material/*
 !/material/README.md
-!/material/manifest.json
+/data/fixtures/reference/
 /analysis/reference/
 /analysis/text/
 

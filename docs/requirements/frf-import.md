@@ -4,8 +4,8 @@
 
 | 编号 | 输入/操作 | 期望输出 | 当前证据 |
 | --- | --- | --- | --- |
-| FRF-01 | hmc-x-metric.frf | 5001 点、0—5000 Hz，保留首行数值 | Storage 自动测试通过 |
-| FRF-02 | hmc-x-legacy.frf | 必须明确单位；取消保留旧数据 | Storage / Integration 自动测试通过；用户确认界面验收完成 |
+| FRF-01 | three-mode-metric.frf | 5001 点、0—5000 Hz，保留首行数值 | Storage 自动测试通过 |
+| FRF-02 | three-mode-legacy.frf | 必须明确单位；取消保留旧数据 | Storage / Integration 自动测试通过；用户确认界面验收完成 |
 | FRF-03 | Gxx 公制/英制配对 | 转为 SI 后复数曲线在文本舍入容差内一致 | 相对 L2 差不超过 1e-5 的测试通过 |
 | FRF-04 | 非数值、重复频率、缺列、未知/冲突单位 | 拒绝导入并报告物理行号 | Storage 自动测试通过 |
 | FRF-05 | 无效新文件或取消 | 当前数据和图表不被替换 | Integration 自动测试通过 |

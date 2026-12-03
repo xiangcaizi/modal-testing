@@ -13,26 +13,26 @@ public class CmpReaderTests
     private CmpImport Read(string contents) => reader.Read(new StringReader(contents), "test.cmp");
 
     [Fact]
-    public async Task ReadsThreeHmcModesInFileOrderWithoutChangingFrequencyOrDamping()
+    public async Task ReadsThreeOriginalModesInFileOrderWithoutChangingFrequencyOrDamping()
     {
-        var data = (await reader.ReadFileAsync(Fixture("hmc-x-metric.cmp"))).ResolveUnit();
+        var data = (await reader.ReadFileAsync(Fixture("three-mode-metric.cmp"))).ResolveUnit();
         Assert.Equal(3, data.Modes.Count);
         Assert.Single(data.LocationsMetres);
-        Assert.Equal(new[] { 1268.09505737606, 2092.71905515442, 2781.93876667614 }, data.Modes.Select(m => m.FrequencyHz));
-        Assert.Equal(2.17692812379006, data.Modes[0].DampingPercent, 12);
-        Assert.Equal(0.613604590696886, data.Modes[0].Mass);
-        Assert.Equal(92201948.5850736, data.Modes[2].Stiffness);
-        Assert.Equal(1.60599758682467, data.Modes[1].Shape[0]);
+        Assert.Equal(new[] { 1280d, 640, 2300 }, data.Modes.Select(m => m.FrequencyHz));
+        Assert.Equal(1.5, data.Modes[0].DampingPercent, 12);
+        Assert.Equal(.8, data.Modes[0].Mass);
+        Assert.InRange(Math.Abs(data.Modes[2].Stiffness!.Value / (2 * Math.Pow(2 * Math.PI * 2300, 2)) - 1), 0, 1e-12);
+        Assert.Equal(-1, data.Modes[1].Shape[0]);
         Assert.Equal(CmpUnitSystem.Metric, data.SourceUnit);
         Assert.Equal(UnitOrigin.FileHeader, data.UnitOrigin);
-        Assert.Equal(Path.GetFullPath(Fixture("hmc-x-metric.cmp")), data.Source);
+        Assert.Equal(Path.GetFullPath(Fixture("three-mode-metric.cmp")), data.Source);
     }
 
     [Fact]
     public async Task MetricAndImperialSamplesAgreeWithinReferenceConversionRounding()
     {
-        var metric = (await reader.ReadFileAsync(Fixture("gxx-metric.cmp"))).ResolveUnit();
-        var imperial = (await reader.ReadFileAsync(Fixture("gxx-imperial.cmp"))).ResolveUnit();
+        var metric = (await reader.ReadFileAsync(Fixture("unit-metric.cmp"))).ResolveUnit();
+        var imperial = (await reader.ReadFileAsync(Fixture("unit-imperial.cmp"))).ResolveUnit();
         var a = metric.Modes[0];
         var b = imperial.Modes[0];
         Assert.Equal(a.FrequencyHz, b.FrequencyHz);
@@ -40,21 +40,21 @@ public class CmpReaderTests
         Assert.Equal(a.Shape, b.Shape);
         Assert.InRange(Math.Abs(a.Mass!.Value - b.Mass!.Value) / Math.Abs(a.Mass.Value), 0, 1e-6);
         Assert.InRange(Math.Abs(a.Stiffness!.Value - b.Stiffness!.Value) / Math.Abs(a.Stiffness.Value), 0, 1e-6);
-        Assert.Equal(0.470489798938034, imperial.OriginalModes[0].Mass);
+        Assert.Equal(2 / .45359237, imperial.OriginalModes[0].Mass!.Value, 12);
     }
 
     [Fact]
     public async Task KeepsSignedCrossResponseParameters()
     {
-        var data = (await reader.ReadFileAsync(Fixture("gxy-metric.cmp"))).ResolveUnit();
-        Assert.Equal(-7.46255401869783, data.Modes[0].Mass);
-        Assert.Equal(-40147581.1191804, data.Modes[0].Stiffness);
-        Assert.Equal(-0.3660634, data.Modes[0].Shape[0]);
+        var data = (await reader.ReadFileAsync(Fixture("cross-metric.cmp"))).ResolveUnit();
+        Assert.Equal(-2.5, data.Modes[0].Mass);
+        Assert.InRange(Math.Abs(data.Modes[0].Stiffness!.Value / (-2.5 * Math.Pow(2 * Math.PI * 180, 2)) - 1), 0, 1e-12);
+        Assert.Equal(-.4, data.Modes[0].Shape[0]);
     }
 
     [Theory]
-    [InlineData("machine-z-legacy.cmp", 1, 1)]
-    [InlineData("test-ma-mod-x-legacy.cmp", 6, 2)]
+    [InlineData("single-legacy.cmp", 1, 1)]
+    [InlineData("multi-point-legacy.cmp", 6, 2)]
     public async Task LegacyFilesRequireExplicitUnits(string name, int modes, int points)
     {
         var import = await reader.ReadFileAsync(Fixture(name));
@@ -67,9 +67,9 @@ public class CmpReaderTests
         if (points == 2)
         {
             Assert.All(data.Modes, m => { Assert.Null(m.Mass); Assert.Null(m.Stiffness); Assert.Equal(2, m.Shape.Count); });
-            Assert.Equal(0.02, data.LocationsMetres[1]);
-            Assert.Equal(new[] { 0.3768127, 0.2973227 }, data.Modes[0].Shape);
-            Assert.Equal(new[] { 1.73168, 0.4894556 }, data.Modes[^1].Shape);
+            Assert.Equal(0.025, data.LocationsMetres[1]);
+            Assert.Equal(new[] { 1d, -.5 }, data.Modes[0].Shape);
+            Assert.Equal(new[] { .25, 1.5 }, data.Modes[^1].Shape);
         }
     }
 

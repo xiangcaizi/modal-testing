@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "kind": "Original analytical teaching/test data; not measured and not copied from third-party software",
+  "license": "GPL-3.0-only",
+  "generator": "tools/validation/generate_interoperability_fixtures.py",
+  "files": [
+    {
+      "file": "three-mode-metric.frf",
+      "sha256": "4431f02a0be06aa6cd2f4a81c503b25c9bb1ca65f751408f11f8d1e70b28e7cb",
+      "truth": {
+        "points": 5001,
+        "modes_hz_zeta_kg": [
+          [
+            1280,
+            0.015,
+            0.8
+          ],
+          [
+            640,
+            0.025,
+            1.25
+          ],
+          [
+            2300,
+            0.04,
+            2
+          ]
+        ],
+        "formula": "sum(1/(m*(wn^2-w^2)+i*2*zeta*m*wn*w))",
+        "unit": "m/N"
+      }
+    },
+    {
+      "file": "three-mode-legacy.frf",
+      "sha256": "74be933cdf08598b0ebd324cbb843e4c492fce6944d43382a508227be0ab0e63",
+      "truth": {
+        "points": 5001,
+        "modes_hz_zeta_kg": [
+          [
+            1280,
+            0.015,
+            0.8
+          ],
+          [
+            640,
+            0.025,
+            1.25
+          ],
+          [
+            2300,
+            0.04,
+            2
+          ]
+        ],
+        "formula": "sum(1/(m*(wn^2-w^2)+i*2*zeta*m*wn*w))",
+        "unit": "unspecified"
+      }
+    },
+    {
+      "file": "unit-metric.frf",
+      "sha256": "88d909948ec014db4a6ad84dbd78844fb485657dff6a9c891b14800ad1fa6b99",
+      "truth": {
+        "points": 900,
+        "modes_hz_zeta_kg": [
+          [
+            125,
+            0.02,
+            2
+          ],
+          [
+            330,
+            0.035,
+            1.5
+          ]
+        ],
+        "formula": "sum(1/(m*(wn^2-w^2)+i*2*zeta*m*wn*w))",
+        "unit": "m/N"
+      }
+    },
+    {
+      "file": "unit-imperial.frf",
+      "sha256": "da6d5313706a59cbfd34bb881e1d7a329cce2373107ca619961fa78650dff986",
+      "truth": {
+        "points": 900,
+        "modes_hz_zeta_kg": [
+          [
+            125,
+            0.02,
+            2
+          ],
+          [
+            330,
+            0.035,
+            1.5
+          ]
+        ],
+        "formula": "sum(1/(m*(wn^2-w^2)+i*2*zeta*m*wn*w))",
+        "unit": "in/lbf"
+      }
+    },
+    {
+      "file": "three-mode-metric.cmp",
+      "sha256": "d5c7cdad00af5a829dae1703aeb04551ecfc921d6e5770bb1f50547e16959461",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            1280,
+            0.015,
+            0.8
+          ],
+          [
+            640,
+            0.025,
+            1.25
+          ],
+          [
+            2300,
+            0.04,
+            2
+          ]
+        ],
+        "shapes": [
+          [
+            1
+          ],
+          [
+            -1
+          ],
+          [
+            1
+          ]
+        ],
+        "locations_mm": [
+          0
+        ],
+        "mass_and_stiffness_present": true,
+        "unit": "METRIC"
+      }
+    },
+    {
+      "file": "unit-metric.cmp",
+      "sha256": "e14f78c89beed4ec73f38a5fda21b29ea67714846870afbae0d712dcba0a6205",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            125,
+            0.02,
+            2
+          ]
+        ],
+        "shapes": [
+          [
+            1.2
+          ]
+        ],
+        "locations_mm": [
+          0
+        ],
+        "mass_and_stiffness_present": true,
+        "unit": "METRIC"
+      }
+    },
+    {
+      "file": "unit-imperial.cmp",
+      "sha256": "d553cd123c870d55263acc46fb8a2166d44a77149a045ccb8cca243bb65f13a6",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            125,
+            0.02,
+            2
+          ]
+        ],
+        "shapes": [
+          [
+            1.2
+          ]
+        ],
+        "locations_mm": [
+          0
+        ],
+        "mass_and_stiffness_present": true,
+        "unit": "IMPERIAL"
+      }
+    },
+    {
+      "file": "cross-metric.cmp",
+      "sha256": "e891bd4d10d2f79a8a35c457a976ae80ec96f6d368eac9e5d102f8dd1fce327c",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            180,
+            0.045,
+            -2.5
+          ]
+        ],
+        "shapes": [
+          [
+            -0.4
+          ]
+        ],
+        "locations_mm": [
+          0
+        ],
+        "mass_and_stiffness_present": true,
+        "unit": "METRIC"
+      }
+    },
+    {
+      "file": "single-legacy.cmp",
+      "sha256": "c2a28940e6b5722d2a1e75d5745dd4bee15b66fd462db455641d904d2d346ff5",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            500,
+            0.01,
+            1.75
+          ]
+        ],
+        "shapes": [
+          [
+            0.8
+          ]
+        ],
+        "locations_mm": [
+          0
+        ],
+        "mass_and_stiffness_present": true,
+        "unit": "unspecified"
+      }
+    },
+    {
+      "file": "multi-point-legacy.cmp",
+      "sha256": "fba2ee04e91db9d46e693a341e9b31e688622be061a5767cc7f8e8f5066ed20a",
+      "truth": {
+        "modes_hz_zeta_kg": [
+          [
+            90,
+            0.01,
+            null
+          ],
+          [
+            180,
+            0.015,
+            null
+          ],
+          [
+            270,
+            0.02,
+            null
+          ],
+          [
+            360,
+            0.025,
+            null
+          ],
+          [
+            450,
+            0.03,
+            null
+          ],
+          [
+            540,
+            0.035,
+            null
+          ]
+        ],
+        "shapes": [
+          [
+            1,
+            -0.5
+          ],
+          [
+            0.8,
+            0.2
+          ],
+          [
+            0.6,
+            -0.3
+          ],
+          [
+            -0.4,
+            1
+          ],
+          [
+            0.2,
+            -0.8
+          ],
+          [
+            0.25,
+            1.5
+          ]
+        ],
+        "locations_mm": [
+          0,
+          25
+        ],
+        "mass_and_stiffness_present": false,
+        "unit": "unspecified"
+      }
+    }
+  ]
+}

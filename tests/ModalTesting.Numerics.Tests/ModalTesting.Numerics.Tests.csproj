@@ -24,7 +24,7 @@
     <ProjectReference Include="..\..\src\ModalTesting.Storage\ModalTesting.Storage.csproj" />
     <None Include="..\..\data\fixtures\synthetic\*.frf" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\data\fixtures\synthetic\*.json" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\data\fixtures\reference\hmc-x-metric.frf" Link="Fixtures\hmc-x-metric.frf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\fixtures\interoperability\three-mode-metric.frf" Link="Fixtures\three-mode-metric.frf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup><Compile Include="../Shared/AnalyticSpectrum.cs" Link="TestSupport/AnalyticSpectrum.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/SharedModalFixture.cs" Link="TestSupport/SharedModalFixture.cs" /></ItemGroup>

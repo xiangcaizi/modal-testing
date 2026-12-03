@@ -122,11 +122,11 @@ public class IsolatedModeFitterTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task HmcLocalBandRunsWithoutUsingCmpAsTruth()
+    public async Task AnalyticalThreeModeLocalBandRunsWithoutUsingCmpAsTruth()
     {
-        var data = (await new FrfReader().ReadFileAsync(Fixture("hmc-x-metric.frf"))).ResolveUnit();
+        var data = (await new FrfReader().ReadFileAsync(Fixture("three-mode-metric.frf"))).ResolveUnit();
         var fit = fitter.Fit(data, 1150, 1400);
-        output.WriteLine(FormattableString.Invariant($"HMC 1150-1400: fn={fit.FrequencyHz:G12} Hz; damping={fit.DampingPercent:G12}%; error={fit.RelativeErrorPercent:G12}%; review={fit.NeedsReview}"));
+        output.WriteLine(FormattableString.Invariant($"Analytical 1150-1400: fn={fit.FrequencyHz:G12} Hz; damping={fit.DampingPercent:G12}%; error={fit.RelativeErrorPercent:G12}%; review={fit.NeedsReview}"));
         Assert.InRange(fit.FrequencyHz, 1200, 1350);
         Assert.InRange(fit.DampingRatio, 0.005, 0.1);
         Assert.Equal(251, fit.Samples.Count);

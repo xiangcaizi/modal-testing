@@ -4,12 +4,12 @@
 
 ## 开始使用
 
-普通使用者请在本仓库的 [0.78.1 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.1) 中下载以下两个附件。私有仓库的受邀用户登录 GitHub 后可访问。
+普通使用者请在本仓库的 [0.78.2 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2) 中下载以下两个附件。公开链接可直接访问和分享。
 
 | 下载内容 | 用途 |
 | --- | --- |
-| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.1/ModalTesting-0.78.1-win-x64.zip) | 免安装软件，自带 .NET 运行时 |
-| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.1/ModalTesting-0.78.1-UserGuide-and-Examples.zip) | 48 页图解说明、44 张框选截图、四组教学练习及参考结果 |
+| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-win-x64.zip) | 免安装软件，自带 .NET 运行时 |
+| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-UserGuide-and-Examples.zip) | 48 页图解说明、44 张框选截图、四组教学练习及参考结果 |
 
 1. 完整解压软件包，双击 `ModalTesting.Desktop.exe`。不需要安装 VS Code 或 .NET SDK；不要仅复制 exe，也不要直接在压缩包中运行。
 2. 解压手册资料包，打开 `开始阅读.html`，按“双频信号后处理 → 三次敲击与单条模态 → 单参考共同模态 → 双参考矩阵”顺序练习。教学数据为非实测，离线练习无需采集卡。
@@ -18,11 +18,21 @@
 
 GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请下载上表的 Windows 软件包。软件目前不带自动更新，新版应完整解压到新目录，保留原有工程与记录。
 
-邀请指定人员、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
+分享链接、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
 
-当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.1 发布说明](docs/releases/0.78.1.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
+当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.2 发布说明](docs/releases/0.78.2.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
 
-## 当前版本：0.78.1
+## 开源许可
+
+本项目原创代码、文档及自建案例采用 [GPL-3.0-only](LICENSE)，允许使用、修改和商用；分发衍生软件时须按 GPL 提供相应源码。第三方组件保留各自许可，见 [第三方声明](THIRD-PARTY-NOTICES.md)。
+
+公开历史已清除无明确分发授权的原参考样例，现用具有生成公式及参数的 [自建 FRF/CMP 案例](data/fixtures/interoperability/README.md)。相关提交编号有变化，原始历史另行私有备份。
+
+## 当前版本：0.78.2
+
+GPL 开源发布，替换格式测试样例，补齐软件包和图解手册中的许可证与对应源码入口。工程格式 v41，采集及分析算法保持不变。见 [发布说明](docs/releases/0.78.2.md)。
+
+## 0.78.1
 
 统一“振型分量 φ”的界面、复制及中文导出名称。实模态表优先显示带符号分量，复数结果保留幅相；新增全部模态振型导出入口，明确当前阶数、频率与归一化参考。图解手册新增两页振型操作及两份明细 CSV。工程格式仍为 v41，英文既有列名保持。见[振型输出说明](docs/user-guide/mode-shape-output.md)。
 

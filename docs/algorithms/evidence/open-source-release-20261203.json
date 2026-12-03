@@ -1,0 +1,42 @@
+{
+  "Version": "0.78.2",
+  "Date": "2026-12-03",
+  "Status": "passed",
+  "Scope": "Open-source preparation: unchanged acquisition/analysis algorithms, independently generated interoperability fixtures, GPL notices and corresponding-source packaging.",
+  "Tests": {
+    "ModalTesting.Acquisition.Tests": 101,
+    "ModalTesting.Core.Tests": 208,
+    "ModalTesting.Integration.Tests": 781,
+    "ModalTesting.Numerics.Tests": 362,
+    "ModalTesting.Storage.Tests": 404
+  },
+  "TestsPassed": 1856,
+  "HistoricalCommitsRetainedBeforeRelease": 130,
+  "OriginalFixtureFilesRemoved": 10,
+  "OriginalObjectsStillReachable": 0,
+  "TargetedCredentialScan": {
+    "ReachableBlobs": 3709,
+    "Findings": 0,
+    "Limit": "Pattern scan, not a comprehensive security audit."
+  },
+  "Manual": {
+    "status": "passed",
+    "pages": 48,
+    "screenshots": 44,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true
+  },
+  "Browser": {
+    "status": "passed",
+    "pages": 48,
+    "errors": [],
+    "imageViewer": true,
+    "escape": true,
+    "compactNoOverflow": true
+  },
+  "VisualReview": "Rendered all 48 pages; reviewed four contact sheets and a detailed annotated page.",
+  "HardwareCalls": 0
+}
