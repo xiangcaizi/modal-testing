@@ -1,0 +1,47 @@
+{
+  "version": "0.78.11",
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Local single-FRF fits use the existing single viewer, table and linked-frequency components. Solvers and parameter semantics unchanged.",
+  "integration": {
+    "passed": 216,
+    "failed": 0,
+    "log": "artifacts/local-single-tests.log",
+    "coverage": [
+      "single-mode and joint fits from original FRF and legacy H1",
+      "signed static compliance and full-precision cell copy",
+      "mode selection, table sorting and curve markers",
+      "four curve forms and linked frequency zoom",
+      "metadata refresh and switching between advanced and local results",
+      "save/reopen, legacy H1 restoration and byte-identical parameter CSV",
+      "clear result and empty viewer",
+      "existing single, shared and multi-reference workflows"
+    ]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-115117/report.json",
+    "common": "artifacts/validation/common-current/20261203-114607/report.json",
+    "localWidths": [1200, 760],
+    "saveAndExportButtons": "passed",
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "path": "artifacts/user-manual/0.78.11-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localExercise": "Two local modes at 60 and 150 Hz, current parameter cells and linked amplitude/phase viewer",
+    "numericAnswers": "passed",
+    "htmlAndLocalLinks": "passed",
+    "pdfTextAndBounds": "passed",
+    "renderedPageVisualReview": "passed",
+    "zipAndChecksums": "passed"
+  },
+  "limits": [
+    "Generated fixtures only; no new hardware measurement.",
+    "Local results retain signed static compliance in m/N; no added mass normalization or refinement.",
+    "Public GitHub release remains 0.78.2; this version is local only."
+  ]
+}

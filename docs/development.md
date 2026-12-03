@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.11 将单条局部拟合适配到既有 `SingleComparisonModel`，页内曲线使用 `ModalResultPlots` 和 `LinkedFrequencyPlots`，参数表使用 `ResultTableCopy`、`ResultTableSort`、`ResultTableFocus`。`LocalAnalysisSnapshot` 保留带符号静柔度模型；输入采样指纹、测量 ID 和方法隔离查看状态，模态选择只更新标记。工程恢复期间暂缓展示中间状态，待旧 H1 与拟合结果全部恢复后统一刷新，避免图窗丢失选择和缩放；编辑测点信息也刷新图窗。`LocalSinglePresentationWorkflowTests` 覆盖单模态／联合、原 FRF／旧 H1、方法切换、复制、缩放、保存重开与 CSV 原文一致；`--single-frf` 加入实际主窗口和联动图窗的 1200/760 宽度检查。手册新增局部拟合两页可选练习。
+
 0.78.10 的 `LocalSharedComparisonModel` 只把局部共同拟合的已算结果适配到 `ModalComparisonModel`，保留相对实振型、不提供虚构精修或质量参数。`LocalSharedResultPanel` 使用现有 `ResultTableCopy`、`ResultTableSort`、`ResultTableFocus`；页内曲线也改用 `ModalResultPlots` 和 `LinkedFrequencyPlots`，切换模态仅更新标记，不重建频响。参数与振型导出经 `PrepareSharedExport` 选择明确内容。`CommonSelectionPending` 只读取当前高级方法，避免另一方法的候选草稿提示串入局部页。`LocalSharedPresentationWorkflowTests` 覆盖原 FRF／旧 H1 输入、带符号分量、曲线与缩放、复制、清除、保存重开和 CSV 一致；`--common-current` 追加实际主窗口与多频响窗口的宽窄检查。单条和共同既有入口继续回归，未操作真实采集、用户窗口或系统剪贴板。
 
 0.78.9 的 `RealModalBoundRow` 通过 `INotifyDataErrorInfo` 暴露逐字段错误，直接复用 `RealModalBounds.Validate` 的有效范围规则；每次编辑通知上下限双方，不改变原文、默认值、求解器和保存结果。`ModalBoundsEditor` 标出无效字段并将阶数、字段及原因提供给工具提示和辅助技术，冻结模态序号列，禁用范围表列重排。`ModalBoundValidationWorkflowTests` 覆盖五类精修的真实控件、错误恢复、固定参数及非有限／过大／极窄范围；两套界面回归调用 `ValidateBoundFields`，检查实际主窗口、宽窄布局、序号冻结、CSV 不变及重开。手册新增一个故意填错后恢复的练习。

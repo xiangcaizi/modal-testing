@@ -210,22 +210,28 @@ public sealed partial class MainWindowViewModel
 
     private void RestoreMeasurementData(MeasurementData project)
     {
-        Data = project.Frf; FitResult = project.Fit; CurrentSignalTransfer = project.SignalTransfer;
-        Changed(nameof(CurrentSignalTransfer)); Changed(nameof(CanViewSignalTransfer));
-        appliedMinimum = project.View?.MinimumHz ?? 0;
-        appliedMaximum = project.View?.MaximumHz ?? 0;
-        StartFrequency = project.View is null ? "" : appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);
-        EndFrequency = project.View is null ? "" : appliedMaximum.ToString("G17", CultureInfo.InvariantCulture);
-        selectedCurve = Curves.Single(c => c.Kind == (project.View?.Curve ?? CurveKind.Magnitude));
-        foreach (var name in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath),
-            nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus), nameof(FitBandLabel), nameof(SelectedCurve) }) Changed(name);
-        RestoreAcquisition(project.Acquisition);
-        var snapshot = new ModalProject([new Measurement(CurrentMeasurement!, project)], CurrentMeasurement!.Id);
-        RestoreSpectra(snapshot);
-        RestoreMultiMode(snapshot);
-        RestoreAdvanced(project.AdvancedModal, resetWorkspace: true);
-        RefreshFitState();
-        if (HasData) RebuildPlot(); else Plot = null;
+        // Publish one complete analysis input/result to the viewer, including legacy H1 restoration.
+        IsRestoringAnalysisPresentation = true;
+        try
+        {
+            Data = project.Frf; FitResult = project.Fit; CurrentSignalTransfer = project.SignalTransfer;
+            Changed(nameof(CurrentSignalTransfer)); Changed(nameof(CanViewSignalTransfer));
+            appliedMinimum = project.View?.MinimumHz ?? 0;
+            appliedMaximum = project.View?.MaximumHz ?? 0;
+            StartFrequency = project.View is null ? "" : appliedMinimum.ToString("G17", CultureInfo.InvariantCulture);
+            EndFrequency = project.View is null ? "" : appliedMaximum.ToString("G17", CultureInfo.InvariantCulture);
+            selectedCurve = Curves.Single(c => c.Kind == (project.View?.Curve ?? CurveKind.Magnitude));
+            foreach (var name in new[] { nameof(Data), nameof(DataRows), nameof(HasData), nameof(FileName), nameof(SourcePath),
+                nameof(Summary), nameof(UnitSummary), nameof(TableUnit), nameof(MeasurementStatus), nameof(FitBandLabel), nameof(SelectedCurve) }) Changed(name);
+            RestoreAcquisition(project.Acquisition);
+            var snapshot = new ModalProject([new Measurement(CurrentMeasurement!, project)], CurrentMeasurement!.Id);
+            RestoreSpectra(snapshot);
+            RestoreMultiMode(snapshot);
+            RestoreAdvanced(project.AdvancedModal, resetWorkspace: true);
+            RefreshFitState();
+            if (HasData) RebuildPlot(); else Plot = null;
+        }
+        finally { IsRestoringAnalysisPresentation = false; }
         RestoreAnalysisWorkspace();
     }
 

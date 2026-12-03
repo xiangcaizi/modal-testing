@@ -10,7 +10,7 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Integration.Tests;
 
-public sealed class UnifiedAnalysisWorkflowTests : IDisposable
+public sealed partial class UnifiedAnalysisWorkflowTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("unified-analysis-").FullName;
     private string ProjectPath => Path.Combine(directory, "analysis.mtproj");

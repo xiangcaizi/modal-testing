@@ -171,7 +171,7 @@ public sealed partial class MainWindowViewModel
             var index = measurements.FindIndex(m => m.Definition.Id == current.Id);
             measurements[index] = new(definition, measurements[index].Data);
             RefreshMeasurements(current.Id); MarkProjectChanged(); ErrorMessage = "";
-            NotifySingleModalCurrent();Changed(nameof(RealEquivalentParameters));Changed(nameof(RealModalInterpretation));
+            RefreshAnalysisState(); NotifySingleModalCurrent();Changed(nameof(RealEquivalentParameters));Changed(nameof(RealModalInterpretation));
             StatusText = "已保存测点信息。方向仅记录测量约定，不翻转曲线；采集记录中的原始通道信息保持原样。"; return true;
         }
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)

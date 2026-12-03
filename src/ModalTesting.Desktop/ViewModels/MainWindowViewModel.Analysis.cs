@@ -111,9 +111,7 @@ public sealed partial class MainWindowViewModel
     public string AnalysisPreviewSummary { get; private set; } = "尚无输入。";
     public string AnalysisTableUnit => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? TableUnit : "m/N";
     public IReadOnlyList<AnalysisInputRow> AnalysisInputRows { get; private set; } = [];
-    public IReadOnlyList<AnalysisModeRow> AnalysisRows => AnalysisJoint is { } joint
-        ? joint.Fit.Modes.Select((m, i) => new AnalysisModeRow(i + 1, m.FrequencyHz, m.DampingPercent, m.StaticCompliance)).ToArray()
-        : AnalysisSingle is { } single ? [new(1, single.FrequencyHz, single.DampingPercent, single.StaticCompliance)] : [];
+    public IReadOnlyList<AnalysisModeRow> AnalysisRows { get; private set; } = [];
     public IReadOnlyList<JointCheckRow> AnalysisChecks => AnalysisJoint is null ? [] : MultiChecks;
     public IReadOnlyList<string> AnalysisCheckNotes => AnalysisJoint is null ? [] : MultiCheckNotes;
     public string AnalysisAssessmentSummary => AnalysisJoint is null ? "" : MultiAssessmentSummary;
@@ -213,6 +211,7 @@ public sealed partial class MainWindowViewModel
 
     private void ExportAnalysisResult()
     {
+        if (HasLocalAnalysisResult) { PrepareLocalAnalysisExport(); return; }
         if (IsAdvancedAnalysis && HasAdvancedReconstruction) { PrepareCurrentDynamicsExport(); return; }
         var source = IsAdvancedAnalysis ? ExportSource.AdvancedModes : IsJointAnalysis ? ExportSource.JointFit : AnalysisSource.Kind == MultiModeSource.ImportedFrf ? ExportSource.ImportedFit : ExportSource.ImpactFit;
         SelectedExportSource = ExportSources.Single(s => s.Kind == source);
@@ -305,9 +304,11 @@ public sealed partial class MainWindowViewModel
     private string? singlePlotIdentity;
     private void RefreshAnalysisState()
     {
-        if (!analysisInitialized) return;
+        if (!analysisInitialized || IsRestoringAnalysisPresentation) return;
+        RefreshLocalAnalysisPresentation();
         var identity = HasAdvancedReconstruction && AdvancedModal is { } advanced
-            ? $"{CurrentMeasurement?.Id}:{advanced.SourceFingerprint}:{advanced.Options.MinimumHz:R}:{advanced.Options.MaximumHz:R}" : null;
+            ? $"{CurrentMeasurement?.Id}:{advanced.SourceFingerprint}:{advanced.Options.MinimumHz:R}:{advanced.Options.MaximumHz:R}"
+            : LocalAnalysisSnapshot is { } local ? $"{local.Fingerprint}:{local.MinimumHz:R}:{local.MaximumHz:R}" : null;
         var range = identity is not null && identity == singlePlotIdentity ? singleLinkedPlots?.Range : null;
         singleLinkedPlots?.Dispose(); singleLinkedPlots = null; singlePlotIdentity = identity;
         Changed(nameof(AnalysisSources));
@@ -321,13 +322,20 @@ public sealed partial class MainWindowViewModel
             input.Samples.Where(p => p.FrequencyHz >= low && p.FrequencyHz <= high).Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), samples, false);
         AnalysisResidualPlot = residuals is null ? null : CreateAnalysisPlot("复数残差的幅值", "m/N", low, high,
             residuals.Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), null, true);
+        if (LocalAnalysisSnapshot is { } snapshot)
+        {
+            var mode = SelectedLocalAnalysisMode is { } row ? LocalMode(row) : null;
+            AnalysisResultPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, mode);
+            AnalysisResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, mode, residual: true);
+        }
         foreach (var name in new[] { nameof(IsJointAnalysis), nameof(HasAnalysisResult), nameof(AnalysisResultSummary), nameof(AnalysisResultProvenance), nameof(AnalysisQuality),
-            nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisRows), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
+            nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
         AddSingleRefinementCurves();
         UpdatePoleHighlight(false);
         UpdateSingleModeMarkers();
-        if (HasAdvancedReconstruction && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
+        UpdateLocalAnalysisModeMarkers();
+        if (HasAnyReconstruction && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
         {
             singleLinkedPlots = new([fitPlot, residualPlot], low, high);
             if (range is { } r) singleLinkedPlots.SetRange(r.Low, r.High);

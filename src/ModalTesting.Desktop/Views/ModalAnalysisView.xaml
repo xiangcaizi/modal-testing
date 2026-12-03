@@ -238,13 +238,14 @@
                     <TextBlock Text="{Binding AnalysisQuality}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" />
                 </Border>
 
-                <DataGrid x:Name="ModesTable" ItemsSource="{Binding AnalysisRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                          CanUserSortColumns="False" MinHeight="70" MaxHeight="220" ColumnHeaderHeight="48" HeadersVisibility="Column" Margin="0,0,0,10">
+                <WrapPanel Margin="0,0,0,8"><Button x:Name="CopyLocalParameters" Content="复制选区" Command="ApplicationCommands.Copy" CommandTarget="{Binding ElementName=ModesTable}" ToolTip="也可按 Ctrl+C；复制包含中文表头及完整精度数值。"/><TextBlock x:Name="LocalParameterCopyStatus" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite" /></WrapPanel>
+                <DataGrid x:Name="ModesTable" ItemsSource="{Binding AnalysisRows, NotifyOnTargetUpdated=True}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          SelectionUnit="Cell" SelectionMode="Extended" CurrentCellChanged="LocalParameterCellChanged" RowHeaderStyle="{StaticResource CurrentModalRowHeader}" RowHeaderWidth="20" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" MinHeight="70" MaxHeight="220" ColumnHeaderHeight="48" HeadersVisibility="All" Margin="0,0,0,10" AutomationProperties.Name="局部拟合参数，可选择单元格复制">
                     <DataGrid.Columns>
-                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" Header="阶次" Binding="{Binding Number}" Width="48" />
-                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="110" Header="固有频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G9}" Width="*" />
-                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="85" Header="阻尼 (%)" Binding="{Binding DampingPercent, StringFormat=G7}" Width="*" />
-                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="150" Header="带符号柔度 (m/N)" Binding="{Binding StaticCompliance, StringFormat=G7}" Width="*" />
+                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" Header="模态" Binding="{Binding Number}" Width="52" MinWidth="52" />
+                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="110" Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G9}" ClipboardContentBinding="{Binding FrequencyHz,StringFormat=R,ConverterCulture=en-US}" Width="*" />
+                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="85" Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G7}" ClipboardContentBinding="{Binding DampingPercent,StringFormat=R,ConverterCulture=en-US}" Width="*" />
+                        <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="150" Header="带符号柔度 m/N" Binding="{Binding StaticCompliance, StringFormat=G7}" ClipboardContentBinding="{Binding StaticCompliance,StringFormat=R,ConverterCulture=en-US}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
                 <Expander Header="结果来源与保留规则" Margin="0,0,0,16">
@@ -297,9 +298,9 @@
                     <TextBlock Text="{Binding CurrentEquivalentDetail}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
                 <StackPanel Visibility="{Binding HasAnyReconstruction, Converter={StaticResource VisibleWhen}}">
-                <WrapPanel Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,8">
+                <WrapPanel Margin="0,0,0,8">
                     <Button x:Name="OpenSingleComparison" Content="幅相联动…" Click="OpenComparisonWindow" Margin="0,0,16,0"/>
-                    <CheckBox x:Name="RefinementComparisonToggle" Content="叠加原重构曲线" IsChecked="{Binding ShowSingleRefinementComparison}" IsEnabled="{Binding CanCompareSingleOriginal}" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="RefinementComparisonToggle" Content="叠加原重构曲线" IsChecked="{Binding ShowSingleRefinementComparison}" IsEnabled="{Binding CanCompareSingleOriginal}" Visibility="{Binding HasAdvancedReconstruction, Converter={StaticResource VisibleWhen}}" VerticalAlignment="Center"/>
                 </WrapPanel>
 
                 <oxy:PlotView x:Name="ResultPlot" Model="{Binding AnalysisResultPlot}" Height="{Binding ViewportHeight, ElementName=ResultsScroll}" MinHeight="180" MaxHeight="360" Margin="0,0,0,12" AutomationProperties.Name="输入与拟合叠加" />

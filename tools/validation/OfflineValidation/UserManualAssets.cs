@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.78.10-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.78.10-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.78.11-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.78.11-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -107,6 +107,24 @@ internal static partial class Program
             await Shot("14-coherence");
             vm.EnterModalFromFrequency(); Require(vm.CurrentSignalTransfer is not null, vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
+            vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Joint);
+            vm.AnalysisMinimum = "20"; vm.AnalysisMaximum = "220"; vm.AnalysisSeeds = "60,150";
+            await vm.RunAnalysisAsync(); Require(vm.HasLocalAnalysisResult && !vm.HasError, vm.ErrorMessage);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+            Require(vm.AnalysisRows.Count == 2 && vm.AnalysisRows.All(row => new[] { 60d, 150d }.Any(f => Math.Abs(f - row.FrequencyHz) < .25)), "Local teaching fit differs from truth");
+            var localView = Descendants((FrameworkElement)window.Content).OfType<ModalAnalysisView>().Single();
+            var localTable = (DataGrid)localView.FindName("ModesTable");
+            localTable.CurrentCell = new(vm.AnalysisRows.Last(), localTable.Columns[1]);
+            localTable.SelectedCells.Clear();
+            localTable.SelectedCells.Add(new(vm.AnalysisRows.Last(), localTable.Columns[1]));
+            localTable.SelectedCells.Add(new(vm.AnalysisRows.Last(), localTable.Columns[3]));
+            await Shot("15a-local-parameters", (FrameworkElement)localView.FindName("ResultPanel"));
+            using (var link = new ManualWindowLifetime(new ModalComparisonWindow(new SingleComparisonModel(vm)) { Owner = window }))
+            {
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await Capture(link.Window, "15b-local-linked");
+            }
+            Require(await vm.OpenProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
             vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.Lscf);
             vm.AnalysisMinimum = "20"; vm.AnalysisMaximum = "220"; vm.AdvancedLowOrder = "4"; vm.AdvancedHighOrder = "16";
@@ -146,8 +164,11 @@ internal static partial class Program
             await Shot("18-real-settings", (FrameworkElement)modal.FindName("RefinementWorkspace"));
             await vm.FitRealModalAsync(); Require(vm.HasRealModal, vm.ErrorMessage);
             await Shot("19-real-parameters", (FrameworkElement)modal.FindName("CurrentParametersPanel"));
-            using (var link = new ManualWindowLifetime(new ModalComparisonWindow(new SingleComparisonModel(vm))))
+            using (var link = new ManualWindowLifetime(new ModalComparisonWindow(new SingleComparisonModel(vm)) { Owner = window }))
+            {
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 await Capture(link.Window, "20-linked-curves");
+            }
             Require(vm.PrepareCurrentDynamicsExport(), vm.ErrorMessage); await Shot("21-export");
             Require(await vm.ExportResultsAsync(Path.Combine(answers, "02-实模态参数.csv"), overwrite: true), vm.ErrorMessage);
             vm.SelectedExportContentKind = ExportContent.DynamicsComparison;
@@ -245,7 +266,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.10", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.11", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -304,7 +325,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.10-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.11-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

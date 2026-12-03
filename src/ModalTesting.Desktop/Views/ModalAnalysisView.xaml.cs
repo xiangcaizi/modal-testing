@@ -20,6 +20,9 @@ public partial class ModalAnalysisView : UserControl
         ResultTableFocus.Enable(CurrentParametersTable);
         ResultTableSort.Enable(CurrentParametersTable);
         ResultTableCopy.Enable(CurrentParametersTable, text => ParameterCopyStatus.Text = text);
+        ResultTableFocus.Enable(ModesTable);
+        ResultTableSort.Enable(ModesTable);
+        ResultTableCopy.Enable(ModesTable, text => LocalParameterCopyStatus.Text = text);
         DataContextChanged += (_, _) => Observe(DataContext as MainWindowViewModel);
         Loaded += (_, _) =>
         {
@@ -44,7 +47,7 @@ public partial class ModalAnalysisView : UserControl
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.CurrentEquivalentParameters)) ParameterCopyStatus.Text = "";
-        if (e.PropertyName == nameof(MainWindowViewModel.SelectedEquivalentParameter)) FollowCurrentMode();
+        if (e.PropertyName is nameof(MainWindowViewModel.SelectedEquivalentParameter) or nameof(MainWindowViewModel.SelectedLocalAnalysisMode)) FollowCurrentMode();
         if(e.PropertyName==nameof(MainWindowViewModel.SingleModalResultsRequested)) FollowResultsRequest();
         if (e.PropertyName == nameof(MainWindowViewModel.RealModalNavigationRequested)) FollowRealModalRequest();
         if (e.PropertyName is nameof(MainWindowViewModel.AnalysisSource) or nameof(MainWindowViewModel.AnalysisMethod)
@@ -55,10 +58,18 @@ public partial class ModalAnalysisView : UserControl
     {
         if (DataContext is MainWindowViewModel vm && CurrentParametersTable.CurrentCell.Item is SingleFrfParameter mode) vm.SelectedEquivalentParameter = mode;
     }
-    private void FollowCurrentMode() => ResultTableFocus.Follow(CurrentParametersTable, observedModel?.SelectedEquivalentParameter);
+    private void LocalParameterCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && ModesTable.CurrentCell.Item is AnalysisModeRow mode) vm.SelectedLocalAnalysisMode = mode;
+    }
+    private void FollowCurrentMode()
+    {
+        ResultTableFocus.Follow(CurrentParametersTable, observedModel?.SelectedEquivalentParameter);
+        ResultTableFocus.Follow(ModesTable, observedModel?.SelectedLocalAnalysisMode);
+    }
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel { HasAdvancedReconstruction: true } vm) return;
+        if (DataContext is not MainWindowViewModel { HasAnyReconstruction: true } vm) return;
         if (comparison is not null) { comparison.ShowForReview(); return; }
         comparison = new(new SingleComparisonModel(vm)) { Owner = Window.GetWindow(this) };
         comparison.Closed += (_, _) => comparison = null;
