@@ -9,6 +9,8 @@ using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Storage.Exports;
 using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
+using OxyPlot;
+using OxyPlot.Annotations;
 
 namespace ModalTesting.Integration.Tests;
 
@@ -35,6 +37,8 @@ public sealed partial class CommonCurrentWorkflowTests
                 Assert.Equal(expected, viewer.Cards.Select(c => c.Channel.Definition.Id));
                 Assert.NotEmpty(viewer.Results); Assert.NotEmpty(viewer.Modes);
                 viewer.SelectedMode = viewer.Modes.Last();
+                if (method == 0) vm.SelectedSharedPoint = vm.SharedPoints.Last();
+                else vm.CommonChannel = vm.CommonChannels.Last();
                 Assert.Equal(viewer.SelectedMode!.Number, method == 0 ? vm.SelectedSharedMode!.Number : vm.CommonMode!.Number);
                 foreach (var result in viewer.Results.ToArray())
                 {
@@ -47,9 +51,21 @@ public sealed partial class CommonCurrentWorkflowTests
                     var range = viewer.FrequencyRange!.Value;
                     viewer.Cards[0].Primary.Axes[0].Zoom(range.Low + 1, range.High - 1);
                     var zoom = viewer.FrequencyRange;
+                    var pagePlot = method == 0 ? vm.SharedFitPlot! : vm.CommonFitPlot!;
+                    pagePlot.Axes[0].Zoom(range.Low + 2, range.High - 2);
+                    var selectedMode = viewer.SelectedModeKey;
+                    var selectedChannel = method == 0 ? vm.SelectedSharedPoint!.Id : vm.CommonChannelId;
                     Assert.True(await vm.SaveProjectAsync(path), vm.ErrorMessage);
                     Assert.True(await vm.OpenProjectAsync(path), vm.ErrorMessage);
                     Assert.Equal(method, vm.CommonMethod.Id); Assert.Equal(result.Key, viewer.SelectedResultKey);
+                    Assert.Equal(selectedMode, viewer.SelectedModeKey);
+                    Assert.Equal(selectedChannel, method == 0 ? vm.SelectedSharedPoint!.Id : vm.CommonChannelId);
+                    pagePlot = method == 0 ? vm.SharedFitPlot! : vm.CommonFitPlot!;
+                    ((IPlotModel)pagePlot).Update(true);
+                    Assert.Equal(range.Low + 2, pagePlot.Axes[0].ActualMinimum, 8);
+                    Assert.Equal(range.High - 2, pagePlot.Axes[0].ActualMaximum, 8);
+                    Assert.Equal(viewer.SelectedMode!.FrequencyHz, Assert.Single(pagePlot.Annotations.OfType<LineAnnotation>(), a => Equals(a.Tag, "result-mode")).X);
+                    if (method != 0) Assert.All(vm.CommonComponents, component => Assert.Equal(viewer.SelectedMode.Number, component.Number));
                     Assert.Equal(zoom, viewer.FrequencyRange);
                     Assert.Equal(expected, viewer.Cards.Select(c => c.Channel.Definition.Id));
                     Assert.True(viewer.PrepareExport());
@@ -86,6 +102,7 @@ public sealed partial class SignalWorkflowTests
             var localPanel = ViewerChildren(owner).OfType<LocalSharedResultPanel>().Single();
             var commonPanel = ViewerChildren(owner).OfType<CommonCurrentPanel>().Single();
             Open(localPanel); await Idle(); var viewer = Assert.Single(owner.OwnedWindows.OfType<ModalComparisonWindow>());
+            Assert.False(viewer.ShowInTaskbar);
             viewer.Model.Presentation = "相位";
             foreach (var method in new[] { 1, 2, 0 })
             {
@@ -95,6 +112,17 @@ public sealed partial class SignalWorkflowTests
                 Assert.Equal("相位", viewer.Model.Presentation);
                 var selector = (ComboBox)viewer.FindName("CurrentResult");
                 Assert.True(selector.SelectedIndex >= 0); Assert.Equal(viewer.Model.SelectedResultKey, ((ModalPlotChoice)selector.SelectedItem).Key);
+                viewer.Model.SelectedMode = viewer.Model.Modes.Last();
+                if (method == 0) vm.SelectedSharedPoint = vm.SharedPoints.Last();
+                else vm.CommonChannel = vm.CommonChannels.Last();
+                var selectedMode = viewer.Model.SelectedModeKey;
+                var selectedChannel = method == 0 ? vm.SelectedSharedPoint!.Id : vm.CommonChannelId;
+                Assert.True(await vm.SaveProjectAsync(files.Path("all.mtproj")), vm.ErrorMessage);
+                Assert.True(await vm.OpenProjectAsync(files.Path("all.mtproj")), vm.ErrorMessage); await Idle();
+                Assert.Equal(selectedMode, viewer.Model.SelectedModeKey);
+                Assert.Equal(selectedChannel, method == 0 ? vm.SelectedSharedPoint!.Id : vm.CommonChannelId);
+                var parameterTable = (DataGrid)(method == 0 ? localPanel.FindName("Parameters") : commonPanel.FindName("Parameters"));
+                Assert.Equal(viewer.Model.SelectedMode!.Number, parameterTable.CurrentCell.Item switch { SharedModeRow row => row.Number, CommonModalParameter row => row.Number, _ => -1 });
                 Open(method == 0 ? localPanel : commonPanel); await Idle();
                 Assert.Same(viewer, Assert.Single(owner.OwnedWindows.OfType<ModalComparisonWindow>()));
                 ModalComparisonWindow.ExportCurrentCommand.Execute(null, viewer); await Idle();

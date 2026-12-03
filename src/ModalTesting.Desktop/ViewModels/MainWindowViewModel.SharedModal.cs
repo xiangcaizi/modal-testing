@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel
     private string sharedMinimum = "95", sharedMaximum = "205", sharedSeeds = "120, 175";
     private MultiSourceOption sharedSource = new(MultiModeSource.ImportedFrf, "当前频响项");
     private SharedModeRow? selectedSharedMode;
+    private readonly ModalModeFocus sharedLocalModeFocus = new();
     private MeasurementChoice? selectedSharedPoint;
     private CancellationTokenSource? sharedCancellation;
     private string sharedLocalCurve = "幅值";
@@ -57,7 +58,17 @@ public sealed partial class MainWindowViewModel
         + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。"
         + (r.Input.Source == MultiModeSource.ImportedFrf ? "\n" + string.Join("\n", measurements.Where(m => r.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id)).SelectMany(m => m.Data.SignalTransfer?.Spectrum.Warnings ?? []).Distinct()) : "");
     public string SharedShapeNote => SharedModal is not { } r || selectedSharedMode is null ? "" : $"正 {r.Input.ResponseAxis} 方向；每阶最大绝对分量为 1，整体符号由最大分量点固定为正。锚点：{r.Input.Channels.Single(c => c.Definition.Id == r.Shapes[selectedSharedMode.Number - 1].AnchorMeasurementId).Definition.Response.Code}。仅为本次所选测点的相对实振型分量。";
-    public SharedModeRow? SelectedSharedMode { get => selectedSharedMode; set { if (value is not null && SharedModes.Contains(value) && Set(ref selectedSharedMode, value)) RebuildSharedPlots(rebuildCurves: false); } }
+    public SharedModeRow? SelectedSharedMode
+    {
+        get => selectedSharedMode;
+        set
+        {
+            if (value is null || !SharedModes.Contains(value) || !Set(ref selectedSharedMode, value)) return;
+            sharedLocalModeFocus.Select(SharedModal?.Input.Fingerprint, SharedModes.Select(SharedModeKey), SharedModeKey(value));
+            RebuildSharedPlots(rebuildCurves: false);
+        }
+    }
+    private static string SharedModeKey(SharedModeRow row) => row.Number.ToString(CultureInfo.InvariantCulture);
     public MeasurementChoice? SelectedSharedPoint { get => selectedSharedPoint; set { if (value is not null && SharedPoints.Contains(value) && Set(ref selectedSharedPoint, value)) RebuildSharedCurve(); } }
     public IReadOnlyList<SharedShapeRow> SharedShapeRows { get; private set; } = [];
     public PlotModel? SharedShapePlot { get; private set; }
@@ -145,10 +156,11 @@ public sealed partial class MainWindowViewModel
     private void RefreshSharedResult()
     {
         if (!sharedInitialized) return;
-        var modeNumber = selectedSharedMode?.Number ?? 1; var pointId = selectedSharedPoint?.Id;
+        var pointId = selectedSharedPoint?.Id;
         SharedModes = SharedModal?.Modes.Select((m, i) => new SharedModeRow(i + 1, m)).ToArray() ?? [];
         SharedPoints = SharedModal?.Input.Channels.Select(c => new MeasurementChoice(c.Definition.Id, c.Definition.Name)).ToArray() ?? [];
-        selectedSharedMode = SharedModes.FirstOrDefault(m => m.Number == modeNumber) ?? SharedModes.FirstOrDefault();
+        var modeKey = sharedLocalModeFocus.Resolve(SharedModal?.Input.Fingerprint, SharedModes.Select(SharedModeKey));
+        selectedSharedMode = SharedModes.FirstOrDefault(m => SharedModeKey(m) == modeKey);
         selectedSharedPoint = SharedPoints.FirstOrDefault(p => p.Id == pointId) ?? SharedPoints.FirstOrDefault();
         foreach (var name in new[] { nameof(SharedModal), nameof(HasSharedModal), nameof(SharedModes), nameof(SharedPoints), nameof(SelectedSharedMode), nameof(SelectedSharedPoint), nameof(SharedSummary), nameof(SharedQuality) }) Changed(name);
         RebuildSharedPlots(); RefreshSharedCommands(); RefreshExportState();

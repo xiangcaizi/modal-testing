@@ -79,6 +79,53 @@ public sealed class ModalFocusWorkflowTests : IDisposable
         vm.DisposeSignals();
     }
 
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task ReopeningSingleInputKeepsTheViewedModeAndItsCurveMarker(bool local)
+    {
+        var item = SharedModalFixture.Create()[2];
+        var vm = await Open(local ? new([item], item.Definition.Id) : ModalFocusFixture.Single());
+        try
+        {
+            if (local)
+            {
+                vm.AnalysisMethod = vm.AnalysisMethods[1];
+                vm.AnalysisMinimum = "95"; vm.AnalysisMaximum = "205"; vm.AnalysisSeeds = "120,175";
+                await vm.RunAnalysisAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
+            }
+            using var viewer = new SingleComparisonModel(vm);
+            Assert.True(viewer.Modes.Count > 1); viewer.SelectedMode = viewer.Modes.Last();
+            var key = viewer.SelectedModeKey; var frequency = viewer.SelectedMode!.FrequencyHz;
+            Assert.True(await vm.SaveProjectAsync(PathOf("viewed.mtproj")), vm.ErrorMessage);
+            Assert.True(await vm.OpenProjectAsync(PathOf("viewed.mtproj")), vm.ErrorMessage);
+            Assert.Equal(key, viewer.SelectedModeKey); Assert.Equal(frequency, viewer.SelectedMode!.FrequencyHz);
+            Assert.Equal(frequency, Assert.Single(vm.AnalysisResultPlot!.Annotations.OfType<LineAnnotation>(), a => Equals(a.Tag, "result-mode")).X);
+            Assert.False(vm.IsDirty);
+        }
+        finally { vm.DisposeSignals(); }
+    }
+
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task LocalCommonModeFocusResetsForAnotherInputAndAfterClearing(bool spectral)
+    {
+        var first = SharedModalFixture.Create(spectral: spectral);
+        var vm = await Open(new(first, first[0].Definition.Id, sharedModal: SharedModalFixture.Exact(first, spectral)));
+        try
+        {
+            using var viewer = new CommonComparisonModel(vm);
+            viewer.SelectedMode = viewer.Modes.Last(); Assert.Equal(2, vm.SelectedSharedMode!.Number);
+            var next = SharedModalFixture.Create(spectral: spectral);
+            await new ProjectStore().SaveFileAsync(PathOf("next.mtproj"), new(next, next[0].Definition.Id, sharedModal: SharedModalFixture.Exact(next, spectral)));
+            Assert.True(await vm.OpenProjectAsync(PathOf("next.mtproj")), vm.ErrorMessage);
+            Assert.Equal(1, vm.SelectedSharedMode!.Number); Assert.Equal(1, viewer.SelectedMode!.Number);
+            Assert.Equal(vm.SelectedSharedMode.FrequencyHz, Assert.Single(vm.SharedFitPlot!.Annotations.OfType<LineAnnotation>(), a => Equals(a.Tag, "result-mode")).X);
+            viewer.SelectedMode = viewer.Modes.Last();
+            vm.ClearSharedCommand.Execute(null); Assert.Null(vm.SelectedSharedMode); Assert.Null(viewer.SelectedMode);
+            Assert.True(await vm.OpenProjectAsync(PathOf("next.mtproj")), vm.ErrorMessage);
+            Assert.Equal(1, vm.SelectedSharedMode!.Number); Assert.Equal(1, viewer.SelectedMode!.Number);
+        }
+        finally { vm.DisposeSignals(); }
+    }
+
     private async Task<MainWindowViewModel> Open(ModalProject project)
     {
         await new ProjectStore().SaveFileAsync(PathOf("input.mtproj"), project);

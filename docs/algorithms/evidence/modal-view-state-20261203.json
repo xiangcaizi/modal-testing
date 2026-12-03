@@ -1,0 +1,61 @@
+{
+  "version": "0.78.14",
+  "projectFormat": 42,
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Preserve viewed common mode, FRF channel and main-page frequency zoom when reopening the same final input; reset local common mode focus for changed input or cleared results; unify owned viewer taskbar behavior.",
+  "reproduction": {
+    "log": "artifacts/common-focus-repro.log",
+    "failuresBeforeFix": 2,
+    "finding": "With all three common methods saved in one project, reopening changed the viewed shared-pole key from 20:7 to 16:0 despite retaining the linked viewer's zoom."
+  },
+  "integration": {
+    "suite": "ModalTesting.Integration.Tests (complete suite)",
+    "passed": 847,
+    "failed": 0,
+    "log": "artifacts/modal-view-state-full-tests.log",
+    "coverage": [
+      "All common methods coexist; original FRF and legacy H1 local inputs",
+      "Original reconstruction and every available refinement retain viewed mode/channel across same-input reopen",
+      "Parameter current row, FRF mode marker and common shape components agree with the restored choice",
+      "Main-page and linked-window frequency zoom survive same-input reopen",
+      "Different local common input and clearing results reset stale mode numbers",
+      "Single local and advanced workflows retain their focused mode and marker across reopen",
+      "Parameter CSV remains byte-identical before and after reopening",
+      "Existing selection, removal, export, signals, acquisition substitutes and project workflows"
+    ]
+  },
+  "build": {
+    "warnings": 0,
+    "errors": 0,
+    "log": "artifacts/modal-view-state-ui-build.log"
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-133911/report.json",
+    "common": "artifacts/validation/common-current/20261203-133911/report.json",
+    "singleScreenshots": 120,
+    "commonScreenshots": 214,
+    "methodViewerWidths": [1200, 760],
+    "restoredFocusAndFrequencyRangeVerified": true,
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "path": "artifacts/user-manual/0.78.14-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "htmlAndLocalLinks": "passed",
+    "pdfTextAndBounds": "passed",
+    "renderedPageVisualReview": "passed",
+    "zipAndChecksums": "passed"
+  },
+  "limits": [
+    "Isolated generated data only; no real hardware or user measurement files accessed.",
+    "No solver, unit, sign, normalization, export semantics or engineering format changes.",
+    "Viewed mode and zoom are session state; this change does not persist them across application restarts.",
+    "Local build only; public GitHub release remains 0.78.12."
+  ]
+}

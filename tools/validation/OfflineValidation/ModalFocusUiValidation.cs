@@ -45,6 +45,11 @@ internal static partial class Program
             SetIncluded(key!, true); await Reconstruct();
             Require(linked.Model.SelectedModeKey == fallback, "Readding a removed pole resurrected the old focus");
             selector.SelectedItem = linked.Model.Modes.Last();
+            var savedKey = linked.Model.SelectedModeKey;
+            Require(await vm.SaveProjectAsync(path) && await vm.OpenProjectAsync(path), vm.ErrorMessage);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); owner.UpdateLayout(); linked.UpdateLayout();
+            Require(linked.Model.SelectedModeKey == savedKey, "Reopening the same input changed the viewed mode");
+            CheckTableAndMarker(linked.Model.Modes.Last().Number);
             var oldMode = linked.Model.SelectedMode;
             var otherPath = Path.Combine(output, prefix + "-focus-other.mtproj");
             await new ProjectStore().SaveFileAsync(otherPath, common ? ModalFocusFixture.Common(matrix, matrix ? .0002 : .0001) : ModalFocusFixture.Single());

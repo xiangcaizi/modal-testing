@@ -131,6 +131,11 @@ public sealed partial class MainWindowViewModel
                 }
             }
             cancellation.Token.ThrowIfCancellationRequested();
+            var viewedCommonMethod = CommonMethod.Id;
+            var viewedCommonInput = CommonCurrent;
+            var viewedCommonMode = CommonModeKey;
+            var viewedCommonChannel = CommonChannelId;
+            var viewedCommonRange = commonLinkedPlots?.Range;
             restoringWorkbench = true;
             RestoreProject(project, fullPath);
             suppressProjectSignalTracking = true;
@@ -139,6 +144,14 @@ public sealed partial class MainWindowViewModel
                 if (activeReader is not null) { AttachSignal(activeReader); activeReader = null; SelectedTab = 10; }
                 if (analysisResult is not null) PublishSignalResult(analysisResult);
                 RestoreWorkbenchPosition(project.Workbench);
+                // Restoring several methods visits intermediate results; keep the viewing choice only for the same final input.
+                if (viewedCommonInput is not null && CommonCurrent is { } restored && viewedCommonMethod == CommonMethod.Id &&
+                    viewedCommonInput.Fingerprint == restored.Fingerprint && viewedCommonInput.MinimumHz == restored.MinimumHz && viewedCommonInput.MaximumHz == restored.MaximumHz)
+                {
+                    CommonModeKey = viewedCommonMode;
+                    CommonChannelId = viewedCommonChannel;
+                    if (viewedCommonRange is { } range) commonLinkedPlots?.SetRange(range.Low, range.High);
+                }
             }
             finally { suppressProjectSignalTracking = false; restoringWorkbench = false; }
             ProjectRequiresSaveAs = loaded.Version < ProjectStore.FormatVersion;
