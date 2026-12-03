@@ -1,15 +1,18 @@
+using System.Collections;
 using System.ComponentModel;
 using ModalTesting.Core.Models;
 
 namespace ModalTesting.Desktop.ViewModels;
 
 public sealed record RealModalSeedOption(RealModalSeedSource Kind,string Label);
-public sealed class RealModalBoundRow : INotifyPropertyChanged
+public sealed class RealModalBoundRow : INotifyPropertyChanged, INotifyDataErrorInfo
 {
     public event PropertyChangedEventHandler? PropertyChanged;
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+    private static readonly string[] Fields = [nameof(MinimumHz), nameof(MaximumHz), nameof(MinimumDampingPercent), nameof(MaximumDampingPercent)];
     private readonly Action changed;
     public int Number { get; private set; }
-    internal void SetNumber(int value) { Number=value;PropertyChanged?.Invoke(this,new(nameof(Number))); }
+    internal void SetNumber(int value) { Number=value;PropertyChanged?.Invoke(this,new(nameof(Number)));NotifyErrors(); }
     public string PoleKey { get; }
     private string minimumHz,maximumHz,minimumDamping,maximumDamping;
     public RealModalBoundRow(int number,RealModalBounds bounds,Action changed)
@@ -22,7 +25,41 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged
     public string MaximumHz {get=>maximumHz;set=>Edit(ref maximumHz,value,nameof(MaximumHz));}
     public string MinimumDampingPercent {get=>minimumDamping;set=>Edit(ref minimumDamping,value,nameof(MinimumDampingPercent));}
     public string MaximumDampingPercent {get=>maximumDamping;set=>Edit(ref maximumDamping,value,nameof(MaximumDampingPercent));}
-    private void Edit(ref string field,string value,string name) {if(field==value)return;field=value;PropertyChanged?.Invoke(this,new(name));changed();}
+    private void Edit(ref string field,string value,string name) {if(field==value)return;field=value;PropertyChanged?.Invoke(this,new(name));NotifyErrors();changed();}
+    public bool HasErrors => Fields.Any(property => FieldError(property) is not null);
+    // Entity-level errors would mark every bound; expose errors only for their own fields.
+    public IEnumerable GetErrors(string? propertyName) => string.IsNullOrEmpty(propertyName)
+        ? Array.Empty<string>()
+        : FieldError(propertyName) is { } error ? new[] { error } : Array.Empty<string>();
+    private void NotifyErrors()
+    {
+        // Editing either end can invalidate or repair the pair. Do not rewrite the user's text.
+        foreach (var field in Fields) ErrorsChanged?.Invoke(this, new(field));
+        PropertyChanged?.Invoke(this, new(nameof(HasErrors)));
+    }
+    private string? FieldError(string field)
+    {
+        if (!Fields.Contains(field)) return null;
+        var frequency = field is nameof(MinimumHz) or nameof(MaximumHz);
+        var lower = field is nameof(MinimumHz) or nameof(MinimumDampingPercent);
+        var label = frequency ? lower ? "频率下限 (Hz)" : "频率上限 (Hz)" : lower ? "阻尼下限 (%)" : "阻尼上限 (%)";
+        var text = frequency ? lower ? MinimumHz : MaximumHz : lower ? MinimumDampingPercent : MaximumDampingPercent;
+        var other = frequency ? lower ? MaximumHz : MinimumHz : lower ? MaximumDampingPercent : MinimumDampingPercent;
+        double Parse(string value) => frequency ? ModalSearchInput.Number(value, label) : ModalSearchInput.Ratio(value, label);
+        RealModalBounds Pair(double low, double high) => frequency ? new(PoleKey, low, high, .01, .02) : new(PoleKey, 1, 2, low, high);
+        try
+        {
+            var value = Parse(text);
+            // Use the same domain validation as Read(), including finite and logarithmic-range checks.
+            Pair(value, value).Validate();
+            double partner;
+            try { partner = Parse(other); Pair(partner, partner).Validate(); }
+            catch (ArgumentException) { return null; } // Only the malformed endpoint is marked.
+            Pair(lower ? value : partner, lower ? partner : value).Validate();
+            return null;
+        }
+        catch (ArgumentException e) { return $"第 {Number} 阶 · {label}：{e.Message}"; }
+    }
     public RealModalBounds Read()
     {
         try

@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.9 的 `RealModalBoundRow` 通过 `INotifyDataErrorInfo` 暴露逐字段错误，直接复用 `RealModalBounds.Validate` 的有效范围规则；每次编辑通知上下限双方，不改变原文、默认值、求解器和保存结果。`ModalBoundsEditor` 标出无效字段并将阶数、字段及原因提供给工具提示和辅助技术，冻结模态序号列，禁用范围表列重排。`ModalBoundValidationWorkflowTests` 覆盖五类精修的真实控件、错误恢复、固定参数及非有限／过大／极窄范围；两套界面回归调用 `ValidateBoundFields`，检查实际主窗口、宽窄布局、序号冻结、CSV 不变及重开。手册新增一个故意填错后恢复的练习。
+
 0.78.8 的 `RefinementChangesTable` 共用于单条与共享极点复数精修前后参数，复用 `ResultTableCopy`／`ResultTableSort`，列名及显式完整精度复制绑定保持一致。共同前后误差表采用相同组件行为。`RefinementTableCopyWorkflowTests` 先复现两入口整行选择，再核对实际表头排序、选区、中文表头、完整数值及移除清空；两套 WPF 入口追加 `ValidateRefinementTables`，实际复制按钮可用性、排序、宽窄截图、CSV 原文不变和保存重开均检查，不写入系统剪贴板。旧表的原始复制值本已保留精度，本轮不声称修复数值舍入缺陷。手册增加实际精修前后表的截图与操作。
 
 0.78.7 移除矩阵精修面板独立的 `MatrixDynamicsPlot` 和当前行状态，参数／曲线统一使用 `CommonCurrentPanel`。五类“查看精修结果”命令复用现有结果选择；单条复用 `RequestSingleModalResults`，共同通过输入指纹、方法和结果类型校验一次性定位请求。`ModalRefinementResultWorkflowTests` 覆盖五种精修的草稿保留、导出原文一致、保存重开、移除失效及旧请求丢弃；两套 WPF 入口调用 `ValidateRefinementResultNavigation`，实际点击按钮并检查顺序、当前结果、参数页定位和宽窄布局。矩阵专项验证也使用统一结果区。

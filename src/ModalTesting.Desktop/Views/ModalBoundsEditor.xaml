@@ -1,12 +1,26 @@
 <UserControl x:Class="ModalTesting.Desktop.Views.ModalBoundsEditor"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="Editor">
- <DataGrid x:Name="BoundsTable" ItemsSource="{Binding Rows, ElementName=Editor}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" HeadersVisibility="Column" RowHeight="46" MaxHeight="310">
+ <UserControl.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries>
+  <Style x:Key="BoundInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+   <Setter Property="Padding" Value="5,4"/>
+   <Setter Property="ToolTip" Value="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+   <Setter Property="Validation.ErrorTemplate" Value="{x:Null}"/>
+   <Style.Triggers><Trigger Property="Validation.HasError" Value="True">
+    <Setter Property="BorderBrush" Value="{StaticResource ErrorInkBrush}"/>
+    <Setter Property="Background" Value="{StaticResource ErrorSurfaceBrush}"/>
+    <Setter Property="ToolTip" Value="{Binding (Validation.Errors)[0].ErrorContent,RelativeSource={RelativeSource Self}}"/>
+    <Setter Property="AutomationProperties.HelpText" Value="{Binding (Validation.Errors)[0].ErrorContent,RelativeSource={RelativeSource Self}}"/>
+   </Trigger></Style.Triggers>
+  </Style>
+ </ResourceDictionary></UserControl.Resources>
+ <DataGrid x:Name="BoundsTable" ItemsSource="{Binding Rows, ElementName=Editor}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" FrozenColumnCount="1" HeadersVisibility="Column" RowHeight="46" MaxHeight="310">
   <DataGrid.Columns>
-   <DataGridTextColumn Header="模态" Binding="{Binding Number, Mode=OneWay}" Width="56"/>
-   <DataGridTemplateColumn Header="频率下限 (Hz)" Width="*" MinWidth="105"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MinimumHz}" AutomationProperties.Name="频率下限 Hz" Padding="5,4"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-   <DataGridTemplateColumn Header="频率上限 (Hz)" Width="*" MinWidth="105"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MaximumHz}" AutomationProperties.Name="频率上限 Hz" Padding="5,4"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-   <DataGridTemplateColumn Header="阻尼下限 (%)" Width="*" MinWidth="95"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding MinimumDampingPercent, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MinimumDampingPercent}" AutomationProperties.Name="阻尼下限百分比" Padding="5,4"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-   <DataGridTemplateColumn Header="阻尼上限 (%)" Width="*" MinWidth="95"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Text="{Binding MaximumDampingPercent, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding MaximumDampingPercent}" AutomationProperties.Name="阻尼上限百分比" Padding="5,4"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   <DataGridTextColumn Header="模态" Binding="{Binding Number, Mode=OneWay}" Width="56" MinWidth="56"/>
+   <DataGridTemplateColumn Header="频率下限 (Hz)" Width="*" MinWidth="105"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Style="{StaticResource BoundInput}" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="{Binding Number,StringFormat=模态 {0}：频率下限 Hz}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   <DataGridTemplateColumn Header="频率上限 (Hz)" Width="*" MinWidth="105"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Style="{StaticResource BoundInput}" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="{Binding Number,StringFormat=模态 {0}：频率上限 Hz}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   <DataGridTemplateColumn Header="阻尼下限 (%)" Width="*" MinWidth="95"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Style="{StaticResource BoundInput}" Text="{Binding MinimumDampingPercent, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="{Binding Number,StringFormat=模态 {0}：阻尼下限百分比}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+   <DataGridTemplateColumn Header="阻尼上限 (%)" Width="*" MinWidth="95"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBox Style="{StaticResource BoundInput}" Text="{Binding MaximumDampingPercent, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="{Binding Number,StringFormat=模态 {0}：阻尼上限百分比}"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
   </DataGrid.Columns>
  </DataGrid>
 </UserControl>

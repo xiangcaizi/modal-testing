@@ -200,7 +200,7 @@
                             <TextBlock Text="{Binding SingleNoiseEvidence}" TextWrapping="Wrap" Margin="0,0,0,8" />
                             <CheckBox IsChecked="{Binding SingleNoiseConfirmed}" IsEnabled="{Binding CanImport}"><TextBlock Text="已核对：参考噪声可忽略、输出噪声与输入不相关；连续记录近似平稳，或敲击独立且充分衰减。" TextWrapping="Wrap" /></CheckBox>
                         </StackPanel></Expander>
-                        <TextBlock Text="{Binding ComplexRunBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="ComplexRunBlockerText" Text="{Binding ComplexRunBlocker}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
                         <WrapPanel>
                             <Button x:Name="FitComplexButton" Content="开始精修" Command="{Binding FitComplexModalCommand}" Margin="0,0,8,8"/>
                             <Button Content="取消计算" Command="{Binding CancelSingleAnalysisCommand}" Margin="0,0,8,8"/>

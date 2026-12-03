@@ -109,6 +109,7 @@ internal static partial class Program
             await ValidateModalFocus(vm, window, false, false, output, images);
             await ValidateRefinementResultNavigation(vm, window, 0, output, images);
             await ValidateRefinementTables(vm, window, false, output, images);
+            await ValidateBoundFields(vm, window, 0, output, images);
             await ValidateExportInteraction(vm, window, false, false, output, images);
             await ValidateModalResultReset(vm, window, false, false, output, images);
             await ValidateModalScanInput(vm, window, false, false, output, images);

@@ -1,0 +1,44 @@
+{
+  "version": "0.78.9",
+  "date": "2026-12-03",
+  "baseline": "c1459f67968ad4f76615eb3f0acb06fed38730ac",
+  "sourceAudit": [
+    "逐阶范围只有下方汇总错误，输入字段没有错误标记和按阶区分的辅助技术名称",
+    "范围表未冻结模态序号；窄窗口下序号列会缩至 20 像素，数字被内边距遮住",
+    "共同实模态由 CommonSearchPanel.Error 与 SharedRealRunBlocker 重复显示同一条范围错误"
+  ],
+  "beforeFix": {
+    "failed": 5,
+    "log": "artifacts/bound-validation-red.log",
+    "reason": "五类精修实际输入框在阻尼上限为 100% 时，Validation.HasError 均为 false；已有计算禁用规则不受影响",
+    "narrowModeColumn": "artifacts/validation/single-frf/20261203-104742/bound-field-0-complex-760-layout.txt"
+  },
+  "regression": {
+    "passed": 245,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/bound-validation-regression.log",
+    "checks": ["五类精修的字段错误与恢复", "上下限双方同步校验", "固定参数", "非有限、过大与极窄频率范围", "输入原文和完整精度保留", "恢复设置与结果切换", "保存重开及原有导出一致性"]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-104947/report.json",
+    "common": "artifacts/validation/common-current/20261203-104947/report.json",
+    "checks": ["五类精修主窗口实际控件", "第 2 阶阻尼上限定位", "工具提示与辅助技术错误信息", "共同实模态相同错误仅显示一次", "1200/760 宽度截图", "冻结序号列实际宽度至少 56 像素且位于表格内", "无效草稿前后 CSV 原文一致", "修正后错误消失", "保存重开有效设置无错误"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.9-release",
+    "pages": 50,
+    "annotatedScreenshots": 46,
+    "portableProjects": 6,
+    "numericAnswers": true,
+    "localLinks": true,
+    "pdfTextAndBounds": true,
+    "htmlViewerAndCompactLayout": true,
+    "zipAndChecksums": true,
+    "visualReview": "50 页渲染复核通过；新增第 22 页单独复核，编号定位到第 2 阶阻尼上限及下方错误原因。"
+  },
+  "unchanged": ["计算允许范围与求解器", "相同上下限的固定参数语义", "工程格式 v41", "当前结果与导出数值"]
+}

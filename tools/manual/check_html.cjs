@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.argv[2] || 'playwright');
-const base = path.resolve('artifacts/user-manual/0.78.8-release');
-const guide = path.join(base, 'ModalTesting-0.78.8-操作手册与练习', '开始阅读.html');
+const base = path.resolve('artifacts/user-manual/0.78.9-release');
+const guide = path.join(base, 'ModalTesting-0.78.9-操作手册与练习', '开始阅读.html');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
@@ -12,7 +12,7 @@ const guide = path.join(base, 'ModalTesting-0.78.8-操作手册与练习', '开�
     const errors = []; page.on('pageerror', e => errors.push(String(e)));
     await page.goto(pathToFileURL(guide).href);
     const count = await page.locator('section[id^=p]').count();
-    if (count !== 49) throw new Error('Incomplete HTML guide: ' + count);
+    if (count !== 50) throw new Error('Incomplete HTML guide: ' + count);
     await page.locator('nav a[href="#p18"]').click();
     await page.locator('#p18 .image-button').click();
     if (!await page.locator('#viewer').evaluate(e => e.open)) throw new Error('Screenshot viewer did not open');
@@ -28,6 +28,6 @@ const guide = path.join(base, 'ModalTesting-0.78.8-操作手册与练习', '开�
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error('Compact HTML horizontally overflows');
     if (errors.length) throw new Error(errors.join('\n'));
     fs.writeFileSync(path.join(base, 'html-check.json'), JSON.stringify({ status: 'passed', pages: count, errors, imageViewer: true, escape: true, compactNoOverflow: true }, null, 2));
-    console.log('HTML: 49 pages, viewer, zoom, Escape and compact layout passed.');
+    console.log('HTML: 50 pages, viewer, zoom, Escape and compact layout passed.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

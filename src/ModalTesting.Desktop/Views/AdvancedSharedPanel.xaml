@@ -171,7 +171,9 @@
     <StackPanel Margin="8">
      <TextBlock Text="共同调整频率与阻尼，分别拟合各响应的实数贡献。参数表同时输出振型分量与逐频响等效值；具备有效驱动点响应时给出共同归一化的 m/c/k。" TextWrapping="Wrap" Margin="0,0,0,8"/>
      <local:CommonSearchPanel DataContext="{Binding SharedRealSearch}" IsEnabled="{Binding DataContext.CanImport, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-     <TextBlock Text="{Binding SharedRealRunBlocker}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8"/>
+     <TextBlock Text="{Binding SharedRealRunBlocker}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite">
+      <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding SharedRealSearch.Error}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+     </TextBlock>
      <WrapPanel>
       <Button Content="开始实模态精修" Command="{Binding RefineSharedRealCommand}" Margin="0,0,8,8"/>
       <Button Content="取消计算" Command="{Binding CancelSharedRefinementCommand}" Margin="0,0,8,8"/>
