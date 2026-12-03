@@ -31,7 +31,7 @@ public sealed partial class SharedModalWorkflowTests : IDisposable
         var copy = new MainWindowViewModel(); Assert.True(await copy.OpenProjectAsync(PathFor("result.mtproj")), copy.ErrorMessage);
         Assert.Equal(result.Input.Fingerprint, copy.SharedModal!.Input.Fingerprint); Assert.False(copy.IsDirty);
         Assert.All(copy.CaptureProject().Measurements, m => { Assert.Null(m.Data.Fit); Assert.Null(m.Data.MultiMode); });
-        copy.ExportSharedCommand.Execute(null); Assert.Equal(ExportContent.Shapes, copy.SelectedExportContent.Kind); Assert.False(copy.CanChooseExportUnit);
+        copy.ExportSharedCommand.Execute(null); Assert.Equal(ExportContent.Parameters, copy.SelectedExportContent.Kind); Assert.False(copy.CanChooseExportUnit);
         foreach (var content in copy.ExportContents.ToArray())
         {
             copy.SelectedExportContent = content; Assert.True(await copy.ExportResultsAsync(PathFor(content.Kind + ".csv")), copy.ErrorMessage);
@@ -45,6 +45,9 @@ public sealed partial class SharedModalWorkflowTests : IDisposable
         var vm = await Open(result: true); var result = vm.SharedModal; var selected = vm.CurrentMeasurement!.Id;
         vm.SharedSeeds = "bad"; await vm.FitSharedAsync(); Assert.True(vm.HasError); Assert.Same(result, vm.SharedModal); Assert.False(vm.IsDirty);
         vm.SharedSeeds = "120,175"; var running = vm.FitSharedAsync(); Assert.True(vm.IsBusy);
+        vm.SelectedSharedMode = vm.SharedModes.Last(); vm.SelectedSharedPoint = vm.SharedPoints.Last();
+        Assert.Equal(vm.SharedModes.Last(), vm.SelectedSharedMode); Assert.Equal(vm.SharedPoints.Last(), vm.SelectedSharedPoint);
+        Assert.Same(result, vm.SharedModal); Assert.False(vm.PrepareSharedExport());
         vm.SelectedMeasurement = vm.Measurements[0]; vm.SharedSelections[0].IsSelected = false; vm.SharedReferenceConfirmed = false;
         Assert.False(vm.AddMeasurement()); Assert.False(vm.ApplyMeasurement()); Assert.True(vm.SharedSelections[0].IsSelected); Assert.Equal(selected, vm.CurrentMeasurement!.Id);
         vm.CancelSharedModal(); await running; Assert.Same(result, vm.SharedModal); Assert.False(vm.IsDirty); Assert.False(vm.HasError);

@@ -1,0 +1,60 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.LocalSharedResultPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf">
+ <UserControl.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries></ResourceDictionary></UserControl.Resources>
+ <StackPanel>
+  <WrapPanel>
+   <TextBlock Text="当前结果 · 局部共同拟合" VerticalAlignment="Center" Margin="0,0,12,10" />
+   <Button x:Name="ExportParameters" Content="导出当前结果…" Command="{Binding ExportSharedCommand}" Margin="0,0,10,10" />
+   <Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Margin="0,0,0,10" />
+  </WrapPanel>
+  <TextBlock Text="{Binding SharedSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,12" />
+  <TabControl x:Name="ResultTabs" IsEnabled="{Binding HasSharedModal}" SelectionChanged="ResultPageChanged">
+   <TabItem Header="模态参数" Style="{StaticResource WorkspaceTabItem}">
+    <StackPanel Margin="12">
+     <WrapPanel Margin="0,0,0,8"><Button x:Name="CopyParameters" Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=Parameters}" ToolTip="也可按 Ctrl+C；复制包含中文表头及完整精度数值。"/><TextBlock x:Name="CopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" /></WrapPanel>
+     <DataGrid x:Name="Parameters" RowHeaderStyle="{StaticResource CurrentModalRowHeader}" RowHeaderWidth="20" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding SharedModes, NotifyOnTargetUpdated=True}" CurrentCellChanged="ParameterCellChanged" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" RowHeight="36" MaxHeight="300" HeadersVisibility="All" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="局部共同模态参数，可选择单元格复制">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="模态" Binding="{Binding Number}" ClipboardContentBinding="{Binding Number}" Width="60" MinWidth="60" />
+       <DataGridTextColumn Header="频率 Hz" Binding="{Binding FrequencyHz, StringFormat=G8}" ClipboardContentBinding="{Binding FrequencyHz,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="105" />
+       <DataGridTextColumn Header="阻尼 %" Binding="{Binding DampingPercent, StringFormat=G6}" ClipboardContentBinding="{Binding DampingPercent,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="100" />
+      </DataGrid.Columns>
+     </DataGrid>
+     <Expander Header="本次计算详情" Margin="0,12,0,0"><TextBlock Text="{Binding SharedQuality}" TextWrapping="Wrap" Margin="8" /></Expander>
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="频响与误差" Style="{StaticResource WorkspaceTabItem}">
+    <StackPanel Margin="12">
+     <WrapPanel>
+      <Button x:Name="OpenComparison" Content="多频响联动…" Click="OpenComparisonWindow" IsEnabled="{Binding HasSharedModal}" Margin="0,0,12,8" />
+      <TextBlock Text="频响项" VerticalAlignment="Center" Margin="0,0,8,8" />
+      <ComboBox x:Name="PointSelector" ItemsSource="{Binding SharedPoints}" SelectedItem="{Binding SelectedSharedPoint}" DisplayMemberPath="Name" Width="230" Margin="0,0,12,8" AutomationProperties.Name="查看局部共同模态频响" />
+      <ComboBox x:Name="CurveSelector" ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding SharedLocalCurve}" Width="110" Margin="0,0,12,8" AutomationProperties.Name="局部共同模态曲线形式" />
+      <Button x:Name="ResetZoom" Content="重置缩放" Command="{Binding ResetSharedLocalZoomCommand}" Margin="0,0,12,8" ToolTip="恢复本条频响与残差的完整频段和各自纵轴范围。" />
+     </WrapPanel>
+     <oxy:PlotView x:Name="FitPlot" Model="{Binding SharedFitPlot}" Height="300" />
+     <Expander Header="残差曲线"><oxy:PlotView x:Name="ResidualPlot" Model="{Binding SharedResidualPlot}" Height="220" /></Expander>
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="振型分量" Style="{StaticResource WorkspaceTabItem}">
+    <StackPanel Margin="12">
+     <WrapPanel><TextBlock Text="模态" VerticalAlignment="Center" Margin="0,0,10,8" /><ComboBox x:Name="ModeSelector" ItemsSource="{Binding SharedModes}" SelectedItem="{Binding SelectedSharedMode}" DisplayMemberPath="Label" Width="250" Margin="0,0,12,8" AutomationProperties.Name="查看局部共同模态振型分量" /></WrapPanel>
+     <TextBlock Text="{Binding SharedShapeNote}" TextWrapping="Wrap" Margin="0,0,0,10" />
+     <WrapPanel Margin="0,0,0,8"><Button x:Name="CopyComponents" Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=Components}" Margin="0,0,8,0" /><Button x:Name="ExportShapes" Content="导出全部模态振型…" Command="{Binding ExportSharedShapesCommand}" ToolTip="导出本次结果的全部模态、全部已测点，不受当前查看模态或表格选区限制。"/><TextBlock x:Name="ComponentsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" /></WrapPanel>
+     <DataGrid x:Name="Components" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" ItemsSource="{Binding SharedShapeRows, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MaxHeight="320" HeadersVisibility="Column" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="局部共同相对振型，可选择单元格复制">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="测点与方向" Binding="{Binding Direction}" Width="*" MinWidth="140" />
+       <DataGridTextColumn Header="X (m)" Binding="{Binding XMetres,StringFormat=G5}" ClipboardContentBinding="{Binding XMetres,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="90" />
+       <DataGridTextColumn Header="Y (m)" Binding="{Binding YMetres,StringFormat=G5}" ClipboardContentBinding="{Binding YMetres,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="90" />
+       <DataGridTextColumn Header="Z (m)" Binding="{Binding ZMetres,StringFormat=G5}" ClipboardContentBinding="{Binding ZMetres,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="90" />
+       <DataGridTextColumn Header="拟合系数 m/N" Binding="{Binding Coefficient,StringFormat=G6}" ClipboardContentBinding="{Binding Coefficient,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="140" />
+       <DataGridTextColumn Header="相对分量" Binding="{Binding RelativeComponent,StringFormat=G6}" ClipboardContentBinding="{Binding RelativeComponent,StringFormat=R,ConverterCulture=en-US}" Width="*" MinWidth="110" />
+       <DataGridTextColumn Header="复数误差 %" Binding="{Binding ErrorPercent,StringFormat=G5}" ClipboardContentBinding="{Binding ErrorPercent,StringFormat=R,TargetNullValue='',ConverterCulture=en-US}" Width="*" MinWidth="120" />
+      </DataGrid.Columns>
+     </DataGrid>
+     <oxy:PlotView x:Name="ShapePlot" Model="{Binding SharedShapePlot}" Height="270" Margin="0,12,0,0" />
+     <Expander Header="振型范围与归一化" Margin="0,10,0,0"><TextBlock Margin="8" TextWrapping="Wrap" Text="振型仅表示已选同轴测点的相对实分量；不是质量归一化振型，不自动补点或生成结构连线。复数重构误差用于复核，不能证明测量参考正确。" /></Expander>
+    </StackPanel>
+   </TabItem>
+  </TabControl>
+ </StackPanel>
+</UserControl>

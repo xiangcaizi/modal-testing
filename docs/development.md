@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.10 的 `LocalSharedComparisonModel` 只把局部共同拟合的已算结果适配到 `ModalComparisonModel`，保留相对实振型、不提供虚构精修或质量参数。`LocalSharedResultPanel` 使用现有 `ResultTableCopy`、`ResultTableSort`、`ResultTableFocus`；页内曲线也改用 `ModalResultPlots` 和 `LinkedFrequencyPlots`，切换模态仅更新标记，不重建频响。参数与振型导出经 `PrepareSharedExport` 选择明确内容。`CommonSelectionPending` 只读取当前高级方法，避免另一方法的候选草稿提示串入局部页。`LocalSharedPresentationWorkflowTests` 覆盖原 FRF／旧 H1 输入、带符号分量、曲线与缩放、复制、清除、保存重开和 CSV 一致；`--common-current` 追加实际主窗口与多频响窗口的宽窄检查。单条和共同既有入口继续回归，未操作真实采集、用户窗口或系统剪贴板。
+
 0.78.9 的 `RealModalBoundRow` 通过 `INotifyDataErrorInfo` 暴露逐字段错误，直接复用 `RealModalBounds.Validate` 的有效范围规则；每次编辑通知上下限双方，不改变原文、默认值、求解器和保存结果。`ModalBoundsEditor` 标出无效字段并将阶数、字段及原因提供给工具提示和辅助技术，冻结模态序号列，禁用范围表列重排。`ModalBoundValidationWorkflowTests` 覆盖五类精修的真实控件、错误恢复、固定参数及非有限／过大／极窄范围；两套界面回归调用 `ValidateBoundFields`，检查实际主窗口、宽窄布局、序号冻结、CSV 不变及重开。手册新增一个故意填错后恢复的练习。
 
 0.78.8 的 `RefinementChangesTable` 共用于单条与共享极点复数精修前后参数，复用 `ResultTableCopy`／`ResultTableSort`，列名及显式完整精度复制绑定保持一致。共同前后误差表采用相同组件行为。`RefinementTableCopyWorkflowTests` 先复现两入口整行选择，再核对实际表头排序、选区、中文表头、完整数值及移除清空；两套 WPF 入口追加 `ValidateRefinementTables`，实际复制按钮可用性、排序、宽窄截图、CSV 原文不变和保存重开均检查，不写入系统剪贴板。旧表的原始复制值本已保留精度，本轮不声称修复数值舍入缺陷。手册增加实际精修前后表的截图与操作。

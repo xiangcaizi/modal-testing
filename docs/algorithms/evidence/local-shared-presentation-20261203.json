@@ -1,0 +1,48 @@
+{
+  "version": "0.78.10",
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Local shared fitted results use the existing shared viewing, selection and copy behavior; domain models and solver unchanged.",
+  "integration": {
+    "passed": 170,
+    "failed": 0,
+    "log": "artifacts/local-shared-tests.log",
+    "coverage": [
+      "local FRF and legacy H1 results",
+      "single and common result regression",
+      "read-only mode/channel selection during fitting and cancellation",
+      "method-specific pending selection",
+      "signed samples and relative components",
+      "full-precision cell copy and sorting",
+      "save/reopen and byte-identical parameter exports",
+      "clear result and empty viewer"
+    ]
+  },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-111245/report.json",
+    "common": "artifacts/validation/common-current/20261203-111618/report.json",
+    "localWidths": [
+      1200,
+      760
+    ],
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "path": "artifacts/user-manual/0.78.10-release",
+    "pages": 50,
+    "annotatedScreenshots": 46,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "htmlAndLocalLinks": "passed",
+    "pdfTextAndBounds": "passed",
+    "renderedPageVisualReview": "passed",
+    "zipAndChecksums": "passed"
+  },
+  "limits": [
+    "Generated fixtures only; no new hardware measurement.",
+    "Local shared fitting retains relative real shapes and does not acquire advanced refinement or mass normalization.",
+    "Existing manual exercise 3 remains shared-pole LSCF; local changes are documented in the release note."
+  ]
+}

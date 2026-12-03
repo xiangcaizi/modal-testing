@@ -1,6 +1,6 @@
 # 用户说明
 
-当前源码 **0.78.9** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、前后参数表、复制、移除及导出操作。本地生成的对应图解资料包含 50 页分步说明、46 张实际页面框选截图及练习。下面公开下载链接暂为 **0.78.2**，本地 0.78.9 资料位于 `artifacts/user-manual/0.78.9-release/`。
+当前源码 **0.78.10** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、前后参数表、复制、移除及导出操作；局部共同拟合也已接入统一结果查看。本地生成的对应图解资料包含 50 页分步说明、46 张实际页面框选截图及练习。下面公开下载链接暂为 **0.78.2**，本地 0.78.10 资料位于 `artifacts/user-manual/0.78.10-release/`。
 
 - [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
 - [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2)：选择 Windows x64 软件包。

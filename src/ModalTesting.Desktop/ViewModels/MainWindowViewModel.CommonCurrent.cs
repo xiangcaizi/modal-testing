@@ -20,11 +20,12 @@ public sealed partial class MainWindowViewModel
     public bool ShowCommonResults => CommonWorkflowStep == 2;
     public bool ShowCommonCurrent => ShowCommonResults && !UseSharedLocal;
     public bool ShowCommonLocalResults => ShowCommonResults && UseSharedLocal;
+    public string CommonResultStepLabel => UseSharedLocal ? "结果" : "结果与精修";
     public CommonModalSnapshot? CommonCurrent { get; private set; }
     public bool HasCommonCurrent => CommonCurrent is not null;
     private bool HasMultipleCommonMethods => new object?[] { SharedModal, AdvancedSharedModal, Polyreference }.Count(r => r is not null) > 1;
     public bool CommonSelectionPending => UsePolyreference ? Polyreference?.Reconstruction is { } p && !p.Selected.Select(m => m.Key).ToHashSet().SetEquals(PolyCandidates.Where(c => c.Included).Select(c => c.Pole.Key)) :
-        AdvancedSharedModal is { Scan.Selected.Count: > 0 } s && !s.Scan.Selected.Select(m => m.PoleKey).ToHashSet().SetEquals(SharedAdvancedRows.Where(c => c.Included).Select(c => c.Pole.Key));
+        ShowSharedAdvanced && AdvancedSharedModal is { Scan.Selected.Count: > 0 } s && !s.Scan.Selected.Select(m => m.PoleKey).ToHashSet().SetEquals(SharedAdvancedRows.Where(c => c.Included).Select(c => c.Pole.Key));
     public string CommonSelectionNotice => CommonScanPending ? CommonScanNotice : CommonSelectionPending ? "模态勾选已更改；当前显示和导出仍使用上次计算结果。重新计算所选模态后再精修。" : "";
     public bool CommonHasMass => CommonCurrent?.Kind == CommonModalResultKind.RealModal;
     public IReadOnlyList<CommonModalParameter> CommonModes => CommonCurrent?.Modes ?? [];
@@ -105,7 +106,7 @@ public sealed partial class MainWindowViewModel
             CommonCurrent.Kind == CommonModalResultKind.RealModal ? AdvancedSharedModal?.RealRefinement is not null : AdvancedSharedModal?.Refinement is not null));
     private void NotifyCommonWorkflow()
     {
-        foreach (var n in new[] { nameof(CommonWorkflowStep), nameof(ShowCommonInput), nameof(ShowCommonIdentification), nameof(ShowCommonResults), nameof(ShowCommonCurrent), nameof(ShowCommonLocalResults) }) Changed(n);
+        foreach (var n in new[] { nameof(CommonWorkflowStep), nameof(ShowCommonInput), nameof(ShowCommonIdentification), nameof(ShowCommonResults), nameof(ShowCommonCurrent), nameof(ShowCommonLocalResults), nameof(CommonResultStepLabel) }) Changed(n);
     }
     private void RefreshCommonCurrent()
     {

@@ -9,6 +9,19 @@ namespace ModalTesting.Integration.Tests;
 
 public sealed partial class CommonCurrentWorkflowTests
 {
+    [Fact]
+    public async Task LocalMethodDoesNotShowAnotherMethodsPendingCandidateNotice()
+    {
+        var vm = await OpenCombinedMethods(); vm.CommonMethod = vm.CommonMethods[1];
+        var candidate = vm.SharedAdvancedRows.First(); candidate.Included = !candidate.Included;
+        Assert.True(vm.CommonSelectionPending);
+        vm.CommonMethod = vm.CommonMethods[0];
+        Assert.False(vm.CommonSelectionPending); Assert.Empty(vm.CommonSelectionNotice);
+        Assert.Equal("结果", vm.CommonResultStepLabel);
+        vm.CommonMethod = vm.CommonMethods[1];
+        Assert.True(vm.CommonSelectionPending); Assert.Equal("结果与精修", vm.CommonResultStepLabel);
+        vm.DisposeSignals();
+    }
     private async Task<MainWindowViewModel> OpenCombinedMethods()
     {
         var s = SharedProject.Value; var p = MatrixProject.Value;

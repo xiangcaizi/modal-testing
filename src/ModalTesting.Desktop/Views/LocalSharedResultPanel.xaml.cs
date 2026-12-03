@@ -1,0 +1,56 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using ModalTesting.Desktop.ViewModels;
+
+namespace ModalTesting.Desktop.Views;
+
+public partial class LocalSharedResultPanel : UserControl
+{
+    private MainWindowViewModel? observed;
+    private ModalComparisonWindow? comparison;
+    public LocalSharedResultPanel()
+    {
+        InitializeComponent();
+        ResultTableFocus.Enable(Parameters);
+        ResultTableSort.Enable(Parameters); ResultTableSort.Enable(Components);
+        ResultTableCopy.Enable(Parameters, text => CopyStatus.Text = text);
+        ResultTableCopy.Enable(Components, text => ComponentsCopyStatus.Text = text);
+        Loaded += (_, _) => Observe();
+        Unloaded += (_, _) => { if (observed is not null) observed.PropertyChanged -= SourceChanged; observed = null; };
+        DataContextChanged += (_, _) => Observe();
+    }
+    private void Observe()
+    {
+        if (observed is not null) observed.PropertyChanged -= SourceChanged;
+        observed = DataContext as MainWindowViewModel;
+        if (observed is not null) observed.PropertyChanged += SourceChanged;
+        FollowMode();
+    }
+    private void SourceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.SelectedSharedMode)) FollowMode();
+    }
+    private void FollowMode() => ResultTableFocus.Follow(Parameters, observed?.SelectedSharedMode);
+    private void ParameterCellChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm && Parameters.CurrentCell.Item is SharedModeRow row) vm.SelectedSharedMode = row;
+    }
+    private void OpenComparisonWindow(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { HasSharedModal: true } vm) return;
+        if (comparison is not null) { comparison.ShowForReview(); return; }
+        comparison = new(new LocalSharedComparisonModel(vm)) { Owner = Window.GetWindow(this) };
+        comparison.Closed += (_, _) => comparison = null;
+        comparison.Show();
+    }
+    private void ResultPageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, ResultTabs)) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (IsVisible) BringIntoView(new Rect(0, 0, ActualWidth, Math.Min(250, ActualHeight)));
+        }));
+    }
+}

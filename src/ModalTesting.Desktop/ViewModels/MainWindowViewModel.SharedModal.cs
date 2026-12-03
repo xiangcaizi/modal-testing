@@ -5,7 +5,6 @@ using ModalTesting.Numerics.ModalFitting;
 using ModalTesting.Storage.Exports;
 using OxyPlot;
 using OxyPlot.Axes;
-using OxyPlot.Legends;
 using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
@@ -36,6 +35,10 @@ public sealed partial class MainWindowViewModel
     private SharedModeRow? selectedSharedMode;
     private MeasurementChoice? selectedSharedPoint;
     private CancellationTokenSource? sharedCancellation;
+    private string sharedLocalCurve = "幅值";
+    private string? sharedPlotFingerprint;
+    private LinkedFrequencyPlots? sharedLocalLinked;
+    public string SharedLocalCurve { get => sharedLocalCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref sharedLocalCurve, value)) RebuildSharedCurve(); } }
     public SharedModalResult? SharedModal { get; private set; }
     public bool HasSharedModal => SharedModal is not null;
     public IReadOnlyList<SharedSelection> SharedSelections { get; private set; } = [];
@@ -54,8 +57,8 @@ public sealed partial class MainWindowViewModel
         + "\n相位、标定与结构状态一致性依赖测量声明，不能仅从文件自动证实。"
         + (r.Input.Source == MultiModeSource.ImportedFrf ? "\n" + string.Join("\n", measurements.Where(m => r.Input.Channels.Any(c => c.Definition.Id == m.Definition.Id)).SelectMany(m => m.Data.SignalTransfer?.Spectrum.Warnings ?? []).Distinct()) : "");
     public string SharedShapeNote => SharedModal is not { } r || selectedSharedMode is null ? "" : $"正 {r.Input.ResponseAxis} 方向；每阶最大绝对分量为 1，整体符号由最大分量点固定为正。锚点：{r.Input.Channels.Single(c => c.Definition.Id == r.Shapes[selectedSharedMode.Number - 1].AnchorMeasurementId).Definition.Response.Code}。仅为本次所选测点的相对实振型分量。";
-    public SharedModeRow? SelectedSharedMode { get => selectedSharedMode; set { if (!IsBusy && value is not null && SharedModes.Contains(value) && Set(ref selectedSharedMode, value)) RebuildSharedPlots(); } }
-    public MeasurementChoice? SelectedSharedPoint { get => selectedSharedPoint; set { if (!IsBusy && value is not null && SharedPoints.Contains(value) && Set(ref selectedSharedPoint, value)) RebuildSharedPlots(); } }
+    public SharedModeRow? SelectedSharedMode { get => selectedSharedMode; set { if (value is not null && SharedModes.Contains(value) && Set(ref selectedSharedMode, value)) RebuildSharedPlots(rebuildCurves: false); } }
+    public MeasurementChoice? SelectedSharedPoint { get => selectedSharedPoint; set { if (value is not null && SharedPoints.Contains(value) && Set(ref selectedSharedPoint, value)) RebuildSharedCurve(); } }
     public IReadOnlyList<SharedShapeRow> SharedShapeRows { get; private set; } = [];
     public PlotModel? SharedShapePlot { get; private set; }
     public PlotModel? SharedFitPlot { get; private set; }
@@ -63,19 +66,26 @@ public sealed partial class MainWindowViewModel
     public RelayCommand FitSharedCommand { get; private set; } = null!;
     public RelayCommand ClearSharedCommand { get; private set; } = null!;
     public RelayCommand ExportSharedCommand { get; private set; } = null!;
+    public RelayCommand ExportSharedShapesCommand { get; private set; } = null!;
+    public RelayCommand ResetSharedLocalZoomCommand { get; private set; } = null!;
     public RelayCommand SelectAllSharedCommand { get; private set; } = null!;
     private void InitializeSharedModal()
     {
         sharedSource = MultiSources[0];
         FitSharedCommand = new(() => _ = FitSharedAsync(), () => CanFitShared && SharedLocalInputError.Length == 0);
         ClearSharedCommand = new(() => { SharedModal = null; RefreshSharedResult(); MarkProjectChanged(); }, () => !IsBusy && HasSharedModal);
-        ExportSharedCommand = new(() =>
-        {
-            SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.SharedModes);
-            SelectedExportContent = ExportContents.Single(c => c.Kind == ExportContent.Shapes); SelectedTab = 6;
-        }, () => !IsBusy && HasSharedModal);
+        ExportSharedCommand = new(() => PrepareSharedExport(), () => !IsBusy && HasSharedModal);
+        ExportSharedShapesCommand = new(() => PrepareSharedExport(ExportContent.Shapes), () => !IsBusy && HasSharedModal);
+        ResetSharedLocalZoomCommand = new(() => sharedLocalLinked?.Reset(), () => sharedLocalLinked is not null);
         SelectAllSharedCommand = new(() => { foreach (var item in SharedSelections) item.IsSelected = true; }, () => !IsBusy);
         sharedInitialized = true; RefreshSharedSelections(reset: true); RefreshSharedResult();
+    }
+    internal bool PrepareSharedExport(ExportContent content = ExportContent.Parameters)
+    {
+        if (IsBusy || !HasSharedModal) return false;
+        SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.SharedModes);
+        SelectedExportContent = ExportContents.Single(c => c.Kind == content);
+        ShowExportDiagnostics = false; SelectedTab = 6; return true;
     }
     public async Task FitSharedAsync(CancellationToken token = default)
     {
@@ -147,12 +157,12 @@ public sealed partial class MainWindowViewModel
     {
         if (!sharedInitialized) return;
         Changed(nameof(CanFitShared)); Changed(nameof(SharedSelectionSummary));
-        FitSharedCommand.Refresh(); ClearSharedCommand.Refresh(); ExportSharedCommand.Refresh(); SelectAllSharedCommand.Refresh(); RefreshSharedAdvancedCommands(); RefreshMatrixPreview();
+        FitSharedCommand.Refresh(); ClearSharedCommand.Refresh(); ExportSharedCommand.Refresh(); ExportSharedShapesCommand.Refresh(); SelectAllSharedCommand.Refresh(); RefreshSharedAdvancedCommands(); RefreshMatrixPreview();
     }
-    private void RebuildSharedPlots()
+    private void RebuildSharedPlots(bool rebuildCurves = true)
     {
-        SharedShapeRows = []; SharedShapePlot = SharedFitPlot = SharedResidualPlot = null;
-        if (SharedModal is { } r && selectedSharedMode is { } mode && selectedSharedPoint is { } point)
+        SharedShapeRows = []; SharedShapePlot = null;
+        if (SharedModal is { } r && selectedSharedMode is { } mode)
         {
             var j = mode.Number - 1;
             SharedShapeRows = r.Input.Channels.Select((c, i) => new SharedShapeRow(c.Definition.Response.Code, PointText(c.Definition.Response),
@@ -165,21 +175,30 @@ public sealed partial class MainWindowViewModel
             var stems = new StemSeries { Color = OxyColor.Parse("#2469A8"), MarkerType = MarkerType.Circle };
             for (var i = 0; i < SharedShapeRows.Count; i++) stems.Points.Add(new(i, SharedShapeRows[i].RelativeComponent));
             shape.Series.Add(stems); SharedShapePlot = shape;
-            var index = r.Input.Channels.ToList().FindIndex(c => c.Definition.Id == point.Id);
-            PlotModel Plot(bool residual)
-            {
-                var plot = new PlotModel { Title = point.Name + (residual ? " · 复数残差幅值" : " · 输入与共同拟合"), TitleFontSize = 15, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
-                plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
-                plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "幅值 (m/N)", StringFormat = "G4" });
-                void Add(string title, IEnumerable<FrfSample> samples, OxyColor color)
-                { var series = new LineSeries { Title = title, Color = color }; foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, s.Magnitude)); plot.Series.Add(series); }
-                Add(residual ? "残差" : "输入", residual ? r.Channels[index].Residuals : r.Input.Channels[index].Samples, OxyColor.Parse("#2469A8"));
-                if (!residual) { plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight }); Add("共同拟合", r.Channels[index].Samples, OxyColor.Parse("#D97819")); }
-                return plot;
-            }
-            SharedFitPlot = Plot(false); SharedResidualPlot = Plot(true);
         }
+        if (rebuildCurves) RebuildSharedCurve();
+        else foreach (var plot in new[] { SharedFitPlot, SharedResidualPlot }.OfType<PlotModel>())
+            ModalResultPlots.MarkMode(plot, selectedSharedMode is { } row ? LocalSharedComparisonModel.Mode(row) : null);
         RefreshStructure();
-        foreach (var name in new[] { nameof(SharedShapeRows), nameof(SharedShapeNote), nameof(SharedShapePlot), nameof(SharedFitPlot), nameof(SharedResidualPlot) }) Changed(name);
+        foreach (var name in new[] { nameof(SharedShapeRows), nameof(SharedShapeNote), nameof(SharedShapePlot) }) Changed(name);
+    }
+    private void RebuildSharedCurve()
+    {
+        var range = SharedModal?.Input.Fingerprint == sharedPlotFingerprint ? sharedLocalLinked?.Range : null;
+        sharedLocalLinked?.Dispose(); sharedLocalLinked = null;
+        sharedPlotFingerprint = SharedModal?.Input.Fingerprint;
+        SharedFitPlot = SharedResidualPlot = null;
+        if (SharedModal is { } r && selectedSharedMode is { } mode && selectedSharedPoint is { } point)
+        {
+            var index = r.Input.Channels.ToList().FindIndex(c => c.Definition.Id == point.Id);
+            var snapshot = LocalSharedComparisonModel.CreateSnapshot(r);
+            var selected = LocalSharedComparisonModel.Mode(mode);
+            SharedFitPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected);
+            SharedResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected, residual: true);
+            sharedLocalLinked = new([SharedFitPlot, SharedResidualPlot], r.Input.MinimumHz, r.Input.MaximumHz);
+            if (range is { } limits) sharedLocalLinked.SetRange(limits.Low, limits.High);
+        }
+        ResetSharedLocalZoomCommand?.Refresh();
+        foreach (var name in new[] { nameof(SharedFitPlot), nameof(SharedResidualPlot) }) Changed(name);
     }
 }
