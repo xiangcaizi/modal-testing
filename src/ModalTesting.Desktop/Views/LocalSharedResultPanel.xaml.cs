@@ -9,7 +9,6 @@ namespace ModalTesting.Desktop.Views;
 public partial class LocalSharedResultPanel : UserControl
 {
     private MainWindowViewModel? observed;
-    private ModalComparisonWindow? comparison;
     public LocalSharedResultPanel()
     {
         InitializeComponent();
@@ -40,10 +39,7 @@ public partial class LocalSharedResultPanel : UserControl
     private void OpenComparisonWindow(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { HasSharedModal: true } vm) return;
-        if (comparison is not null) { comparison.ShowForReview(); return; }
-        comparison = new(new LocalSharedComparisonModel(vm)) { Owner = Window.GetWindow(this) };
-        comparison.Closed += (_, _) => comparison = null;
-        comparison.Show();
+        ModalComparisonWindow.ShowCommon(this, vm);
     }
     private void ResultPageChanged(object sender, SelectionChangedEventArgs e)
     {

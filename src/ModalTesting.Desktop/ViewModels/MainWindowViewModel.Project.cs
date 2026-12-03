@@ -13,6 +13,7 @@ public sealed partial class MainWindowViewModel
 {
     private readonly ProjectStore projectStore = new();
     private bool restoringProject;
+    internal bool IsRestoringCommonPresentation => restoringProject || restoringWorkbench;
     private long projectRevision;
     private CancellationTokenSource? projectCancellation;
     public string? ProjectPath { get; private set; }
@@ -148,7 +149,7 @@ public sealed partial class MainWindowViewModel
         catch (OperationCanceledException) { StatusText = "已取消打开工程，当前数据保持不变。"; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or ArgumentException or NotSupportedException)
         { ErrorMessage = "无法打开工程：" + error.Message; StatusText = "打开失败，当前工程和数据保持不变。"; }
-        finally { restoringWorkbench = false; activeReader?.Dispose(); projectCancellation = null; IsBusy = false; }
+        finally { restoringWorkbench = false; Changed(nameof(CommonCurrent)); activeReader?.Dispose(); projectCancellation = null; IsBusy = false; }
         return false;
     }
 
@@ -207,7 +208,7 @@ public sealed partial class MainWindowViewModel
             ProjectPath = path; ProjectRequiresSaveAs = false; IsDirty = false; projectRevision++;
             ErrorMessage = ""; RefreshProjectState();
         }
-        finally { restoringProject = false; }
+        finally { restoringProject = false; if (!restoringWorkbench) Changed(nameof(CommonCurrent)); }
     }
 
     private void RestoreMeasurementData(MeasurementData project)

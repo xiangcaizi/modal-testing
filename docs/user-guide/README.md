@@ -1,6 +1,8 @@
 # 用户说明
 
-当前版本 **0.78.12** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、复制及导出操作；单条与共同方法均恢复保存时的查看位置，单条各方法的会话设置独立保留。对应图解资料包含 52 页分步说明、48 张实际页面框选截图及练习。工程格式 v42，旧工程读取后另存新版。下面提供同版本的公开下载链接，本地资料位于 `artifacts/user-manual/0.78.12-release/`。
+本地源码及图解资料已更新到 **0.78.13**，统一共同模态三种方法的联动窗口与导出入口，见[更新说明](../releases/0.78.13.md)。本地资料位于 `artifacts/user-manual/0.78.13-release/`；下面公开下载仍为 0.78.12。
+
+当前公开版本 **0.78.12** 已统一[选择模态](modal-selection.md)、精修查看、逐阶范围错误提示、复制及导出操作；单条与共同方法均恢复保存时的查看位置，单条各方法的会话设置独立保留。对应图解资料包含 52 页分步说明、48 张实际页面框选截图及练习。工程格式 v42，旧工程读取后另存新版。下面提供同版本的公开下载链接，本地资料位于 `artifacts/user-manual/0.78.12-release/`。
 
 - [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.12/ModalTesting-0.78.12-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
 - [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.12)：选择 Windows x64 软件包。

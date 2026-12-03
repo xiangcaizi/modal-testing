@@ -94,6 +94,7 @@ public sealed partial class SignalWorkflowTests
             var project = files.Path("invalid.mtproj"); Assert.True(await model.SaveProjectAsync(project), model.ErrorMessage);
             var json = JsonNode.Parse(await File.ReadAllTextAsync(project))!;
             var old = json.DeepClone(); old["version"] = 18;
+            old["workbench"]!.AsObject().Remove("singleAnalysis"); old["workbench"]!.AsObject().Remove("commonMethod");
             await File.WriteAllTextAsync(files.Path("bad-old.mtproj"), old.ToJsonString());
             Assert.False(await model.OpenProjectAsync(files.Path("bad-old.mtproj")));
             old["workbench"]!.AsObject().Remove("background");

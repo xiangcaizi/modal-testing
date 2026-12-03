@@ -47,7 +47,7 @@ internal static partial class Program
             Require(shapes.Columns[0].IsFrozen && shapes.Columns[0].ActualWidth >= 140, "Shape identity column is not readable");
         }
         // A real shared viewer exercises selectors, mode marking, export routing and small-window layout.
-        var gallery = new ModalComparisonWindow(new LocalSharedComparisonModel(vm)) { Owner = window };
+        var gallery = new ModalComparisonWindow(new CommonComparisonModel(vm)) { Owner = window };
         PrepareOffscreen(gallery); gallery.Show();
         try
         {

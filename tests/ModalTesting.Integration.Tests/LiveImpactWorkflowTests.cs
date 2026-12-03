@@ -53,6 +53,7 @@ public sealed partial class SignalWorkflowTests
             Assert.True(reopened.FrequencyTransferEditor!.HasResults); Assert.Equal(3, reopened.FrequencyTransferEditor.ImpactReview!.AcceptedCount);
             var legacy = JsonNode.Parse(await File.ReadAllTextAsync(files.Path("live.mtproj")))!;
             legacy["version"] = 31; legacy["workbench"]!.AsObject().Remove("liveImpact");
+            legacy["workbench"]!.AsObject().Remove("singleAnalysis"); legacy["workbench"]!.AsObject().Remove("commonMethod");
             await File.WriteAllTextAsync(files.Path("legacy.mtproj"), legacy.ToJsonString());
             Assert.True(await reopened.OpenProjectAsync(files.Path("legacy.mtproj")), reopened.ErrorMessage);
             Assert.True(reopened.ProjectRequiresSaveAs); Assert.False(reopened.IsLiveImpactMode); Assert.Equal(0, restoreHardware.OpenCalls);

@@ -21,7 +21,7 @@ public sealed partial class SharedModalWorkflowTests
     public async Task LocalSharedViewerUsesExistingSignedResultsAndRoundTripsWithoutChangingExports(bool spectral)
     {
         var vm = await Open(spectral, result: true); var result = vm.SharedModal!;
-        using var gallery = new LocalSharedComparisonModel(vm);
+        using var gallery = new CommonComparisonModel(vm);
         Assert.Equal(result.Channels.Count, gallery.Cards.Count); Assert.Single(gallery.Results);
         Assert.False(gallery.CanCompareOriginal);
         foreach (var card in gallery.Cards)
@@ -94,7 +94,7 @@ public sealed partial class SignalWorkflowTests
             var text = ResultTableCopy.SelectedText(grid);
             Assert.StartsWith("频率 Hz\t阻尼 %", text); Assert.Contains(row.FrequencyHz.ToString("R", CultureInfo.InvariantCulture), text);
             Assert.Equal(DataGridSelectionUnit.Cell, grid.SelectionUnit);
-            using var gallery = new LocalSharedComparisonModel(vm);
+            using var gallery = new CommonComparisonModel(vm);
             gallery.SelectedModeKey = "1"; await Idle();
             Assert.Same(vm.SharedModes[0], grid.CurrentCell.Item); Assert.Equal(text, ResultTableCopy.SelectedText(grid));
             var sort = ResultTableSort.Enable(grid); sort.Sort(grid.Columns[1], false); sort.Sort(grid.Columns[1], false);

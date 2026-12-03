@@ -215,7 +215,7 @@ public sealed class WindowConstructionTests
             var path = System.IO.Path.Combine(directory, "result.mtproj");
             await new ModalTesting.Storage.Projects.ProjectStore().SaveFileAsync(path,
                 new(items, items[2].Definition.Id, sharedModal: ModalTesting.TestSupport.SharedModalFixture.Exact(items)));
-            var model = new MainWindowViewModel(); var view = new SharedModalView { DataContext = model };
+            var model = new MainWindowViewModel(); var view = new LocalSharedResultPanel { DataContext = model };
             view.Measure(new Size(900, 600)); view.Arrange(new Rect(0, 0, 900, 600));
             Assert.True(await model.OpenProjectAsync(path), model.ErrorMessage);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

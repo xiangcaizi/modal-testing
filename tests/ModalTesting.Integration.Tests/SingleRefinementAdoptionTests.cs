@@ -186,7 +186,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
     public void Dispose() => Directory.Delete(directory, true);
     private static void RemoveCurrentResult(System.Text.Json.Nodes.JsonNode node)
     {
-        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
+        if(node is System.Text.Json.Nodes.JsonObject obj) { obj.Remove("currentResult"); obj.Remove("singleAnalysis"); obj.Remove("commonMethod"); foreach(var child in obj.ToArray()) if(child.Value is not null) RemoveCurrentResult(child.Value); }
         else if(node is System.Text.Json.Nodes.JsonArray array) foreach(var child in array) if(child is not null) RemoveCurrentResult(child);
     }
 }

@@ -158,6 +158,7 @@ public sealed class PolyreferenceWorkflowTests : IDisposable
     {
         var vm = await Scan(true); Assert.True(await vm.SaveProjectAsync(ProjectPath));
         var json = JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!; json["version"] = 23; json.AsObject().Remove("polyreference");
+        json["workbench"]!.AsObject().Remove("singleAnalysis"); json["workbench"]!.AsObject().Remove("commonMethod");
         var legacy = Path.Combine(directory, "legacy.mtproj"); await File.WriteAllTextAsync(legacy, json.ToJsonString()); var bytes = await File.ReadAllBytesAsync(legacy);
         Assert.True(await vm.OpenProjectAsync(legacy), vm.ErrorMessage); Assert.Null(vm.Polyreference); Assert.False(vm.UsePolyreference); Assert.True(vm.ProjectRequiresSaveAs);
         Assert.Equal("12", vm.PolyHighDegree); Assert.Empty(vm.PolyCandidates); Assert.Null(vm.PolyFitPlot);

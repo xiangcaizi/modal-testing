@@ -178,7 +178,7 @@ public sealed partial class MainWindowViewModel
         }
         if (rebuildCurves) RebuildSharedCurve();
         else foreach (var plot in new[] { SharedFitPlot, SharedResidualPlot }.OfType<PlotModel>())
-            ModalResultPlots.MarkMode(plot, selectedSharedMode is { } row ? LocalSharedComparisonModel.Mode(row) : null);
+            ModalResultPlots.MarkMode(plot, selectedSharedMode is { } row ? LocalSharedPresentation.Mode(row) : null);
         RefreshStructure();
         foreach (var name in new[] { nameof(SharedShapeRows), nameof(SharedShapeNote), nameof(SharedShapePlot) }) Changed(name);
     }
@@ -191,8 +191,8 @@ public sealed partial class MainWindowViewModel
         if (SharedModal is { } r && selectedSharedMode is { } mode && selectedSharedPoint is { } point)
         {
             var index = r.Input.Channels.ToList().FindIndex(c => c.Definition.Id == point.Id);
-            var snapshot = LocalSharedComparisonModel.CreateSnapshot(r);
-            var selected = LocalSharedComparisonModel.Mode(mode);
+            var snapshot = LocalSharedPresentation.CreateSnapshot(r);
+            var selected = LocalSharedPresentation.Mode(mode);
             SharedFitPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected);
             SharedResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected, residual: true);
             sharedLocalLinked = new([SharedFitPlot, SharedResidualPlot], r.Input.MinimumHz, r.Input.MaximumHz);

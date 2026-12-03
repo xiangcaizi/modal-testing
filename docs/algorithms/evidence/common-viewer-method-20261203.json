@@ -1,0 +1,56 @@
+{
+  "version": "0.78.13",
+  "projectFormat": 42,
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Local, shared-pole and matrix common methods use one current-result adapter and one owned viewer window. Project restoration publishes completed state to the viewer.",
+  "reproduction": {
+    "log": "artifacts/common-viewer-method-before.log",
+    "failuresBeforeFix": 2,
+    "finding": "The common viewer became empty when switching to an existing local result; the separate local viewer remained tied to the local result."
+  },
+  "integration": {
+    "suite": "ModalTesting.Integration.Tests (complete suite)",
+    "passed": 843,
+    "failed": 0,
+    "log": "artifacts/common-viewer-method-tests.log",
+    "coverage": [
+      "All three common methods in one engineering project, using original FRF and legacy H1 local inputs",
+      "Current curve channels, result and mode choices, local parameter semantics and available refinements",
+      "Displayed method determines export source; byte-identical parameter CSV before and after reopening",
+      "Reopening the same input preserves linked frequency zoom despite intermediate method restoration",
+      "Actual result buttons reuse one owned window; hidden export return, close and reopen",
+      "Empty method, clear result and new project remove old curves and disable export",
+      "Existing single-FRF, common, matrix, refinement, acquisition, signals and engineering project workflows"
+    ],
+    "fixtureMaintenance": "Legacy-format tests now remove newer singleAnalysis/commonMethod fields when deliberately downgrading generated files; the former local result-panel binding test targets the migrated LocalSharedResultPanel."
+  },
+  "build": { "warnings": 0, "errors": 0, "log": "artifacts/common-viewer-method-build.log" },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-130946/report.json",
+    "common": "artifacts/validation/common-current/20261203-130947/report.json",
+    "methodViewerWidths": [1200, 760],
+    "oneWindowAcrossMethods": true,
+    "currentExportSourceVerified": true,
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "path": "artifacts/user-manual/0.78.13-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "htmlAndLocalLinks": "passed",
+    "pdfTextAndBounds": "passed",
+    "renderedPageVisualReview": "passed",
+    "zipAndChecksums": "passed"
+  },
+  "limits": [
+    "Isolated generated data only; no real hardware or user measurement files accessed.",
+    "No solver, unit, sign, normalization, export semantics or engineering format changes.",
+    "Window zoom is session state, not persisted after closing the viewer.",
+    "Local build only; public GitHub release remains 0.78.12."
+  ]
+}
