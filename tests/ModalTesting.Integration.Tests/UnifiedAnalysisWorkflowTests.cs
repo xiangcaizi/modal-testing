@@ -129,8 +129,8 @@ public sealed partial class UnifiedAnalysisWorkflowTests : IDisposable
         Assert.True(double.IsNaN(preview.Points.Single(p => p.X == 121).Y));
         foreach (var method in vm.AnalysisMethods.Where(m => m.Kind != AnalysisFitKind.Advanced))
         {
-            vm.AnalysisMethod = method; vm.AnalysisSeeds = "120, 160"; await vm.RunAnalysisAsync();
-            Assert.True(vm.HasError); Assert.Contains("缺口", vm.ErrorMessage); Assert.False(vm.HasAnalysisResult); Assert.False(vm.IsDirty);
+            vm.AnalysisMethod = method; vm.AnalysisSeeds = "120, 160"; var dirtyBeforeFit = vm.IsDirty; await vm.RunAnalysisAsync();
+            Assert.True(vm.HasError); Assert.Contains("缺口", vm.ErrorMessage); Assert.False(vm.HasAnalysisResult); Assert.Equal(dirtyBeforeFit, vm.IsDirty);
         }
         vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
         Assert.False(vm.CanRunAnalysis); Assert.Null(vm.AdvancedModal);
@@ -164,7 +164,7 @@ public sealed partial class UnifiedAnalysisWorkflowTests : IDisposable
         Assert.Equal(vm.MultiMode!.Fit.Samples, copy.MultiMode!.Fit.Samples); Assert.Equal(2, copy.AnalysisRows.Count);
         copy.AnalysisMethod = copy.AnalysisMethods[0]; Assert.Single(copy.AnalysisRows);
         copy.AnalysisSource = copy.MultiSources[1]; Assert.InRange(Assert.Single(copy.AnalysisRows).FrequencyHz, 119.999, 120.001);
-        Assert.False(copy.IsDirty);
+        Assert.True(copy.IsDirty); // The selected source and method now form part of the saved work position.
     }
 
     [Fact]

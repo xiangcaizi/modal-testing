@@ -67,6 +67,7 @@ public sealed partial class CommonSearchWorkflowTests : IDisposable
         Assert.True(await vm.SaveProjectAsync(PathFor("version.mtproj")),vm.ErrorMessage);
         var json=JsonNode.Parse(await File.ReadAllTextAsync(PathFor("version.mtproj")))!;
         Assert.Equal(ProjectStore.FormatVersion,json["version"]!.GetValue<int>());json["version"]=39;
+        json["workbench"]!["singleAnalysis"] = null;
         await File.WriteAllTextAsync(PathFor("old.mtproj"),json.ToJsonString());
         await Assert.ThrowsAsync<FormatException>(()=>new ProjectStore().ReadFileAsync(PathFor("old.mtproj")));
         json[matrix?"polyreference":"advancedSharedModal"]=null;

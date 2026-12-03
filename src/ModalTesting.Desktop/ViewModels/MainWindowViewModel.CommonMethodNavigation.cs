@@ -69,6 +69,6 @@ public sealed partial class MainWindowViewModel
         foreach (var name in new[] { nameof(SharedSource), nameof(SharedMinimum), nameof(SharedMaximum),
             nameof(SharedReferenceConfirmed), nameof(MatrixConditionsConfirmed) }) Changed(name);
         NotifyCommonMethod(); RefreshSharedCommands();
-        if (HasMultipleCommonMethods) MarkWorkbenchChanged();
+        MarkWorkbenchChanged();
     }
 }

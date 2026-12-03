@@ -57,7 +57,8 @@ public sealed class SharedRealWorkflowTests : IDisposable
         var en = ExportCsv.Read(await File.ReadAllTextAsync(PathFor("english.csv")));
         Assert.Equal(rows[0].Number("频率 Hz"), en[0].Number("frequency_hz"));
         var json = JsonNode.Parse(await File.ReadAllTextAsync(PathFor("saved.mtproj")))!;
-        Assert.Equal(41, json["version"]!.GetValue<int>()); json["version"] = 40;
+        Assert.Equal(ProjectStore.FormatVersion, json["version"]!.GetValue<int>()); json["version"] = 40;
+        json["workbench"]!["singleAnalysis"] = null;
         await File.WriteAllTextAsync(PathFor("bad.mtproj"), json.ToJsonString());
         await Assert.ThrowsAsync<FormatException>(() => new ProjectStore().ReadFileAsync(PathFor("bad.mtproj")));
         json["advancedSharedModal"] = null;

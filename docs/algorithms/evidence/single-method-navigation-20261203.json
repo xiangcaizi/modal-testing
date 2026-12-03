@@ -1,0 +1,58 @@
+{
+  "version": "0.78.12",
+  "projectFormat": 42,
+  "date": "2026-12-03",
+  "status": "passed",
+  "scope": "Independent single-FRF method drafts and persisted per-measurement source/method navigation, including uncomputed common methods. Solvers, units and parameter semantics unchanged.",
+  "tests": {
+    "uniquePassed": 960,
+    "failed": 0,
+    "integration": {
+      "passed": 346,
+      "logs": ["artifacts/single-navigation-tests.log", "artifacts/single-navigation-missing-source.log"],
+      "note": "345 selected integration cases plus one subsequently added missing-source fallback case.",
+      "coverage": [
+        "Independent single, joint and advanced frequency/seed drafts per source and measurement",
+        "All three fitted results coexist; saving/reopening restores the selected method and byte-identical parameter CSV",
+        "Uncomputed methods remain empty rather than selecting another stored result",
+        "Original FRF and legacy H1 navigation; unavailable legacy source falls back to a visible choice",
+        "Clear result, delete measurement and new project",
+        "Common local, single-reference and multi-reference navigation with existing result and viewer coverage",
+        "CMIF-only inputs survive restoring an uncomputed common method",
+        "Legacy project upgrade and unchanged defaults for files without navigation"
+      ]
+    },
+    "storage": { "passed": 406, "log": "artifacts/single-navigation-storage.log" },
+    "core": { "passed": 208, "log": "artifacts/single-navigation-core.log" }
+  },
+  "build": { "warnings": 0, "errors": 0, "log": "artifacts/single-navigation-build.log" },
+  "ui": {
+    "single": "artifacts/validation/single-frf/20261203-121355/report.json",
+    "common": "artifacts/validation/common-current/20261203-121355/report.json",
+    "singleNavigationWidths": [1200, 760],
+    "savedMethodAndAppliedBandRestored": true,
+    "uncomputedCommonMethodRestored": true,
+    "csvBeforeAndAfterReopenIdentical": true,
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "path": "artifacts/user-manual/0.78.12-release",
+    "verification": "artifacts/user-manual/0.78.12-release/verification.json",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "htmlAndLocalLinks": "passed",
+    "pdfTextAndBounds": "passed",
+    "renderedPageVisualReview": "passed",
+    "zipAndChecksums": "passed"
+  },
+  "limits": [
+    "Generated isolated fixtures only; no hardware measurement or user-record modification.",
+    "Unsubmitted modal numeric text is session-only; reopening restores selected method and its applied calculation settings.",
+    "Project formats 1 through 42 are readable; older projects must be saved as a new file. Older programs cannot read format 42.",
+    "This version is local only; no GitHub push or release publication."
+  ]
+}

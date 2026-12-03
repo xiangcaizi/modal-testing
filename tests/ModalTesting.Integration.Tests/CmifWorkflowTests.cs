@@ -56,7 +56,9 @@ public sealed partial class CmifWorkflowTests : IDisposable
         var vm=await Calculate();Assert.True(await vm.SaveProjectAsync(ProjectPath));
         var copyPath=Path.Combine(directory,"copy.mtproj");Assert.True(await vm.SaveProjectAsync(copyPath),vm.ErrorMessage);
         Assert.NotNull((await new ProjectStore().ReadFileAsync(copyPath)).Cmif);
-        var json=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;json["version"]=22;json.AsObject().Remove("cmif");await File.WriteAllTextAsync(ProjectPath,json.ToJsonString());
+        var json=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;json["version"]=22;json.AsObject().Remove("cmif");
+        json["workbench"]!["singleAnalysis"] = null; json["workbench"]!["commonMethod"] = null;
+        await File.WriteAllTextAsync(ProjectPath,json.ToJsonString());
         var bytes=await File.ReadAllBytesAsync(ProjectPath);Assert.True(await vm.OpenProjectAsync(ProjectPath),vm.ErrorMessage);Assert.Null(vm.Cmif);Assert.True(vm.ProjectRequiresSaveAs);
         Assert.True(await vm.SaveProjectAsync(Path.Combine(directory,"upgrade.mtproj")),vm.ErrorMessage);Assert.Equal(bytes,await File.ReadAllBytesAsync(ProjectPath));
     }

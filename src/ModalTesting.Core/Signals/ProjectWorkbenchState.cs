@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ModalTesting.Core.Models;
 
 namespace ModalTesting.Core.Signals;
 
@@ -78,7 +79,7 @@ public sealed class ProjectWorkbenchState
 {
     public ProjectWorkbenchState(bool modalWorkflow, int page, int frequencySource, Guid? frequencyRecordId,
         IReadOnlyList<FrequencyAnalysisDraft> frequencyDrafts, IReadOnlyList<SignalPlotState> signalViews, SignalBackgroundState? background = null,
-        LiveImpactCaptureDraft? liveImpact = null, int? commonMethod = null)
+        LiveImpactCaptureDraft? liveImpact = null, int? commonMethod = null, IReadOnlyList<SingleAnalysisNavigation>? singleAnalysis = null)
     {
         if (commonMethod is < 0 or > 2 || page is < 0 or > 10 || frequencySource is < 0 or > 3 || frequencyDrafts is null || signalViews is null ||
             frequencyDrafts.Count > ProjectSignals.MaximumRecords || signalViews.Count > ProjectSignals.MaximumRecords ||
@@ -93,7 +94,14 @@ public sealed class ProjectWorkbenchState
         Background = background;
         liveImpact?.Validate(); LiveImpact = liveImpact;
         CommonMethod = commonMethod;
+        var navigation = singleAnalysis?.ToArray() ?? [];
+        if (navigation.Length > ModalProject.MaximumMeasurements || navigation.Any(n => n is null) ||
+            navigation.Select(n => n.MeasurementId).Distinct().Count() != navigation.Length)
+            throw new ArgumentException("单条模态分析的查看清单无效。");
+        foreach (var item in navigation) item.Validate();
+        SingleAnalysis = Array.AsReadOnly(navigation);
     }
+    public IReadOnlyList<SingleAnalysisNavigation> SingleAnalysis { get; }
     public int? CommonMethod { get; }
     public bool ModalWorkflow { get; }
     public int Page { get; }

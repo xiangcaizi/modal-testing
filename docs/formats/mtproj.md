@@ -2,7 +2,9 @@
 
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
-应用版本：0.78.0；写入工程格式版本：41，支持读取版本 1—41。
+应用版本：0.78.12；写入工程格式版本：42，支持读取版本 1—42。
+
+v42：可选 `workbench.singleAnalysis` 保存单条模态查看位置，每项为 `measurementId`、`source`（`MultiModeSource`）和 `method`（0 单模态、1 局部联合、2 高级识别）。至多 128 项，频响项 ID 必须存在且唯一，来源和方法须为合法枚举值；缺省或空清单沿用旧工程默认结果选择。它只保存导航，不保存未提交数值文本，不修改拟合结果。低于 v42 的工程不能携带该非空字段。`commonMethod` 继续使用既有字段，允许恢复尚未计算的方法。旧工程另存新版，原文件保留。
 
 v41：`advancedSharedModal.realRefinement` 保存单参考多响应实模态精修，算法 `simo-real-modal-variable-projection-user-bounds-v1`。复用已有精修数据结构与边界校验，额外要求留数实部为零、实贡献有限；与 `refinement` 复数结果分槽存储，禁止交叉算法。共享极点的 `currentResult=2` 必须有对应实模态结果。当前结果及命名分析版本均保存，不重新优化；共同归一化 m/c/k 与参与分量由已保存测量定义和系数派生。低于 v41 的工程（包括命名版本）拒绝携带该非空字段。
 

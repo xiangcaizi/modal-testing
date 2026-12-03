@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModel
     private MeasurementChoice? selectedMeasurement;
     private bool refreshingMeasurements;
     private sealed record MeasurementDrafts(MeasurementSetup Metadata, AcquisitionSetup Acquisition,
-        Dictionary<MultiModeSource, AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve,
+        Dictionary<(MultiModeSource Source, AnalysisFitKind Method), AnalysisDraft> Analysis, MultiSourceOption Source, AnalysisMethodOption Method, CurveOption Curve,
         SingleIdentificationDrafts Identification, RefinementDrafts Refinements);
     private readonly Dictionary<Guid, MeasurementDrafts> measurementDrafts = [];
     public IReadOnlyList<MeasurementChoice> Measurements { get; private set; } = [];
@@ -148,6 +148,7 @@ public sealed partial class MainWindowViewModel
             if (measurementDrafts.TryGetValue(measurement.Definition.Id, out var draft))
             {
                 MeasurementSetup = draft.Metadata; Setup = draft.Acquisition;
+                analysisDrafts.Clear();
                 foreach (var p in draft.Analysis) analysisDrafts[p.Key] = p.Value;
                 analysisSource = draft.Source; analysisMethod = draft.Method; analysisCurve = draft.Curve;
                 NotifyAnalysisDraft(); Changed(nameof(AnalysisCurve)); RefreshAnalysisInput(); RefreshAnalysisState();

@@ -64,6 +64,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
     public async Task LegacyScanNeedsExplicitAssessmentAndCancelledAssessmentPreservesIt()
     {
         var vm=await Scan();Assert.True(await vm.SaveProjectAsync(ProjectPath));var json=JsonNode.Parse(await File.ReadAllTextAsync(ProjectPath))!;
+        json["workbench"]!["singleAnalysis"] = null; json["workbench"]!["commonMethod"] = null;
         json["version"]=21;json["advancedSharedModal"]!.AsObject().Remove("currentResult");json["advancedSharedModal"]!.AsObject().Remove("consistency");await File.WriteAllTextAsync(ProjectPath,json.ToJsonString());
         var legacyBytes=await File.ReadAllBytesAsync(ProjectPath);var legacy=new MainWindowViewModel();Assert.True(await legacy.OpenProjectAsync(ProjectPath),legacy.ErrorMessage);
         Assert.Null(legacy.AdvancedSharedModal!.Consistency);Assert.False(legacy.SuggestSharedAdvancedCommand.CanExecute(null));

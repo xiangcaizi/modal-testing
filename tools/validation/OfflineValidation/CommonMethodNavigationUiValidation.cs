@@ -80,6 +80,9 @@ internal static partial class Program
             Require(choice.Items.Count == 0 && choice.SelectedIndex == -1 && linked.Model.Cards.Count == 0, "Uncomputed method shows an old result");
             shot = Path.Combine(output, "method-navigation-empty-viewer.png");
             await RenderVersionWindow(linked, shot, 760, 600); images.Add(shot);
+            Require(await vm.SaveProjectAsync(path) && await vm.OpenProjectAsync(path), vm.ErrorMessage);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Require(vm.CommonMethod.Id == 0 && method.SelectedIndex == 0 && linked.Model.Cards.Count == 0, "Reopening replaced the selected uncomputed common method");
             method.SelectedItem = vm.CommonMethods[2]; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(choice.SelectedIndex >= 0 && linked.Model.Cards.Count == matrix.Measurements.Count, "Returning failed to restore the current result");
         }

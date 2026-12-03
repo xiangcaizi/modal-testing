@@ -52,7 +52,10 @@ public sealed class ModalProject
         SignalSensors = signalSensors ?? ModalTesting.Core.Signals.SignalSensorCatalog.FromSetup(signalSetup);
         SignalSensors.ValidateBindings(signalSetup);
         Signals = signals;
-        workbench?.Validate(signals); Workbench = workbench;
+        workbench?.Validate(signals);
+        if (workbench?.SingleAnalysis.Any(n => !items.Any(m => m.Definition.Id == n.MeasurementId)) == true)
+            throw new ArgumentException("单条模态查看位置引用了不存在的频响项。");
+        Workbench = workbench;
         Measurements = Array.AsReadOnly(items); Cmp = cmp; SelectedModeNumber = selectedModeNumber; VoltageRecord = voltageRecord;
     }
 

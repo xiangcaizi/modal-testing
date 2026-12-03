@@ -27,16 +27,16 @@ public sealed partial class MainWindowViewModel
     {
         public string Minimum = minimum, Maximum = maximum, Seeds = "";
     }
-    private readonly Dictionary<MultiModeSource, AnalysisDraft> analysisDrafts = new()
+    private readonly Dictionary<(MultiModeSource Source, AnalysisFitKind Method), AnalysisDraft> analysisDrafts = new()
     {
-        [MultiModeSource.ImportedFrf] = new("", ""), [MultiModeSource.ImpactSpectra] = new("100", "140")
+        [(MultiModeSource.ImportedFrf, AnalysisFitKind.Single)] = new("", ""), [(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single)] = new("100", "140")
     };
     private MultiSourceOption analysisSource = new(MultiModeSource.ImportedFrf, "当前频响项");
     private AnalysisMethodOption analysisMethod = new(AnalysisFitKind.Single, "单模态（1 阶）");
     private CurveOption analysisCurve = new(CurveKind.Magnitude, "幅值");
     private bool analysisInitialized, analysisPreviewExpanded = true;
     private double analysisPreviewMinimum, analysisPreviewMaximum;
-    private AnalysisDraft CurrentAnalysisDraft => analysisDrafts[AnalysisSource.Kind];
+    private AnalysisDraft CurrentAnalysisDraft => GetAnalysisDraft(AnalysisSource.Kind, AnalysisMethod.Kind);
     public IReadOnlyList<AnalysisMethodOption> AnalysisMethods { get; } =
         [new(AnalysisFitKind.Single, "单模态（1 阶）"), new(AnalysisFitKind.Joint, "多模态（2—4 阶）"), new(AnalysisFitKind.Advanced, "高级识别 · 稳定图")];
     public MultiSourceOption AnalysisSource
@@ -44,14 +44,22 @@ public sealed partial class MainWindowViewModel
         get => analysisSource;
         set
         {
-            if (IsBusy || value is null || !MultiSources.Contains(value) || !Set(ref analysisSource, value)) return;
-            NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState();
+            if (IsBusy || value is null || !MultiSources.Contains(value) || analysisSource == value) return;
+            analysisSource = value;
+            NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState(); MarkWorkbenchChanged();
         }
     }
     public AnalysisMethodOption AnalysisMethod
     {
         get => analysisMethod;
-        set { if (!IsBusy && value is not null && AnalysisMethods.Contains(value) && Set(ref analysisMethod, value)) RefreshAnalysisState(); }
+        set
+        {
+            if (IsBusy || value is null || !AnalysisMethods.Contains(value) || analysisMethod == value) return;
+            var leaving = CurrentAnalysisDraft;
+            GetAnalysisDraft(AnalysisSource.Kind, value.Kind, leaving);
+            analysisMethod = value;
+            NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState(); MarkWorkbenchChanged();
+        }
     }
     public string AnalysisMinimum { get => CurrentAnalysisDraft.Minimum; set { if (!IsBusy && CurrentAnalysisDraft.Minimum != value) { CurrentAnalysisDraft.Minimum = value; Changed(); RefreshAnalysisCommands(); } } }
     public string AnalysisMaximum { get => CurrentAnalysisDraft.Maximum; set { if (!IsBusy && CurrentAnalysisDraft.Maximum != value) { CurrentAnalysisDraft.Maximum = value; Changed(); RefreshAnalysisCommands(); } } }
@@ -237,16 +245,25 @@ public sealed partial class MainWindowViewModel
     private void ResetImportedAnalysis()
     {
         if (!analysisInitialized) return;
-        analysisDrafts[MultiModeSource.ImportedFrf] = new(StartFrequency, EndFrequency);
+        foreach (var key in analysisDrafts.Keys.Where(k => k.Source == MultiModeSource.ImportedFrf).ToArray()) analysisDrafts.Remove(key);
+        analysisDrafts[(MultiModeSource.ImportedFrf, analysisMethod.Kind)] = new(StartFrequency, EndFrequency);
         analysisSource = MultiSources[0]; NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState(); AnalysisPreviewExpanded = true;
     }
 
     private void RestoreAnalysisWorkspace()
     {
-        analysisDrafts[MultiModeSource.ImportedFrf] = new(StartFrequency, EndFrequency);
-        analysisDrafts[MultiModeSource.ImpactSpectra] = new(SpectralFitMinimum, SpectralFitMaximum);
+        analysisDrafts.Clear();
         analysisCurve = SelectedCurve;
-        if (AdvancedModal is not null) ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
+        if (CurrentMeasurement is { } definition && savedSingleNavigation.TryGetValue(definition.Id, out var navigation))
+        {
+            var source = navigation.Source == MultiModeSource.ImpactSpectra && !HasSpectra ? MultiModeSource.ImportedFrf : navigation.Source;
+            analysisSource = MultiSources.Single(s => s.Kind == source);
+            analysisMethod = AnalysisMethods.Single(m => (int)m.Kind == navigation.Method);
+            if (HasAdvancedScan || AnalysisSingle is not null || AnalysisJoint is not null)
+                ShowAnalysisResult(analysisSource.Kind, analysisMethod.Kind);
+            else { NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState(); AnalysisPreviewExpanded = true; }
+        }
+        else if (AdvancedModal is not null) ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Advanced);
         else if (MultiMode is { } joint) ShowAnalysisResult(joint.Source, AnalysisFitKind.Joint);
         else if (SpectralFit is not null) ShowAnalysisResult(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single);
         else if (FitResult is not null) ShowAnalysisResult(MultiModeSource.ImportedFrf, AnalysisFitKind.Single);

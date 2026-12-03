@@ -173,6 +173,8 @@ public sealed partial class MainWindowViewModel
                 nameof(ModalSourcePath), nameof(ModalSummary), nameof(ModalUnitSummary) }) Changed(name);
             SelectedMode = project.SelectedModeNumber is { } number ? ModalRows[number - 1] : null;
             measurements.Clear(); measurements.AddRange(project.Measurements); measurementDrafts.Clear(); commonInputDrafts.Clear();
+            savedSingleNavigation.Clear();
+            foreach (var navigation in project.Workbench?.SingleAnalysis ?? []) savedSingleNavigation.Add(navigation.MeasurementId, navigation);
             RestoreProjectSignalList(project.Signals);
             LoadMeasurement(project.SelectedMeasurement);
             RestoreVoltage(project.VoltageRecord);

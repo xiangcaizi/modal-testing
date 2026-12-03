@@ -91,7 +91,7 @@ public sealed partial class MainWindowViewModel
         var drafts = frequencyDrafts.Values.Select(editor => editor.CaptureDraft(ProjectSignalRecords.Single(r => r.Value.Record.Id == editor.Header.Id).Value.Record.Samples)).ToArray();
         return new(IsModalWorkflow, SelectedTab, (int)frequencySource, transferDraft?.Header.Id, drafts, signalPlotStates.Values.ToArray(), backgroundState,
             liveImpactDraft == new LiveImpactCaptureDraft() ? null : liveImpactDraft,
-            HasMultipleCommonMethods ? CommonMethod.Id : null);
+            CommonMethod.Id, SnapshotSingleNavigation());
     }
     private void ClearWorkbenchDrafts()
     {
@@ -119,9 +119,9 @@ public sealed partial class MainWindowViewModel
             if (state.CommonMethod is { } method)
             {
                 usePolyreference = method == 2; useSharedAdvanced = method == 1;
-                if (method == 1) RestoreSharedAdvanced(AdvancedSharedModal);
-                else if (method == 2) RestorePolyreference(Polyreference);
-                else RestoreSharedModal(SharedModal);
+                if (method == 1 && AdvancedSharedModal is not null) RestoreSharedAdvanced(AdvancedSharedModal);
+                else if (method == 2 && Polyreference is not null) RestorePolyreference(Polyreference);
+                else if (method == 0 && SharedModal is not null) RestoreSharedModal(SharedModal);
                 NotifyCommonMethod();
                 CommonWorkflowStep = HasCommonCurrent || UseSharedLocal && HasSharedModal ? 2 : 0;
             }
