@@ -53,6 +53,7 @@ public sealed partial class CommonCurrentWorkflowTests
                     var zoom = viewer.FrequencyRange;
                     var pagePlot = method == 0 ? vm.SharedFitPlot! : vm.CommonFitPlot!;
                     pagePlot.Axes[0].Zoom(range.Low + 2, range.High - 2);
+                    pagePlot.Axes[1].Zoom(-.0007, .0009);
                     var selectedMode = viewer.SelectedModeKey;
                     var selectedChannel = method == 0 ? vm.SelectedSharedPoint!.Id : vm.CommonChannelId;
                     Assert.True(await vm.SaveProjectAsync(path), vm.ErrorMessage);
@@ -63,6 +64,8 @@ public sealed partial class CommonCurrentWorkflowTests
                     pagePlot = method == 0 ? vm.SharedFitPlot! : vm.CommonFitPlot!;
                     ((IPlotModel)pagePlot).Update(true);
                     Assert.Equal(range.Low + 2, pagePlot.Axes[0].ActualMinimum, 8);
+                    Assert.Equal(-.0007, pagePlot.Axes[1].ActualMinimum);
+                    Assert.Equal(.0009, pagePlot.Axes[1].ActualMaximum);
                     Assert.Equal(range.High - 2, pagePlot.Axes[0].ActualMaximum, 8);
                     Assert.Equal(viewer.SelectedMode!.FrequencyHz, Assert.Single(pagePlot.Annotations.OfType<LineAnnotation>(), a => Equals(a.Tag, "result-mode")).X);
                     if (method != 0) Assert.All(vm.CommonComponents, component => Assert.Equal(viewer.SelectedMode.Number, component.Number));

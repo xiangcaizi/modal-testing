@@ -29,7 +29,7 @@
       <TextBlock Text="频响项" VerticalAlignment="Center" Margin="0,0,8,8" />
       <ComboBox x:Name="PointSelector" ItemsSource="{Binding SharedPoints}" SelectedItem="{Binding SelectedSharedPoint}" DisplayMemberPath="Name" Width="230" Margin="0,0,12,8" AutomationProperties.Name="查看局部共同模态频响" />
       <ComboBox x:Name="CurveSelector" ItemsSource="{Binding PolyCurveChoices}" SelectedItem="{Binding SharedLocalCurve}" Width="110" Margin="0,0,12,8" AutomationProperties.Name="局部共同模态曲线形式" />
-      <Button x:Name="ResetZoom" Content="重置缩放" Command="{Binding ResetSharedLocalZoomCommand}" Margin="0,0,12,8" ToolTip="恢复本条频响与残差的完整频段和各自纵轴范围。" />
+      <Button x:Name="ResetZoom" Content="重置缩放" Command="{Binding ResetSharedLocalZoomCommand}" Margin="0,0,12,8" ToolTip="恢复完整频段，并清除各频响、各曲线形式和残差的手动纵轴范围。" />
      </WrapPanel>
      <oxy:PlotView x:Name="FitPlot" Model="{Binding SharedFitPlot}" Height="300" />
      <Expander Header="残差曲线"><oxy:PlotView x:Name="ResidualPlot" Model="{Binding SharedResidualPlot}" Height="220" /></Expander>

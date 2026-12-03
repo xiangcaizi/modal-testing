@@ -1,0 +1,71 @@
+{
+  "version": "0.78.16",
+  "date": "2026-12-03",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "finding": "The main single, shared, matrix and local-fit pages lost manual vertical zoom when changing curve form, unlike the linked plot window.",
+  "beforeFix": {
+    "failed": 5,
+    "passed": 0,
+    "log": "artifacts/modal-page-zoom-before.log"
+  },
+  "implementation": {
+    "sharedComponent": "ModalVerticalViews",
+    "keys": "Input identity, channel identifier and curve quantity; residual magnitude has its own quantity key.",
+    "automaticRanges": "Only explicit axis changes are retained; automatic limits remain automatic.",
+    "reset": "Axis reset clears one quantity. View reset also clears hidden forms and channels.",
+    "reopen": "Restore the captured session state only when the final input identity agrees."
+  },
+  "integrationTests": {
+    "passed": 865,
+    "failed": 0,
+    "skipped": 0,
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "log": "artifacts/modal-page-zoom-full-tests.log",
+    "newCases": 10,
+    "coverage": [
+      "Single original, complex and real refinement; shared original, complex and real refinement; matrix original and real refinement; local single and common fits.",
+      "Separate magnitude/phase/residual ranges, independent channels and detached old axes.",
+      "Overlay, result switch and removal, saved project reopen, identical curve CSV before and after viewing changes.",
+      "Individual axis reset, global reset including hidden forms/channels, and empty/new project state.",
+      "Additional main-page ordinate assertions in multi-method common project reopen tests."
+    ]
+  },
+  "actualWpfUi": {
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "single": {
+      "status": "passed",
+      "screenshots": 129,
+      "report": "artifacts/validation/single-frf/20261203-141502/report.json"
+    },
+    "common": {
+      "status": "passed",
+      "screenshots": 228,
+      "report": "artifacts/validation/common-current/20261203-141502/report.json"
+    },
+    "newChecks": "Five main-page paths use actual curve and channel selectors and reset buttons, rendering retained magnitude and phase ranges at 960x700 and 760x600.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "root": "artifacts/user-manual/0.78.16-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "generatedFromCurrentWpf": true,
+    "relocatedProjectChecks": "passed",
+    "numericAnswers": "passed",
+    "pdfTextAndBounds": "passed",
+    "zipAndChecksums": "passed",
+    "htmlLinksAndImageViewer": "passed",
+    "renderedPageReview": "All 52 pages reviewed in contact sheets; changed page 27 inspected separately."
+  },
+  "limits": [
+    "Generated fixtures and isolated offscreen windows only; no hardware or user measurement verification.",
+    "Main page and linked window retain independent view ranges; these ranges are not serialized into project files.",
+    "Algorithms, units, signs, normalization and export parameter meanings are unchanged.",
+    "Local build only; public GitHub release attachments remain at 0.78.12."
+  ]
+}

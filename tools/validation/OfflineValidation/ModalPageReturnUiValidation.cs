@@ -49,6 +49,7 @@ internal static partial class Program
             var shot = Path.Combine(output, $"{prefix}-page-return-{width}.png");
             await RenderVersionWindow(owner, shot, width, width == 760 ? 600 : 700); images.Add(shot);
         }
+        await ValidateModalPageZoom(vm, owner, view, path, output, images);
         if (path < 3)
         {
             var selector = single ? Descendants(view).OfType<ComboBox>().Single(c => c.GetBindingExpression(ItemsControl.ItemsSourceProperty)?.ParentBinding.Path.Path == "SingleModalResults") :

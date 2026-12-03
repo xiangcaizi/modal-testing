@@ -39,6 +39,7 @@ public sealed partial class MainWindowViewModel
     private string sharedLocalCurve = "幅值";
     private string? sharedPlotFingerprint;
     private LinkedFrequencyPlots? sharedLocalLinked;
+    private readonly ModalVerticalViews sharedLocalVerticalViews = new();
     public string SharedLocalCurve { get => sharedLocalCurve; set { if (PolyCurveChoices.Contains(value) && Set(ref sharedLocalCurve, value)) RebuildSharedCurve(); } }
     public SharedModalResult? SharedModal { get; private set; }
     public bool HasSharedModal => SharedModal is not null;
@@ -87,7 +88,7 @@ public sealed partial class MainWindowViewModel
         ClearSharedCommand = new(() => { SharedModal = null; RefreshSharedResult(); MarkProjectChanged(); }, () => !IsBusy && HasSharedModal);
         ExportSharedCommand = new(() => PrepareSharedExport(), () => !IsBusy && HasSharedModal);
         ExportSharedShapesCommand = new(() => PrepareSharedExport(ExportContent.Shapes), () => !IsBusy && HasSharedModal);
-        ResetSharedLocalZoomCommand = new(() => sharedLocalLinked?.Reset(), () => sharedLocalLinked is not null);
+        ResetSharedLocalZoomCommand = new(() => { sharedLocalVerticalViews.Reset(); sharedLocalLinked?.Reset(); }, () => sharedLocalLinked is not null);
         SelectAllSharedCommand = new(() => { foreach (var item in SharedSelections) item.IsSelected = true; }, () => !IsBusy);
         sharedInitialized = true; RefreshSharedSelections(reset: true); RefreshSharedResult();
     }
@@ -197,6 +198,7 @@ public sealed partial class MainWindowViewModel
     private void RebuildSharedCurve()
     {
         var range = SharedModal?.Input.Fingerprint == sharedPlotFingerprint ? sharedLocalLinked?.Range : null;
+        sharedLocalVerticalViews.BeginUpdate(SharedModal is { } current ? (current.Input.Fingerprint, current.Input.MinimumHz, current.Input.MaximumHz) : null);
         sharedLocalLinked?.Dispose(); sharedLocalLinked = null;
         sharedPlotFingerprint = SharedModal?.Input.Fingerprint;
         SharedFitPlot = SharedResidualPlot = null;
@@ -207,6 +209,8 @@ public sealed partial class MainWindowViewModel
             var selected = LocalSharedPresentation.Mode(mode);
             SharedFitPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected);
             SharedResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[index], SharedLocalCurve, selected, residual: true);
+            sharedLocalVerticalViews.Attach(point.Id, SharedLocalCurve, SharedFitPlot);
+            sharedLocalVerticalViews.Attach(point.Id, "残差幅值", SharedResidualPlot);
             sharedLocalLinked = new([SharedFitPlot, SharedResidualPlot], r.Input.MinimumHz, r.Input.MaximumHz);
             if (range is { } limits) sharedLocalLinked.SetRange(limits.Low, limits.High);
         }

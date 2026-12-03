@@ -79,6 +79,7 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
         LocateModeCommand = new(LocateMode, () => HasViewRange && SelectedMode is { } m &&
             double.IsFinite(m.FrequencyHz) && m.FrequencyHz >= snapshot!.MinimumHz && m.FrequencyHz <= snapshot.MaximumHz);
         Source.PropertyChanged += SourceChanged;
+        verticalViews.Changed += UpdateOrdinateMargins;
     }
     protected abstract void SourceChanged(object? sender, PropertyChangedEventArgs e);
     protected abstract ModalPlotSnapshot? Snapshot();
@@ -93,8 +94,7 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     {
         var next = Snapshot();
         var sameInput = next is not null && snapshot?.Fingerprint == next.Fingerprint && snapshot.MinimumHz == next.MinimumHz && snapshot.MaximumHz == next.MaximumHz;
-        DetachVerticalViews();
-        if (!sameInput) verticalViews.Clear();
+        verticalViews.BeginUpdate(next is null ? null : (next.Fingerprint, next.MinimumHz, next.MaximumHz));
         // WPF keeps selection by item identity. Reuse unchanged choices across repeated source notifications.
         var results = ResultChoices().Select(r => Results.FirstOrDefault(old => old == r) ?? r).ToArray();
         var modes = ModeChoices().Select(m =>
@@ -142,7 +142,8 @@ public abstract partial class ModalComparisonModel : INotifyPropertyChanged, IDi
     protected void Notify(string name) => PropertyChanged?.Invoke(this, new(name));
     public void Dispose()
     {
-        Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots(); DetachVerticalViews();
-        viewHistory.Reset(null); verticalViews.Clear();
+        Source.PropertyChanged -= SourceChanged; ReleaseLinkedPlots();
+        verticalViews.Changed -= UpdateOrdinateMargins; verticalViews.Dispose();
+        viewHistory.Reset(null);
     }
 }

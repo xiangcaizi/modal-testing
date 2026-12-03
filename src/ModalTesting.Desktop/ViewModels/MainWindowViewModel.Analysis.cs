@@ -145,6 +145,7 @@ public sealed partial class MainWindowViewModel
         FullAnalysisRangeCommand = new(FullAnalysisRange, () => !IsBusy && HasAnalysisInput);
         ResetAnalysisZoomCommand = new(() =>
         {
+            singleVerticalViews.Reset();
             foreach (var plot in new[] { AnalysisInputPlot, AnalysisResultPlot, AnalysisResidualPlot, AdvancedStabilityPlot })
             { plot?.ResetAllAxes(); plot?.InvalidatePlot(false); }
         }, () => !IsBusy && HasAnalysisInput);
@@ -318,6 +319,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private LinkedFrequencyPlots? singleLinkedPlots;
+    private readonly ModalVerticalViews singleVerticalViews = new();
     private string? singlePlotIdentity;
     private void RefreshAnalysisState()
     {
@@ -327,6 +329,7 @@ public sealed partial class MainWindowViewModel
             ? $"{CurrentMeasurement?.Id}:{advanced.SourceFingerprint}:{advanced.Options.MinimumHz:R}:{advanced.Options.MaximumHz:R}"
             : LocalAnalysisSnapshot is { } local ? $"{local.Fingerprint}:{local.MinimumHz:R}:{local.MaximumHz:R}" : null;
         var range = identity is not null && identity == singlePlotIdentity ? singleLinkedPlots?.Range : null;
+        singleVerticalViews.BeginUpdate(identity);
         singleLinkedPlots?.Dispose(); singleLinkedPlots = null; singlePlotIdentity = identity;
         Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
@@ -354,6 +357,8 @@ public sealed partial class MainWindowViewModel
         UpdateLocalAnalysisModeMarkers();
         if (HasAnyReconstruction && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
         {
+            singleVerticalViews.Attach(CurrentMeasurement!.Id, AnalysisCurve.Label, fitPlot);
+            singleVerticalViews.Attach(CurrentMeasurement.Id, "残差幅值", residualPlot);
             singleLinkedPlots = new([fitPlot, residualPlot], low, high);
             if (range is { } r) singleLinkedPlots.SetRange(r.Low, r.High);
         }

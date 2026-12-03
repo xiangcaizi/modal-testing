@@ -99,6 +99,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 0.77.28 的 `ResultTableSort.Sort` 仅在用户排序操作中保存单元格的行对象与列引用，完成视图刷新后重新构造 `DataGridCellInfo`；不能重用含旧行索引的单元格结构。恢复只接受同一实例的仍存在行和可见列，不将选区缓存到下一套结果；整行选择表保留原行为。`ResultTableCopy` 在选区变化时清除旧状态提示。七种结果组合通过实际表头排序检查选中数据不变，并继续覆盖结果切换、移除、保存重开、CSV 一致；共同分量表增加同样检查。`ModalTableSelectionWorkflowTests` 覆盖未显示行、非连续选区、多列排序、列重排／隐藏、完整精度与空白单元格、主动清空、等值新对象替换及复制命令可用性。两套 WPF 入口在 `ModalTableSortUiValidation` 中检查实际表头操作、复制文本、状态和窄／宽窗口，不调用系统剪贴板。
 
+0.78.16 将主分析页与联动图窗的手动纵轴状态集中到 `ModalVerticalViews`，按输入、频响项和曲线量分别保留。默认自动范围不写入状态，残差始终使用独立的幅值键；重建前解除旧轴订阅，输入变化清空。单轴重置只清对应键，视图重置清理隐藏形式与通道。重开工程时先保存会话范围，恢复后仅在最终输入一致时回填，不增加工程字段。`ModalPageZoomWorkflowTests` 覆盖十种结果／路径组合、曲线与通道切换、精修移除、CSV 一致、重开与重置；多方法重开检查同步增加纵轴断言。两套 WPF 入口通过 `ModalPageZoomUiValidation` 检查实际选择器和按钮。证据见 [0.78.16 检查](algorithms/evidence/modal-page-zoom-20261203.json)。
+
 ## 工作区配置
 
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。

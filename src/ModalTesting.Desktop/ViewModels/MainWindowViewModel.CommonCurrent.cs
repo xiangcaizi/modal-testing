@@ -64,6 +64,7 @@ public sealed partial class MainWindowViewModel
     public PlotModel? CommonFitPlot { get; private set; }
     public PlotModel? CommonResidualPlot { get; private set; }
     private LinkedFrequencyPlots? commonLinkedPlots;
+    private readonly ModalVerticalViews commonVerticalViews = new();
     private string? commonPlotIdentity;
     internal CommonModalSnapshot? CommonOriginalSnapshot => !CanCompareCommonOriginal ? null : UsePolyreference
         ? CommonModalSnapshot.From(Polyreference!.WithCurrentResult(CommonModalResultKind.Original))
@@ -84,7 +85,7 @@ public sealed partial class MainWindowViewModel
         if (PrepareCommonExport()) SelectedExportContentKind = ExportContent.CommonShapes;
     }, () => !IsBusy && HasCommonCurrent);
     private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand, resetCommonZoomCommand;
-    public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => commonLinkedPlots?.Reset(), () => !IsBusy && HasCommonCurrent);
+    public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => { commonVerticalViews.Reset(); commonLinkedPlots?.Reset(); }, () => !IsBusy && HasCommonCurrent);
     public RelayCommand CommonIdentifyCommand => commonIdentifyCommand ??= new(() => CommonWorkflowStep = 1, () => true);
     public RelayCommand CommonResultsCommand => commonResultsCommand ??= new(() => CommonWorkflowStep = 2, () => true);
     public RelayCommand ExportCommonCurrentCommand => commonExportCommand ??= new(() => PrepareCommonExport(), () => !IsBusy && HasCommonCurrent);
@@ -131,6 +132,7 @@ public sealed partial class MainWindowViewModel
     {
         var identity = CommonCurrent is { } current ? $"{current.Fingerprint}:{current.MinimumHz:R}:{current.MaximumHz:R}" : null;
         var range = identity == commonPlotIdentity ? commonLinkedPlots?.Range : null;
+        commonVerticalViews.BeginUpdate(identity);
         commonLinkedPlots?.Dispose(); commonLinkedPlots = null; commonPlotIdentity = identity;
         CommonFitPlot = CommonResidualPlot = null;
         if (CommonChannel is { } channel && CommonCurrent is { } r)
@@ -139,6 +141,8 @@ public sealed partial class MainWindowViewModel
             CommonFitPlot = CommonModalPlots.Create(r, channel, CommonCurve, CommonMode, original);
             CommonFitPlot.Title = channel.Name + " · " + r.Label;
             CommonResidualPlot = CommonModalPlots.Create(r, channel, CommonCurve, CommonMode, original, residual: true);
+            commonVerticalViews.Attach(channel.Definition.Id, CommonCurve, CommonFitPlot);
+            commonVerticalViews.Attach(channel.Definition.Id, "残差幅值", CommonResidualPlot);
             commonLinkedPlots = new([CommonFitPlot, CommonResidualPlot], r.MinimumHz, r.MaximumHz);
             if (range is { } limits) commonLinkedPlots.SetRange(limits.Low, limits.High);
         }
