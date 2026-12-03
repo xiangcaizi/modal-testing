@@ -14,12 +14,12 @@ namespace ModalTesting.Desktop.ViewModels;
 
 public sealed record CommonMethodOption(int Id, string Label);
 public sealed record PolyreferenceCellRow(int Index, string Name, string Response, string Reference, double? ErrorPercent);
-public sealed class PolyreferenceCandidateRow(PolyreferencePole pole, bool included, Func<bool> editable, Action changed, int required = 2, PolyreferenceGroup? group = null) : INotifyPropertyChanged
+public sealed class PolyreferenceCandidateRow(PolyreferencePole pole, bool included, Func<bool> editable, Action changed, int required = 2, PolyreferenceGroup? group = null, Action<PolyreferenceCandidateRow>? selectionChanged = null) : INotifyPropertyChanged
 {
     private bool included = included;
     public PolyreferencePole Pole { get; } = pole;
     public PolyreferenceGroup? Group { get; } = group;
-    public bool Included { get => included; set { if (editable() && included != value) { included = value; PropertyChanged?.Invoke(this, new(nameof(Included))); changed(); } } }
+    public bool Included { get => included; set { if (editable() && included != value) { included = value; PropertyChanged?.Invoke(this, new(nameof(Included))); selectionChanged?.Invoke(this); changed(); } } }
     public double DampingPercent => Pole.DampingRatio * 100;
     public string State => Pole.RepeatedCluster ? Group?.Recommended == true ? $"组联合连续 {Group.StableTransitions}/{required}" : "重复组 · 查看组依据" : Pole.StableTransitions > 0 ? $"连续 {Pole.StableTransitions}/{required} · {(Pole.StableTransitions >= required ? "达推荐门槛" : "待继续验证")}" : Pole.PreviousIndex is null ? "新候选" : "未联合通过";
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -103,7 +103,7 @@ public sealed partial class MainWindowViewModel
         $"已计算：{r.Scan.Input.Layout.Rows.Count} 响应 × {r.Scan.Input.Layout.Columns.Count} 参考 · {r.Scan.Input.MinimumHz:G8}—{r.Scan.Input.MaximumHz:G8} Hz · 多项式次数 {r.Scan.Options.MinimumDegree}—{r.Scan.Options.MaximumDegree}\n" +
         $"参考列奇异值比 {r.Scan.ReferenceSingularRatio:G4}（秩诊断，不是信噪比）。" + (r.Reconstruction is { } fit ? $"已重构 {fit.Selected.Count} 个候选；最大逐格相对误差 {100 * fit.RelativeErrors.Where(e => e is not null).DefaultIfEmpty().Max():G5}%。" : "尚未提交重构。") +
         "\n使用正轴 SI 矩阵，不独立归一化各条频响。稳定候选仍需检查激励、相干和重构质量。";
-    public string PolySelectionSummary => $"待重构勾选 {PolyCandidates.Count(r => r.Included)} 个；已重构 {PolyModes.Count} 个。勾选草稿不会替代已保存重构；建议每条稳定链只选一个代表。";
+    public string PolySelectionSummary => ModalCandidateSelection.Summary(PolyCandidates.Where(r => r.Included).Select(r => r.Pole.Key), PolyModes.Select(p => p.Key));
     public string PolyEvidence => Polyreference is not { } r ? "" : string.Join("\n", r.Scan.Orders.Select(o =>
         $"次数 {o.Degree}（伴随维度 {o.CompanionDimension}）：" + (o.Failure ?? $"保留 {o.Poles.Count} 个候选，有效秩 {o.EffectiveRank}，方程相对误差 {o.EquationRelativeError:G4}"))) +
         "\n" + string.Join("\n", r.Scan.Input.Measurements.SelectMany(m => m.Data.SignalTransfer?.Spectrum.Warnings.Select(w => m.Definition.Name + "：" + w) ?? []));
@@ -234,7 +234,7 @@ public sealed partial class MainWindowViewModel
         }
         PolyCandidates = result?.Scan.Poles.OrderBy(p => p.FrequencyHz).ThenBy(p => p.Degree).Select(p => new PolyreferenceCandidateRow(p,
             result.Reconstruction?.Selected.Any(s => s.Key == p.Key) == true, () => !IsBusy, PolySelectionChanged, result.Scan.Options.StableTransitions,
-            result.Scan.Groups.FirstOrDefault(g => g.Members.Contains(p.Key)))).ToArray() ?? [];
+            result.Scan.Groups.FirstOrDefault(g => g.Members.Contains(p.Key)), PolyPoleSelectionChanged)).ToArray() ?? [];
         polyCandidate = PolyCandidates.FirstOrDefault(r => r.Pole.Key == polyCandidate?.Pole.Key) ?? PolyCandidates.FirstOrDefault();
         polyGroup = PolyGroups.FirstOrDefault(g => g.Key == polyGroup?.Key) ?? PolyGroups.FirstOrDefault();
         RefreshPolyGroupView();
@@ -293,18 +293,17 @@ public sealed partial class MainWindowViewModel
                 var series = new ScatterSeries { Title = group.Key == 3 ? "组稳定候选" : group.Key == 2 ? "重复组待复核" : group.Key == 1 ? "稳定候选" : "待复核", MarkerType = group.Key >= 2 ? MarkerType.Diamond : group.Key == 1 ? MarkerType.Circle : MarkerType.Cross, MarkerSize = 4, MarkerFill = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue };
                 foreach (var r in group) series.Points.Add(new(r.Pole.FrequencyHz, r.Pole.Degree)); plot.Series.Add(series);
             }
-            var included = new ScatterSeries { Title = "已勾选", MarkerType = MarkerType.Square, MarkerSize = 7, MarkerFill = OxyColors.Transparent, MarkerStroke = OxyColors.DarkOrange, MarkerStrokeThickness = 2 };
-            foreach (var r in PolyCandidates.Where(r => r.Included)) included.Points.Add(new(r.Pole.FrequencyHz, r.Pole.Degree)); plot.Series.Add(included);
+            plot.Series.Add(ModalCandidateSelection.SelectedSeries(PolyCandidates.Where(r => r.Included).Select(r => (r.Pole.FrequencyHz, (double)r.Pole.Degree))));
             if (PolyCandidate?.Group is { } selectedGroup)
             {
                 var members = GroupChainMembers(selectedGroup);
-                var line = new LineSeries { Title = "当前组匹配链", Color = OxyColors.MediumPurple, MarkerType = MarkerType.Diamond, MarkerSize = 5 };
+                var line = new LineSeries { Title = "当前组匹配链", Color = OxyColor.Parse("#7549AC"), MarkerType = MarkerType.Diamond, MarkerSize = 5 };
                 foreach (var g in PolyGroups.Where(g => g.Members.Any(members.Contains)).OrderBy(g => g.Degree)) line.Points.Add(new(g.FrequencyHz, g.Degree));
                 plot.Series.Add(line);
             }
             else if (PolyCandidate is { } selected)
             {
-                var chain = new LineSeries { Title = "当前匹配链", Color = OxyColors.MediumPurple, StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 4 };
+                var chain = new LineSeries { Title = "当前匹配链", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5 };
                 var map = result.Scan.Poles.ToDictionary(p => p.Key); var p = selected.Pole; var values = new List<PolyreferencePole> { p };
                 while (p.PreviousIndex is { } i && map.TryGetValue($"{p.Degree - 2}:{i}", out p!)) values.Add(p);
                 p = selected.Pole;

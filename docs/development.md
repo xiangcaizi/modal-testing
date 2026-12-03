@@ -4,6 +4,8 @@
 
 ## 单条与共同模态同步维护
 
+0.78.3 的稳定图选择共用 `ModalCandidateSelection`、`PolePlotInteraction` 和 `CandidateInclusionTemplate`：点图切换选入、表格行仅查看；只沿扫描的前序链接替换普通链代表。矩阵重复组不进入普通链替换。统一的 `--modal-selection-ui` 检查三个实际入口在 1200×820／760×600 下的图点、复选框、拖动、滚动位置与绑定；同时运行下面的单条／共同当前结果检查和 `--polyreference-ui`。`ModalSelectionInteractionTests` 核对原结果、导出及保存重开，`ModalSelectionValidationWorkflowTests` 保留空选和重复组冲突检查。
+
 用户要求两边共用的操作同步优化；新增查看、复制、保存、导出或精修交互时，要一起检查单条和共同模块。仅输入组织、求解约束、模态分量／归一化与物理解释可以按模型类型不同。
 
 `ModalComparisonModel` 管理共用的曲线形式、选择显示、缩放与事件释放，`SingleComparisonModel`／`CommonComparisonModel` 只映射已计算结果；`ModalComparisonWindow` 是唯一联动窗口。`ModalResultPlots`、`LinkedFrequencyPlots` 和 `ResultTableCopy` 共用。模态下拉项保留未变化对象的身份，避免 WPF 重复更新集合后选择框空白。参数表和导出仍由各自领域模型提供，不在显示层重新拟合或归一化。

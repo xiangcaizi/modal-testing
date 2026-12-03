@@ -1,10 +1,10 @@
 # 用户说明
 
-当前版本 **0.78.2** 的入门说明已整理为图解资料包：48 页分步说明、44 张实际页面框选截图，以及可直接打开的信号练习和参考工程。
+当前源码 **0.78.3** 已统一[选择模态](modal-selection.md)操作，本地生成的对应图解资料包含 48 页分步说明、44 张实际页面框选截图及练习。下面公开下载链接暂为 **0.78.2**，本地 0.78.3 资料位于 `artifacts/user-manual/0.78.3-release/`。
 
 - [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.2/ModalTesting-0.78.2-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
 - [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.2)：选择 Windows x64 软件包。
-- [邀请与分享说明](github-sharing.md)：私有仓库的受邀用户登录后才可下载。
+- [下载与分享说明](github-sharing.md)：公开仓库可直接分享链接。
 
 先练习“双频信号后处理”，再练习“三次敲击 → H1 → 单条模态”，再练习“单参考三响应共同实模态”，最后完成“X/Y 双参考矩阵”。这些文件明确标为非实测，不需要采集卡。包内有保存与重开、中文导出、传感器配置、连续采集与实时敲击的操作步骤。工程和同名 `.data` 文件夹应一起保存、移动。
 

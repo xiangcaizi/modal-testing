@@ -83,9 +83,14 @@ public partial class ModalAnalysisView : UserControl
     private void PoleUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var position=e.GetPosition(StabilityPlot);
-        if (poleDown is { } start && (position-start).Length<=4 && observedModel is { IsBusy:false } vm && PolePlotInteraction.Hit(StabilityPlot,position,vm.AdvancedRows) is { } key)
-        { vm.ToggleSinglePole(key); e.Handled=true; }
+        if (TogglePoleAt(poleDown, position)) e.Handled=true;
         poleDown=null;
+    }
+    internal bool TogglePoleAt(Point? down, Point position)
+    {
+        if (!PolePlotInteraction.Click(down, position) || DataContext is not MainWindowViewModel { IsBusy: false } vm ||
+            PolePlotInteraction.Hit(StabilityPlot, position, vm.AdvancedRows) is not { } key) return false;
+        vm.ToggleSinglePole(key); return true;
     }
     private void ToggleSettings(object sender, RoutedEventArgs e)
     {

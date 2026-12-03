@@ -18,6 +18,18 @@
     <SolidColorBrush x:Key="ErrorSurfaceBrush" Color="#FFF0ED" />
     <SolidColorBrush x:Key="ErrorInkBrush" Color="#A12E22" />
 
+    <DataTemplate x:Key="CandidateInclusionTemplate">
+        <CheckBox IsChecked="{Binding Included, UpdateSourceTrigger=PropertyChanged}"
+                  AutomationProperties.Name="{Binding Pole.FrequencyHz, StringFormat=选入计算：{0:G7} Hz}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" MinWidth="24" MinHeight="24" />
+    </DataTemplate>
+    <Style x:Key="CandidateSelectionHint" TargetType="TextBlock">
+        <Setter Property="Text" Value="点击极点选入或取消；蓝色方框为已选，紫色线为当前查看的稳定链。" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+
     <Style x:Key="KeyboardFocus" TargetType="Control">
         <Setter Property="Template"><Setter.Value><ControlTemplate>
             <Border BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" CornerRadius="4" Margin="-3" />

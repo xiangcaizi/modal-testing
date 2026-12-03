@@ -27,8 +27,13 @@ public partial class AdvancedSharedPanel : UserControl
     private void PoleUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var position=e.GetPosition(StabilityPlot);
-        if (poleDown is { } start && (position-start).Length<=4 && DataContext is ModalTesting.Desktop.ViewModels.MainWindowViewModel { IsBusy:false } vm && PolePlotInteraction.Hit(StabilityPlot,position,vm.SharedAdvancedRows) is { } key)
-        { vm.SelectPole(key,true); Candidates.ScrollIntoView(vm.SharedCandidate); e.Handled=true; }
+        if (TogglePoleAt(poleDown, position)) e.Handled=true;
         poleDown=null;
+    }
+    internal bool TogglePoleAt(System.Windows.Point? down, System.Windows.Point position)
+    {
+        if (!PolePlotInteraction.Click(down, position) || DataContext is not ModalTesting.Desktop.ViewModels.MainWindowViewModel { IsBusy: false } vm ||
+            PolePlotInteraction.Hit(StabilityPlot, position, vm.SharedAdvancedRows) is not { } key) return false;
+        vm.ToggleSharedPole(key); return true;
     }
 }

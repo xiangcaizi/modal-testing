@@ -30,17 +30,17 @@ public partial class PolyreferencePanel : UserControl
     internal string? Hit(Point point)
     {
         if (DataContext is not MainWindowViewModel vm) return null;
-        var x = StabilityPlot.Model?.Axes.FirstOrDefault(a => a.Position == AxisPosition.Bottom);
-        var y = StabilityPlot.Model?.Axes.FirstOrDefault(a => a.Position == AxisPosition.Left);
-        if (x is null || y is null) return null;
-        var nearest = vm.PolyCandidates.Select(r => (Row: r, Distance: Math.Pow(x.Transform(r.Pole.FrequencyHz) - point.X, 2) + Math.Pow(y.Transform(r.Pole.Degree) - point.Y, 2))).OrderBy(v => v.Distance).FirstOrDefault();
-        return nearest.Row is not null && nearest.Distance <= 144 ? nearest.Row.Pole.Key : null;
+        return PolePlotInteraction.Hit(StabilityPlot, point, vm.PolyCandidates);
     }
     private void PoleUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var point = e.GetPosition(StabilityPlot);
-        if (down is { } start && (point - start).Length <= 4 && DataContext is MainWindowViewModel { IsBusy: false } vm && Hit(point) is { } key)
-        { vm.SelectPolyreferencePole(key); Candidates.ScrollIntoView(vm.PolyCandidate); e.Handled = true; }
+        if (TogglePoleAt(down, point)) e.Handled=true;
         down = null;
+    }
+    internal bool TogglePoleAt(Point? start, Point point)
+    {
+        if (!PolePlotInteraction.Click(start, point) || DataContext is not MainWindowViewModel { IsBusy: false } vm || Hit(point) is not { } key) return false;
+        vm.TogglePolyreferencePole(key); return true;
     }
 }

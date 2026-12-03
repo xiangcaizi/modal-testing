@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--modal-selection-ui"))
+                { await ValidateModalSelectionInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--user-manual"))
                 { await BuildUserManualAssets(); app.Shutdown(0); return; }
                 if (args.Contains("--common-current"))

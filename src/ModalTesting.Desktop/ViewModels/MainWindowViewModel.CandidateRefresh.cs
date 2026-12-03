@@ -23,7 +23,8 @@ public sealed partial class MainWindowViewModel
     private IReadOnlyList<AdvancedPoleRow> CreateSharedCandidateRows(AdvancedSharedModalResult? result, IReadOnlySet<string>? selected = null) =>
         result?.Scan.Poles.OrderBy(p => p.FrequencyHz).ThenBy(p => p.Order).Select(p => new AdvancedPoleRow(p,
             selected?.Contains(p.Key) ?? result.Scan.Selected.Any(r => r.PoleKey == p.Key), RefreshSharedAdvancedCommands,
-            result.Consistency?.Evidence.Single(e => e.PoleKey == p.Key), result.Consistency?.Review?.Evidence.Single(e => e.PoleKey == p.Key))).ToArray() ?? [];
+            result.Consistency?.Evidence.Single(e => e.PoleKey == p.Key), result.Consistency?.Review?.Evidence.Single(e => e.PoleKey == p.Key),
+            selectionChanged: SharedPoleSelectionChanged)).ToArray() ?? [];
 
     private void RefreshSharedCandidateAssessment(AdvancedSharedModalResult result)
     {

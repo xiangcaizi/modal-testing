@@ -48,7 +48,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<CurrentModalParameter> CurrentModalParameters => HasAdvancedReconstruction ? AdvancedModal!.CurrentParameters : [];
     public string CurrentModalParameterSummary => "当前结果：" + (AdvancedModal?.ResultOrigin ?? "尚未计算") +
         (SingleSelectionPending || SingleScanPending ? " · 设置有修改，下表仍为已计算结果。" : "");
-    public string AdvancedSelectionSummary => $"已勾选 {AdvancedRows.Count(r => r.Included)} 个候选 · 已计算 {AdvancedModal?.Selected.Count ?? 0} 个模态";
+    public string AdvancedSelectionSummary => ModalCandidateSelection.Summary(AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key), AdvancedModal?.Selected.Select(p => p.PoleKey) ?? []);
     public string AdvancedSummary => AdvancedModal is not { } scan ? "尚无阶次扫描。" :
         $"{scan.Options.MethodLabel} · 模型阶次 {scan.Options.MinimumOrder}—{scan.Options.MaximumOrder}（步长 2） · 实际计算 {scan.Band[0].FrequencyHz:G8}—{scan.Band[^1].FrequencyHz:G8} Hz\n" +
         (scan.CurrentRelativeError is { } error ? $"已选 {scan.Selected.Count} 个极点 · 当前使用{scan.ResultOrigin} · 复数相对误差 {100*error:G5}%。" : "扫描完成，尚未选择极点重构。");
@@ -190,9 +190,8 @@ public sealed partial class MainWindowViewModel
     {
         if(AdvancedStabilityPlot is { } plot)
         {
-            foreach(var old in plot.Series.Where(s=>s.Title=="已勾选").ToArray()) plot.Series.Remove(old);
-            var selected=new ScatterSeries {Title="已勾选",MarkerType=MarkerType.Square,MarkerSize=6,MarkerFill=OxyColors.Transparent,MarkerStroke=OxyColor.Parse("#2458A6"),MarkerStrokeThickness=2};
-            foreach(var row in AdvancedRows.Where(r=>r.Included)) selected.Points.Add(new(row.Pole.FrequencyHz,row.Pole.Order));
+            foreach(var old in plot.Series.Where(s=>Equals(s.Tag,"included-poles")).ToArray()) plot.Series.Remove(old);
+            var selected=ModalCandidateSelection.SelectedSeries(AdvancedRows.Where(r=>r.Included).Select(r=>(r.Pole.FrequencyHz,(double)r.Pole.Order)));
             plot.Series.Add(selected); plot.InvalidatePlot(false);
         }
         foreach(var name in new[]{nameof(IsAdvancedAnalysis),nameof(HasLocalAnalysisResult),nameof(HasAdvancedScan),nameof(HasAdvancedReconstruction),nameof(HasAnyReconstruction),nameof(AdvancedSelectionSummary)}) Changed(name);

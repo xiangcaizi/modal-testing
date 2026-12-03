@@ -46,7 +46,7 @@ internal static partial class Program
         foreach (var hz in new[] { 60d, 150d })
         {
             var row = vm.PolyCandidates.MinBy(r => Math.Abs(r.Pole.FrequencyHz - hz))!;
-            Require(Math.Abs(row.Pole.FrequencyHz - hz) < .25, "Matrix teaching mode missing."); row.Included = true;
+            Require(Math.Abs(row.Pole.FrequencyHz - hz) < .25, "Matrix teaching mode missing."); vm.TogglePolyreferencePole(row.Pole.Key);
         }
         await vm.ReconstructPolyreferenceAsync(); Require(vm.Polyreference?.Reconstruction is not null, vm.ErrorMessage);
         var section = (Expander)panel.FindName("MatrixDynamicsSection"); section.IsExpanded = true;

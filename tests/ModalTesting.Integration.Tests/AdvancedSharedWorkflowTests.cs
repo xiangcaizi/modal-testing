@@ -28,7 +28,7 @@ public sealed class AdvancedSharedWorkflowTests : IDisposable
         Assert.Equal(3,vm.SharedComplexRows.Count);
         vm.SelectPole(result.Scan.SelectedPoles.Last().Key,true);Assert.Equal(result.Scan.SelectedPoles.Last().Key,vm.SharedCandidate!.Pole.Key);
         Assert.Equal(vm.SharedCandidate.Pole.Key,vm.SharedAdvancedMode!.Key);Assert.Single(vm.SharedAdvancedFitPlot!.Annotations);
-        Assert.Contains("已重构",vm.SharedAdvancedSelection);Assert.DoesNotContain("已保存",vm.SharedAdvancedSelection);Assert.NotNull(vm.SharedAdvancedResidualPlot);
+        Assert.Contains("已计算",vm.SharedAdvancedSelection);Assert.DoesNotContain("已保存",vm.SharedAdvancedSelection);Assert.NotNull(vm.SharedAdvancedResidualPlot);
         vm.ExportSharedAdvancedCommand.Execute(null);Assert.Equal(ExportSource.AdvancedSharedModes,vm.SelectedExportSource!.Kind);Assert.False(vm.CanGenerateReport);
         foreach(var content in new[]{ExportContent.Stability,ExportContent.Parameters,ExportContent.Comparison,ExportContent.Shapes,ExportContent.ModePairs})
         {

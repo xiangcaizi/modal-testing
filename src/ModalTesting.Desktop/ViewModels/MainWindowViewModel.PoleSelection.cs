@@ -7,6 +7,8 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     private bool changingSingleSelection;
+    private bool changingSharedSelection;
+    private bool changingPolySelection;
     public string CandidateSelectionLabel => AdvancedCandidate is not { } row ? "尚未选择候选" :
         row.Included ? "已选入计算" : "未选入计算";
     public void ToggleSinglePole(string key)
@@ -15,26 +17,52 @@ public sealed partial class MainWindowViewModel
         SelectPole(key, false);
         if (AdvancedCandidate is { } row && row.Pole.Key == key) row.Included = !row.Included;
     }
+    public void ToggleSharedPole(string key)
+    {
+        if (IsBusy || AdvancedSharedModal is null) return;
+        SelectPole(key, true);
+        if (SharedCandidate is { } row && row.Pole.Key == key) row.Included = !row.Included;
+    }
+    public void TogglePolyreferencePole(string key)
+    {
+        if (IsBusy || Polyreference is null) return;
+        SelectPolyreferencePole(key);
+        if (PolyCandidate is { } row && row.Pole.Key == key) row.Included = !row.Included;
+    }
     private void SinglePoleSelectionChanged(AdvancedPoleRow row)
     {
         if (changingSingleSelection) return;
         changingSingleSelection = true;
         try
         {
-            if (row.Included)
-            {
-                var byKey = AdvancedRows.ToDictionary(r => r.Pole.Key);
-                bool Ancestor(ModalPole child, string key)
-                {
-                    while (child.PreviousIndex is { } previous && byKey.TryGetValue($"{child.Order - 2}:{previous}", out var parent))
-                    { if (parent.Pole.Key == key) return true; child = parent.Pole; }
-                    return false;
-                }
-                foreach (var other in AdvancedRows.Where(r => r != row && r.Included))
-                    if (Ancestor(row.Pole, other.Pole.Key) || Ancestor(other.Pole, row.Pole.Key)) other.Included = false;
-            }
+            ReplaceModalRepresentative(AdvancedRows, row);
         }
         finally { changingSingleSelection = false; }
+    }
+    private void SharedPoleSelectionChanged(AdvancedPoleRow row)
+    {
+        if (changingSharedSelection) return;
+        changingSharedSelection = true;
+        try { ReplaceModalRepresentative(SharedAdvancedRows, row); }
+        finally { changingSharedSelection = false; }
+    }
+    private static void ReplaceModalRepresentative(IEnumerable<AdvancedPoleRow> rows, AdvancedPoleRow row) =>
+        ModalCandidateSelection.ReplaceRepresentative(rows, row, r => r.Pole.Key,
+            r => r.Pole.PreviousIndex is { } index ? $"{r.Pole.Order - 2}:{index}" : null,
+            r => r.Included, (r, value) => r.Included = value);
+
+    private void PolyPoleSelectionChanged(PolyreferenceCandidateRow row)
+    {
+        // Repeated roots have a group/subspace identity, not interchangeable individual vectors.
+        if (changingPolySelection || row.Pole.RepeatedCluster) return;
+        changingPolySelection = true;
+        try
+        {
+            ModalCandidateSelection.ReplaceRepresentative(PolyCandidates.Where(r => !r.Pole.RepeatedCluster), row,
+                r => r.Pole.Key, r => r.Pole.PreviousIndex is { } index ? $"{r.Pole.Degree - 2}:{index}" : null,
+                r => r.Included, (r, value) => r.Included = value);
+        }
+        finally { changingPolySelection = false; }
     }
     private AdvancedPoleRow? advancedCandidate;
     public AdvancedPoleRow? AdvancedCandidate
@@ -46,7 +74,7 @@ public sealed partial class MainWindowViewModel
             Changed(nameof(AdvancedCandidateDetail)); Changed(nameof(CandidateSelectionLabel)); RefreshSingleCandidateDetail(); UpdatePoleHighlight(false);
         }
     }
-    public string AdvancedCandidateDetail => advancedCandidate is not { } r ? "点击极点或选中表格行查看依据；勾选框决定重构选择。" :
+    public string AdvancedCandidateDetail => advancedCandidate is not { } r ? "点击极点选入或取消；选择表格行查看详情。" :
         $"{r.Pole.FrequencyHz:G7} Hz · 阶次 {r.Pole.Order} · {r.State}\n{r.Evidence}\n" +
         (AdvancedModal!.Selected.Any(p => p.PoleKey == r.Pole.Key) ? "该极点属于已提交重构；竖线标出其频率。" : "该极点尚未提交重构；当前重构曲线仍是上次结果。");
 

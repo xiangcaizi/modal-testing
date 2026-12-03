@@ -37,7 +37,7 @@ public sealed class ModalSelectionValidationWorkflowTests : IDisposable
         vm.DisposeSignals();
     }
 
-    [Theory][InlineData(false)][InlineData(true)]
+    [Theory][InlineData(true)]
     public async Task ConflictingMatrixChainSelectionDisablesReconstruction(bool group)
     {
         var vm = new MainWindowViewModel();
@@ -141,13 +141,13 @@ public sealed partial class CommonCurrentWorkflowTests
     }
 
     [Fact]
-    public async Task SharedChainConflictNamesTheSelectedOrders()
+    public async Task SharedChainSelectionReplacesThePreviousRepresentative()
     {
         var vm = await Open(false); var pole = vm.AdvancedSharedModal!.Scan.Poles.First(p => p.PreviousIndex is not null);
         var keys = new[] { pole.Key, $"{pole.Order - 2}:{pole.PreviousIndex}" };
         foreach (var row in vm.SharedAdvancedRows) row.Included = keys.Contains(row.Pole.Key);
-        Assert.False(vm.ReconstructSharedAdvancedCommand.CanExecute(null)); Assert.Contains("稳定链", vm.SharedReconstructionError);
-        Assert.Contains($"模型阶次 {pole.Order}", vm.SharedReconstructionError); Assert.Contains($"模型阶次 {pole.Order - 2}", vm.SharedReconstructionError);
+        Assert.Single(vm.SharedAdvancedRows, r => r.Included);
+        Assert.True(vm.ReconstructSharedAdvancedCommand.CanExecute(null)); Assert.Empty(vm.SharedReconstructionError);
         vm.DisposeSignals();
     }
 }

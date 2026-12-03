@@ -1,0 +1,34 @@
+{
+  "version": "0.78.3",
+  "date": "2026-12-03",
+  "scope": "单条、共享极点单参考、矩阵多参考稳定图选择交互；识别算法与工程格式不变",
+  "tests": {
+    "command": "dotnet test ModalTesting.sln --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "passed": 1859,
+    "failed": 0,
+    "skipped": 0,
+    "projects": { "Core": 208, "Storage": 404, "Integration": 784, "Numerics": 362, "Acquisition": 101 },
+    "newCoverage": ["three-module graph and checkbox representative replacement", "same-frequency repeated members retained", "explicit whole-group replacement", "preview leaves inclusion unchanged", "original result and CSV unchanged by draft selection", "save/reopen restores computed selection"],
+    "existingCoverage": ["distinct close modes retained", "empty selection and repeated-group conflict rejected", "original/complex/real results retained", "refinement removal and export consistency"]
+  },
+  "ui": {
+    "selection": "artifacts/validation/modal-selection-interaction/20261203-065643/verification.json",
+    "single": "artifacts/validation/single-frf/20261203-065127/report.json",
+    "common": "artifacts/validation/common-current/20261203-065127/report.json",
+    "matrix": "artifacts/validation/polyreference-ui/20261203-065643/report.json",
+    "selectionSizes": [[1200, 820], [760, 600]],
+    "checks": ["chart toggle", "one checkbox toggle", "row preview", "drag and outside-plot rejection", "reading scroll position", "column order and repeated-group degree", "keyboard-accessible checkbox", "selection markers"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.3-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "portableProjects": 6,
+    "rawUnchanged": true,
+    "numericAnswersChecked": true
+  },
+  "limitations": "隔离教学工程和离屏 WPF 验证；没有连接硬件或改动用户实测工程。推荐判据及重复组的独立重构检查保留。"
+}

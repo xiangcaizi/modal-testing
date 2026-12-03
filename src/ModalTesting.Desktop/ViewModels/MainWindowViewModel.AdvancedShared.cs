@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel
         $"已完成：{r.Channels.Count} 条响应 · 模型阶次 {r.Input.Options.MinimumOrder}—{r.Input.Options.MaximumOrder} · {r.Input.Options.MinimumHz:G8}—{r.Input.Options.MaximumHz:G8} Hz\n" +
         (r.EqualChannelError is { } error ? $"已重构 {r.Scan.Selected.Count} 个共同极点；各通道相对误差平方均值开方 {100*error:G5}%。" : "尚未提交重构。") +
         "\n各通道按自身最大幅值归一化后共同求解；噪声通道仍会影响识别，请检查逐点误差并取消勾选不合格响应后重扫。";
-    public string SharedAdvancedSelection => $"待重构勾选 {SharedAdvancedRows.Count(r=>r.Included)} 个极点；已重构 {AdvancedSharedModal?.Scan.Selected.Count ?? 0} 个。推荐阈值：频率 {(AdvancedSharedModal?.Input.Options.FrequencyTolerance ?? .01):P2}、阻尼 {(AdvancedSharedModal?.Input.Options.DampingTolerance ?? .10):P1}，连续通过 {AdvancedSharedModal?.Input.Options.StableTransitions ?? 2} 次。";
+    public string SharedAdvancedSelection => ModalCandidateSelection.Summary(SharedAdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key), AdvancedSharedModal?.Scan.Selected.Select(p => p.PoleKey) ?? []);
     public string SharedAdvancedEvidence => AdvancedSharedModal is not { } r ? "" : string.Join("\n",r.Scan.Orders.Select(o=>
         $"阶次 {o.Order}：{(o.Failure ?? $"保留 {o.Poles.Count} 个极点，有效秩 {o.EffectiveRank}/{o.Order}，排除 {o.ExcludedPoles} 个根")}")) +
         "\n" + string.Join("\n",r.Channels.Select((c,i)=>$"{r.Input.Channels[i].Definition.Name}：" + (c.RelativeError is { } error ? $"复数相对误差 {error:P3}" + (error>.05 ? "（超过 5%，需复核）" : "") : "尚未重构"))) +
@@ -160,9 +160,8 @@ public sealed partial class MainWindowViewModel
         RefreshSharedReconstructionInput();
         if(SharedAdvancedStabilityPlot is { } plot)
         {
-            foreach(var old in plot.Series.Where(s=>s.Title=="已勾选").ToArray()) plot.Series.Remove(old);
-            var selected=new ScatterSeries{Title="已勾选",MarkerType=MarkerType.Square,MarkerSize=6,MarkerFill=OxyColors.Transparent,MarkerStroke=OxyColor.Parse("#2458A6"),MarkerStrokeThickness=2};
-            foreach(var row in SharedAdvancedRows.Where(r=>r.Included)) selected.Points.Add(new(row.Pole.FrequencyHz,row.Pole.Order));
+            foreach(var old in plot.Series.Where(s=>Equals(s.Tag,"included-poles")).ToArray()) plot.Series.Remove(old);
+            var selected=ModalCandidateSelection.SelectedSeries(SharedAdvancedRows.Where(r=>r.Included).Select(r=>(r.Pole.FrequencyHz,(double)r.Pole.Order)));
             plot.Series.Add(selected);plot.InvalidatePlot(false);
         }
         Changed(nameof(SharedAdvancedSelection));

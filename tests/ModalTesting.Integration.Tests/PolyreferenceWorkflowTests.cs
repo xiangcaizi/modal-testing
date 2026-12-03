@@ -95,7 +95,7 @@ public sealed class PolyreferenceWorkflowTests : IDisposable
     {
         var vm = await Scan(true); Assert.True(await vm.SaveProjectAsync(ProjectPath)); var original = vm.Polyreference;
         var included = vm.PolyCandidates.First(r => r.Included); included.Included = false;
-        Assert.False(vm.IsDirty); Assert.Equal(2, vm.PolyModes.Count); Assert.Contains("待重构勾选 1", vm.PolySelectionSummary);
+        Assert.False(vm.IsDirty); Assert.Equal(2, vm.PolyModes.Count); Assert.Contains("已选入 1", vm.PolySelectionSummary);
         vm.PolyFrequencyTolerance = "2"; vm.SharedMaximum = "250"; Assert.True(vm.PolySettingsChanged); Assert.Contains("已计算", vm.PolySettingsStatus);
         Assert.True(await vm.SaveProjectAsync(ProjectPath)); Assert.True(await vm.OpenProjectAsync(ProjectPath)); Assert.False(vm.PolySettingsChanged);
         Assert.Equal("300", vm.SharedMaximum); Assert.Equal("1", vm.PolyFrequencyTolerance); Assert.Equal(2, vm.PolyCandidates.Count(r => r.Included));
@@ -105,7 +105,10 @@ public sealed class PolyreferenceWorkflowTests : IDisposable
         vm.PolyHighDegree = "3"; await vm.ScanPolyreferenceAsync(); Assert.Same(original, vm.Polyreference); Assert.False(vm.IsDirty);
         vm.PolyHighDegree = "8"; var selected = vm.PolyCandidates.First(r => r.Included && r.Pole.PreviousIndex is not null).Pole;
         vm.PolyCandidates.Single(r => r.Pole.Key == $"{selected.Degree - 2}:{selected.PreviousIndex}").Included = true;
-        await vm.ReconstructPolyreferenceAsync(); Assert.Contains("稳定链", vm.ErrorMessage); Assert.Same(original, vm.Polyreference);
+        Assert.False(vm.PolyCandidates.Single(r => r.Pole.Key == selected.Key).Included);
+        Assert.Equal(2, vm.PolyCandidates.Count(r => r.Included));
+        foreach (var row in vm.PolyCandidates) row.Included = false;
+        await vm.ReconstructPolyreferenceAsync(); Assert.True(vm.HasError); Assert.Same(original, vm.Polyreference); Assert.False(vm.IsDirty);
         vm.CommonMethod = vm.CommonMethods[1]; Assert.True(vm.ShowSharedAdvanced); Assert.Same(original, vm.Polyreference);
         vm.CommonMethod = vm.CommonMethods[0]; Assert.True(vm.UseSharedLocal); Assert.Same(original, vm.Polyreference);
     }
