@@ -4,12 +4,12 @@
 
 ## 开始使用
 
-普通使用者请在本仓库的 **Releases（发行版）** 中下载以下两个附件；首次发布前，附件由维护者提供。
+普通使用者请在本仓库的 [0.78.1 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.1) 中下载以下两个附件。私有仓库的受邀用户登录 GitHub 后可访问。
 
 | 下载内容 | 用途 |
 | --- | --- |
-| `ModalTesting-0.78.1-win-x64.zip` | Windows x64 免安装软件，自带 .NET 运行时 |
-| `ModalTesting-0.78.1-操作手册与练习.zip` | 48 页图解说明、44 张框选截图、四组教学练习及参考结果 |
+| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.1/ModalTesting-0.78.1-win-x64.zip) | 免安装软件，自带 .NET 运行时 |
+| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.1/ModalTesting-0.78.1-UserGuide-and-Examples.zip) | 48 页图解说明、44 张框选截图、四组教学练习及参考结果 |
 
 1. 完整解压软件包，双击 `ModalTesting.Desktop.exe`。不需要安装 VS Code 或 .NET SDK；不要仅复制 exe，也不要直接在压缩包中运行。
 2. 解压手册资料包，打开 `开始阅读.html`，按“双频信号后处理 → 三次敲击与单条模态 → 单参考共同模态 → 双参考矩阵”顺序练习。教学数据为非实测，离线练习无需采集卡。
@@ -17,6 +17,8 @@
 4. 保存后同时保留 `.mtproj` 工程和同名 `.data` 文件夹；移动工程时一起复制。
 
 GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请下载上表的 Windows 软件包。软件目前不带自动更新，新版应完整解压到新目录，保留原有工程与记录。
+
+邀请指定人员、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
 
 当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.1 发布说明](docs/releases/0.78.1.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
 

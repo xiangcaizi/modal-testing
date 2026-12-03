@@ -2,13 +2,13 @@
 
 当前版本 **0.78.1** 的入门说明已整理为图解资料包：48 页分步说明、44 张实际页面框选截图，以及可直接打开的信号练习和参考工程。
 
-- [离线图解手册（点击截图放大）](../../artifacts/user-manual/0.78.1-release/ModalTesting-0.78.1-操作手册与练习/开始阅读.html)
-- [PDF 手册](../../artifacts/user-manual/0.78.1-release/ModalTesting-0.78.1-操作手册与练习/模态测试软件-0.78.1-图解操作手册.pdf)
-- [完整资料包](../../artifacts/user-manual/0.78.1-release/ModalTesting-0.78.1-操作手册与练习.zip)
+- [下载图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.1/ModalTesting-0.78.1-UserGuide-and-Examples.zip)：完整解压，打开 `开始阅读.html`；同目录提供 PDF。
+- [下载对应软件](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.1)：选择 Windows x64 软件包。
+- [邀请与分享说明](github-sharing.md)：私有仓库的受邀用户登录后才可下载。
 
 先练习“双频信号后处理”，再练习“三次敲击 → H1 → 单条模态”，再练习“单参考三响应共同实模态”，最后完成“X/Y 双参考矩阵”。这些文件明确标为非实测，不需要采集卡。包内有保存与重开、中文导出、传感器配置、连续采集与实时敲击的操作步骤。工程和同名 `.data` 文件夹应一起保存、移动。
 
-上述大文件位于不提交到 Git 的 `artifacts` 目录；重新生成与验证方式见[手册生成说明](../../tools/manual/README.md)。单参考精修入口见[共同实模态精修](shared-real-refinement.md)。振型的查看、复制和输出见[振型输出说明](mode-shape-output.md)。当前参数语义另见[单条频响参数](single-frf-parameters.md)和[共同模态当前结果](common-modal-current.md)。
+本地生成的大文件位于不提交到 Git 的 `artifacts` 目录，发行附件单独上传到 Releases；重新生成与验证方式见[手册生成说明](../../tools/manual/README.md)。单参考精修入口见[共同实模态精修](shared-real-refinement.md)。振型的查看、复制和输出见[振型输出说明](mode-shape-output.md)。当前参数语义另见[单条频响参数](single-frf-parameters.md)和[共同模态当前结果](common-modal-current.md)。
 
 ## 历史版本说明
 
