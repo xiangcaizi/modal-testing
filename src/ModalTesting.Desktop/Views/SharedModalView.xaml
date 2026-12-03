@@ -11,7 +11,7 @@
    <TextBlock Text="共同模态分析" FontSize="24" FontWeight="SemiBold" Margin="0,0,24,12" />
    <WrapPanel Margin="0,0,0,12">
     <TextBlock Text="识别方法" VerticalAlignment="Center" Margin="0,0,12,8" />
-    <ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" />
+    <ComboBox x:Name="MethodSelector" ItemsSource="{Binding CommonMethods}" SelectedItem="{Binding CommonMethod}" SelectionChanged="WorkflowChanged" DisplayMemberPath="Label" Width="270" IsEnabled="{Binding CanImport}" Margin="0,0,0,8" />
    </WrapPanel>
   </WrapPanel>
   <TabControl Grid.Row="1" SelectedIndex="{Binding CommonWorkflowStep}" SelectionChanged="WorkflowChanged" Height="45" Margin="0,0,0,12" x:Name="WorkflowTabs" AutomationProperties.Name="共同模态操作步骤">

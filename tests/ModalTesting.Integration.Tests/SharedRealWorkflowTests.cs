@@ -74,6 +74,12 @@ public sealed class SharedRealWorkflowTests : IDisposable
         Assert.Equal(JsonSerializer.Serialize(complex), JsonSerializer.Serialize(vm.AdvancedSharedModal!.Refinement!.Data));
         Assert.Equal("20.123456789", vm.SharedSearch.Rows[0].MinimumHz);
         var real = vm.AdvancedSharedModal.RealRefinement!.Data;
+        Assert.True(vm.SelectCommonResult(CommonModalResultKind.Original));
+        Assert.False(vm.ClearCommonRefinementCommand.CanExecute(null));
+        vm.ClearCommonRefinementCommand.Execute(null);
+        Assert.Equal(JsonSerializer.Serialize(real), JsonSerializer.Serialize(vm.AdvancedSharedModal.RealRefinement!.Data));
+        Assert.Equal(JsonSerializer.Serialize(complex), JsonSerializer.Serialize(vm.AdvancedSharedModal.Refinement!.Data));
+        Assert.True(vm.SelectCommonResult(CommonModalResultKind.RealModal));
         vm.SharedRealSearch.Rows[0].MinimumHz = "invalid";
         Assert.False(vm.RefineSharedRealCommand.CanExecute(null)); Assert.True(vm.SharedRealSearch.SettingsPending);
         Assert.Equal(JsonSerializer.Serialize(real), JsonSerializer.Serialize(vm.AdvancedSharedModal.RealRefinement.Data)); Assert.True(vm.SharedRealSearch.RestoreApplied());

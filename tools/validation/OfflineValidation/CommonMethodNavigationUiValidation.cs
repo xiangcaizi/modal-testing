@@ -52,6 +52,25 @@ internal static partial class Program
         Require(!vm.CommonScanPending && low.Text == "40", "Reopening failed to restore applied inputs");
         method.SelectedItem = vm.CommonMethods[2]; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Require(!vm.CommonScanPending, "Reopening retained another method's input draft");
+        var content = (ScrollViewer)view.FindName("CommonContent");
+        foreach (var step in new[] { 1, 2 })
+        {
+            vm.CommonWorkflowStep = step;
+            method.SelectedItem = vm.CommonMethods[1];
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+            foreach (var target in new[] { 2, 1 })
+            {
+                content.ScrollToBottom();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+                Require(content.VerticalOffset > 50, "Method navigation fixture must start scrolled down");
+                method.SelectedItem = vm.CommonMethods[target];
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
+                Require(content.VerticalOffset < 1, "Changing method carried over the previous method's scroll position");
+                Require(vm.CommonWorkflowStep == step, "Changing method unexpectedly changed the workflow step");
+            }
+        }
+        method.SelectedItem = vm.CommonMethods[2];
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var linked = new ModalComparisonWindow(new CommonComparisonModel(vm)) { Owner = window };
         PrepareOffscreen(linked); linked.Show();
         try

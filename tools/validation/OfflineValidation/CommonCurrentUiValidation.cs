@@ -63,8 +63,11 @@ internal static partial class Program
                 await ValidateCommonPresentation(vm, window, panel, output, prefix, images);
                 selector.SelectedItem = vm.CommonResults.First(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Require(vm.CommonCurrent!.Kind == CommonModalResultKind.Original, "Selector did not change model");
+                var removeCurrent = (Button)panel.FindName("RemoveCurrentRefinementButton");
+                Require(!removeCurrent.IsEnabled, "Original result must not offer removal of a hidden refinement");
                 selector.SelectedItem = vm.CommonResults.Last(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Require(vm.CommonCurrent.Kind != CommonModalResultKind.Original, "Refinement not selectable");
+                Require(removeCurrent.IsEnabled && Equals(removeCurrent.Content, "移除当前精修"), "Removal must identify and follow the current refinement");
                 tabs.SelectedIndex = 0;
                 foreach (var expander in Descendants(panel).OfType<Expander>()) expander.IsExpanded = true;
                 await Render(prefix + "-details", 960, 700, panel);

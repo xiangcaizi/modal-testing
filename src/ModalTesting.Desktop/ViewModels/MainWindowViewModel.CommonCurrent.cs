@@ -98,10 +98,12 @@ public sealed partial class MainWindowViewModel
             Polyreference=new(p.Scan,p.Reconstruction);Changed(nameof(Polyreference));
             RefreshMatrixDynamics();RebuildPolyFit();RefreshPolyreferenceCommands();
         }
-        else if (AdvancedSharedModal?.CurrentResult == CommonModalResultKind.RealModal || AdvancedSharedModal?.Refinement is null) ClearSharedRealCommand.Execute(null);
+        else if (AdvancedSharedModal?.CurrentResult == CommonModalResultKind.RealModal) ClearSharedRealCommand.Execute(null);
         else ClearSharedRefinementCommand.Execute(null);
         CommonWorkflowStep = 2; MarkProjectChanged(); RefreshCommonCurrent();
-    }, () => !IsBusy && (UsePolyreference ? Polyreference?.RealModal is not null : AdvancedSharedModal?.Refinement is not null || AdvancedSharedModal?.RealRefinement is not null));
+    }, () => !IsBusy && CommonCurrent is { Kind: not CommonModalResultKind.Original } &&
+        (UsePolyreference ? Polyreference?.RealModal is not null :
+            CommonCurrent.Kind == CommonModalResultKind.RealModal ? AdvancedSharedModal?.RealRefinement is not null : AdvancedSharedModal?.Refinement is not null));
     private void NotifyCommonWorkflow()
     {
         foreach (var n in new[] { nameof(CommonWorkflowStep), nameof(ShowCommonInput), nameof(ShowCommonIdentification), nameof(ShowCommonResults), nameof(ShowCommonCurrent), nameof(ShowCommonLocalResults) }) Changed(n);

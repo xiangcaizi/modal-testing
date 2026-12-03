@@ -6,8 +6,8 @@ public partial class SharedModalView : UserControl
     public SharedModalView() => InitializeComponent();
     private void WorkflowChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!ReferenceEquals(e.Source, WorkflowTabs)) return;
-        // Content changes after the tab selection; never carry an unrelated step's scroll offset into it.
+        if (!ReferenceEquals(e.Source, WorkflowTabs) && !ReferenceEquals(e.Source, MethodSelector)) return;
+        // A new step or method has different content; candidate/result selectors must keep their scroll position.
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => CommonContent.ScrollToTop()));
     }
 }

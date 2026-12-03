@@ -1,0 +1,35 @@
+{
+  "version": "0.78.5",
+  "date": "2026-12-03",
+  "scope": "共同结果移除、方法切换滚动位置、三个模态入口的候选列表顺序及当前结果保存导出一致性",
+  "beforeFix": {
+    "hiddenRemoval": "artifacts/ui-consistency-red-tests.log: both shared and matrix reproduced",
+    "listOrder": "artifacts/ui-consistency-red-selection.log: reproduced",
+    "methodScroll": "artifacts/ui-consistency-red-common.log: reproduced"
+  },
+  "regression": {
+    "fullRun": { "total": 1861, "passed": 1860, "failed": 1, "log": "artifacts/ui-consistency-tests.log" },
+    "testCorrection": "新增断言错误地要求切换结果前后保留同一数据实例；模型切换会复制数据，改为核对完整序列化值。产品实现未因此改变。",
+    "recheck": { "passed": 64, "failed": 0, "skipped": 0, "log": "artifacts/ui-consistency-recheck.log", "includesFailedTest": true },
+    "unresolvedFailures": 0
+  },
+  "ui": {
+    "selection": "artifacts/validation/modal-selection-interaction/20261203-073054/verification.json",
+    "single": "artifacts/validation/single-frf/20261203-073054/report.json",
+    "common": "artifacts/validation/common-current/20261203-073054/report.json",
+    "matrix": "artifacts/validation/polyreference-ui/20261203-073054/report.json",
+    "checks": ["三个入口的候选列表紧随稳定图", "原重构不可移除隐藏精修", "移除按钮跟随当前结果", "共享及矩阵方法切换在识别和结果步骤复位滚动", "各方法草稿与计算结果保留", "点选、复选框、图例与缩放", "原结果与精修切换、保存重开、复制及导出一致"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "manual": {
+    "output": "artifacts/user-manual/0.78.5-release",
+    "pages": 48,
+    "annotatedScreenshots": 44,
+    "portableProjects": 6,
+    "numericAnswers": "passed",
+    "pdfTextAndBounds": "passed",
+    "allPdfPagesRenderedAndReviewed": true,
+    "htmlViewerAndCompactLayout": "passed"
+  }
+}

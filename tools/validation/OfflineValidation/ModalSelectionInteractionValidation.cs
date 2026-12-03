@@ -48,6 +48,9 @@ internal static partial class Program
                 var grid = (DataGrid)view.FindName(module == 0 ? "AdvancedPoles" : "Candidates");
                 var list = (Expander)view.FindName("CandidateListPanel");
                 Require(list.IsExpanded, "Candidate list must start consistently expanded");
+                var siblings = ((Panel)list.Parent).Children.Cast<FrameworkElement>().ToArray();
+                Require(Array.IndexOf(siblings, list) == Array.IndexOf(siblings, plot) + 1,
+                    "Candidate list must immediately follow the stability plot in every module");
                 Require(grid.Columns[0] is DataGridTemplateColumn && grid.RowHeight == 40, "Candidate checkbox/layout differs across modules");
                 Require(grid.Columns.Take(4).Select(c => c.Header?.ToString()).SequenceEqual(
                     new[] { "选入", "频率 Hz", "阻尼 %", module == 2 ? "次数" : "阶次" }), "Candidate column order differs across modules");

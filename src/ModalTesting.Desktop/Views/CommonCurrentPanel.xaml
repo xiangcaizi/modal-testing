@@ -6,7 +6,7 @@
    <TextBlock Text="当前结果" VerticalAlignment="Center" Margin="0,0,12,10" />
    <ComboBox x:Name="ResultSelector" ItemsSource="{Binding CommonResults}" SelectedValuePath="Kind" SelectedValue="{Binding SelectedCommonResultKind}" DisplayMemberPath="Label" IsEnabled="{Binding CanImport}" Width="190" Margin="0,0,12,10" AutomationProperties.Name="共同模态当前结果"/>
    <Button Content="导出当前结果…" Command="{Binding ExportCommonCurrentCommand}" Margin="0,0,10,10" />
-   <Button Content="移除精修" Command="{Binding ClearCommonRefinementCommand}" Margin="0,0,0,10" />
+   <Button x:Name="RemoveCurrentRefinementButton" Content="移除当前精修" Command="{Binding ClearCommonRefinementCommand}" Margin="0,0,0,10" ToolTip="移除当前选中的精修结果并返回原重构；另一类精修保留。" />
   </WrapPanel>
   <TextBlock Text="{Binding CommonCurrentSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,12" />
   <TabControl x:Name="ResultTabs" IsEnabled="{Binding HasCommonCurrent}" SelectionChanged="ResultPageChanged">
