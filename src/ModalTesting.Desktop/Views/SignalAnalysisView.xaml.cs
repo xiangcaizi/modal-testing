@@ -95,12 +95,17 @@ public partial class SignalAnalysisView : UserControl
     private void Plots_SizeChanged(object sender, SizeChangedEventArgs e) => UpdatePlotLayout();
     private void UpdatePlotLayout()
     {
-        if (SignalPlots is null || TimePlot is null || FrequencyPlot is null) return;
+        if (SignalPlots is null || TimePlot is null || FrequencyPlot is null || SignalPlotPlaceholder is null) return;
         var mode = PlotLayoutSelector.SelectedIndex switch
         {
             1 => 0, 2 => 1, 3 => 2,
             _ => ActualHeight >= 780 && PlotScroll.Visibility != Visibility.Visible ? 0 : observed?.SignalSpectrumPlot is null ? 1 : 2
         };
+        var hasRecord = observed?.HasSignalRecording == true;
+        SignalPlotPlaceholder.Visibility = !hasRecord || mode == 2 && observed?.SignalSpectrumPlot is null ? Visibility.Visible : Visibility.Collapsed;
+        SignalPlotPlaceholderTitle.Text = hasRecord ? "尚未计算频谱" : "先打开信号记录";
+        SignalPlotPlaceholderHelp.Text = hasRecord ? "设置分析通道和时间段后，点击“计算当前选段”。也可切换为“仅波形”查看原始记录。"
+            : "点击右上方“打开记录…”，或打开带信号记录的工程。";
         if (plotLayout == mode) return;
         plotLayout = mode;
         TimePlot.Visibility = mode == 2 ? Visibility.Collapsed : Visibility.Visible;

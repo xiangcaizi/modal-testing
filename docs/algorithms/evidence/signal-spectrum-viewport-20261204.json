@@ -1,0 +1,70 @@
+{
+  "version": "0.78.21",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "Signal spectrum viewing consistency and empty-result guidance",
+  "baseline": {
+    "passed": 0,
+    "failed": 4,
+    "log": "artifacts/signal-spectrum-viewport-before.log",
+    "findings": [
+      "Switching FFT, power spectrum or PSD discarded the viewed frequency range, including ranges set by peak navigation.",
+      "Actual-window inspection showed a blank chart when a spectrum-only view had no computed result or no open record."
+    ]
+  },
+  "implementation": [
+    "Reuse the existing FrequencyPlotViewport component for the same SignalAnalysisResult; no shared component changes.",
+    "Clear and detach when committing new results, invalidating inputs or releasing records; reset clears the saved horizontal range.",
+    "Ordinate units and automatic bounds remain specific to each spectrum type; time-domain view and readings remain independent.",
+    "Show concise open-record or compute-spectrum guidance only when the chart area has no content."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "passed": 891,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/signal-spectrum-viewport-full-tests.log",
+    "newRegressionCases": 5,
+    "checks": [
+      "Actual WPF spectrum selectors retain the exact frequency range for all three initial types.",
+      "Complete plotted bins and values match the computed spectrum; vertical bounds follow automatic scaling for the current unit.",
+      "Time-domain ranges and readings remain unchanged; frequency readings clear on spectrum-type changes.",
+      "Old axes cannot move current charts; reset, recomputation and channel or recording replacement clear the old frequency range.",
+      "Failed recording open preserves the current view and results; new project clears both.",
+      "Save/reopen retains the frequency range and subsequent spectrum-type switching preserves it.",
+      "Original sample hash and spectrum CSV bytes remain unchanged by viewing operations.",
+      "Empty guidance follows record availability and explicit layout without covering a valid raw waveform or computed spectrum."
+    ]
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --signal-spectrum-viewport",
+    "report": "artifacts/validation/signal-spectrum-viewport/20261204-023020/report.json",
+    "screenshots": 12,
+    "windowSizes": ["1200x820", "760x600"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false,
+    "checks": ["FFT", "Power spectrum", "PSD", "Reset action", "Save/reopen", "Pending spectrum", "Empty record"]
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.21-release/verification.json",
+    "validationLog": "artifacts/signal-spectrum-viewport-guide-verify.log",
+    "htmlLog": "artifacts/signal-spectrum-viewport-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; opening instructions and revised spectrum instructions on pages 4 and 9 inspected separately.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no actual acquisition devices, user recordings or system clipboard accessed.",
+    "No signal algorithm, modal solver, normalization, CSV schema or project-format change.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}

@@ -38,6 +38,8 @@ internal static partial class Program
                 { await ValidateCmpTables(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-result-tables"))
                 { await ValidateSignalResultTables(); app.Shutdown(0); return; }
+                if (args.Contains("--signal-spectrum-viewport"))
+                { await ValidateSignalSpectrumViewport(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))
                 { await ValidateSingleFrf(); app.Shutdown(0); return; }
                 if (args.Contains("--matrix-dynamics"))

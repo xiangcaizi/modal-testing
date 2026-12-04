@@ -103,6 +103,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 ## 工作区配置
 
+0.78.21 的信号后处理频谱复用已有 `FrequencyPlotViewport`，按同一 `SignalAnalysisResult` 在谱型切换时保留频率范围；提交新结果、失效输入及释放记录时解绑并清空。保留既有时域行为及工程查看状态恢复，不更改共享组件。`SignalSpectrumViewportWorkflowTests` 覆盖三种实际谱型选择器、完整谱值与单位、纵轴自动范围、时域独立性、峰值定位、重算、换记录、失败打开、保存重开与 CSV 不变。`OfflineValidation --signal-spectrum-viewport` 验证真实主窗口的选择器和重置入口，渲染宽窄窗口，不调用硬件。
+
 0.78.20 的信号统计、原始电压质量与旧敲击谱表复用 `ResultTableSort` 和 `ResultTableCopy`；`SignalStatisticRow` 分离原始数值、显示格式和数值排序键，计数保留整数类型用于复制。`SignalResultTableWorkflowTests` 检查实际表头排序、完整精度、空白相干、列重排、参数失效、保存重开及导出不变。离屏检查入口为 `OfflineValidation --signal-result-tables`，使用生成信号，验证 760×600／1200×820 主窗口及复制命令可用性，不写系统剪贴板。详见 [0.78.20 检查](algorithms/evidence/signal-result-tables-20261204.json)。
 
 0.78.19 的 `FrequencyPlotViewport` 统一导入 FRF、连续/已保存 H1 及旧敲击谱的横轴查看范围。按输入身份保留显式缩放，重建前解绑旧轴；曲线形式和响应切换保留横轴，新输入或明确应用频段清空查看状态。纵轴仍由对应物理量绘图，分析频段不随鼠标缩放修改。`FrequencyViewportWorkflowTests` 覆盖曲线/响应切换、旧轴隔离、重置、草稿恢复及新输入；离屏检查入口 `OfflineValidation --frequency-viewport` 使用实际主窗口、生成数据和 760×600／1200×820 截图，不调用硬件。导入流程重新应用频段时只清除旧查看状态，不对尚未初始化的旧轴执行重置。

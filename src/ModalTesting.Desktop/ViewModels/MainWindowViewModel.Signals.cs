@@ -35,6 +35,7 @@ public sealed partial class MainWindowViewModel
     private bool signalRemoveMean = true;
     private SignalWindowChoice signalWindow = new(Core.Signals.SignalWindow.Hann, "Hann（周期窗）");
     private SignalCurveChoice signalCurve = new(0, "FFT 幅值");
+    private readonly FrequencyPlotViewport signalSpectrumViewport = new();
     public ObservableCollection<SignalRecordChoice> SignalRecords { get; } = [];
     public IReadOnlyList<SignalWindowChoice> SignalWindows { get; } = [new(Core.Signals.SignalWindow.Hann, "Hann（周期窗）"), new(Core.Signals.SignalWindow.Rectangular, "矩形窗")];
     public IReadOnlyList<int> SignalOverlaps { get; } = [0, 50, 75];
@@ -100,7 +101,7 @@ public sealed partial class MainWindowViewModel
             SignalTimePlot?.ResetAllAxes();
             if (signalReader is not null && SignalTimePlot is not null)
                 SignalTimePlot.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(0, signalReader.DurationSeconds);
-            SignalTimePlot?.InvalidatePlot(false); SignalSpectrumPlot?.ResetAllAxes(); SignalSpectrumPlot?.InvalidatePlot(false);
+            SignalTimePlot?.InvalidatePlot(false); signalSpectrumViewport.Reset();
         }, () => !IsBusy && HasSignalRecording);
     }
     private void RefreshSignalCommands()
@@ -293,6 +294,7 @@ public sealed partial class MainWindowViewModel
     private void InvalidateSignalResult()
     {
         CancelSignalViewport();
+        signalSpectrumViewport.Attach(null, []);
         SignalResult = null; SignalSpectrumPlot = null; SignalStatistics = [];
         ClearSignalReadings();
         SignalTimePlot = null;
@@ -347,6 +349,7 @@ public sealed partial class MainWindowViewModel
 
     private void PublishSignalResult(SignalAnalysisResult result)
     {
+        signalSpectrumViewport.Attach(null, []);
         SignalResult = result; ClearSignalReadings(); var s = result.Statistics; var calibration = result.Options.CalibrationForChannel();
         SignalStatistics = new[] { ("均值", s.Mean), ("最小值", s.Minimum), ("最大值", s.Maximum), ("峰峰值", s.PeakToPeak), ("RMS", s.Rms), ("标准差（总体）", s.StandardDeviation) }
             .Select(v => new SignalStatisticRow(v.Item1, v.Item2, calibration.UnitLabel())).ToArray();
@@ -458,12 +461,12 @@ public sealed partial class MainWindowViewModel
     private void RebuildSignalSpectrum()
     {
         SignalFrequencyA = SignalFrequencyB = null; RefreshSignalPeaks(); NotifySignalReadings();
-        if (SignalResult is not { } result) { SignalSpectrumPlot = null; Changed(nameof(SignalSpectrumPlot)); return; }
+        if (SignalResult is not { } result) { signalSpectrumViewport.Attach(null, []); SignalSpectrumPlot = null; Changed(nameof(SignalSpectrumPlot)); return; }
         var calibration = result.Options.CalibrationForChannel();
         var unit = signalCurve.Kind == 0 ? calibration.UnitLabel() : signalCurve.Kind == 1 ? calibration.PowerUnitLabel() : calibration.PowerUnitLabel() + "/Hz";
         var p = NewSignalPlot(signalCurve.Label + " / " + unit, "频率 (Hz)", (signalCurve.Kind == 0 ? "峰值幅值" : signalCurve.Kind == 1 ? "功率谱" : "PSD") + $" ({unit})");
         var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5, CanTrackerInterpolatePoints = false, TrackerFormatString = "频率 {2:G9} Hz\n数值 {4:G9} " + unit };
         line.Points.AddRange(result.Spectrum.Select(b => new DataPoint(b.FrequencyHz, signalCurve.Kind == 0 ? b.FftPeakAmplitude : signalCurve.Kind == 1 ? b.PowerSpectrum : b.PowerDensity)));
-        p.Series.Add(line); SignalSpectrumPlot = p; Changed(nameof(SignalSpectrumPlot));
+        p.Series.Add(line); signalSpectrumViewport.Attach(result, [p]); SignalSpectrumPlot = p; Changed(nameof(SignalSpectrumPlot));
     }
 }

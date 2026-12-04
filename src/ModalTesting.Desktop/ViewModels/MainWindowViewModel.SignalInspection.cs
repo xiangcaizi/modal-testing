@@ -214,6 +214,7 @@ public sealed partial class MainWindowViewModel
     private void ReleaseSignalReader()
     {
         RememberSignalPlots();
+        signalSpectrumViewport.Attach(null, []);
         CancelSignalViewport(); CancelSignalReading();
         var old = signalReader; signalReader = null;
         ResetFrequencyDraft();
