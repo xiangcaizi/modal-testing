@@ -28,10 +28,10 @@ public sealed partial class MainWindowViewModel
             Changed(nameof(VoltageChannels));
             Changed(nameof(SignalDeviceCapabilities));
             ResetIepeDiagnostics();
-            RefreshVoltageCommands();
+            RefreshCaptureInputs();
         }
     }
-    public string VoltageRate { get => voltageRate; set { if (Set(ref voltageRate, value)) { Changed(nameof(LiveImpactTiming)); Changed(nameof(LiveImpactResolutions)); Changed(nameof(LiveImpactResolutionSamples)); } } }
+    public string VoltageRate { get => voltageRate; set { if (!IsBusy && Set(ref voltageRate, value)) RefreshCaptureInputs(); } }
     public string VoltageDeviceStatus { get => voltageDeviceStatus; private set => Set(ref voltageDeviceStatus, value); }
     public bool HasLegacyVoltageRecord => VoltageRecord is not null;
     public VoltageRecord? VoltageRecord { get; private set; }

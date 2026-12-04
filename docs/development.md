@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.27 的 `MainWindowViewModel.CaptureInputs` 统一采集与独立 IEPE 检查的数值解析、设备条件和输入配置。采样率不接受数字分组符，按设备上下限及通道总采样率限制检查；输入、设备和通道变动同时更新错误、操作可用性及敲击时长。IEPE 不依赖敲击角色、次数或阈值。`LiveImpactCaptureDraft.Parse` 同样拒绝数值分组符并提供中文字段错误；未填好参数时不显示残缺计数或邀请开始。`CaptureInputConsistencyWorkflowTests` 覆盖错误输入、区域设置、请求/实际采样率、实际 WPF 按钮刷新和忙时编辑保护；`OfflineValidation --capture-input-consistency` 用生成接口在宽窄窗口检查输入和独立检测。无需连接真实设备，工程格式保持 v42。
+
 0.78.26 修正 `CreateSavedTransferEditor` 的敲击预览默认响应，按已归档 `ResponseChannel` 定位复核响应索引；不修改原始快照或 H1。`SignalTransferEditorModel` 统一维护波形上下文、空状态与读取可用性，页面显示候选／时间／决定／通道，并用图例标识曲线；切换响应仍按需读取，避免显示旧通道。草稿恢复保留 `ImpactTab`，不再将波形页改为候选页。`ImpactWaveformContextWorkflowTests` 覆盖不同归档响应、保存重开、未识别／换响应／原记录未打开／不完整片段的实际 WPF 状态；`OfflineValidation --impact-waveform-context` 使用生成记录和隔离主窗口验证按钮、选择器、图例及 1200×820／760×600 布局。谱算法、导出语义和工程格式不变。
 
 0.78.25 的 H1 频段和敲击设置复用 `ModalScanInput` 的有限数值／整数规则，拒绝逗号与分组符并显示具体字段；物理范围仍由 Core 校验。`SelectSignalRange` 按 `SignalSampleRange` 比较实际样本区间，同区间的完整记录、可见范围和拖选操作不失效结果；实际改变或纠正无效时间仍走原清理流程。`CanRestoreSignalCalibration` 统一恢复按钮与直接调用的可用条件，保留其他通道。敲击设置页的 `ImpactInputErrorText` 和识别按钮置于说明之前，长说明默认折叠。`SignalInputConsistencyWorkflowTests` 覆盖实际输入框、区域设置、按钮恢复、同区间的结果／游标／缩放／CSV、保存重开与原始文件哈希；`OfflineValidation --signal-input-consistency` 检查生成数据的实际主窗口及 1200×820／760×600 布局，并检查窄窗口中的错误和按钮边界。算法与工程格式不变。

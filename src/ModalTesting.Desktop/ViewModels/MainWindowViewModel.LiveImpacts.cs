@@ -21,7 +21,7 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
-            if (!double.TryParse(VoltageRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate) || !double.IsFinite(rate) || rate <= 0) return [];
+            if (!TryCaptureRate(out var rate, out _)) return [];
             return Enumerable.Range(8, 8).Select(power => 1 << power)
                 .Select(n => new ImpactResolutionChoice(n, $"{rate / n:G4} Hz · {n / rate:G4} 秒")).ToArray();
         }
@@ -56,15 +56,19 @@ public sealed partial class MainWindowViewModel
         get
         {
             if (!int.TryParse(LiveImpactLength, out var n) || n <= 0 || !int.TryParse(LiveImpactPreTrigger, out var pre) ||
-                !double.TryParse(VoltageRate, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate) || !double.IsFinite(rate) || rate <= 0) return "填写参数后显示时长与频率间隔。";
+                !TryCaptureRate(out var rate, out _)) return "填写参数后显示时长与频率间隔。";
             rate = IsSignalRecording && signalLiveRate > 0 ? signalLiveRate : rate;
             return $"每次记录 {n / rate:G4} 秒 · 间隔至少约 {n / rate:G4} 秒";
         }
     }
     public string LiveImpactChannelSummary => string.Join("\n", SignalCaptureSetup.Channels.Where(c => c.Role != SignalChannelRole.General)
         .Select(c => $"{(c.Role == SignalChannelRole.Reference ? "力参考" : "响应")}：{c.Name} · {c.InputChannel ?? "待绑定"}"));
-    public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTarget} 次";
-    public string LiveImpactInstruction => liveImpactProgress is null ? "点击开始，等待就绪提示。"
+    private string LiveImpactTargetText => int.TryParse(LiveImpactTarget, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) && count is >= 2 and <= 100
+        ? count.ToString(CultureInfo.InvariantCulture) : "—";
+    public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTargetText} 次";
+    public string LiveImpactInstruction => liveImpactProgress is null ? LiveImpactSetupError.Length > 0 || SignalCaptureRateError.Length > 0
+            ? "请先完成左侧参数设置，再开始敲击测试。"
+            : SelectedVoltageDevice?.Capabilities.Supported != true ? "请先连接并选择支持的采集设备。" : "点击开始，等待就绪提示。"
         : !IsSignalRecording ? "本次采集已结束。"
         : signalEnding || liveImpactProgress.TargetReached ? "正在保存，请勿继续敲击。"
         : liveImpactProgress.Capturing ? LiveImpactRemainingText

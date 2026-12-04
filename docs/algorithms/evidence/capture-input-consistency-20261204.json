@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-04",
+  "version": "0.78.27",
+  "status": "passed",
+  "scope": [
+    "Reject grouped/comma sample rates and live-impact numbers instead of silently changing their magnitudes.",
+    "Refresh inline capture rate validation, action availability and impact resolution after rate/device/channel changes.",
+    "Validate rate limits including aggregate rate per enabled channel.",
+    "Separate IEPE line checking from impact roles, targets and thresholds while sharing recording input configuration.",
+    "Prevent sample-rate edits during device operations and preserve requested versus actual rate in saved recordings.",
+    "Name invalid impact fields in Chinese and avoid a broken target count or inviting a disabled start action."
+  ],
+  "baseline": {
+    "sourceCommit": "2403957135f9e4c6cc1408f1784e40d41f778143",
+    "log": "artifacts/capture-input-before.log",
+    "failed": 12,
+    "passed": 2,
+    "additionalFeedback": {
+      "log": "artifacts/capture-input-feedback-before.log",
+      "failed": 9,
+      "note": "Run after the rate fix, before changing live-impact numeric parsing and feedback."
+    }
+  },
+  "tests": {
+    "newIntegrationCases": 23,
+    "fullIntegration": {
+      "passed": 968,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/capture-input-full-tests.log",
+      "trx": "artifacts/capture-input-test-results/admin_DESKTOP-7H4S4T8_2026-12-04_16_52_54_net10.0.trx"
+    },
+    "core": {
+      "passed": 208,
+      "failed": 0,
+      "log": "artifacts/capture-input-core-tests.log"
+    },
+    "storage": {
+      "passed": 406,
+      "failed": 0,
+      "log": "artifacts/capture-input-storage-tests.log"
+    },
+    "covers": [
+      "Invalid and nonfinite rates; direct API calls do not open the provider or create a file",
+      "Actual WPF field edits disable and restore both actions",
+      "Independent IEPE check with incomplete impact draft and disposal",
+      "Busy sample-rate edit protection",
+      "en-US and de-DE parsing; recorded requested/actual rates",
+      "Adapter and channel aggregate limits",
+      "Per-field live-impact syntax, positive value checks and localized feedback"
+    ]
+  },
+  "ui": {
+    "report": "artifacts/validation/capture-input-consistency/20261204-085325/report.json",
+    "buildLog": "artifacts/capture-input-ui-build.log",
+    "log": "artifacts/capture-input-ui.log",
+    "screenshots": 8,
+    "sizes": [
+      [
+        1200,
+        820
+      ],
+      [
+        760,
+        600
+      ]
+    ],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "method": "Isolated actual WPF main window; field edits, expanded compact settings and invoked IEPE command, with generated provider.",
+    "visualReview": "Reviewed rate error/recovery and independent/completed line-check states. Compact settings are explicitly expanded; latest localized feedback inspected at both sizes."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.27-release",
+    "assetsLog": "artifacts/capture-input-guide-assets.log",
+    "buildLog": "artifacts/capture-input-guide-build.log",
+    "verificationLog": "artifacts/capture-input-guide-verify.log",
+    "htmlLog": "artifacts/capture-input-guide-html.log",
+    "renderLog": "artifacts/capture-input-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": [
+      "Numeric answers",
+      "Local links",
+      "PDF text bounds",
+      "Archive checksums",
+      "HTML viewer, zoom, Escape and compact layout"
+    ],
+    "visualReview": "All 52 final rendered pages reviewed in contact sheets; changed pages 46, 49 and 50 inspected individually."
+  },
+  "limits": [
+    "No real hardware, user recordings, active user windows or system clipboard were used.",
+    "No numerical identification, exported parameter semantics or project v42 schema changes.",
+    "Existing drafts containing commas now require correction before capture.",
+    "GitHub was not pushed."
+  ]
+}

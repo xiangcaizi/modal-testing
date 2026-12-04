@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<SignalCurveChoice> SignalCurves { get; } = [new(0, "FFT 幅值"), new(1, "功率谱"), new(2, "功率谱密度")];
     public IReadOnlyList<SignalChannelChoice> SignalChannels => signalReader?.Header.Channels.Select((c, i) => new SignalChannelChoice(i, c.Name + " · " + c.PhysicalChannel)).ToArray() ?? [];
     public bool IsSignalRecording => signalRecording;
-    public bool CanStartSignalRecording => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true && LiveImpactSetupError.Length == 0;
+    public bool CanStartSignalRecording => CanUseSignalHardware && LiveImpactSetupError.Length == 0;
     public bool HasSignalRecording => signalReader is not null;
     public bool CanAnalyzeSignal => !IsBusy && signalReader is { SampleCount: >= 256 } && SignalParametersValid;
     public bool CanExportSignal => !IsBusy && SignalResult is not null;
@@ -134,21 +134,13 @@ public sealed partial class MainWindowViewModel
     {
         if (!CanStartSignalRecording) return;
         var setup = SignalCaptureSetup;
-        var inputs = ResolveSignalInputs();
         VoltageCaptureSettings? settings = null;
         LiveImpactCaptureSettings? liveSettings = null;
         double rate;
         try
         {
             path = Path.GetFullPath(path);
-            rate = double.Parse(VoltageRate, CultureInfo.InvariantCulture);
-            if (!VoltageCaptureSettings.ValidRate(rate)) throw new ArgumentException("请求采样率须在 1000—102400 Hz 内。");
-            if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
-                throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备或数据源改变后需重新绑定。");
-            settings = new(SelectedVoltageDevice!.Name, inputs.Select((p, i) => new VoltageInput(p,
-                setup.Channels[i].Input?.Coupling ?? InputCoupling.DC, rangeVolts: SelectedVoltageDevice.Capabilities.InputRangeVolts,
-                excitationAmps: setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
-            SelectedVoltageDevice.Capabilities.Validate(settings);
+            settings = ReadSignalCaptureSettings(); rate = settings.RequestedRateHz;
             if (IsLiveImpactMode)
             {
                 liveSettings = liveImpactDraft.Parse();
@@ -182,12 +174,12 @@ public sealed partial class MainWindowViewModel
         var liveProgress = new Progress<LiveImpactProgress>(p => { if (generation == signalGeneration && signalRecording) ApplyLiveImpactProgress(p); });
         try
         {
-            signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, inputs.Length)); NotifySignalStorage();
+            signalStorage = await Task.Run(() => SignalStorageMonitor.CheckDestination(path, rate, signalSpaceProbe, settings.Inputs.Count)); NotifySignalStorage();
             stop.Token.ThrowIfCancellationRequested();
             var iepe = settings?.Inputs.Any(i => i.ExcitationAmps > 0) == true;
             ApplyIepeDiagnostics(IepeDiagnosticSnapshot.Pending(settings!.Inputs));
             SignalCaptureState = iepe ? "配置供电并等待稳定（5 秒）" : "正在采集";
-            SignalStatus = SelectedVoltageDevice!.DisplayName + $" · {inputs.Length} 通道。" +
+            SignalStatus = SelectedVoltageDevice!.DisplayName + $" · {settings.Inputs.Count} 通道。" +
                 (iepe ? "配置 IEPE 后等待 5 秒再记录，现在请勿敲击；可随时停止。" : "连续记录。点击“停止并保存”结束。");
             var outcome = await Task.Run(async () =>
             {
@@ -200,7 +192,7 @@ public sealed partial class MainWindowViewModel
                     { live = new LiveImpactSignalSource(source, setup, liveSettings, liveProgress); activeLiveImpacts = live; source = live; }
                     await using var sink = await SignalFileWriter.CreateAsync(path, source.Header.WithSetup(setup));
                     handedToRecorder = true;
-                    var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe, inputs.Length);
+                    var monitor = new SignalStorageMonitor(Path.GetDirectoryName(Path.GetFullPath(path))!, () => sink.BytesWritten, signalSpaceProbe, settings.Inputs.Count);
                     return await new ContinuousSignalRecorder().RecordAsync(source, sink, progress, stop.Token, monitor);
                 }
                 finally { if (!handedToRecorder) source.Dispose(); }

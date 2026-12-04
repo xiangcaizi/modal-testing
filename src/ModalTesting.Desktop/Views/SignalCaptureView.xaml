@@ -40,7 +40,8 @@
                         </StackPanel>
                         <TextBlock Text="数据源" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="请求采样率 (Hz)" Style="{StaticResource FieldLabel}" />
-                        <TextBox Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="连续采集请求采样率" Margin="0,0,0,16" />
+                        <TextBox x:Name="CaptureRateInput" Text="{Binding VoltageRate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="连续采集请求采样率" Margin="0,0,0,8" />
+                        <TextBlock x:Name="CaptureRateError" Text="{Binding SignalCaptureRateError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" FontSize="12" Margin="0,0,0,8"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                         <TextBlock Text="{Binding SignalSetupSummary}" Style="{StaticResource Description}" Margin="0,0,0,16" />
                         <TextBlock Text="硬件设备" Style="{StaticResource SectionTitle}" />
                         <Button Content="刷新 NI 设备" Command="{Binding RefreshVoltageDevicesCommand}" Margin="0,0,0,10" />

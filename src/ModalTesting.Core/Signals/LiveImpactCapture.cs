@@ -14,10 +14,17 @@ public sealed record LiveImpactCaptureDraft(bool Enabled = false, string TargetC
     }
     public LiveImpactCaptureSettings Parse()
     {
-        Validate(); var c = CultureInfo.InvariantCulture;
-        return new(int.Parse(TargetCount, c), int.Parse(SegmentLength, c),
-            new(double.Parse(Threshold, c), int.Parse(PreTrigger, c), double.Parse(TailLimit, c), double.Parse(PreLimit, c)));
+        Validate();
+        var count = Integer(TargetCount, "敲击次数");
+        if (count is < 2 or > 100) throw new ArgumentException("敲击次数须为 2—100 的整数。");
+        return new(count, Integer(SegmentLength, "每段点数"),
+            new(Positive(Threshold, "触发力"), Integer(PreTrigger, "预触发点数"), Positive(TailLimit, "尾部比值", 1), Positive(PreLimit, "触发前比值", 1)));
     }
+    private static int Integer(string text, string label) => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+        ? value : throw new ArgumentException(label + "须填写整数。");
+    private static double Positive(string text, string label, double maximum = double.PositiveInfinity) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) && value > 0 && value <= maximum
+            ? value : throw new ArgumentException(label + (maximum == 1 ? "须为大于 0 且不大于 1 的数值" : "须为大于 0 的数值") + "；小数用英文句点，不使用逗号。");
 }
 
 public sealed record LiveImpactCaptureSettings(int TargetCount, int SegmentLength, SignalImpactSettings Quality)

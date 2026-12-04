@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using ModalTesting.Core.Acquisition;
 
@@ -12,7 +11,7 @@ public sealed partial class MainWindowViewModel
     public IepeDiagnosticSnapshot? IepeDiagnostics => iepeDiagnostics;
     public bool IsIepeChecking => iepeChecking;
     public bool IepeStatusWarning => iepeDiagnostics?.RequiresStop == true || iepeCheckNote.Length > 0;
-    public bool CanCheckIepe => CanStartSignalRecording && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
+    public bool CanCheckIepe => CanUseSignalHardware && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
     public RelayCommand CheckIepeCommand { get; private set; } = null!;
     public RelayCommand CancelIepeCheckCommand { get; private set; } = null!;
     public string IepeStatusText => iepeChecking ? "IEPE 线路：正在供电、等待稳定并检测…"
@@ -54,13 +53,7 @@ public sealed partial class MainWindowViewModel
         VoltageCaptureSettings settings;
         try
         {
-            var inputs = ResolveSignalInputs(); var setup = SignalCaptureSetup;
-            if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
-                throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入。");
-            settings = new(SelectedVoltageDevice!.Name, inputs.Select((p, i) => new VoltageInput(p,
-                setup.Channels[i].Input?.Coupling ?? InputCoupling.DC, SelectedVoltageDevice.Capabilities.InputRangeVolts,
-                setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), double.Parse(VoltageRate, CultureInfo.InvariantCulture), 4096);
-            SelectedVoltageDevice.Capabilities.Validate(settings);
+            settings = ReadSignalCaptureSettings();
         }
         catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; return; }
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
