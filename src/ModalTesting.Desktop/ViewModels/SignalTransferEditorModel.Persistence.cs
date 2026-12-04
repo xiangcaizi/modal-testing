@@ -61,7 +61,8 @@ public sealed partial class SignalTransferEditorModel
         editor.Results = draft.Results; editor.resultIndex = Math.Clamp(s.ResultIndex, 0, Math.Max(0, draft.Results.Count - 1)); editor.curve = s.Curve;
         editor.minimum = s.MinimumHz; editor.maximum = s.MaximumHz; editor.rejectReason = s.RejectReason;
         editor.tabIndex = s.Tab >= 2 && draft.Results.Count == 0 || s.Tab == 1 && !s.Impact ? 0 : s.Tab;
-        editor.impactTabIndex = s.ImpactTab == 2 ? 1 : s.ImpactTab; editor.chartTabIndex = s.ChartTab;
+        // The waveform itself is read on demand; retain the user's page and show its read prompt.
+        editor.impactTabIndex = s.ImpactTab; editor.chartTabIndex = s.ChartTab;
         editor.Message = "已恢复本记录的频响草稿、复核决定和计算结果。";
         editor.Draw(); PlotViewMemory.Restore(editor.H1Plot, s.H1View); PlotViewMemory.Restore(editor.CoherencePlot, s.CoherenceView);
         return editor;

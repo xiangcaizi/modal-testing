@@ -51,8 +51,18 @@ public sealed partial class SignalTransferEditorModel
         (c.Decision == ImpactDecision.Rejected ? "排除原因：" + c.Reason : "质量比值取所选力和响应通道的最大值。") +
         (IsSaved ? "\n当前显示已保存的复核快照。" : "");
     public PlotModel? ImpactPlot { get; private set; }
+    public bool HasImpactWaveform => ImpactPlot is not null;
+    public string ImpactWaveformContext => SelectedImpact is null ? "尚未选择敲击" :
+        ImpactRows[impactIndex].Label + (ImpactReview is { } review && impactResponseIndex < review.Responses.Count
+            ? " · 响应：" + Label(review.Responses[impactResponseIndex]) : "");
+    public string ImpactWaveformHint => Busy ? "正在处理，请稍候。" : ImpactReview is null
+        ? "先在“识别参数”中识别敲击，再选择候选查看波形。" : SelectedImpact is not { } candidate
+        ? "在“候选复核”中选择一次敲击。" : candidate.Flags.HasFlag(SignalImpactFlags.Incomplete)
+        ? "此候选片段不完整，无法读取完整波形；请调整分析时间段或分段点数后重新识别。"
+        : !Owner.CanPreviewSignalImpacts(this) ? "请先在信号后处理中打开这次敲击对应的原始记录，再返回读取波形。"
+        : "点击“读取波形”查看当前敲击与响应。";
     public IReadOnlyList<SignalChannelChoice> ImpactResponseChoices => ImpactReview?.Responses.Select((c, i) => new SignalChannelChoice(i, Header.Channels[c].Name)).ToArray() ?? [];
-    public int ImpactResponseIndex { get => impactResponseIndex; set { if (Busy || value == impactResponseIndex || value < 0 || value >= (ImpactReview?.Responses.Count ?? 0)) return; impactResponseIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); } }
+    public int ImpactResponseIndex { get => impactResponseIndex; set { if (Busy || value == impactResponseIndex || value < 0 || value >= (ImpactReview?.Responses.Count ?? 0)) return; impactResponseIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); RefreshImpacts(); } }
     public void PublishImpacts(SignalImpactReview review)
     {
         ImpactPlot = null; Notify(nameof(ImpactPlot));
@@ -92,14 +102,15 @@ public sealed partial class SignalTransferEditorModel
     private void ClearImpacts() { ImpactReview = null; impactIndex = -1; ImpactPlot = null; Notify(nameof(ImpactPlot)); RebuildImpactRows(); }
     private void RefreshImpacts()
     {
-        foreach (var name in new[] { nameof(CanInspectImpacts), nameof(CanDetectImpacts), nameof(CanAcceptCleanImpacts), nameof(CanAcceptImpact), nameof(CanRejectImpact), nameof(CanPreviewImpact), nameof(ImpactError), nameof(ImpactSummary), nameof(SelectedImpactSummary) }) Notify(name);
+        foreach (var name in new[] { nameof(CanInspectImpacts), nameof(CanDetectImpacts), nameof(CanAcceptCleanImpacts), nameof(CanAcceptImpact), nameof(CanRejectImpact), nameof(CanPreviewImpact), nameof(ImpactError), nameof(ImpactSummary), nameof(SelectedImpactSummary), nameof(HasImpactWaveform), nameof(ImpactWaveformContext), nameof(ImpactWaveformHint) }) Notify(name);
     }
     public void PublishImpactWaveform(double[][] raw, IReadOnlyList<int> channels)
     {
         var plot = new PlotModel { Title = "敲击波形 · 相对触发时间", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
         plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "时间 (s)" });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "力 (N)", Key = "force" });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Right, Title = "响应 (m/s²)", Key = "response" });
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "力 (N)", Key = "force", ClipTitle = false });
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Right, Title = "响应 (m/s²)", Key = "response", ClipTitle = false });
+        plot.Legends.Add(new OxyPlot.Legends.Legend { LegendPosition = OxyPlot.Legends.LegendPosition.TopRight });
         // One response at a time keeps the axes readable; all responses remain in the quality calculation.
         for (var c = 0; c < Math.Min(2, channels.Count); c++)
         {
@@ -116,6 +127,6 @@ public sealed partial class SignalTransferEditorModel
             plot.Series.Add(series);
         }
         plot.Annotations.Add(new LineAnnotation { Type = LineAnnotationType.Vertical, X = 0, Color = OxyColors.Gray, Text = "触发" });
-        ImpactPlot = plot; Notify(nameof(ImpactPlot)); Message = "波形保留区间极值；蓝色为力（左轴），绿色为 " + Header.Channels[channels[1]].Name + "（右轴）。原始样本未简化。";
+        ImpactPlot = plot; Notify(nameof(ImpactPlot)); RefreshImpacts(); Message = "波形保留区间极值；蓝色为力（左轴），绿色为 " + Header.Channels[channels[1]].Name + "（右轴）。原始样本未简化。";
     }
 }

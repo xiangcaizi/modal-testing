@@ -45,8 +45,15 @@
       <WrapPanel Margin="0,8,0,0"><Button Content="接受所选" Click="AcceptImpact_Click" IsEnabled="{Binding CanAcceptImpact}" Margin="0,0,8,8"/><Button Content="排除所选" Click="RejectImpact_Click" IsEnabled="{Binding CanRejectImpact}" Margin="0,0,8,8"/><Button Content="查看所选波形" Click="PreviewImpact_Click" IsEnabled="{Binding CanPreviewImpact}" Margin="0,0,8,8"/><Button Content="接受所有无异常待复核项" Click="AcceptClean_Click" IsEnabled="{Binding CanAcceptCleanImpacts}" Margin="0,0,0,8"/></WrapPanel>
      </StackPanel></ScrollViewer></TabItem>
      <TabItem Header="所选波形" Style="{StaticResource WorkspaceTabItem}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <WrapPanel Margin="0,0,0,8"><TextBlock Text="响应通道" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Width="160" ItemsSource="{Binding ImpactResponseChoices}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ImpactResponseIndex}" IsEnabled="{Binding CanInspectImpacts}" AutomationProperties.Name="敲击波形响应通道"/><Button Content="读取波形" Click="PreviewImpact_Click" IsEnabled="{Binding CanPreviewImpact}" Margin="8,0,0,0"/></WrapPanel>
-      <oxy:PlotView Grid.Row="1" Model="{Binding ImpactPlot}"/>
+      <StackPanel>
+       <TextBlock x:Name="ImpactWaveformContextText" Text="{Binding ImpactWaveformContext}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
+       <WrapPanel Margin="0,0,0,8"><TextBlock Text="响应通道" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Width="160" ItemsSource="{Binding ImpactResponseChoices}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ImpactResponseIndex}" IsEnabled="{Binding CanInspectImpacts}" AutomationProperties.Name="敲击波形响应通道"/><Button x:Name="ReadImpactWaveform" Content="读取波形" Click="PreviewImpact_Click" IsEnabled="{Binding CanPreviewImpact}" Margin="8,0,0,0"/></WrapPanel>
+      </StackPanel>
+      <oxy:PlotView x:Name="ImpactWaveformPlot" Grid.Row="1" Model="{Binding ImpactPlot}"/>
+      <Border x:Name="ImpactWaveformPlaceholder" Grid.Row="1" Background="{StaticResource SurfaceBrush}" Padding="16">
+       <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding HasImpactWaveform}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+       <TextBlock x:Name="ImpactWaveformHint" Text="{Binding ImpactWaveformHint}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
+      </Border>
      </Grid></TabItem>
     </TabControl>
    </TabItem>

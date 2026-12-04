@@ -46,6 +46,8 @@ internal static partial class Program
                 { await ValidateSignalReviewFeedback(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-input-consistency"))
                 { await ValidateSignalInputConsistency(); app.Shutdown(0); return; }
+                if (args.Contains("--impact-waveform-context"))
+                { await ValidateImpactWaveformContext(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))

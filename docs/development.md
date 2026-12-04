@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.26 修正 `CreateSavedTransferEditor` 的敲击预览默认响应，按已归档 `ResponseChannel` 定位复核响应索引；不修改原始快照或 H1。`SignalTransferEditorModel` 统一维护波形上下文、空状态与读取可用性，页面显示候选／时间／决定／通道，并用图例标识曲线；切换响应仍按需读取，避免显示旧通道。草稿恢复保留 `ImpactTab`，不再将波形页改为候选页。`ImpactWaveformContextWorkflowTests` 覆盖不同归档响应、保存重开、未识别／换响应／原记录未打开／不完整片段的实际 WPF 状态；`OfflineValidation --impact-waveform-context` 使用生成记录和隔离主窗口验证按钮、选择器、图例及 1200×820／760×600 布局。谱算法、导出语义和工程格式不变。
+
 0.78.25 的 H1 频段和敲击设置复用 `ModalScanInput` 的有限数值／整数规则，拒绝逗号与分组符并显示具体字段；物理范围仍由 Core 校验。`SelectSignalRange` 按 `SignalSampleRange` 比较实际样本区间，同区间的完整记录、可见范围和拖选操作不失效结果；实际改变或纠正无效时间仍走原清理流程。`CanRestoreSignalCalibration` 统一恢复按钮与直接调用的可用条件，保留其他通道。敲击设置页的 `ImpactInputErrorText` 和识别按钮置于说明之前，长说明默认折叠。`SignalInputConsistencyWorkflowTests` 覆盖实际输入框、区域设置、按钮恢复、同区间的结果／游标／缩放／CSV、保存重开与原始文件哈希；`OfflineValidation --signal-input-consistency` 检查生成数据的实际主窗口及 1200×820／760×600 布局，并检查窄窗口中的错误和按钮边界。算法与工程格式不变。
 
 0.78.13 的 `CommonComparisonModel` 同时适配局部、共享极点及矩阵当前结果，局部绘图数据由 `LocalSharedPresentation` 映射，保留原有物理语义。两类结果面板通过 `ModalComparisonWindow.ShowCommon` 在所属主窗口中复用同一图窗，关闭后由既有 `Dispose` 解除订阅。工程恢复期间暂缓共同图窗刷新，待结果和工作位置恢复完成后统一通知，避免中间默认方法清空同输入缩放。`CommonViewerMethodWorkflowTests` 验证三方法、原 FRF／旧 H1、当前导出、同工程缩放及窗口复用；`ValidateCommonViewerMethods` 通过实际按钮和选择器检查 1200/760 宽度、隐藏返回、重开与空结果。旧 `LocalSharedComparisonModel` 已移除；下方 0.78.10 为历史实现说明。

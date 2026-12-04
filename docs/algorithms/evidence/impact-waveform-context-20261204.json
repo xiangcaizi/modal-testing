@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-04",
+  "version": "0.78.26",
+  "status": "passed",
+  "scope": [
+    "Archived H1 impact preview defaults to the response channel of the current frequency-response item.",
+    "Impact waveform context shows the candidate, trigger time relative to record start, review decision and selected response.",
+    "Empty waveform states explain detection, reading, incomplete-segment or original-record requirements.",
+    "Project reopen retains the waveform tab and candidate/response selections without automatically reading the waveform.",
+    "Impact waveform legends identify both channels, and vertical-axis units are not clipped."
+  ],
+  "baseline": {
+    "sourceCommit": "264f05509b8994c3e49452f1cec5be6f1d074463",
+    "log": "artifacts/impact-context-before.log",
+    "failed": 6,
+    "passed": 1,
+    "note": "Two cases reproduced the wrong saved response and restored tab; four cases confirmed the absence of the requested empty-state presentation. The first-response case already passed."
+  },
+  "targetedTests": {
+    "log": "artifacts/impact-context-targeted.log",
+    "passed": 14,
+    "newCases": 7,
+    "existingCases": 7,
+    "covers": [
+      "First and second archived responses open the matching waveform channel",
+      "Save/reopen retains waveform page, selected candidate, response, H1 fingerprints and raw-record hash",
+      "Actual WPF empty-state display and read-button availability before detection, after response switch, with another record open and with incomplete candidates",
+      "Successful reading dismisses the placeholder and uses the selected response; changed review decision updates the waveform caption",
+      "Existing cancellation, failure/retry and candidate-selection behavior remains intact"
+    ]
+  },
+  "fullIntegration": {
+    "log": "artifacts/impact-context-full-tests.log",
+    "trx": "artifacts/impact-context-test-results/admin_DESKTOP-7H4S4T8_2026-12-04_16_22_34_net10.0.trx",
+    "passed": 945,
+    "failed": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "report": "artifacts/validation/impact-waveform-context/20261204-082225/report.json",
+    "buildLog": "artifacts/impact-context-ui-build.log",
+    "log": "artifacts/impact-context-ui.log",
+    "screenshots": 10,
+    "sizes": [[1200, 820], [760, 600]],
+    "bindingErrors": [],
+    "hardwareCalls": 0,
+    "systemClipboardModified": false,
+    "method": "Generated four-channel impacts in isolated actual WPF main windows, invoked detection/compute/read buttons and actual response selector. No physical pointer-drag coverage is claimed.",
+    "visualReview": "All ten screenshots reviewed, including loaded Z, changed response, archived Z and restored waveform page at both sizes."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.26-release",
+    "assetsLog": "artifacts/impact-context-guide-assets.log",
+    "buildLog": "artifacts/impact-context-guide-build.log",
+    "verificationLog": "artifacts/impact-context-guide-verify.log",
+    "htmlLog": "artifacts/impact-context-guide-html.log",
+    "renderLog": "artifacts/impact-context-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": ["Numeric answers", "Local links", "PDF text bounds", "Archive checksums", "HTML viewer, zoom, Escape and compact layout"],
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; changed page 14 also inspected individually. Waveform annotations now use actual control bounds."
+  },
+  "limits": [
+    "Generated fixtures only; no user recordings, real hardware, active user windows or system clipboard were used.",
+    "No numerical algorithm, export semantics or project schema change; project format remains v42.",
+    "Waveforms remain on-demand reads; reopening preserves location and shows a read prompt rather than persisting raw plot data.",
+    "Local update only; no GitHub push or release publication."
+  ]
+}
