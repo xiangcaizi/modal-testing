@@ -72,7 +72,7 @@ public partial class SignalAnalysisView : UserControl
     }
     private void UpdateRecordDetails()
     {
-        var needsAttention = observed is { IsSignalWorkspaceReadOnly: true } or { HasError: true }
+        var needsAttention = observed is { IsSignalWorkspaceReadOnly: true }
             or { IsSignalInterrupted: true } or { HasPendingSignalRecipe: true };
         var show = recordDetailsExpanded || needsAttention;
         RecordDetailsPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -135,7 +135,7 @@ public partial class SignalAnalysisView : UserControl
     }
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainWindowViewModel.IsSignalWorkspaceReadOnly) or nameof(MainWindowViewModel.HasError)
+        if (e.PropertyName is nameof(MainWindowViewModel.IsSignalWorkspaceReadOnly)
             or nameof(MainWindowViewModel.IsSignalInterrupted) or nameof(MainWindowViewModel.HasPendingSignalRecipe)) UpdateRecordDetails();
         if (e.PropertyName == nameof(MainWindowViewModel.SignalTimePlot)) { EndDrag(); AttachAxis(); }
         else if (e.PropertyName == nameof(MainWindowViewModel.SignalSpectrumPlot)) UpdatePlotLayout();

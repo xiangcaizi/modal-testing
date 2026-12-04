@@ -16,13 +16,14 @@ public sealed partial class MainWindowViewModel
         var progress = BeginSignalProgress(comparison ? "导出区段比较" : "保存分析集合");
         try
         {
+            path = SignalOutputPath(path, comparison ? ".csv" : ".mtsignalset");
             await Task.Run(() => comparison
                 ? SignalAnalysisFiles.ExportRegionComparisonAsync(path, reader.FilePath, rows!, cancel.Token, progress, band)
                 : SignalAnalysisFiles.SaveRegionsAsync(path, reader.FilePath, SignalRecordingIdentity.From(reader), group, cancel.Token));
             StatusText = comparison ? "已导出勾选区段的频段指标、参考变化、参数、统计量与完整频谱。" : "分析集合已保存；包含区段、频段和参考设置，重开后可复算。原始记录需一同保留。";
         }
         catch (OperationCanceledException) { StatusText = "已取消保存，已有输出文件保留。"; }
-        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = "无法保存区段分析：" + e.Message; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = "无法保存区段分析：" + SignalOutputError(e); StatusText = "未保存区段分析输出。"; }
         finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
     }
 

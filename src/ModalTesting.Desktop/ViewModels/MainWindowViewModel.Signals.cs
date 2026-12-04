@@ -362,22 +362,23 @@ public sealed partial class MainWindowViewModel
     {
         if (signalReader is null || (kind == "recipe" ? !CanSaveSignalRecipe : !CanExportSignal)) return;
         if (kind == "background" && !CanExportBackground) return;
-        if (kind == "background" && !string.Equals(Path.GetExtension(path), ".csv", StringComparison.OrdinalIgnoreCase))
-        { ErrorMessage = "诊断输出请使用 .csv 扩展名，不能覆盖工程或原始信号文件。"; return; }
-        var result = SignalResult;
-        var options = kind == "recipe" ? SignalOptions() : result!.Options;
-        if (string.Equals(Path.GetFullPath(path), signalReader.FilePath, StringComparison.OrdinalIgnoreCase)) { ErrorMessage = "不能用分析输出覆盖原始记录。"; return; }
-        if (kind == "background" && (ProjectSignalRecords.Any(r => string.Equals(Path.GetFullPath(path), r.FilePath, StringComparison.OrdinalIgnoreCase)) ||
-            string.Equals(Path.GetFullPath(path), ProjectPath, StringComparison.OrdinalIgnoreCase)))
-        { ErrorMessage = "不能用诊断输出覆盖工程或原始记录。"; return; }
+        var reader = signalReader; var result = SignalResult;
         using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; ErrorMessage = ""; StatusText = "正在保存信号分析输出…";
         var progress = BeginSignalProgress("保存分析输出");
         try
         {
+            var extension = kind switch
+            {
+                "recipe" => ".json",
+                "time" or "spectrum" or "background" => ".csv",
+                _ => throw new ArgumentException("无法识别信号分析输出类型，请重新选择导出操作。")
+            };
+            path = SignalOutputPath(path, extension);
+            var options = kind == "recipe" ? SignalOptions() : result!.Options;
             await Task.Run(() => kind switch
             {
-                "time" => SignalAnalysisFiles.ExportTimeAsync(path, signalReader, options, cancel.Token, progress),
-                "recipe" => SignalAnalysisFiles.SaveRecipeAsync(path, signalReader.FilePath, signalReader.SampleCount, signalReader.Header, signalReader.Footer, options, cancel.Token),
+                "time" => SignalAnalysisFiles.ExportTimeAsync(path, reader, options, cancel.Token, progress),
+                "recipe" => SignalAnalysisFiles.SaveRecipeAsync(path, reader.FilePath, reader.SampleCount, reader.Header, reader.Footer, options, cancel.Token),
                 "background" => SignalAnalysisFiles.ExportBackgroundAsync(path, result!, BackgroundMetrics!, backgroundReferenceResult,
                     backgroundReferenceResult is { } baseline ? SignalBackgroundAnalyzer.Calculate(baseline, new(backgroundState.MinimumHz, backgroundState.MaximumHz)) : null,
                     BackgroundComparison, new(backgroundState.MinimumHz, backgroundState.MaximumHz), cancel.Token),
@@ -386,9 +387,34 @@ public sealed partial class MainWindowViewModel
             StatusText = "已保存 " + Path.GetFileName(path);
         }
         catch (OperationCanceledException) { StatusText = "已取消导出，原输出文件保留。"; }
-        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = e.Message; }
+        catch (Exception e) when (IsSignalError(e)) { ErrorMessage = "无法保存信号分析输出：" + SignalOutputError(e); StatusText = "未保存信号分析输出。"; }
         finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; }
     }
+
+    private string SignalOutputPath(string path, string extension)
+    {
+        string fullPath;
+        try { fullPath = Path.GetFullPath(path); }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException)
+        { throw new ArgumentException("保存路径无效，请重新选择文件名和保存位置。", e); }
+        if (IsSamePath(signalReader?.FilePath) || IsSamePath(ProjectPath) || ProjectSignalRecords.Any(r => IsSamePath(r.FilePath)))
+            throw new ArgumentException("不能用分析输出覆盖工程或原始信号记录，请另选文件名。");
+        if (!string.Equals(Path.GetExtension(fullPath), extension, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"此项输出请使用 {extension} 扩展名，请修改文件名后重试。");
+        return fullPath;
+
+        bool IsSamePath(string? source) => !string.IsNullOrWhiteSpace(source) &&
+            string.Equals(fullPath, Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SignalOutputError(Exception error) => error switch
+    {
+        DirectoryNotFoundException => "保存目录不存在或已断开，请选择可用的目录。",
+        UnauthorizedAccessException => "文件被占用、只读或没有写入权限，请关闭占用程序或更换保存位置。",
+        PathTooLongException => "保存路径过长，请缩短文件名或选择较浅的目录。",
+        IOException e when (e.HResult & 0xffff) is 32 or 33 => "目标文件正被其他程序占用，请关闭该文件或换一个文件名。",
+        _ => error.Message
+    };
 
     public async Task OpenSignalRecipeAsync(string path)
     {

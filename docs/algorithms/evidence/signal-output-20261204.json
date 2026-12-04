@@ -1,0 +1,74 @@
+{
+  "version": "0.78.22",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "Signal output validation, failure recovery and record-details visibility",
+  "baseline": {
+    "passed": 2,
+    "failed": 6,
+    "log": "artifacts/signal-output-before.log",
+    "findings": [
+      "Time, spectrum and recipe outputs accepted another project recording as their destination and overwrote the generated test file.",
+      "Path normalization exceptions escaped the signal output handler.",
+      "Unknown output kinds silently became spectrum exports.",
+      "Actual narrow-window inspection showed generic export errors forcing record details open and disabling the collapse button."
+    ],
+    "beforeUi": "artifacts/validation/signal-output/20261204-025631/protected-project-760.png"
+  },
+  "implementation": [
+    "Six output paths share normalized destination checks and expected extensions; current project and all project signal records are protected.",
+    "Path parsing and recipe option capture are inside the error handler; failed outputs report not saved and retain the previous analysis and files.",
+    "Existing atomic write and cancellation behavior remain in use; common path, directory and access failures receive concise Chinese guidance.",
+    "Generic errors remain in the existing error banner without forcing unrelated record details open; interrupted records, read-only workspace and pending recipes retain their attention behavior."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "log": "artifacts/signal-output-full-tests.log",
+    "passed": 902,
+    "failed": 0,
+    "skipped": 0,
+    "newRegressionCases": 11,
+    "checks": [
+      "All six output types reject project files, all project recordings, wrong extensions and invalid paths.",
+      "Case-insensitive valid extensions and retry after missing directories succeed without recomputing.",
+      "Project and recording hashes, cached results, charts, dirty state and command readiness remain unchanged.",
+      "Locked output files remain intact; temporary files are removed; unlocked retry succeeds.",
+      "Recipe export before computation remains supported; unknown output kinds do not create a file.",
+      "Saved project can reopen with its signal regions intact.",
+      "Both initial details states remain user-controlled during an error and after retry; interrupted recordings still open details."
+    ],
+    "additionalFinding": "Windows atomic replacement of a locked file can report access denied; the permission hint therefore also mentions possible file occupation instead of asserting only a read-only or permission cause."
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --signal-output",
+    "report": "artifacts/validation/signal-output/20261204-030535/report.json",
+    "screenshots": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false,
+    "checks": ["Wrong extension", "Protected project", "Missing directory", "Successful retry", "Visible error and status", "Details remain collapsed and available", "Project reopens"]
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.22-release/verification.json",
+    "validationLog": "artifacts/signal-output-guide-verify.log",
+    "htmlLog": "artifacts/signal-output-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; revised export instructions on page 8 also inspected separately.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no acquisition devices, user recordings or system clipboard accessed.",
+    "Native operating-system file dialogs were not automated; their existing extension filter and overwrite prompt are unchanged.",
+    "No signal or modal algorithm, normalization, export schema or project format change.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}
