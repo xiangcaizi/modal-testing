@@ -8,6 +8,9 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class SignalTransferEditorModel
 {
     private bool selectBand;
+    public string BandSelectionError { get; private set; } = "";
+    private void SetBandSelectionError(string text)
+    { if (BandSelectionError != text) { BandSelectionError = text; Notify(nameof(BandSelectionError)); } }
     private readonly FrequencyPlotViewport frequencyViewport = new();
     public bool SelectBand { get => selectBand; set { selectBand = value; Notify(); } }
     public bool CanSelectBand => CanEdit && HasResults;
@@ -60,13 +63,15 @@ public sealed partial class SignalTransferEditorModel
         if (!CanSelectBand || !double.IsFinite(first) || !double.IsFinite(second)) return;
         var lower=Math.Min(first,second); var upper=Math.Max(first,second);
         var bins=Results[0].Bins.Where(b=>b.FrequencyHz>=lower&&b.FrequencyHz<=upper).ToArray();
-        if (bins.Length<2) { Message="拖选范围太小，至少覆盖两个频点；归档需 12 个连续有效点。"; return; }
+        if (bins.Length<2) { SetBandSelectionError("频段未更改：请至少框选两个频点，或直接输入起止频率。"); return; }
+        SetBandSelectionError("");
         minimum=bins[0].FrequencyHz.ToString("G17",CultureInfo.InvariantCulture); maximum=bins[^1].FrequencyHz.ToString("G17",CultureInfo.InvariantCulture);
         Notify(nameof(MinimumHz)); Notify(nameof(MaximumHz)); Refresh(); UpdateBandVisuals();
     }
     public void ResetInitialBand()
     {
         if (!CanSelectBand || InitialBand() is not { } b) return;
+        SetBandSelectionError("");
         MinimumHz=b.Low.ToString("G17",CultureInfo.InvariantCulture); MaximumHz=b.High.ToString("G17",CultureInfo.InvariantCulture);
     }
     public void FocusBand()

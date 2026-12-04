@@ -42,6 +42,8 @@ internal static partial class Program
                 { await ValidateSignalSpectrumViewport(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-output"))
                 { await ValidateSignalOutput(); app.Shutdown(0); return; }
+                if (args.Contains("--review-feedback"))
+                { await ValidateSignalReviewFeedback(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))

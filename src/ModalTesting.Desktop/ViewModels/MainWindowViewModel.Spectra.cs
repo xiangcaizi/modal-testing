@@ -120,7 +120,7 @@ public sealed partial class MainWindowViewModel
         model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = 0, Maximum = spectra!.Bins[^1].FrequencyHz,
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
         // Keep exact 0/1 curves inside the plot instead of underneath its frame.
-        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = unit, Minimum = coherence ? -.05 : double.NaN,
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = unit, ClipTitle = false, Minimum = coherence ? -.05 : double.NaN,
             Maximum = coherence ? 1.05 : double.NaN, AbsoluteMinimum = coherence ? -.05 : double.MinValue, AbsoluteMaximum = coherence ? 1.05 : double.MaxValue,
             StringFormat = "G4", MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
         var series = new LineSeries { Color = OxyColor.Parse(coherence ? "#247B69" : "#2458A6"), StrokeThickness = 1.5,

@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-04",
+  "version": "0.78.24",
+  "status": "passed",
+  "scope": [
+    "Unchanged impact settings and response selections preserve existing results and saved-draft state.",
+    "Repeated rejection with the same normalized reason is unavailable; a changed reason updates review provenance and invalidates H1.",
+    "A band drag covering fewer than two bins shows an inline notice without changing the band, H1 or saved-draft state.",
+    "H1 and PSD units remain visible in narrow plots; the force-floor annotation is placed above its line.",
+    "The illustrated guide identifies waveform zero as trigger time and negative samples as pretrigger data."
+  ],
+  "baseline": {
+    "sourceCommit": "656a380922098fb5e5574265605de66cbda31c95",
+    "log": "artifacts/review-feedback-before.log",
+    "failed": 11,
+    "passed": 0,
+    "visualBefore": "artifacts/validation/review-feedback/20261204-064234",
+    "visualFinding": "At 760 by 600 the H1 title omitted its unit and PSD titles displayed only PSD; the floor label was clipped at the plot frame."
+  },
+  "targetedTests": {
+    "log": "artifacts/review-feedback-targeted.log",
+    "passed": 14,
+    "newCases": 12,
+    "existingCandidateSelectionCases": 2,
+    "covers": [
+      "All four impact parameter setters, unchanged and actual change",
+      "Both response selections, unchanged waveform and actual response switch",
+      "Repeated rejection, normalized whitespace, changed reason, recompute and acceptance",
+      "Inline band feedback on H1, coherence, force PSD and response PSD",
+      "Reverse drag, manual bound edit, reset, new results and readonly snapshot",
+      "Save and reopen with unchanged H1 fingerprints, review and band; genuine edits mark the draft dirty",
+      "Generated raw recording hashes remain unchanged"
+    ]
+  },
+  "fullIntegration": {
+    "log": "artifacts/review-feedback-full-tests.log",
+    "trx": "artifacts/review-feedback-test-results/admin_DESKTOP-7H4S4T8_2026-12-04_14_49_53_net10.0.trx",
+    "passed": 924,
+    "failed": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "report": "artifacts/validation/review-feedback/20261204-064801/report.json",
+    "buildLog": "artifacts/review-feedback-ui-build.log",
+    "log": "artifacts/review-feedback-ui.log",
+    "screenshots": 16,
+    "sizes": [[1200, 820], [760, 600]],
+    "bindingErrors": [],
+    "hardwareCalls": 0,
+    "systemClipboardModified": false,
+    "method": "Isolated offscreen WPF windows, actual review buttons and direct band-selection handler calls. This does not claim physical pointer-drag coverage."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.24-release",
+    "assetsLog": "artifacts/review-feedback-guide-assets.log",
+    "buildLog": "artifacts/review-feedback-guide-build.log",
+    "verificationLog": "artifacts/review-feedback-guide-verify.log",
+    "htmlLog": "artifacts/review-feedback-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": ["Numeric answers", "Local links", "PDF text bounds", "Archive checksums", "HTML viewer, zoom, Escape and compact layout"],
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; changed pages 13, 14 and 15 also inspected individually."
+  },
+  "limits": [
+    "Generated fixtures only; no user recordings, real hardware, active user windows or system clipboard were used.",
+    "No numerical algorithm, export semantics or project schema change; project format remains v42.",
+    "The hidden legacy region-comparison entry was inspected but not modified or exposed.",
+    "Legacy H1 retains its existing scroll layout; the synchronized change only prevents axis-title clipping.",
+    "Local update only; no GitHub push or release publication."
+  ]
+}

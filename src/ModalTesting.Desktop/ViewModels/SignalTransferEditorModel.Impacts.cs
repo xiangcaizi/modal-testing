@@ -23,11 +23,11 @@ public sealed partial class SignalTransferEditorModel
     public bool IsImpact => analysisMode == 1;
     public bool CanInspectImpacts => !Busy;
     public SignalAnalysisOptions AnalysisOptions => IsImpact ? Options with { Channel = ReferenceIndex, Window = SignalWindow.Rectangular, OverlapPercent = 0, RemoveMean = true } : Options with { Channel = ReferenceIndex };
-    public string ImpactThreshold { get => impactThreshold; set { if (!CanEdit) return; impactThreshold = value; Notify(); Clear(); } }
-    public string ImpactPreTrigger { get => impactPreTrigger; set { if (!CanEdit) return; impactPreTrigger = value; Notify(); Clear(); } }
-    public string ImpactTail { get => impactTail; set { if (!CanEdit) return; impactTail = value; Notify(); Clear(); } }
-    public string ImpactPreLimit { get => impactPreLimit; set { if (!CanEdit) return; impactPreLimit = value; Notify(); Clear(); } }
-    public string RejectReason { get => rejectReason; set { rejectReason = value; Notify(); RefreshImpacts(); } }
+    public string ImpactThreshold { get => impactThreshold; set { if (!CanEdit || value == impactThreshold) return; impactThreshold = value; Notify(); Clear(); } }
+    public string ImpactPreTrigger { get => impactPreTrigger; set { if (!CanEdit || value == impactPreTrigger) return; impactPreTrigger = value; Notify(); Clear(); } }
+    public string ImpactTail { get => impactTail; set { if (!CanEdit || value == impactTail) return; impactTail = value; Notify(); Clear(); } }
+    public string ImpactPreLimit { get => impactPreLimit; set { if (!CanEdit || value == impactPreLimit) return; impactPreLimit = value; Notify(); Clear(); } }
+    public string RejectReason { get => rejectReason; set { if (value == rejectReason) return; rejectReason = value; Notify(); RefreshImpacts(); } }
     public SignalImpactSettings ImpactSettings() => new(double.Parse(ImpactThreshold, CultureInfo.InvariantCulture), int.Parse(ImpactPreTrigger, CultureInfo.InvariantCulture),
         double.Parse(ImpactTail, CultureInfo.InvariantCulture), double.Parse(ImpactPreLimit, CultureInfo.InvariantCulture));
     public string ImpactError
@@ -41,7 +41,8 @@ public sealed partial class SignalTransferEditorModel
     public bool CanDetectImpacts => CanEdit && Owner.CanUseFrequencyDraft(this) && IsImpact && ReferenceIndex >= 0 && Responses.Any(c => c.Included) && ImpactError.Length == 0;
     public bool CanAcceptCleanImpacts => CanEdit && ImpactReview?.Candidates.Any(c => c.CanAccept && c.Decision == ImpactDecision.Pending) == true;
     public bool CanAcceptImpact => CanEdit && SelectedImpact is { CanAccept: true, Decision: not ImpactDecision.Accepted };
-    public bool CanRejectImpact => CanEdit && SelectedImpact is not null && !string.IsNullOrWhiteSpace(RejectReason) && RejectReason.Length <= 500;
+    public bool CanRejectImpact => CanEdit && SelectedImpact is { } candidate && !string.IsNullOrWhiteSpace(RejectReason) && RejectReason.Length <= 500
+        && (candidate.Decision != ImpactDecision.Rejected || candidate.Reason != RejectReason.Trim());
     public bool CanPreviewImpact => !Busy && SelectedImpact is { } c && !c.Flags.HasFlag(SignalImpactFlags.Incomplete) && Owner.CanPreviewSignalImpacts(this);
     public string ImpactSummary => ImpactReview is null ? "先识别候选；无异常的片段仍需接受后才参与 H1。" :
         $"候选 {ImpactRows.Count} 次 · 已接受 {ImpactReview.AcceptedCount} · 待复核 {ImpactReview.Candidates.Count(c => c.Decision == ImpactDecision.Pending)} · 已排除 {ImpactReview.Candidates.Count(c => c.Decision == ImpactDecision.Rejected)}";
@@ -51,7 +52,7 @@ public sealed partial class SignalTransferEditorModel
         (IsSaved ? "\n当前显示已保存的复核快照。" : "");
     public PlotModel? ImpactPlot { get; private set; }
     public IReadOnlyList<SignalChannelChoice> ImpactResponseChoices => ImpactReview?.Responses.Select((c, i) => new SignalChannelChoice(i, Header.Channels[c].Name)).ToArray() ?? [];
-    public int ImpactResponseIndex { get => impactResponseIndex; set { if (Busy || value < 0 || value >= (ImpactReview?.Responses.Count ?? 0)) return; impactResponseIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); } }
+    public int ImpactResponseIndex { get => impactResponseIndex; set { if (Busy || value == impactResponseIndex || value < 0 || value >= (ImpactReview?.Responses.Count ?? 0)) return; impactResponseIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); } }
     public void PublishImpacts(SignalImpactReview review)
     {
         ImpactPlot = null; Notify(nameof(ImpactPlot));

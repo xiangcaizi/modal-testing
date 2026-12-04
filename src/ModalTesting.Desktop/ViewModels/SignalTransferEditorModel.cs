@@ -51,8 +51,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public SignalTransferSpectrum? SelectedResult => Results.ElementAtOrDefault(resultIndex);
     public IReadOnlyList<string> Curves { get; } = ["幅值", "相位", "实部", "虚部"];
     public int Curve { get => curve; set { if (value is < 0 or > 3 || value == curve) return; curve = value; Notify(); Draw(); } }
-    public string MinimumHz { get => minimum; set { if (!CanEdit || value == minimum) return; minimum = value; Notify(); Refresh(); UpdateBandVisuals(); } }
-    public string MaximumHz { get => maximum; set { if (!CanEdit || value == maximum) return; maximum = value; Notify(); Refresh(); UpdateBandVisuals(); } }
+    public string MinimumHz { get => minimum; set { if (!CanEdit || value == minimum) return; minimum = value; SetBandSelectionError(""); Notify(); Refresh(); UpdateBandVisuals(); } }
+    public string MaximumHz { get => maximum; set { if (!CanEdit || value == maximum) return; maximum = value; SetBandSelectionError(""); Notify(); Refresh(); UpdateBandVisuals(); } }
     public string Message { get => message; set { message = value; HasOperationNotice = false; Notify(); Notify(nameof(HasOperationNotice)); } }
     public bool HasOperationNotice { get; private set; }
     public void ReportOperationNotice(string text) { Message = text; HasOperationNotice = true; Notify(nameof(HasOperationNotice)); }
@@ -80,7 +80,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public PlotModel? CoherencePlot { get; private set; }
     public void Publish(IReadOnlyList<SignalTransferSpectrum> results, double? low = null, double? high = null)
     {
-        Results = results; resultIndex = 0;
+        Results = results; resultIndex = 0; SetBandSelectionError("");
         // Offer the longest common usable band; adding it remains an explicit action.
         var bestStart = 1; var bestCount = 0; var start = 1; var count = 0;
         for (var k = 1; k < results[0].Bins.Count; k++)
@@ -91,7 +91,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         Message = IsSaved ? "频响项的只读来源快照；保存状态见上方。" : "计算完成。可加入工程生成频响项，按 Ctrl+S 保存草稿及来源。"; Draw(); Refresh();
     }
     private void Clear() { ClearImpacts(); ClearResults("设置已更改，请重新识别敲击或计算 H1。"); }
-    private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = ForceSpectrumPlot = ResponseSpectrumPlot = null; Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); TouchDraft(); }
+    private void ClearResults(string text) { Results = []; H1Plot = CoherencePlot = ForceSpectrumPlot = ResponseSpectrumPlot = null; SetBandSelectionError(""); Message = text; Notify(nameof(ResultChannels)); Draw(); Refresh(); TouchDraft(); }
     private void Refresh() { foreach (var p in new[] { nameof(CanEdit), nameof(CanCompute), nameof(HasResults), nameof(CanAdd), nameof(CanSelectBand), nameof(BandError) }) Notify(p); RefreshImpacts(); Owner.RefreshFrequencyNavigation(); }
     private void Draw()
     {
@@ -107,13 +107,13 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             ForceSpectrumPlot = Plot("力自功率谱密度", "PSD (N²/Hz)");
             ResponseSpectrumPlot = Plot("响应自功率谱密度", "PSD ((m/s²)²/Hz)");
             foreach (var plot in new[] { ForceSpectrumPlot, ResponseSpectrumPlot })
-            { var title=plot.Axes[1].Title; plot.Axes.RemoveAt(1); plot.Axes.Add(new LogarithmicAxis { Position=AxisPosition.Left,Title=title,StringFormat="G3" }); }
+            { var title=plot.Axes[1].Title; plot.Axes.RemoveAt(1); plot.Axes.Add(new LogarithmicAxis { Position=AxisPosition.Left,Title=title,ClipTitle=false,StringFormat="G3" }); }
             var force = new LineSeries { Color=OxyColor.Parse("#B76816"), StrokeThickness=1.5 };
             var response = new LineSeries { Color=OxyColor.Parse("#2458A6"), StrokeThickness=1.5 };
             foreach(var b in result.Bins) { force.Points.Add(new(b.FrequencyHz,b.Density.Force>0?b.Density.Force:double.NaN)); response.Points.Add(new(b.FrequencyHz,b.Density.Response>0?b.Density.Response:double.NaN)); }
             ForceSpectrumPlot.Series.Add(force); ResponseSpectrumPlot.Series.Add(response);
             var floor=result.Bins.Max(b=>b.Density.Force)*SignalTransferSpectrum.RelativeForceFloor;
-            if(floor>0) ForceSpectrumPlot.Annotations.Add(new OxyPlot.Annotations.LineAnnotation { Type=OxyPlot.Annotations.LineAnnotationType.Horizontal,Y=floor,Color=OxyColors.DarkRed,LineStyle=LineStyle.Dash,Text="H1 计算下限" });
+            if(floor>0) ForceSpectrumPlot.Annotations.Add(new OxyPlot.Annotations.LineAnnotation { Type=OxyPlot.Annotations.LineAnnotationType.Horizontal,Y=floor,Color=OxyColors.DarkRed,LineStyle=LineStyle.Dash,Text="H1 计算下限",TextVerticalAlignment=VerticalAlignment.Bottom });
         }
         LinkFrequencyAxes();
         Notify(nameof(H1Plot)); Notify(nameof(CoherencePlot)); Notify(nameof(ForceSpectrumPlot)); Notify(nameof(ResponseSpectrumPlot)); Notify(nameof(ResultSummary)); UpdateBandVisuals();
@@ -122,7 +122,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     {
         var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
         plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = y, StringFormat = "G4" }); return plot;
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = y, ClipTitle = false, StringFormat = "G4" }); return plot;
     }
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Notify([CallerMemberName] string? name = null)
