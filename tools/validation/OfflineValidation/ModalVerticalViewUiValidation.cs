@@ -62,6 +62,8 @@ internal static partial class Program
             await ValidateModalAxes(viewer, prefix, output, images);
             Require(await vm.SaveProjectAsync(file), vm.ErrorMessage);
 
+            await ValidateModalMainPlotIdentity(vm, owner, path, output, images);
+
             void Check(string form)
             {
                 for (var i = 0; i < viewer.Model.Cards.Count; i++)

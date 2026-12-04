@@ -41,12 +41,5 @@ public sealed class SingleComparisonModel : ModalComparisonModel
         if (e.PropertyName is nameof(Source.CurrentEquivalentParameters) or nameof(Source.LocalAnalysisSnapshot)) Rebuild();
         else if (e.PropertyName is nameof(Source.SelectedEquivalentParameter) or nameof(Source.SelectedLocalAnalysisMode)) UpdateMode();
     }
-    protected override ModalPlotSnapshot? Snapshot()
-    {
-        if (Source.HasLocalAnalysisResult) return Source.LocalAnalysisSnapshot;
-        if (!Source.HasAdvancedReconstruction || Source.AdvancedModal is not { } r || Source.CurrentMeasurement is not { } d) return null;
-        return new(d.Id + ":" + r.SourceFingerprint + ":" + r.Options.Method, r.Options.MinimumHz, r.Options.MaximumHz, r.ResultOrigin,
-            [new(d, CommonModalSnapshot.Point(d.Response), CommonModalSnapshot.Point(d.Excitation), r.Band, r.CurrentSamples, r.CurrentRelativeError,
-                CompareOriginal && CanCompareOriginal ? r.Samples : null)]);
-    }
+    protected override ModalPlotSnapshot? Snapshot() => Source.CurrentAnalysisSnapshot;
 }

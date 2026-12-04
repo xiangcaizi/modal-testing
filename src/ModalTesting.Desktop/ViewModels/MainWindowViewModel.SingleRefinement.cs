@@ -170,26 +170,4 @@ public sealed partial class MainWindowViewModel
         }
         Changed(nameof(SingleReviewSummary)); Changed(nameof(SingleReviewDetail)); Changed(nameof(SingleReviewPlot));
     }
-    private void AddSingleRefinementCurves()
-    {
-        if (!HasAdvancedReconstruction || AdvancedModal is not { } baseline) return;
-        if (AnalysisResultPlot?.Series.OfType<LineSeries>().FirstOrDefault(s => s.Title == "拟合") is { } active) { active.Title = baseline.ResultOrigin; active.LineStyle = LineStyle.Dash; }
-        if (AnalysisResidualPlot?.Series.OfType<LineSeries>().FirstOrDefault() is { } activeResidual) activeResidual.Title = baseline.ResultOrigin + "残差";
-        if (!ShowSingleRefinementComparison || baseline.CurrentResult == SingleModalResultKind.Original) return;
-        var name = "原重构（供比较）";
-        var samples = baseline.Samples;
-        var line = new LineSeries { Title = name, Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot, StrokeThickness = 1.8 };
-        var residual = new LineSeries { Title = name + "残差", Color = OxyColor.Parse("#7651A6"), LineStyle = LineStyle.Dot };
-        ModalResultPlots.ConfigureTracker(line, AnalysisCurve.Label);
-        ModalResultPlots.ConfigureTracker(residual, "残差幅值");
-        for (var k = 0; k < samples.Count; k++)
-        {
-            var s = samples[k]; var row = new AnalysisInputRow(s.FrequencyHz, s.Value);
-            var value = AnalysisCurve.Kind switch { CurveKind.Real => row.Real, CurveKind.Imaginary => row.Imaginary, CurveKind.Phase => row.PhaseDegrees, _ => row.Magnitude };
-            line.Points.Add(new(s.FrequencyHz, value ?? double.NaN));
-            residual.Points.Add(new(s.FrequencyHz, (AdvancedModal.Band[k].Value-s.Value).Magnitude));
-        }
-        AnalysisResultPlot?.Series.Add(line); AnalysisResidualPlot?.Series.Add(residual);
-        if (AnalysisResidualPlot is { } plot) plot.Legends.Add(new Legend { LegendPosition=LegendPosition.TopCenter, LegendPlacement=LegendPlacement.Outside, LegendOrientation=LegendOrientation.Horizontal });
-    }
 }

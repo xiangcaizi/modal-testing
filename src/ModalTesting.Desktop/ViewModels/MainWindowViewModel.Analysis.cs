@@ -5,7 +5,6 @@ using ModalTesting.Core.Units;
 using ModalTesting.Storage.Exports;
 using OxyPlot;
 using OxyPlot.Axes;
-using OxyPlot.Legends;
 using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
@@ -303,8 +302,8 @@ public sealed partial class MainWindowViewModel
 
     private void RebuildAnalysisPreview()
     {
-        AnalysisInputPlot = AnalysisInputRows.Count == 0 ? null : CreateAnalysisPlot("输入频响预览", AnalysisTableUnit, analysisPreviewMinimum, analysisPreviewMaximum,
-            AnalysisInputRows.Where(p => p.FrequencyHz >= analysisPreviewMinimum && p.FrequencyHz <= analysisPreviewMaximum), null, false);
+        AnalysisInputPlot = AnalysisInputRows.Count == 0 ? null : CreateAnalysisInputPlot(AnalysisTableUnit, analysisPreviewMinimum, analysisPreviewMaximum,
+            AnalysisInputRows.Where(p => p.FrequencyHz >= analysisPreviewMinimum && p.FrequencyHz <= analysisPreviewMaximum));
         AnalysisPreviewSummary = AnalysisInputPlot is null ? "尚无输入。" : $"当前预览 {analysisPreviewMinimum:G8}—{analysisPreviewMaximum:G8} Hz；编辑频段后点击“预览频段”，拟合按钮直接使用输入框中的频段。";
         Changed(nameof(AnalysisInputPlot)); Changed(nameof(AnalysisPreviewSummary));
     }
@@ -325,74 +324,54 @@ public sealed partial class MainWindowViewModel
     {
         if (!analysisInitialized || IsRestoringAnalysisPresentation) return;
         RefreshLocalAnalysisPresentation();
-        var identity = HasAdvancedReconstruction && AdvancedModal is { } advanced
-            ? $"{CurrentMeasurement?.Id}:{advanced.SourceFingerprint}:{advanced.Options.MinimumHz:R}:{advanced.Options.MaximumHz:R}"
-            : LocalAnalysisSnapshot is { } local ? $"{local.Fingerprint}:{local.MinimumHz:R}:{local.MaximumHz:R}" : null;
+        var snapshot = CurrentAnalysisSnapshot;
+        var identity = snapshot is not null ? $"{snapshot.Fingerprint}:{snapshot.MinimumHz:R}:{snapshot.MaximumHz:R}" : null;
         var range = identity is not null && identity == singlePlotIdentity ? singleLinkedPlots?.Range : null;
         singleVerticalViews.BeginUpdate(identity);
         singleLinkedPlots?.Dispose(); singleLinkedPlots = null; singlePlotIdentity = identity;
         Changed(nameof(AnalysisSources));
         if (!HasAnalysisResult) AnalysisPreviewExpanded = true;
-        var input = HasAdvancedReconstruction ? AdvancedModal!.Input : AnalysisSingle?.Input ?? AnalysisJoint?.Fit.Input;
-        var samples = HasAdvancedReconstruction ? AdvancedModal!.CurrentSamples : AnalysisSingle?.Samples ?? AnalysisJoint?.Fit.Samples;
-        var residuals = HasAdvancedReconstruction ? AdvancedModal!.CurrentSamples.Select((s, i) => new FrfSample(s.FrequencyHz, AdvancedModal.Band[i].Value - s.Value)).ToArray() : AnalysisSingle?.ResidualSamples ?? AnalysisJoint?.Fit.ResidualSamples;
-        var low = HasAdvancedReconstruction ? AdvancedModal!.Options.MinimumHz : AnalysisSingle?.MinimumFrequencyHz ?? AnalysisJoint?.Fit.MinimumFrequencyHz ?? 0;
-        var high = HasAdvancedReconstruction ? AdvancedModal!.Options.MaximumHz : AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint?.Fit.MaximumFrequencyHz ?? 0;
-        AnalysisResultPlot = input is null ? null : CreateAnalysisPlot("输入与拟合 · " + AnalysisCurve.Label, "m/N", low, high,
-            input.Samples.Where(p => p.FrequencyHz >= low && p.FrequencyHz <= high).Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), samples, false);
-        AnalysisResidualPlot = residuals is null ? null : CreateAnalysisPlot("复数残差的幅值", "m/N", low, high,
-            residuals.Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), null, true);
-        if (LocalAnalysisSnapshot is { } snapshot)
+        AnalysisResultPlot = AnalysisResidualPlot = null;
+        if (snapshot is not null)
         {
-            var mode = SelectedLocalAnalysisMode is { } row ? LocalMode(row) : null;
-            AnalysisResultPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, mode);
-            AnalysisResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, mode, residual: true);
+            AnalysisResultPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, null);
+            AnalysisResidualPlot = ModalResultPlots.Create(snapshot, snapshot.Channels[0], AnalysisCurve.Label, null, residual: true);
         }
         foreach (var name in new[] { nameof(IsJointAnalysis), nameof(HasAnalysisResult), nameof(AnalysisResultSummary), nameof(AnalysisResultProvenance), nameof(AnalysisQuality),
             nameof(AnalysisBackground), nameof(AnalysisOtherResult), nameof(AnalysisChecks), nameof(AnalysisCheckNotes), nameof(AnalysisAssessmentSummary),
             nameof(AnalysisResultPlot), nameof(AnalysisResidualPlot) }) Changed(name);
-        AddSingleRefinementCurves();
         UpdatePoleHighlight(false);
         UpdateSingleModeMarkers();
         UpdateLocalAnalysisModeMarkers();
-        if (HasAnyReconstruction && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
+        if (snapshot is not null && AnalysisResultPlot is { } fitPlot && AnalysisResidualPlot is { } residualPlot)
         {
             singleVerticalViews.Attach(CurrentMeasurement!.Id, AnalysisCurve.Label, fitPlot);
             singleVerticalViews.Attach(CurrentMeasurement.Id, "残差幅值", residualPlot);
-            singleLinkedPlots = new([fitPlot, residualPlot], low, high);
+            singleLinkedPlots = new([fitPlot, residualPlot], snapshot.MinimumHz, snapshot.MaximumHz);
             if (range is { } r) singleLinkedPlots.SetRange(r.Low, r.High);
         }
         RefreshAdvancedCommands(); RefreshAnalysisCommands();
     }
 
-    private PlotModel CreateAnalysisPlot(string title, string unit, double low, double high, IEnumerable<AnalysisInputRow> input, IReadOnlyList<FrfSample>? fit, bool residual)
+    private PlotModel CreateAnalysisInputPlot(string unit, double low, double high, IEnumerable<AnalysisInputRow> input)
     {
-        var phase = !residual && AnalysisCurve.Kind == CurveKind.Phase;
-        var model = new PlotModel { Title = title, TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12,
+        var phase = AnalysisCurve.Kind == CurveKind.Phase;
+        var model = new PlotModel { Title = "输入频响预览", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12,
             TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"),
             PlotAreaBorderColor = OxyColor.Parse("#DCE3EC"), Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
         model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = low, Maximum = high,
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
-        model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{(residual ? "|输入 − 拟合|" : AnalysisCurve.Label)} ({unit})",
+        model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{AnalysisCurve.Label} ({unit})",
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
-        void Add(string name, IEnumerable<AnalysisInputRow> rows, OxyColor color, LineStyle style)
+        var line = new LineSeries { Title = "输入", Color = OxyColor.Parse("#2458A6"), LineStyle = LineStyle.Solid, StrokeThickness = 1.7 };
+        ModalResultPlots.ConfigureTracker(line, AnalysisCurve.Label, unit);
+        foreach (var row in input)
         {
-            var line = new LineSeries { Title = name, Color = color, LineStyle = style, StrokeThickness = 1.7 };
-            ModalResultPlots.ConfigureTracker(line, residual ? "残差幅值" : AnalysisCurve.Label, unit);
-            foreach (var row in rows)
-            {
-                var value = residual ? row.Magnitude : AnalysisCurve.Kind switch
-                { CurveKind.Real => row.Real, CurveKind.Imaginary => row.Imaginary, CurveKind.Phase => row.PhaseDegrees, _ => row.Magnitude };
-                line.Points.Add(new(row.FrequencyHz, value ?? double.NaN));
-            }
-            model.Series.Add(line);
+            var value = AnalysisCurve.Kind switch
+            { CurveKind.Real => row.Real, CurveKind.Imaginary => row.Imaginary, CurveKind.Phase => row.PhaseDegrees, _ => row.Magnitude };
+            line.Points.Add(new(row.FrequencyHz, value ?? double.NaN));
         }
-        Add(residual ? "残差" : "输入", input, OxyColor.Parse(residual ? "#8C5718" : "#2458A6"), LineStyle.Solid);
-        if (fit is not null)
-        {
-            model.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
-            Add("拟合", fit.Select(p => new AnalysisInputRow(p.FrequencyHz, p.Value)), OxyColor.Parse("#B76816"), LineStyle.Dash);
-        }
+        model.Series.Add(line);
         return model;
     }
 }

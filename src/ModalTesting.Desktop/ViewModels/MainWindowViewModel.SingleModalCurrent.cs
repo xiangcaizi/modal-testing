@@ -5,6 +5,17 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed record SingleModalResultOption(SingleModalResultKind Kind, string Label);
 public sealed partial class MainWindowViewModel
 {
+    internal ModalPlotSnapshot? CurrentAnalysisSnapshot
+    {
+        get
+        {
+            if (HasLocalAnalysisResult) return LocalAnalysisSnapshot;
+            if (!HasAdvancedReconstruction || AdvancedModal is not { } r || CurrentMeasurement is not { } d) return null;
+            return new(d.Id + ":" + r.SourceFingerprint + ":" + r.Options.Method, r.Options.MinimumHz, r.Options.MaximumHz, r.ResultOrigin,
+                [new(d, CommonModalSnapshot.Point(d.Response), CommonModalSnapshot.Point(d.Excitation), r.Band, r.CurrentSamples, r.CurrentRelativeError,
+                    ShowSingleRefinementComparison && CanCompareSingleOriginal ? r.Samples : null)]);
+        }
+    }
     public bool SingleModalResultsRequested { get; private set; }
     private Guid? requestedResultMeasurement;
     private string? requestedResultFingerprint;

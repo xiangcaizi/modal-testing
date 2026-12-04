@@ -1,0 +1,70 @@
+{
+  "version": "0.78.17",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "finding": "Single advanced main plots used independent rendering: absent residual legend without overlay, outside/top-center legend with overlay, different residual line style, input/original labels and typography from common/local/linked result plots.",
+  "beforeFix": {
+    "failed": 3,
+    "passed": 4,
+    "failure": "All three single result kinds failed because the residual legend collection was empty; common and matrix controls passed.",
+    "log": "artifacts/modal-main-plot-before.log"
+  },
+  "implementation": {
+    "sharedComponent": "ModalResultPlots",
+    "singleSnapshot": "CurrentAnalysisSnapshot supplies both the main page and SingleComparisonModel.",
+    "curveIdentity": "Measured blue solid; current result orange dashed; overlaid original purple dotted. Residual curves retain the corresponding result name, color and style.",
+    "inputPreview": "Separate input preview retains its original physical quantity and unit."
+  },
+  "integrationTests": {
+    "passed": 873,
+    "failed": 0,
+    "skipped": 0,
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "log": "artifacts/modal-main-plot-full-tests.log",
+    "newCases": 8,
+    "coverage": [
+      "Single original, complex and real refinement; shared original, complex and real refinement; matrix original and real refinement.",
+      "Magnitude, phase, real and imaginary presentation; original overlay on/off; consistent curve labels, colors, line styles, typography and tracker units.",
+      "Residual values equal the magnitude of the complex input-minus-model at every frequency bin.",
+      "Saved project reopen, refinement removal and identical curve CSV before and after viewing changes.",
+      "Existing local-fit, modal focus, range retention, reset, export and lifecycle regression tests."
+    ]
+  },
+  "actualWpfUi": {
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "single": {
+      "status": "passed",
+      "screenshots": 133,
+      "report": "artifacts/validation/single-frf/20261204-005150/report.json"
+    },
+    "common": {
+      "status": "passed",
+      "screenshots": 236,
+      "report": "artifacts/validation/common-current/20261204-005353/report.json"
+    },
+    "newChecks": "Actual result selectors and overlay checkboxes on single, shared and matrix main pages; residuals rendered with and without original at 960x700 and 760x600.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "root": "artifacts/user-manual/0.78.17-release",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "generatedFromCurrentWpf": true,
+    "relocatedProjectChecks": "passed",
+    "numericAnswers": "passed",
+    "pdfTextAndBounds": "passed",
+    "zipAndChecksums": "passed",
+    "htmlLinksAndImageViewer": "passed",
+    "renderedPageReview": "All 52 pages reviewed in contact sheets; changed page 27 inspected separately."
+  },
+  "limits": [
+    "Generated fixtures and isolated offscreen windows only; no hardware or user measurement verification.",
+    "Algorithms, units, signs, normalization and export parameter meanings are unchanged.",
+    "Local build only; public GitHub release attachments remain at 0.78.12."
+  ]
+}
