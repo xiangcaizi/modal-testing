@@ -19,7 +19,7 @@
     <views:SpectraView DataContext="{Binding LegacyFrequencyContext}" Visibility="{Binding DataContext.ShowLegacyFrequency, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}"/>
     <Grid DataContext="{Binding ImportedFrequencyContext}" Visibility="{Binding DataContext.ShowImportedFrequency, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource VisibleWhen}}" Margin="16">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-     <WrapPanel><ComboBox Width="130" ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" DisplayMemberPath="Label" AutomationProperties.Name="导入频响曲线"/><TextBlock Text="仅含 FRF，不含相干" VerticalAlignment="Center" Margin="12,0"/></WrapPanel>
+     <WrapPanel><ComboBox x:Name="ImportedCurveSelector" Width="130" ItemsSource="{Binding Curves}" SelectedItem="{Binding SelectedCurve}" DisplayMemberPath="Label" AutomationProperties.Name="导入频响曲线"/><Button x:Name="ResetImportedZoom" Content="重置缩放" Command="{Binding ResetZoomCommand}" Style="{StaticResource QuietButton}" Margin="8,0,0,0"/><TextBlock Text="仅含 FRF，不含相干" VerticalAlignment="Center" Margin="12,0"/></WrapPanel>
      <oxy:PlotView Grid.Row="1" Model="{Binding Plot}" Margin="0,12,0,0"/>
     </Grid>
     <StackPanel Visibility="{Binding ShowFrequencyEmpty, Converter={StaticResource VisibleWhen}}" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">

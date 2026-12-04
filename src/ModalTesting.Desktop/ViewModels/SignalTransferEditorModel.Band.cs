@@ -7,7 +7,8 @@ using OxyPlot.Axes;
 namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class SignalTransferEditorModel
 {
-    private bool selectBand, linkingAxes;
+    private bool selectBand;
+    private readonly FrequencyPlotViewport frequencyViewport = new();
     public bool SelectBand { get => selectBand; set { selectBand = value; Notify(); } }
     public bool CanSelectBand => CanEdit && HasResults;
     public PlotModel? ForceSpectrumPlot { get; private set; }
@@ -71,12 +72,12 @@ public sealed partial class SignalTransferEditorModel
     public void FocusBand()
     {
         if (!TryBand(out var low,out var high)) return;
-        foreach(var plot in FrequencyPlots) { plot.Axes[0].Zoom(low,high); plot.InvalidatePlot(false); }
+        H1Plot?.Axes[0].Zoom(low,high); H1Plot?.InvalidatePlot(false);
         FitSpectrumAxes(low,high);
         NotifyPlotViewChanged();
     }
     public void ResetFrequencyZoom()
-    { foreach(var plot in FrequencyPlots) { plot.ResetAllAxes(); plot.InvalidatePlot(false); } if(SelectedResult is { } r) FitSpectrumAxes(0,r.Bins[^1].FrequencyHz); NotifyPlotViewChanged(); }
+    { frequencyViewport.Reset(); NotifyPlotViewChanged(); }
     private void FitSpectrumAxes(double low,double high)
     {
         if(SelectedResult is not { } r) return;
@@ -104,19 +105,11 @@ public sealed partial class SignalTransferEditorModel
     }
     private void LinkFrequencyAxes()
     {
-        foreach(var plot in FrequencyPlots)
+        frequencyViewport.Attach(HasResults ? Results : null, FrequencyPlots, range =>
         {
-            // OxyPlot 2.x exposes no replacement event for linked zoom; migrate if upgrading to 4.x.
-#pragma warning disable CS0618
-            var axis=plot.Axes[0]; axis.AxisChanged += (_,_)=>
-            {
-                if(linkingAxes||!double.IsFinite(axis.ActualMinimum)||!double.IsFinite(axis.ActualMaximum)||axis.ActualMaximum<=axis.ActualMinimum) return;
-                linkingAxes=true;
-                try { foreach(var other in FrequencyPlots.Where(p=>!ReferenceEquals(p,plot))) { other.Axes[0].Zoom(axis.ActualMinimum,axis.ActualMaximum); other.InvalidatePlot(false); } FitSpectrumAxes(axis.ActualMinimum,axis.ActualMaximum); }
-                finally { linkingAxes=false; }
-            };
-#pragma warning restore CS0618
-        }
+            if (range is { } r) FitSpectrumAxes(r.Minimum, r.Maximum);
+            else if (SelectedResult is { } result) FitSpectrumAxes(0, result.Bins[^1].FrequencyHz);
+        });
         UpdateBandVisuals();
     }
 }

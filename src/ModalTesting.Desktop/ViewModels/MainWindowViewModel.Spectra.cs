@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
     private CancellationTokenSource? spectraCancellation;
     private CurveOption spectralCurve = new(CurveKind.Magnitude, "幅值");
     private PlotModel? h1Plot, coherencePlot;
+    private readonly FrequencyPlotViewport spectralFrequencyViewport = new();
     public IReadOnlyList<WindowOption> SpectralWindows { get; } = Array.AsReadOnly(new[] {
         new WindowOption(SpectralWindow.Rectangular, "矩形窗（敲击默认）"), new WindowOption(SpectralWindow.PeriodicHann, "Hann 窗（比较用）") });
     public WindowOption SelectedSpectralWindow
@@ -60,8 +61,7 @@ public sealed partial class MainWindowViewModel
         InitializeSpectralFitting();
         spectralCurve = Curves[0];
         ComputeSpectraCommand = new(() => _ = ComputeSpectraAsync(), () => !IsBusy && impacts.Any(e => e.Decision == ImpactDecision.Accepted));
-        ResetSpectralZoomCommand = new(() => { H1Plot?.ResetAllAxes(); H1Plot?.InvalidatePlot(false);
-            CoherencePlot?.ResetAllAxes(); CoherencePlot?.InvalidatePlot(false); }, () => !IsBusy && HasSpectra);
+        ResetSpectralZoomCommand = new(spectralFrequencyViewport.Reset, () => !IsBusy && HasSpectra);
     }
     public async Task ComputeSpectraAsync(CancellationToken cancellationToken = default)
     {
@@ -106,10 +106,11 @@ public sealed partial class MainWindowViewModel
     private void RefreshSpectralCommands() { ComputeSpectraCommand?.Refresh(); ResetSpectralZoomCommand?.Refresh(); RefreshSpectralFitCommands(); }
     private void RebuildSpectralPlots()
     {
-        if (spectra is null) { H1Plot = null; CoherencePlot = null; return; }
+        if (spectra is null) { spectralFrequencyViewport.Attach(null, []); H1Plot = null; CoherencePlot = null; return; }
         H1Plot = SpectralPlot($"H1 · {SpectralCurve.Label}", SpectralCurve.Kind == CurveKind.Phase ? "相位 (°)" : "加速度/力 (m/s²/N)",
             b => SpectralCurve.Kind switch { CurveKind.Phase => b.PhaseDegrees, CurveKind.Real => b.Real, CurveKind.Imaginary => b.Imaginary, _ => b.Magnitude }, false);
         CoherencePlot = SpectralPlot(spectra.AverageCount == 1 ? "相干 · 至少需要两次独立敲击" : "相干 · γ²", "相干 (0–1)", b => b.Coherence, true);
+        spectralFrequencyViewport.Attach(spectra, [H1Plot, CoherencePlot]);
     }
     private PlotModel SpectralPlot(string title, string unit, Func<SpectralBin, double?> ordinate, bool coherence)
     {

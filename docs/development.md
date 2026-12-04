@@ -103,6 +103,8 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 ## 工作区配置
 
+0.78.19 的 `FrequencyPlotViewport` 统一导入 FRF、连续/已保存 H1 及旧敲击谱的横轴查看范围。按输入身份保留显式缩放，重建前解绑旧轴；曲线形式和响应切换保留横轴，新输入或明确应用频段清空查看状态。纵轴仍由对应物理量绘图，分析频段不随鼠标缩放修改。`FrequencyViewportWorkflowTests` 覆盖曲线/响应切换、旧轴隔离、重置、草稿恢复及新输入；离屏检查入口 `OfflineValidation --frequency-viewport` 使用实际主窗口、生成数据和 760×600／1200×820 截图，不调用硬件。导入流程重新应用频段时只清除旧查看状态，不对尚未初始化的旧轴执行重置。
+
 使用根目录 `ModalTesting.code-workspace`。共享设置位于 `.vscode`，采用相对路径，便于迁移到其他电脑。仓库文本格式由 `.editorconfig` 和 `.gitattributes` 控制。
 
 “终端 → 运行任务”提供环境检查、Debug 编译、Debug 重建、Release 编译、测试、直接运行与 Git 状态。`Ctrl+Shift+B` 默认编译 Debug；测试任务使用独立输出和缓存，避免干扰 F5。

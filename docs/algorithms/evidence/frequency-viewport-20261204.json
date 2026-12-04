@@ -1,0 +1,73 @@
+{
+  "version": "0.78.19",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "Frequency viewing consistency across imported FRF, multi-response H1 drafts, saved H1 sources and legacy impact spectra",
+  "baseline": {
+    "passed": 0,
+    "failed": 4,
+    "log": "artifacts/frequency-viewport-before.log",
+    "findings": [
+      "Switching curve form discarded the horizontal viewing range in imported FRF, H1 drafts and saved H1.",
+      "Legacy impact H1 and coherence charts did not link frequency axes.",
+      "Imported FRF viewing lacked a visible zoom reset action."
+    ]
+  },
+  "implementation": [
+    "FrequencyPlotViewport preserves explicit horizontal ranges only for the same input identity and detaches replaced axes before linking new charts.",
+    "Curve and H1 response changes retain viewing frequency; new results, replacement inputs and explicit applied ranges clear the previous view.",
+    "Zoom reset is a viewing operation, separate from editing the analysis band. Ordinate units and scaling remain chart-specific.",
+    "FullRange/ApplyRange clear old viewport state before rebuilding, avoiding resetting incomplete axes during import.",
+    "Remove outdated text requiring different response axes to be analyzed separately."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "passed": 883,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/frequency-viewport-full-tests.log",
+    "targetedPassed": 26,
+    "targetedLog": "artifacts/frequency-viewport-final-tests.log",
+    "sequence": "Final source built and passed targeted tests; full suite then passed using the same build with --no-build --no-restore.",
+    "checks": [
+      "Curve forms, response selection, H1/coherence/PSD linked frequencies",
+      "Old axes cannot change current charts; reset does not return to stale zoom after curve changes",
+      "H1 draft capture/restore retains current viewing frequency",
+      "Recomputation/replacement resets view; imported ApplyRange and FullRange remain explicit even for unchanged bounds",
+      "FRF samples, H1 source spectrum and selected analysis band remain unchanged by view-only actions",
+      "Save/reopen, new project, FRF import failures and existing single/common workflow regressions"
+    ]
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --frequency-viewport",
+    "report": "artifacts/validation/frequency-viewport/20261204-014708/report.json",
+    "screenshots": 10,
+    "windowSizes": ["1200x820", "760x600"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false,
+    "checks": ["Actual curve selectors and reset actions", "Imported FRF", "Saved H1 and coherence", "Legacy spectra", "Save/reopen", "Empty project"]
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.19-release/verification.json",
+    "validationLog": "artifacts/frequency-viewport-guide-verify.log",
+    "htmlLog": "artifacts/frequency-viewport-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; revised H1 instruction page 15 inspected separately.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no actual acquisition devices or user measurements accessed.",
+    "No solver, normalization, measurement relationship, export semantics or project format change.",
+    "H1 drafts retain the existing persisted view fields; imported FRF and legacy mouse zoom remain session viewing state.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}

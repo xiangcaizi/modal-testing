@@ -112,8 +112,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             ForceSpectrumPlot.Series.Add(force); ResponseSpectrumPlot.Series.Add(response);
             var floor=result.Bins.Max(b=>b.Density.Force)*SignalTransferSpectrum.RelativeForceFloor;
             if(floor>0) ForceSpectrumPlot.Annotations.Add(new OxyPlot.Annotations.LineAnnotation { Type=OxyPlot.Annotations.LineAnnotationType.Horizontal,Y=floor,Color=OxyColors.DarkRed,LineStyle=LineStyle.Dash,Text="H1 计算下限" });
-            LinkFrequencyAxes();
         }
+        LinkFrequencyAxes();
         Notify(nameof(H1Plot)); Notify(nameof(CoherencePlot)); Notify(nameof(ForceSpectrumPlot)); Notify(nameof(ResponseSpectrumPlot)); Notify(nameof(ResultSummary)); UpdateBandVisuals();
     }
     private static PlotModel Plot(string title, string y)

@@ -55,7 +55,7 @@
      <WrapPanel><CheckBox Content="拖动选频" IsChecked="{Binding SelectBand}" IsEnabled="{Binding CanSelectBand}" VerticalAlignment="Center" Margin="0,0,12,6"/>
       <TextBox Width="88" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频起点" Margin="0,0,4,6"/><TextBlock Text="—" VerticalAlignment="Center" Margin="0,0,4,6"/>
       <TextBox Width="88" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频终点" Margin="0,0,4,6"/><TextBlock Text="Hz" VerticalAlignment="Center" Margin="0,0,8,6"/>
-      <Button Content="定位" ToolTip="将图表缩放到当前频段" Click="FocusBand_Click" Padding="8,5" Margin="0,0,8,6"/><Button Content="重置频段" Click="ResetBand_Click" IsEnabled="{Binding CanSelectBand}" Padding="8,5" Margin="0,0,8,6"/><Button Content="全图" Click="ResetZoom_Click" Padding="8,5" Margin="0,0,0,6"/>
+      <Button Content="定位" ToolTip="将图表缩放到当前频段" Click="FocusBand_Click" Padding="8,5" Margin="0,0,8,6"/><Button Content="重置频段" Click="ResetBand_Click" IsEnabled="{Binding CanSelectBand}" Padding="8,5" Margin="0,0,8,6"/><Button x:Name="ResetTransferZoom" Content="重置缩放" Click="ResetZoom_Click" Padding="8,5" Margin="0,0,0,6"/>
      </WrapPanel>
 
      <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,4"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding BandError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
@@ -75,7 +75,7 @@
     <WrapPanel IsEnabled="{Binding CanEdit}"><TextBox MaxLength="128" Width="150" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存起始频率"/><TextBlock Text="至" VerticalAlignment="Center" Margin="12,0"/><TextBox MaxLength="128" Width="150" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="H1 保存结束频率"/></WrapPanel>
     <TextBlock Text="{Binding BandError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,8,0,12"/>
     <TextBlock Text="点击底部“下一步：模态分析”，自动保留频响并分析当前响应。原始 H1、相干与记录来源随工程保存。" Style="{StaticResource Description}"/>
-    <TextBlock Text="共同拟合还需明确测点、方向及同一参考；不同响应轴分别分析。自动识别仅提供敲击候选与质量提示，当前不自动判断真实模态阶数。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
+    <TextBlock Text="多个响应可进入共同模态分析；请先核对测点、方向和力参考。敲击质量筛查不代替模态识别。" Style="{StaticResource Description}" Margin="0,8,0,0"/>
    </StackPanel></ScrollViewer></TabItem>
   </TabControl>
   <StackPanel Grid.Row="2" Margin="0,12,0,0">

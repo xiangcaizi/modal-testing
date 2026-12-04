@@ -25,6 +25,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     private CurveOption selectedCurve;
     private PlotModel? plot;
     private double appliedMinimum, appliedMaximum;
+    private readonly FrequencyPlotViewport importedFrequencyViewport = new();
 
     public MainWindowViewModel() : this(new NiDaqmxDeviceProvider()) { }
 
@@ -35,7 +36,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         selectedCurve = Curves[0];
         ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
         FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);
-        ResetZoomCommand = new RelayCommand(() => { Plot?.ResetAllAxes(); Plot?.InvalidatePlot(false); }, () => HasData && !IsBusy);
+        ResetZoomCommand = new RelayCommand(importedFrequencyViewport.Reset, () => HasData && !IsBusy);
         FitCommand = new RelayCommand(() => _ = FitCurrentRangeAsync(), () => CanFit);
         ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
         InitializeAcquisition();
@@ -89,7 +90,15 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
     public string StartFrequency { get => startFrequency; set => Set(ref startFrequency, value); }
     public string EndFrequency { get => endFrequency; set => Set(ref endFrequency, value); }
     public int SelectedTab { get => selectedTab; set { if (IsModalPage(value)) SetModalWorkflow(true); if (Set(ref selectedTab, value)) { if (value != 8) PauseStructureAnimation(); RefreshStructureCommands(); } } }
-    public PlotModel? Plot { get => plot; private set => Set(ref plot, value); }
+    public PlotModel? Plot
+    {
+        get => plot;
+        private set
+        {
+            importedFrequencyViewport.Attach(value is null ? null : (Data, appliedMinimum, appliedMaximum), value is null ? [] : [value]);
+            Set(ref plot, value);
+        }
+    }
     public CurveOption SelectedCurve
     {
         get => selectedCurve;
@@ -171,6 +180,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         appliedMaximum = maximum;
         Changed(nameof(FitBandLabel));
         ErrorMessage = "";
+        importedFrequencyViewport.Attach(null, []);
         RebuildPlot();
         if (changed) MarkProjectChanged();
         StatusText = $"显示频段：{minimum:G8} — {maximum:G8} Hz；原始数据保留。";
@@ -186,6 +196,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         EndFrequency = appliedMaximum.ToString("G17", CultureInfo.InvariantCulture);
         Changed(nameof(FitBandLabel));
         ErrorMessage = "";
+        importedFrequencyViewport.Attach(null, []);
         RebuildPlot();
         if (changed) MarkProjectChanged();
         StatusText = "已显示全频段。";
