@@ -41,6 +41,9 @@ public partial class SignalAnalysisView : UserControl
     public SignalAnalysisView()
     {
         InitializeComponent();
+        ResultTableSort.Enable(StatisticsTable); ResultTableSort.Enable(QualityTable);
+        ResultTableCopy.Enable(StatisticsTable, text => StatisticsCopyStatus.Text = text);
+        ResultTableCopy.Enable(QualityTable, text => QualityCopyStatus.Text = text);
         viewportTimer.Tick += async (_, _) =>
         {
             viewportTimer.Stop();

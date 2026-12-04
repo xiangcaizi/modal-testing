@@ -10,6 +10,8 @@ public partial class SpectraView : UserControl
     public SpectraView()
     {
         InitializeComponent();
+        ResultTableSort.Enable(SpectralTable);
+        ResultTableCopy.Enable(SpectralTable, text => SpectralCopyStatus.Text = text);
         DataContextChanged += (_, args) =>
         {
             if (args.OldValue is MainWindowViewModel previous)

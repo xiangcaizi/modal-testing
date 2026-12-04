@@ -76,9 +76,9 @@
                         </Grid>
                     </TabItem>
                     <TabItem Header="谱数据" IsEnabled="{Binding HasSpectra}">
-                        <DockPanel Margin="12">
-                            <TextBlock DockPanel.Dock="Top" Text="SI 单位 · 空白表示不可用 · 可横向滚动查看全部列" Style="{StaticResource Description}" Margin="0,0,0,10" />
-                            <DataGrid x:Name="SpectralTable" ItemsSource="{Binding SpectralRows}" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HeadersVisibility="Column" AutomationProperties.Name="完整谱数据">
+                        <DockPanel Margin="12,4,12,4">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=SpectralTable}" ToolTip="SI 单位；Ctrl+C 也可复制，包含所选列表头与完整精度数值，不可用数据为空白。"/><TextBlock x:Name="SpectralCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Description}"/></WrapPanel>
+                            <DataGrid x:Name="SpectralTable" ItemsSource="{Binding SpectralRows, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" HeadersVisibility="Column" AutomationProperties.Name="完整谱数据，可选择单元格复制">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="110" />
                                     <DataGridTextColumn Header="力自谱 (N²/Hz)" Binding="{Binding Density.Force, StringFormat=G7}" ElementStyle="{StaticResource NumericCellText}" Width="145" />

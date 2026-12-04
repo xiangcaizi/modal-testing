@@ -13,7 +13,11 @@ using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public sealed record SignalStatisticRow(string Name, string Value, string Unit);
+public sealed record SignalStatisticRow(string Name, IFormattable RawValue, string Unit, string Format = "G9")
+{
+    public string Value => RawValue.ToString(Format, CultureInfo.InvariantCulture);
+    public double SortValue => Convert.ToDouble(RawValue, CultureInfo.InvariantCulture);
+}
 public sealed record SignalWindowChoice(SignalWindow Kind, string Label);
 public sealed record SignalCurveChoice(int Kind, string Label);
 public sealed record SignalChannelChoice(int Index, string Label);
@@ -345,7 +349,7 @@ public sealed partial class MainWindowViewModel
     {
         SignalResult = result; ClearSignalReadings(); var s = result.Statistics; var calibration = result.Options.CalibrationForChannel();
         SignalStatistics = new[] { ("均值", s.Mean), ("最小值", s.Minimum), ("最大值", s.Maximum), ("峰峰值", s.PeakToPeak), ("RMS", s.Rms), ("标准差（总体）", s.StandardDeviation) }
-            .Select(v => new SignalStatisticRow(v.Item1, v.Item2.ToString("G9", CultureInfo.InvariantCulture), calibration.UnitLabel())).ToArray();
+            .Select(v => new SignalStatisticRow(v.Item1, v.Item2, calibration.UnitLabel())).ToArray();
         SignalTimePlot = TimeSignalPlot(result.Waveform, calibration.Kind == SignalSensorKind.Voltage ? "所选时间段 · 原始电压" : "所选时间段 · 灵敏度换算", calibration.UnitLabel());
         PrepareSignalTimePlot(result.Options.StartSample / result.Header.ActualRateHz, (result.Options.StartSample + result.Options.SampleCount) / result.Header.ActualRateHz);
         RebuildSignalSpectrum(); NotifySignalResult(); CaptureSignalDraft();

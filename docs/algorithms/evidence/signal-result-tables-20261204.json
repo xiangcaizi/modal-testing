@@ -1,0 +1,71 @@
+{
+  "version": "0.78.20",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "Signal statistics, raw-voltage quality and legacy impact spectrum table interaction consistency",
+  "baseline": {
+    "passed": 0,
+    "failed": 3,
+    "log": "artifacts/signal-result-tables-before.log",
+    "findings": [
+      "Formatted statistic strings sorted lexicographically instead of numerically.",
+      "Signal quality and legacy spectrum tables used full-row selection instead of the common result-cell copy workflow."
+    ]
+  },
+  "implementation": [
+    "SignalStatisticRow retains original double or long values separately from concise display formatting and supplies a numeric sort key.",
+    "All three tables use the existing ResultTableCopy and ResultTableSort components without modifying those shared components.",
+    "Clipboard text contains only selected columns and their headers, full numeric precision and blank missing values.",
+    "Column sorting preserves selected cells; input invalidation clears stale results, selections and copy availability.",
+    "Compact legacy spectrum layout provides space for two complete data rows plus headers and the horizontal scrollbar at 760x600."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "passed": 886,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/signal-result-tables-full-tests.log",
+    "targetedPassed": 3,
+    "targetedLog": "artifacts/signal-result-tables-tests.log",
+    "sequence": "Full suite passed; final tooltip and compact-layout adjustments were followed by a rebuild, all three targeted tests and the actual-window UI check.",
+    "checks": [
+      "Actual column-header clicks sort generated statistics and quality indicators numerically.",
+      "Selection survives sort; copy follows row and column display order and retains original precision.",
+      "Single-average coherence copies as blank, never zero.",
+      "CSV bytes and result objects are unchanged by viewing interactions.",
+      "Channel invalidation, recalculation, save/reopen and new project clear stale selections."
+    ]
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --signal-result-tables",
+    "report": "artifacts/validation/signal-result-tables/20261204-020659/report.json",
+    "screenshots": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.20-release/verification.json",
+    "validationLog": "artifacts/signal-result-tables-guide-verify.log",
+    "htmlLog": "artifacts/signal-result-tables-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; revised statistics instruction page 8 inspected separately.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no user measurements or actual acquisition devices accessed.",
+    "Copy text generation and command availability verified without modifying the system clipboard.",
+    "No signal algorithm, modal solver, normalization, CSV schema or project-format change.",
+    "Peak-list row navigation remains distinct because selecting a peak locates its chart position.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}

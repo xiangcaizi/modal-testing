@@ -36,6 +36,8 @@ internal static partial class Program
                 { await ValidateFrequencyViewport(); app.Shutdown(0); return; }
                 if (args.Contains("--cmp-tables"))
                 { await ValidateCmpTables(); app.Shutdown(0); return; }
+                if (args.Contains("--signal-result-tables"))
+                { await ValidateSignalResultTables(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))
                 { await ValidateSingleFrf(); app.Shutdown(0); return; }
                 if (args.Contains("--matrix-dynamics"))

@@ -71,9 +71,9 @@ public sealed partial class MainWindowViewModel
         }
     }
     public IReadOnlyList<SignalStatisticRow> SignalQualityRows => SignalResult?.Quality is not { } q ? [] :
-    [new("原始电压绝对峰值", q.AbsolutePeakVolts.ToString("G9"), "V"), new("量程占用", q.RangeUsagePercent.ToString("G6"), "%"),
-     new("原始电压均值", q.MeanVolts.ToString("G9"), "V"), new("交流 RMS（去直流）", q.AcRmsVolts.ToString("G9"), "V"),
-     new("接近量程点数（≥98%）", q.NearLimitCount.ToString("N0"), "点"), new("疑似削顶点数（≥100%）", q.OverloadCount.ToString("N0"), "点")];
+    [new("原始电压绝对峰值", q.AbsolutePeakVolts, "V"), new("量程占用", q.RangeUsagePercent, "%", "G6"),
+     new("原始电压均值", q.MeanVolts, "V"), new("交流 RMS（去直流）", q.AcRmsVolts, "V"),
+     new("接近量程点数（≥98%）", q.NearLimitCount, "点", "N0"), new("疑似削顶点数（≥100%）", q.OverloadCount, "点", "N0")];
     public string SignalQualityLocations => SignalResult is not { Quality: { } q } r ? "" :
         $"绝对峰值首次位置：{q.PeakSample / r.Header.ActualRateHz:G9} s（样本 {q.PeakSample}）" +
         (q.FirstOverloadSample is { } a && q.LastOverloadSample is { } b ? $"\n疑似削顶首 / 末位置：{a / r.Header.ActualRateHz:G9} / {b / r.Header.ActualRateHz:G9} s。" : "");

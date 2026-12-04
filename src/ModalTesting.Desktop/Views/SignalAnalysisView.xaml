@@ -107,8 +107,9 @@
                     </DockPanel></TabItem>
                     <TabItem Header="统计与导出"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                         <TextBlock Text="所选区段统计量" Style="{StaticResource SectionTitle}" />
-                        <DataGrid x:Name="StatisticsTable" ItemsSource="{Binding SignalStatistics}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="235">
-                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="110" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" ElementStyle="{StaticResource NumericCellText}" Width="*" MinWidth="140" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="70" /></DataGrid.Columns>
+                        <WrapPanel Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=StatisticsTable}" ToolTip="Ctrl+C 也可复制；包含所选列表头和完整精度数值。需要单位时一起选中单位列。"/><TextBlock x:Name="StatisticsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Description}"/></WrapPanel>
+                        <DataGrid x:Name="StatisticsTable" ItemsSource="{Binding SignalStatistics, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="235" AutomationProperties.Name="信号统计量，可选择单元格复制">
+                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="110" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" ClipboardContentBinding="{Binding RawValue}" SortMemberPath="SortValue" ElementStyle="{StaticResource NumericCellText}" Width="*" MinWidth="140" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="70" /></DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{Binding SignalAnalysisSummary}" Style="{StaticResource Description}" Margin="0,12,0,16" />
                         <WrapPanel IsEnabled="{Binding CanExportSignal}"><Button Content="导出频谱与统计…" Tag="spectrum" Click="Export_Click" Margin="0,0,8,8" /><Button Content="导出选段数据…" Tag="time" Click="Export_Click" Margin="0,0,0,8" /></WrapPanel>
@@ -150,8 +151,9 @@
                         </StackPanel>
                         <StackPanel Margin="0,8,0,0">
                         <TextBlock x:Name="QualitySummary" Text="{Binding SignalQualitySummary}" Style="{StaticResource Description}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
-                        <DataGrid x:Name="QualityTable" ItemsSource="{Binding SignalQualityRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="220">
-                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="165" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" Width="*" MinWidth="90" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="55" /></DataGrid.Columns>
+                        <WrapPanel Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=QualityTable}" ToolTip="Ctrl+C 也可复制；包含所选列表头和完整精度数值。需要单位时一起选中单位列。"/><TextBlock x:Name="QualityCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Description}"/></WrapPanel>
+                        <DataGrid x:Name="QualityTable" ItemsSource="{Binding SignalQualityRows, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="235" AutomationProperties.Name="信号质量指标，可选择单元格复制">
+                            <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="165" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" ClipboardContentBinding="{Binding RawValue}" SortMemberPath="SortValue" Width="*" MinWidth="90" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="55" /></DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{Binding SignalQualityLocations}" Style="{StaticResource Description}" Margin="0,12,0,10" />
                         <Button x:Name="LocateOverload" Content="定位首个疑似削顶点" Click="LocateOverload_Click" IsEnabled="{Binding CanLocateSignalOverload}" HorizontalAlignment="Left" Margin="0,0,0,12" />
