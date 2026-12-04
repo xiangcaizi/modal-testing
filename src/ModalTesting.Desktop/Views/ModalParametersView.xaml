@@ -3,18 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ModalTesting.Desktop">
     <UserControl.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
+        <CollectionViewSource x:Key="SiRows" Source="{Binding ModalRows}" />
+        <CollectionViewSource x:Key="OriginalRows" Source="{Binding ModalRows}" />
         <Style TargetType="DataGrid">
             <Setter Property="AutoGenerateColumns" Value="False" />
             <Setter Property="IsReadOnly" Value="True" />
             <Setter Property="CanUserAddRows" Value="False" />
-            <Setter Property="CanUserSortColumns" Value="False" />
+            <Setter Property="ColumnHeaderStyle" Value="{StaticResource SortableResultHeader}" />
+            <Setter Property="FrozenColumnCount" Value="1" />
             <Setter Property="EnableRowVirtualization" Value="True" />
-            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="SelectionUnit" Value="Cell" />
+            <Setter Property="SelectionMode" Value="Extended" />
             <Setter Property="HeadersVisibility" Value="Column" />
             <Setter Property="GridLinesVisibility" Value="Horizontal" />
             <Setter Property="RowHeight" Value="32" />
         </Style>
+      </ResourceDictionary>
     </UserControl.Resources>
     <Grid Margin="20,12">
         <Grid.RowDefinitions>
@@ -23,25 +30,24 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,14">
-            <TextBlock Text="CMP 为工程公共参考数据，不随频响项切换，也不自动与测点配对。" Foreground="#566278" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <StackPanel Margin="0,0,0,8">
+            <TextBlock Text="CMP 为工程公共参考数据，不随频响项切换，也不自动与测点配对。" Foreground="#566278" TextWrapping="Wrap" Margin="0,0,0,4" />
             <TextBlock Text="{Binding ModalFileName}" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Text="{Binding ModalSourcePath}" Foreground="#566278" TextTrimming="CharacterEllipsis"
                        TextWrapping="NoWrap" ToolTip="{Binding ModalSourcePath}" Margin="0,6,0,0" />
             <TextBlock Text="{Binding ModalSummary}" Foreground="#566278" Margin="0,6,0,4" />
             <TextBlock Text="{Binding ModalUnitSummary}" Foreground="#566278" />
         </StackPanel>
-        <Border Grid.Row="1" Background="#EAF1F8" Padding="12" Margin="0,0,0,14">
-            <TextBlock Text="CMP 是导入的参考结果，尚未与当前 FRF 建立关联。" TextWrapping="Wrap" Foreground="#17324F" />
-        </Border>
-        <TabControl Grid.Row="2" Background="White" BorderBrush="#DFE5ED"
+        <TabControl x:Name="ReferenceTabs" Grid.Row="2" Background="White" BorderBrush="#DFE5ED"
                     Visibility="{Binding HasModalData, Converter={StaticResource BoolVisibility}}">
             <TabControl.Resources>
                 <Style TargetType="TabItem"><Setter Property="Padding" Value="16,8" /></Style>
             </TabControl.Resources>
             <TabItem Header="模态参数（SI）">
-                <DataGrid ItemsSource="{Binding ModalRows}" SelectedItem="{Binding SelectedMode}" Margin="12"
-                          AutomationProperties.Name="模态参数表">
+              <DockPanel Margin="12">
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=SiParameters}" ToolTip="也可按 Ctrl+C；复制包含中文表头及完整精度数值。"/><TextBlock x:Name="SiCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/></WrapPanel>
+                <DataGrid x:Name="SiParameters" ItemsSource="{Binding Source={StaticResource SiRows}, NotifyOnTargetUpdated=True}" CurrentCellChanged="ParameterCellChanged"
+                          RowHeaderStyle="{StaticResource CurrentModalRowHeader}" RowHeaderWidth="20" HeadersVisibility="All" AutomationProperties.Name="CMP 参考模态参数，可选择单元格复制">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="阶次" Binding="{Binding Number}" Width="55" />
                         <DataGridTextColumn Header="固有频率 (Hz)" Binding="{Binding Si.FrequencyHz, StringFormat=G10}" Width="*" MinWidth="125" />
@@ -50,17 +56,20 @@
                         <DataGridTextColumn Header="模态刚度 (N/m)" Binding="{Binding Si.Stiffness, StringFormat=G10, TargetNullValue=—}" Width="*" MinWidth="145" />
                     </DataGrid.Columns>
                 </DataGrid>
+              </DockPanel>
             </TabItem>
             <TabItem Header="原始参数">
                 <DockPanel Margin="12">
                     <TextBlock DockPanel.Dock="Top" Text="质量与刚度使用上方注明的原始单位；ZETA 保留文件中的阻尼比。" Margin="0,0,0,10" TextWrapping="Wrap" />
-                    <DataGrid ItemsSource="{Binding ModalRows}" SelectedItem="{Binding SelectedMode}" AutomationProperties.Name="CMP 原始参数表">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=OriginalParameters}" ToolTip="也可按 Ctrl+C；复制包含表头及完整精度原始数值。"/><TextBlock x:Name="OriginalCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/></WrapPanel>
+                    <DataGrid x:Name="OriginalParameters" ItemsSource="{Binding Source={StaticResource OriginalRows}, NotifyOnTargetUpdated=True}" CurrentCellChanged="ParameterCellChanged"
+                              RowHeaderStyle="{StaticResource CurrentModalRowHeader}" RowHeaderWidth="20" HeadersVisibility="All" AutomationProperties.Name="CMP 原始参数，可选择单元格复制">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="阶次" Binding="{Binding Number}" Width="55" />
-                            <DataGridTextColumn Header="WN (Hz)" Binding="{Binding Original.FrequencyHz, StringFormat=G12}" Width="*" />
-                            <DataGridTextColumn Header="ZETA" Binding="{Binding Original.DampingRatio, StringFormat=G10}" Width="*" />
-                            <DataGridTextColumn Header="MASS" Binding="{Binding Original.Mass, StringFormat=G12, TargetNullValue=—}" Width="*" />
-                            <DataGridTextColumn Header="STIFK" Binding="{Binding Original.Stiffness, StringFormat=G12, TargetNullValue=—}" Width="*" />
+                            <DataGridTextColumn Header="WN (Hz)" Binding="{Binding Original.FrequencyHz, StringFormat=G12}" Width="*" MinWidth="125" />
+                            <DataGridTextColumn Header="ZETA" Binding="{Binding Original.DampingRatio, StringFormat=G10}" Width="*" MinWidth="110" />
+                            <DataGridTextColumn Header="MASS" Binding="{Binding Original.Mass, StringFormat=G12, TargetNullValue=—}" Width="*" MinWidth="125" />
+                            <DataGridTextColumn Header="STIFK" Binding="{Binding Original.Stiffness, StringFormat=G12, TargetNullValue=—}" Width="*" MinWidth="125" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -69,15 +78,16 @@
                 <DockPanel Margin="12">
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
                         <TextBlock Text="阶次" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <ComboBox ItemsSource="{Binding ModalRows}" SelectedItem="{Binding SelectedMode}" DisplayMemberPath="Number"
+                        <ComboBox x:Name="ShapeModeSelector" ItemsSource="{Binding ModalRows}" SelectedItem="{Binding SelectedMode, Mode=OneWay}" SelectionChanged="ShapeModeChanged" DisplayMemberPath="Number"
                                   Width="90" MinHeight="30" AutomationProperties.Name="振型阶次" />
                     </StackPanel>
-                    <DataGrid ItemsSource="{Binding ShapeRows}" AutomationProperties.Name="测点与振型系数表">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=ShapeCoefficients}" ToolTip="也可按 Ctrl+C；复制包含表头及完整精度数值，保留原振型符号。"/><TextBlock x:Name="ShapeCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/></WrapPanel>
+                    <DataGrid x:Name="ShapeCoefficients" ItemsSource="{Binding ShapeRows, NotifyOnTargetUpdated=True}" AutomationProperties.Name="CMP 测点与振型系数，可选择单元格复制">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="测点序号" Binding="{Binding PointNumber}" Width="85" />
-                            <DataGridTextColumn Header="位置 (m)" Binding="{Binding LocationMetres, StringFormat=G10}" Width="*" />
-                            <DataGridTextColumn Header="原始 LOCNS" Binding="{Binding OriginalLocation, StringFormat=G10}" Width="*" />
-                            <DataGridTextColumn Header="原始 MODSH" Binding="{Binding Coefficient, StringFormat=G10}" Width="*" />
+                            <DataGridTextColumn Header="位置 (m)" Binding="{Binding LocationMetres, StringFormat=G10}" Width="*" MinWidth="120" />
+                            <DataGridTextColumn Header="原始 LOCNS" Binding="{Binding OriginalLocation, StringFormat=G10}" Width="*" MinWidth="125" />
+                            <DataGridTextColumn Header="原始 MODSH" Binding="{Binding Coefficient, StringFormat=G10}" Width="*" MinWidth="125" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

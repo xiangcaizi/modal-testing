@@ -1,0 +1,69 @@
+{
+  "version": "0.78.18",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "CMP reference tables: SI parameters, original parameters and point/shape coefficients",
+  "baseline": {
+    "passed": 0,
+    "failed": 6,
+    "log": "artifacts/cmp-tables-before.log",
+    "finding": "All three tables used full-row selection rather than the shared cell selection/copy interaction."
+  },
+  "implementation": [
+    "Reuse ResultTableCopy, ResultTableSort and ResultTableFocus; preserve numeric precision, signed coefficients and missing values.",
+    "Separate CollectionViewSource instances prevent SI and original table sorting from changing each other or the mode selector order.",
+    "Synchronize the current mode independently of copy selection; ignore transient empty ComboBox selection during row replacement.",
+    "Remove duplicate reference explanation and reduce header spacing so compact windows display shape data rows."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false",
+    "passed": 879,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/cmp-tables-full-tests.log",
+    "finalTargetedPassed": 6,
+    "finalTargetedLog": "artifacts/cmp-tables-final-tests.log",
+    "sequence": "The full suite passed after the behavior fixes. After the final spacing/banner-only layout change, all six targeted cases and the actual-window UI validation passed again.",
+    "checks": [
+      "Generated metric and imperial CMP files, including missing mass/stiffness and negative shape coefficients",
+      "Cell multiselection, full precision copy with headers, reordered columns and sorted row order",
+      "Independent parameter table sorting and retained cell selection during sort",
+      "Mode selection, focused parameter rows, shape sort retention and stale selection clearing",
+      "Save/reopen, clean project state and empty new project",
+      "Advanced analysis parameters and exported dynamics CSV unchanged by reference table operations"
+    ]
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --cmp-tables",
+    "report": "artifacts/validation/cmp-tables/20261204-012207/report.json",
+    "screenshots": 13,
+    "windowSizes": ["1200x820", "760x600"],
+    "compactMinimumVisibleDataRows": 2,
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false,
+    "checks": ["Copy command availability", "Actual column header sorting", "Mode selection and navigation", "Save/reopen", "Empty project", "Compact layout"]
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.18-release/verification.json",
+    "validationLog": "artifacts/cmp-tables-guide-verify.log",
+    "htmlLog": "artifacts/cmp-tables-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 rendered pages reviewed in contact sheets, with the changed page 51 inspected separately.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no user measurements, active acquisition windows or actual devices accessed.",
+    "System clipboard was not written; shared copy text and command availability were checked without executing clipboard writes.",
+    "No solver, normalization, measurement relationship, export semantics or project format change.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}
