@@ -65,7 +65,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     }
     public SignalTransferInput[] Inputs()
     {
-        var low = double.Parse(MinimumHz, CultureInfo.InvariantCulture); var high = double.Parse(MaximumHz, CultureInfo.InvariantCulture);
+        var low = ModalScanInput.Number(MinimumHz, "频段下限 (Hz)"); var high = ModalScanInput.Number(MaximumHz, "频段上限 (Hz)");
         return Results.Select(r =>
         {
             try { return new SignalTransferInput(r, low, high); }

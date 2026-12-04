@@ -99,6 +99,12 @@ public sealed partial class MainWindowViewModel
         try
         {
             var range = SignalSampleRange.FromSeconds(a, b, signalReader.Header.ActualRateHz, signalReader.SampleCount);
+            // Explicit range actions are compared as samples, just like the analyzer. A sub-sample drag
+            // or "use full record" on the current range must not erase spectra, readouts or zoom.
+            if (SignalStartError.Length == 0 && SignalEndError.Length == 0 &&
+                double.TryParse(signalStart, NumberStyles.Float, CultureInfo.InvariantCulture, out var currentStart) &&
+                double.TryParse(signalEnd, NumberStyles.Float, CultureInfo.InvariantCulture, out var currentEnd) &&
+                range == SignalSampleRange.FromSeconds(currentStart, currentEnd, signalReader.Header.ActualRateHz, signalReader.SampleCount)) return;
             signalStart = (range.Start / signalReader.Header.ActualRateHz).ToString("G17", CultureInfo.InvariantCulture);
             signalEnd = (range.End / signalReader.Header.ActualRateHz).ToString("G17", CultureInfo.InvariantCulture);
             Changed(nameof(SignalStartSeconds)); Changed(nameof(SignalEndSeconds)); InvalidateSignalResult();

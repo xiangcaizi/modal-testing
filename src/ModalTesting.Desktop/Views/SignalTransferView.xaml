@@ -24,15 +24,17 @@
        <StackPanel Margin="0,0,16,8"><TextBlock Text="正向触发阈值 (N)" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactThreshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击力阈值"/></StackPanel>
        <StackPanel Margin="0,0,16,8"><TextBlock Text="预触发点数" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactPreTrigger, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="敲击预触发点数"/></StackPanel>
       </WrapPanel>
+      <TextBlock x:Name="ImpactInputErrorText" Text="{Binding ImpactError}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ImpactError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
       <Expander Header="质量筛查阈值" Margin="0,0,0,8"><WrapPanel IsEnabled="{Binding CanEdit}" Margin="0,8">
        <StackPanel Margin="0,0,16,8"><TextBlock Text="尾部 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactTail, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="尾部比值上限"/></StackPanel>
        <StackPanel><TextBlock Text="触发前 RMS/峰值上限" Style="{StaticResource FieldLabel}"/><TextBox MaxLength="128" Width="150" Text="{Binding ImpactPreLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="触发前比值上限"/></StackPanel>
       </WrapPanel></Expander>
-      <TextBlock Text="固定使用矩形窗、无重叠、预触发去均值；段长沿用后处理 FFT 点数。阈值仅作辅助筛查，异常片段需调整后重新识别。" Style="{StaticResource Description}"/>
-      <TextBlock Text="切换页面或记录保留草稿。按 Ctrl+S 保存后，重新打开工程可继续复核；重新准备前会确认替换。" Style="{StaticResource Description}" Margin="0,4,0,0"/>
-      <TextBlock Text="{Binding ImpactError}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8"/>
       <Button x:Name="DetectImpacts" Content="识别敲击" Click="DetectImpacts_Click" IsEnabled="{Binding CanDetectImpacts}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
       <TextBlock Text="{Binding ImpactSummary}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <Expander Header="设置说明" Margin="0,8,0,0"><StackPanel Margin="0,8,0,0">
+       <TextBlock Text="固定使用矩形窗、无重叠、预触发去均值；段长沿用后处理 FFT 点数。阈值仅作辅助筛查，异常片段需调整后重新识别。" Style="{StaticResource Description}"/>
+       <TextBlock Text="切换页面或记录保留草稿。按 Ctrl+S 保存后，重新打开工程可继续复核；重新准备前会确认替换。" Style="{StaticResource Description}" Margin="0,4,0,0"/>
+      </StackPanel></Expander>
      </StackPanel></ScrollViewer></TabItem>
      <TabItem Header="候选复核" Style="{StaticResource WorkspaceTabItem}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="8">
       <TextBlock Text="{Binding ImpactSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>

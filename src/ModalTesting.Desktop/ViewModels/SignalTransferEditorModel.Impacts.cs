@@ -28,8 +28,8 @@ public sealed partial class SignalTransferEditorModel
     public string ImpactTail { get => impactTail; set { if (!CanEdit || value == impactTail) return; impactTail = value; Notify(); Clear(); } }
     public string ImpactPreLimit { get => impactPreLimit; set { if (!CanEdit || value == impactPreLimit) return; impactPreLimit = value; Notify(); Clear(); } }
     public string RejectReason { get => rejectReason; set { if (value == rejectReason) return; rejectReason = value; Notify(); RefreshImpacts(); } }
-    public SignalImpactSettings ImpactSettings() => new(double.Parse(ImpactThreshold, CultureInfo.InvariantCulture), int.Parse(ImpactPreTrigger, CultureInfo.InvariantCulture),
-        double.Parse(ImpactTail, CultureInfo.InvariantCulture), double.Parse(ImpactPreLimit, CultureInfo.InvariantCulture));
+    public SignalImpactSettings ImpactSettings() => new(ModalScanInput.Number(ImpactThreshold, "正向触发阈值 (N)"), ModalScanInput.Integer(ImpactPreTrigger, "预触发点数"),
+        ModalScanInput.Number(ImpactTail, "尾部 RMS/峰值上限"), ModalScanInput.Number(ImpactPreLimit, "触发前 RMS/峰值上限"));
     public string ImpactError
     {
         get { if (!IsImpact) return ""; try { ImpactSettings().Validate(AnalysisOptions); return ""; } catch (Exception e) when (e is ArgumentException or FormatException or OverflowException) { return "请检查敲击参数：" + e.Message; } }

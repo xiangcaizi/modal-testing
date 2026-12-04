@@ -74,12 +74,21 @@ public sealed partial class MainWindowViewModel
             catch (ArgumentException) { return "当前：后处理换算尚未填写完整。"; }
         }
     }
+    public bool CanRestoreSignalCalibration
+    {
+        get
+        {
+            if (IsBusy || signalReader is null || SignalCalibration is not { } calibration) return false;
+            try { return calibration.Snapshot() != signalReader.Header.RecordedCalibration(signalChannel); }
+            catch (ArgumentException) { return true; }
+        }
+    }
     public void UseRecordedSignalCalibration()
     {
-        if (IsBusy || signalReader is null) return;
+        if (!CanRestoreSignalCalibration) return;
         // Restore only the selected channel; preserve the other channel's analysis settings.
         var old = signalCalibrations[signalChannel]; old.Edited -= SignalCalibrationEdited;
-        var restored = new SignalCalibrationDraft(signalReader.Header.RecordedCalibration(signalChannel), () => !IsBusy);
+        var restored = new SignalCalibrationDraft(signalReader!.Header.RecordedCalibration(signalChannel), () => !IsBusy);
         restored.Edited += SignalCalibrationEdited; signalCalibrations[signalChannel] = restored;
         Changed(nameof(SignalCalibration)); InvalidateSignalResult();
     }

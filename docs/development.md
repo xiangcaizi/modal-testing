@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.25 的 H1 频段和敲击设置复用 `ModalScanInput` 的有限数值／整数规则，拒绝逗号与分组符并显示具体字段；物理范围仍由 Core 校验。`SelectSignalRange` 按 `SignalSampleRange` 比较实际样本区间，同区间的完整记录、可见范围和拖选操作不失效结果；实际改变或纠正无效时间仍走原清理流程。`CanRestoreSignalCalibration` 统一恢复按钮与直接调用的可用条件，保留其他通道。敲击设置页的 `ImpactInputErrorText` 和识别按钮置于说明之前，长说明默认折叠。`SignalInputConsistencyWorkflowTests` 覆盖实际输入框、区域设置、按钮恢复、同区间的结果／游标／缩放／CSV、保存重开与原始文件哈希；`OfflineValidation --signal-input-consistency` 检查生成数据的实际主窗口及 1200×820／760×600 布局，并检查窄窗口中的错误和按钮边界。算法与工程格式不变。
+
 0.78.13 的 `CommonComparisonModel` 同时适配局部、共享极点及矩阵当前结果，局部绘图数据由 `LocalSharedPresentation` 映射，保留原有物理语义。两类结果面板通过 `ModalComparisonWindow.ShowCommon` 在所属主窗口中复用同一图窗，关闭后由既有 `Dispose` 解除订阅。工程恢复期间暂缓共同图窗刷新，待结果和工作位置恢复完成后统一通知，避免中间默认方法清空同输入缩放。`CommonViewerMethodWorkflowTests` 验证三方法、原 FRF／旧 H1、当前导出、同工程缩放及窗口复用；`ValidateCommonViewerMethods` 通过实际按钮和选择器检查 1200/760 宽度、隐藏返回、重开与空结果。旧 `LocalSharedComparisonModel` 已移除；下方 0.78.10 为历史实现说明。
 
 0.78.12 的 `MainWindowViewModel.SingleMethodNavigation` 按 `(source, method)` 缓存单条分析会话草稿。首次进入已有结果的方法取实际频段，首次进入未计算方法继承当前输入；方法切换通知输入区与结果区，跨频响项继续复用 `MeasurementDrafts`。工程 v42 的 `workbench.singleAnalysis` 只持久化各频响项的来源／方法，校验 ID、枚举与唯一性，不持久化未提交数值文本；缺省保持旧工程默认行为，缺失的旧 H1 来源回退到可见的当前频响项。共同方法不再仅在多方法有结果时保存导航；恢复尚未计算的方法保留既有 CMIF 输入，不调用清空结果的恢复入口。方法／来源改变标记工作位置待保存，同值赋值不标脏。`SingleMethodNavigationWorkflowTests` 覆盖三种结果并存、来源、草稿、切换项、新实例重开、CSV、删除与旧格式；存储测试覆盖版本门槛和无效导航。WPF 两个入口继续验证原／精修和方法选择，新增单条实际选择器、输入框、联动图窗与宽窄截图检查。

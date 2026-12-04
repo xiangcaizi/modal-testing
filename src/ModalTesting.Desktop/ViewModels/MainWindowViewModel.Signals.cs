@@ -109,6 +109,7 @@ public sealed partial class MainWindowViewModel
         NotifyLiveImpacts();
         RefreshBackgroundAccess();
         Changed(nameof(CanViewSignalTransfer));
+        Changed(nameof(CanRestoreSignalCalibration));
         foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
         LocateSignalOverloadCommand?.Refresh();
         Changed(nameof(ShowAddCurrentSignalToProject)); Changed(nameof(SignalProjectMembership));
