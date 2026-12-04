@@ -17,9 +17,9 @@ public sealed partial class MainWindowViewModel
         if (input.Spectrum.Source.Impacts is { } impacts) editor.RestoreImpacts(impacts);
         editor.Publish([input.Spectrum], input.MinimumHz, input.MaximumHz); editor.TabIndex = 2; editor.ImpactTabIndex = 1; return editor;
     }
-    public async Task ComputeSignalTransferAsync(SignalTransferEditorModel editor)
+    public async Task<bool> ComputeSignalTransferAsync(SignalTransferEditorModel editor)
     {
-        if (IsBusy || !editor.CanCompute || signalReader is null || editor.Header.Id != signalReader.Header.Id) return;
+        if (IsBusy || !editor.CanCompute || signalReader is null || editor.Header.Id != signalReader.Header.Id) return false;
         var options = editor.AnalysisOptions;
         var responses = editor.Responses.Where(r => r.Included).Select(r => r.Index).ToArray();
         using var cancel = new CancellationTokenSource(); signalCancellation = cancel; IsBusy = true; editor.Busy = true; editor.Message = "正在计算，可取消…";
@@ -29,11 +29,12 @@ public sealed partial class MainWindowViewModel
             var result = await Task.Run(() => editor.IsImpact
                 ? new SignalImpactAnalyzer().AnalyzeAsync(signalReader, options, editor.ImpactReview!, cancel.Token, progress)
                 : new SignalTransferAnalyzer().AnalyzeAsync(signalReader, options, responses, cancel.Token, progress));
-            cancel.Token.ThrowIfCancellationRequested(); editor.Publish(result);
+            cancel.Token.ThrowIfCancellationRequested(); editor.Publish(result); return true;
         }
-        catch (OperationCanceledException) { editor.Message = "已取消计算，工程和原始记录保持原样。"; }
-        catch (Exception e) when (IsSignalError(e)) { editor.Message = "H1 计算失败：" + e.Message; }
+        catch (OperationCanceledException) { editor.ReportOperationNotice("已取消计算，频响结果未更新，可重新计算。"); }
+        catch (Exception e) when (IsSignalError(e)) { editor.ReportOperationNotice("H1 计算失败：" + e.Message); }
         finally { signalCancellation = null; EndSignalProgress(); IsBusy = false; editor.Busy = false; }
+        return false;
     }
     public bool AddSignalTransferMeasurements(SignalTransferEditorModel editor, bool continueToModalAnalysis = true)
     {
@@ -68,7 +69,7 @@ public sealed partial class MainWindowViewModel
             StatusText = $"已加入 {added.Length} 个{(editor.IsImpact ? "敲击分段" : "连续")} H1 频响项及原始记录。可独立查看或继续模态拟合；Ctrl+S 保存工程。";
             return true;
         }
-        catch (Exception e) when (IsSignalError(e)) { editor.Message = e.Message; return false; }
+        catch (Exception e) when (IsSignalError(e)) { editor.ReportOperationNotice(e.Message); return false; }
     }
     private Measurement? ReusableFrequencyPlaceholder()
     {

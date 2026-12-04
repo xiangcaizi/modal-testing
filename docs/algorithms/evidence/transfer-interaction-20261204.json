@@ -1,0 +1,86 @@
+{
+  "version": "0.78.23",
+  "date": "2026-12-04",
+  "status": "passed",
+  "projectFormatVersion": 42,
+  "scope": "Recorded impact review and H1 operation outcomes, selection continuity and visible failure feedback",
+  "baseline": {
+    "navigation": {
+      "passed": 1,
+      "failed": 5,
+      "log": "artifacts/transfer-interaction-before.log",
+      "finding": "Cancellation and failed waveform reads navigated to existing results. The successful-navigation binding test already passed and is regression protection, not a newly discovered binding defect."
+    },
+    "candidateSelection": {
+      "passed": 0,
+      "failed": 2,
+      "log": "artifacts/transfer-selector-before.log",
+      "finding": "Accepting review decisions rebuilt immutable rows and left the candidate selector blank, even when the model and SelectedIndex still referred to a valid candidate.",
+      "uiLog": "artifacts/transfer-selector-before-ui.log"
+    }
+  },
+  "implementation": [
+    "Detection, preview and H1 computation return a success flag; event handlers navigate only after this operation succeeds and the editor context still matches.",
+    "Cancellation and failure preserve existing results and show temporary operation notices even when H1 is already available. Archive-capacity failures use the same notice path.",
+    "Notices wrap and can scroll within a bounded height; ordinary operation messages clear the notice and preserve the compact successful-result layout.",
+    "After candidate rows settle, the current editor selection restores both SelectedItem and SelectedIndex without replacing the binding. Unloaded views detach their subscription.",
+    "Reassigning the same candidate index preserves its loaded waveform; selecting another candidate still clears the old waveform."
+  ],
+  "integration": {
+    "command": "dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/selection-tests -p:UseSharedCompilation=false -m:1 -nr:false --blame --logger trx --results-directory artifacts/transfer-interaction-test-results",
+    "log": "artifacts/transfer-interaction-full-tests.log",
+    "trx": "artifacts/transfer-interaction-test-results/admin_DESKTOP-7H4S4T8_2026-12-04_11_41_51_net10.0.trx",
+    "passed": 912,
+    "failed": 0,
+    "skipped": 0,
+    "newRegressionCases": 10,
+    "targetedLog": "artifacts/transfer-interaction-targeted.log",
+    "checks": [
+      "Actual detect and preview buttons: cancellation with and without old H1, page retention, visible notice, unchanged results and successful retry.",
+      "Generated fingerprint mismatch: failed preview stays on the review page; failed H1 preserves previous result references; retry succeeds.",
+      "Accept all, reject and accept selected first/last candidates, same-selection waveform retention, actual candidate switching, clearing and redetection.",
+      "Success navigation retains tab bindings and saved draft location; reopening preserves H1 fingerprints.",
+      "Project capacity of 128 measurements: archive failure remains visible alongside existing H1.",
+      "Generated recording hashes remain unchanged; no acquisition hardware is opened."
+    ],
+    "runHistory": {
+      "initialAbortedLog": "artifacts/transfer-interaction-aborted-tests.log",
+      "initialAbort": "An earlier testhost process aborted after 717 passing tests with a CLR thread-state assertion. This was not an application crash and its cause was not established.",
+      "intermediateSuccessfulLog": "artifacts/transfer-interaction-initial-full-tests.log",
+      "intermediatePassed": 910,
+      "finalRun": "All 912 tests passed after the final candidate-selection fix."
+    }
+  },
+  "ui": {
+    "command": "dotnet artifacts/manual-build/bin/OfflineValidation/debug/OfflineValidation.dll --transfer-interaction",
+    "report": "artifacts/validation/transfer-interaction/20261204-033858/report.json",
+    "screenshots": 10,
+    "windowSizes": ["1200x820", "760x600"],
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "systemClipboardModified": false,
+    "checks": ["Accepted selection", "Cancelled detection", "Cancelled preview", "Failed preview", "Successful retry", "Saved project reopens with candidate and results intact"],
+    "visualReview": "Final accepted selection and narrow-window failure notice inspected; current candidate and error text are visible, with scrolling available in the compact layout."
+  },
+  "manual": {
+    "verification": "artifacts/user-manual/0.78.23-release/verification.json",
+    "validationLog": "artifacts/transfer-interaction-guide-verify.log",
+    "htmlLog": "artifacts/transfer-interaction-guide-html.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true,
+    "visualReview": "All 52 final rendered pages reviewed in contact sheets; revised impact workflow pages 12, 13 and 14 inspected individually.",
+    "hardwareCalls": 0,
+    "bindingErrors": 0
+  },
+  "limits": [
+    "Generated data and isolated offscreen WPF windows only; no user recordings, acquisition hardware or system clipboard accessed.",
+    "No signal or modal algorithm, export schema, normalization or project-format change.",
+    "Temporary notices are not persisted in the project.",
+    "Local update only; no GitHub push or public release in this round."
+  ]
+}

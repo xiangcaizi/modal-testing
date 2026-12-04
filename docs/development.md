@@ -103,6 +103,10 @@ dotnet run --project tools/validation/OfflineValidation --artifacts-path artifac
 
 ## 工作区配置
 
+0.78.23 的敲击识别、波形预览和 H1 计算返回本次操作的成功状态，`SignalTransferView` 只在成功且 DataContext 仍为原编辑对象时更新草稿页签。取消／失败保留旧结果，不再用旧集合或旧 Plot 非空判断完成。编辑器的临时 `HasOperationNotice` 保证重要提示在已有 H1 时仍可见；开始下一次操作及成功发布结果通过普通 Message 清除提示标记，工程格式不变。“保留频响”的失败也走相同提示入口。底部文字支持换行和最多 80 DIP 的滚动区。`SignalTransferInteractionWorkflowTests` 覆盖实际按钮取消、指纹不一致故障注入、重试、H1 结果保持、工程容量上限、成功页签绑定与保存重开；`OfflineValidation --transfer-interaction` 检查 1200×820／760×600 主窗口，无真实设备或剪贴板访问。
+
+同轮实际窗口复现了接受／排除候选后不可变列表重建使下拉框空白的问题。候选列表在绑定更新后按当前编辑对象的候选索引校正选项，保持原绑定；卸载时解除订阅，排队回调不使用旧编辑对象。`ImpactIndex` 同值赋值不再清波形，避免显示校正成为一次分析修改。新增首／末候选、批量接受、单次排除／接受、切换候选、清空和重新识别检查。
+
 0.78.21 的信号后处理频谱复用已有 `FrequencyPlotViewport`，按同一 `SignalAnalysisResult` 在谱型切换时保留频率范围；提交新结果、失效输入及释放记录时解绑并清空。保留既有时域行为及工程查看状态恢复，不更改共享组件。`SignalSpectrumViewportWorkflowTests` 覆盖三种实际谱型选择器、完整谱值与单位、纵轴自动范围、时域独立性、峰值定位、重算、换记录、失败打开、保存重开与 CSV 不变。`OfflineValidation --signal-spectrum-viewport` 验证真实主窗口的选择器和重置入口，渲染宽窄窗口，不调用硬件。
 
 0.78.22 的 `SignalOutputPath` 共用于信号后处理六种输出，在现有异常处理范围内完成路径规范化、当前工程／所有工程记录保护及扩展名检查。失败更新状态栏为“未保存”并保留现有分析结果；未知输出类型不再落入默认频谱导出。继续使用存储层原子写入。`SignalOutputWorkflowTests` 覆盖六种输出、原始记录和工程哈希、无效路径、错误扩展名、目标占用、临时文件清理、重试、计算前保存方案及重开工程。`OfflineValidation --signal-output` 使用实际主窗口检查错误可见性、按钮恢复、宽窄布局和重试，不自动操作原生文件选择框，不访问硬件、实测记录或剪贴板。

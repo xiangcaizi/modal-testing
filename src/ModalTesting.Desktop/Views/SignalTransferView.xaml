@@ -79,7 +79,7 @@
    </StackPanel></ScrollViewer></TabItem>
   </TabControl>
   <StackPanel Grid.Row="2" Margin="0,12,0,0">
-   <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding HasResults}" Value="True"/><Condition Binding="{Binding Busy}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
+   <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding HasResults}" Value="True"/><Condition Binding="{Binding Busy}" Value="False"/><Condition Binding="{Binding HasOperationNotice}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Collapsed"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
    <TextBlock Text="{Binding Owner.SignalProgressText}" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Busy}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
    <DockPanel>
    <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
@@ -88,7 +88,11 @@
     <Button x:Name="ComputeTransfer" Content="计算频响" Click="Compute_Click" IsEnabled="{Binding CanCompute}" Margin="0,4,8,0"/>
     <Button Visibility="Collapsed" Content="保存工程" Command="ApplicationCommands.Save" Margin="0,4,8,0"/>
    </WrapPanel>
-   <TextBlock x:Name="TransferMessage" Text="{Binding Message}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Message}" AutomationProperties.LiveSetting="Polite" VerticalAlignment="Center" Margin="0,0,8,0"/>
+   <ScrollViewer MaxHeight="80" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalAlignment="Center" Margin="0,0,8,0">
+    <TextBlock x:Name="TransferMessage" Text="{Binding Message}" TextWrapping="Wrap" ToolTip="{Binding Message}" AutomationProperties.LiveSetting="Polite">
+     <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding HasOperationNotice}" Value="True"><Setter Property="Foreground" Value="{StaticResource WarningInkBrush}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+    </TextBlock>
+   </ScrollViewer>
    </DockPanel>
   </StackPanel>
  </Grid>

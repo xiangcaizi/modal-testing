@@ -36,7 +36,7 @@ public sealed partial class SignalTransferEditorModel
     }
     public SignalImpactReview? ImpactReview { get; private set; }
     public IReadOnlyList<ImpactReviewRow> ImpactRows { get; private set; } = [];
-    public int ImpactIndex { get => impactIndex; set { if (Busy || value < 0 || value >= ImpactRows.Count) return; impactIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); RefreshImpacts(); } }
+    public int ImpactIndex { get => impactIndex; set { if (Busy || value == impactIndex || value < 0 || value >= ImpactRows.Count) return; impactIndex = value; ImpactPlot = null; Notify(); Notify(nameof(ImpactPlot)); RefreshImpacts(); } }
     public SignalImpactCandidate? SelectedImpact => ImpactReview?.Candidates.ElementAtOrDefault(impactIndex);
     public bool CanDetectImpacts => CanEdit && Owner.CanUseFrequencyDraft(this) && IsImpact && ReferenceIndex >= 0 && Responses.Any(c => c.Included) && ImpactError.Length == 0;
     public bool CanAcceptCleanImpacts => CanEdit && ImpactReview?.Candidates.Any(c => c.CanAccept && c.Decision == ImpactDecision.Pending) == true;

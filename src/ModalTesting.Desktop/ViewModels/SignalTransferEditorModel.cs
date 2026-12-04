@@ -53,7 +53,9 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     public int Curve { get => curve; set { if (value is < 0 or > 3 || value == curve) return; curve = value; Notify(); Draw(); } }
     public string MinimumHz { get => minimum; set { if (!CanEdit || value == minimum) return; minimum = value; Notify(); Refresh(); UpdateBandVisuals(); } }
     public string MaximumHz { get => maximum; set { if (!CanEdit || value == maximum) return; maximum = value; Notify(); Refresh(); UpdateBandVisuals(); } }
-    public string Message { get => message; set { message = value; Notify(); } }
+    public string Message { get => message; set { message = value; HasOperationNotice = false; Notify(); Notify(nameof(HasOperationNotice)); } }
+    public bool HasOperationNotice { get; private set; }
+    public void ReportOperationNotice(string text) { Message = text; HasOperationNotice = true; Notify(nameof(HasOperationNotice)); }
     public bool CanCompute => CanEdit && Owner.CanUseFrequencyDraft(this) && ReferenceIndex >= 0 && Responses.Any(r => r.Included) && (!IsImpact || (ImpactError.Length == 0 && ImpactReview?.AcceptedCount > 0));
     public bool HasResults => Results.Count > 0;
     public bool CanAdd => CanEdit && Owner.CanUseFrequencyDraft(this) && HasResults && BandError.Length == 0 && !IsAddedToProject;
