@@ -47,11 +47,12 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
             var bounds=applied??seeds(false).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,low,high)).ToArray();
             Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
         }
-        if(!available)continuePrevious=false;
+        if(!available && continuePrevious) { continuePrevious=false;applyError=""; }
         Notify();
     }
     public ComplexModalSearchSettings Read()
     {
+        if(applyError.Length>0)throw new ArgumentException(applyError);
         if(continuePrevious&&!CanContinue)throw new ArgumentException("尚无可继续的精修结果。");
         var s=new ComplexModalSearchSettings(continuePrevious?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,
             ModalSearchInput.Number(FrequencyPercent,"默认频率偏移 (%)"),ModalSearchInput.Ratio(MinimumDampingPercent,"默认阻尼下限 (%)"),ModalSearchInput.Ratio(MaximumDampingPercent,"默认阻尼上限 (%)"),seeds(false).Select(s=>Rows.Single(r=>r.PoleKey==s.PoleKey).Read()).ToArray());

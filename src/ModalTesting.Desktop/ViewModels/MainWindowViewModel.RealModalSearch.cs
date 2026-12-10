@@ -77,22 +77,24 @@ public sealed partial class MainWindowViewModel
 {
     private static readonly RealModalSeedOption[] RealSeedOptions=[new(RealModalSeedSource.Original,"原重构"),new(RealModalSeedSource.ComplexRefinement,"复数精修"),new(RealModalSeedSource.PreviousRealModal,"继续上次实模态精修")];
     private RealModalSeedSource realSeedSource;
+    private string realDefaultsError="";
     private string realFrequencyPercent="20",realMinimumDampingPercent="0.01",realMaximumDampingPercent="19.9";
     public IReadOnlyList<RealModalSeedOption> RealModalSeedSources=>RealSeedOptions.Where(o=>o.Kind==RealModalSeedSource.Original||o.Kind==RealModalSeedSource.ComplexRefinement&&HasSingleRefinement||o.Kind==RealModalSeedSource.PreviousRealModal&&HasRealModal).ToArray();
     public RealModalSeedOption SelectedRealModalSeedSource
     {
         get=>RealSeedOptions.Single(o=>o.Kind==realSeedSource);
-        set {if(!IsBusy&&value is not null&&RealModalSeedSources.Contains(value)){realSeedSource=value.Kind;Changed(nameof(SelectedRealModalSeedSource));Changed(nameof(RealModalUseRefinementSeed));NotifyRealSearch();}}
+        set {if(!IsBusy&&value is not null&&realSeedSource!=value.Kind&&RealModalSeedSources.Contains(value)){realSeedSource=value.Kind;Changed(nameof(SelectedRealModalSeedSource));Changed(nameof(RealModalUseRefinementSeed));EditRealSearch();}}
     }
-    public string RealFrequencyPercent {get=>realFrequencyPercent;set {if(!IsBusy&&Set(ref realFrequencyPercent,value))NotifyRealSearch();}}
-    public string RealMinimumDampingPercent {get=>realMinimumDampingPercent;set {if(!IsBusy&&Set(ref realMinimumDampingPercent,value))NotifyRealSearch();}}
-    public string RealMaximumDampingPercent {get=>realMaximumDampingPercent;set {if(!IsBusy&&Set(ref realMaximumDampingPercent,value))NotifyRealSearch();}}
+    public string RealFrequencyPercent {get=>realFrequencyPercent;set {if(!IsBusy&&Set(ref realFrequencyPercent,value))EditRealSearch();}}
+    public string RealMinimumDampingPercent {get=>realMinimumDampingPercent;set {if(!IsBusy&&Set(ref realMinimumDampingPercent,value))EditRealSearch();}}
+    public string RealMaximumDampingPercent {get=>realMaximumDampingPercent;set {if(!IsBusy&&Set(ref realMaximumDampingPercent,value))EditRealSearch();}}
     public IReadOnlyList<RealModalBoundRow> RealModalBoundRows {get;private set;}=[];
     public RelayCommand ApplyRealModalDefaultsCommand {get;private set;}=null!;
     private RealModalSearchSettings ReadRealSearch()
     {
         var settings=new RealModalSearchSettings(realSeedSource,ModalSearchInput.Number(realFrequencyPercent,"默认频率偏移 (%)"),ModalSearchInput.Ratio(realMinimumDampingPercent,"默认阻尼下限 (%)"),ModalSearchInput.Ratio(realMaximumDampingPercent,"默认阻尼上限 (%)"),RealModalBoundRows.Select(r=>r.Read()).ToArray());
         settings.Validate(AdvancedModal?.Selected.Select(p=>p.PoleKey).ToArray()??[]);
+        if(realDefaultsError.Length>0)throw new ArgumentException(realDefaultsError);
         if(!RealModalSeedSources.Any(o=>o.Kind==realSeedSource))throw new ArgumentException("所选初值来源已不存在，请重新选择。");
         return settings;
     }
@@ -123,17 +125,18 @@ public sealed partial class MainWindowViewModel
             var percent=ModalSearchInput.Number(realFrequencyPercent,"默认频率偏移 (%)");var low=ModalSearchInput.Ratio(realMinimumDampingPercent,"默认阻尼下限 (%)");var high=ModalSearchInput.Ratio(realMaximumDampingPercent,"默认阻尼上限 (%)");
             var bounds=RealModalSearchSettings.Seeds(baseline,realSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,percent,low,high,baseline.Options.MinimumHz,baseline.Options.MaximumHz)).ToArray();
             new RealModalSearchSettings(realSeedSource,percent,low,high,bounds).Validate(baseline.Selected.Select(p=>p.PoleKey).ToArray());
-            SetRealBoundRows(bounds);ErrorMessage="";
+            realDefaultsError="";SetRealBoundRows(bounds);
         }
-        catch(ArgumentException e){ErrorMessage="无法应用默认范围："+e.Message;}
+        catch(ArgumentException e){realDefaultsError="无法应用默认范围："+e.Message;NotifyRealSearch();}
     }
     private void SetRealBoundRows(IReadOnlyList<RealModalBounds> bounds)
     {
-        RealModalBoundRows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,NotifyRealSearch)).ToArray();
+        RealModalBoundRows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,EditRealSearch)).ToArray();
         Changed(nameof(RealModalBoundRows));NotifyRealSearch();
     }
     private void RestoreRealSearch()
     {
+        realDefaultsError="";
         var fit=AdvancedModal?.RealModal;var settings=fit?.Data.SearchSettings;
         realSeedSource=settings?.SeedSource??(fit?.Data.SeedSource=="refinement"&&HasSingleRefinement?RealModalSeedSource.ComplexRefinement:RealModalSeedSource.Original);
         if(!RealModalSeedSources.Any(o=>o.Kind==realSeedSource))realSeedSource=RealModalSeedSource.Original;
@@ -144,6 +147,7 @@ public sealed partial class MainWindowViewModel
         SetRealBoundRows(bounds);
         foreach(var name in new[]{nameof(RealModalSeedSources),nameof(SelectedRealModalSeedSource),nameof(RealModalUseRefinementSeed),nameof(RealFrequencyPercent),nameof(RealMinimumDampingPercent),nameof(RealMaximumDampingPercent)})Changed(name);
     }
+    private void EditRealSearch() { realDefaultsError="";NotifyRealSearch(); }
     private void NotifyRealSearch()
     {
         foreach(var name in new[]{nameof(RealModalSearchError),nameof(RealModalRunBlocker),nameof(RealModalSettingsPending),nameof(RealModalState),nameof(RealModalSeedSources)})Changed(name);

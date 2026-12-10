@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.34 将单条批量范围应用失败保存在对应精修草稿，通过既有 `ComplexSearchError`／`RealModalSearchError` 显示并阻止读取；实际编辑、成功应用或恢复设置后清除，普通刷新和同值初值绑定不会清除。`RefinementDrafts` 在计算另一种精修时保留该状态。共同模块的 `CommonSearchEditor.Read` 同样拒绝未解决的应用失败，避免直接调用绕过按钮校验。`ModalDefaultsFeedbackWorkflowTests` 覆盖五类实际控件、越出分析频段的继续精修初值、独立文件错误、恢复设置及参数导出／保存重开。`OfflineValidation --modal-defaults-feedback` 使用隔离主窗口检查 1200×820 与 760×600 下局部提示的可达性、修正后的消失和绑定错误。
+
 0.78.33 移除单条 `AnalysisCurve` 与 `ShowSingleRefinementComparison` 的忙碌拒绝条件，与共同模块的查看行为一致；结果切换及计算命令仍保留各自保护。`ModalBusyPresentationWorkflowTests` 在可取消导入的忙碌阶段操作主页面和联动窗口的真实控件，覆盖三条识别路径、七种原重构／精修组合，检查曲线、叠加、查看频段、结果对象、保存重开及参数 CSV 一致。完整回归同时覆盖移除精修、表格与导出；所有工程和窗口离屏隔离。针对性命令：`dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/modal-busy-tests --filter FullyQualifiedName~ModalViewingControlsStayInSyncDuringCancelledWork`。
 
 0.78.32 在 `ApplyCaptureProgress` 首次进入自动结束时同步刷新实时敲击提示与撤销命令。`CaptureAutomaticStopWorkflowTests` 以容量不足／容量查询失败触发真实记录器结束，并暂停替身释放，检查 WPF 绑定即时更新。`OfflineValidation --capture-automatic-stop` 另覆盖宽窄窗口、未达标无自动 H1、已有复核保存重开；所有数据和设备均隔离。采集卡片增加滚动容器并保留预览行最小高度，避免错误条或记录列表出现后压扁图形；同一回归文件覆盖紧凑及宽窗口的预览高度和可达性。

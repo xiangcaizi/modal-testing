@@ -30,6 +30,8 @@ internal static partial class Program
                 { await ValidateModalSelectionInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--user-manual"))
                 { await BuildUserManualAssets(); app.Shutdown(0); return; }
+                if (args.Contains("--modal-defaults-feedback"))
+                { await ValidateModalDefaultsFeedback(); app.Shutdown(0); return; }
                 if (args.Contains("--common-current"))
                 { await ValidateCommonCurrent(); app.Shutdown(0); return; }
                 if (args.Contains("--frequency-viewport"))

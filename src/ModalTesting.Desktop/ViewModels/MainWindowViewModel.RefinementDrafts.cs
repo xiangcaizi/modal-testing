@@ -7,14 +7,14 @@ public sealed partial class MainWindowViewModel
     // Keep unfinished text verbatim. Applied result settings remain the sole source for saving/exporting fits.
     private sealed record RefinementDrafts(Guid? MeasurementId, string? Fingerprint, string[] PoleKeys,
         IReadOnlyList<RealModalBoundRow> RealRows, RealModalSeedSource RealSource,
-        string RealPercent, string RealLow, string RealHigh, RealModalBasisOption Basis, bool ReverseForce,
+        string RealPercent, string RealLow, string RealHigh, string RealDefaultsError, RealModalBasisOption Basis, bool ReverseForce,
         IReadOnlyList<RealModalBoundRow> ComplexRows, ComplexModalSeedSource ComplexSource,
-        string ComplexPercent, string ComplexLow, string ComplexHigh, SharedRefinementWeighting Weighting, bool NoiseConfirmed);
+        string ComplexPercent, string ComplexLow, string ComplexHigh, string ComplexDefaultsError, SharedRefinementWeighting Weighting, bool NoiseConfirmed);
 
     private RefinementDrafts CaptureRefinementDrafts()=>new(CurrentMeasurement?.Id,AdvancedModal?.SourceFingerprint,
         AdvancedModal?.Selected.Select(p=>p.PoleKey).ToArray()??[],
-        RealModalBoundRows,realSeedSource,realFrequencyPercent,realMinimumDampingPercent,realMaximumDampingPercent,realModalBasis,realModalReverseForce,
-        ComplexBoundRows,complexSeedSource,complexFrequencyPercent,complexMinimumDampingPercent,complexMaximumDampingPercent,complexWeighting,singleNoiseConfirmed);
+        RealModalBoundRows,realSeedSource,realFrequencyPercent,realMinimumDampingPercent,realMaximumDampingPercent,realDefaultsError,realModalBasis,realModalReverseForce,
+        ComplexBoundRows,complexSeedSource,complexFrequencyPercent,complexMinimumDampingPercent,complexMaximumDampingPercent,complexDefaultsError,complexWeighting,singleNoiseConfirmed);
 
     private void RestoreRefinementDrafts(RefinementDrafts draft,bool restoreReal=true,bool restoreComplex=true)
     {
@@ -25,6 +25,7 @@ public sealed partial class MainWindowViewModel
             RealModalBoundRows=draft.RealRows;
             realSeedSource=RealModalSeedSources.Any(s=>s.Kind==draft.RealSource)?draft.RealSource:RealModalSeedSource.Original;
             realFrequencyPercent=draft.RealPercent;realMinimumDampingPercent=draft.RealLow;realMaximumDampingPercent=draft.RealHigh;
+            realDefaultsError=realSeedSource==draft.RealSource?draft.RealDefaultsError:"";
             realModalBasis=draft.Basis;realModalReverseForce=draft.ReverseForce;
             foreach(var name in new[]{nameof(RealModalBoundRows),nameof(SelectedRealModalSeedSource),nameof(RealModalUseRefinementSeed),
                 nameof(RealFrequencyPercent),nameof(RealMinimumDampingPercent),nameof(RealMaximumDampingPercent),nameof(SelectedRealModalBasis),nameof(RealModalReverseForce)})Changed(name);
@@ -35,6 +36,7 @@ public sealed partial class MainWindowViewModel
             ComplexBoundRows=draft.ComplexRows;
             complexSeedSource=ComplexSeedSources.Any(s=>s.Kind==draft.ComplexSource)?draft.ComplexSource:ComplexModalSeedSource.Original;
             complexFrequencyPercent=draft.ComplexPercent;complexMinimumDampingPercent=draft.ComplexLow;complexMaximumDampingPercent=draft.ComplexHigh;
+            complexDefaultsError=complexSeedSource==draft.ComplexSource?draft.ComplexDefaultsError:"";
             complexWeighting=draft.Weighting;singleNoiseConfirmed=draft.NoiseConfirmed;
             foreach(var name in new[]{nameof(ComplexBoundRows),nameof(SelectedComplexSeedSource),nameof(ComplexFrequencyPercent),
                 nameof(ComplexMinimumDampingPercent),nameof(ComplexMaximumDampingPercent),nameof(SelectedComplexWeighting),nameof(SingleNoiseConfirmed)})Changed(name);

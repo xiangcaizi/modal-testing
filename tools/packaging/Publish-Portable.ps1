@@ -103,6 +103,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.31.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.32.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.33.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.34.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/modal-defaults-feedback-20261210.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/modal-busy-presentation-20261210.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/cmp-import.md') -Destination (Join-Path $docPath 'user-guide/cmp-import.md')
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/mode-shape-output-20261203.json') -Destination (Join-Path $evidencePath 'mode-shape-output-20261203.json')

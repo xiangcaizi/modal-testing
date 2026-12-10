@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.34",
+  "status": "passed-with-recorded-test-host-abort",
+  "scope": [
+    "Local feedback and recovery for failed single-FRF complex/real batch bounds, without overwriting file errors.",
+    "Block stale bounds after failed application in single/common refinement entry points.",
+    "Preserve failure across unrelated viewing/fitting; clear it when its unavailable seed is replaced."
+  ],
+  "baseline": {
+    "sourceCommit": "a41a2f2048ec9fce36009c1879aff7173a3594f1",
+    "log": "artifacts/modal-defaults-before.log",
+    "failedCases": 5,
+    "passedCases": 3
+  },
+  "regression": {
+    "newCases": 9,
+    "passed": 2107,
+    "failed": 0,
+    "skipped": 0,
+    "runs": [
+      {
+        "project": "Core",
+        "trx": "artifacts/modal-defaults-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_10_28_net10.0.trx",
+        "passed": 208,
+        "failed": 0
+      },
+      {
+        "project": "Storage",
+        "trx": "artifacts/modal-defaults-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_10_37_net10.0.trx",
+        "passed": 406,
+        "failed": 0
+      },
+      {
+        "project": "Numerics",
+        "trx": "artifacts/modal-defaults-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_12_28_net10.0.trx",
+        "passed": 362,
+        "failed": 0
+      },
+      {
+        "project": "Acquisition",
+        "trx": "artifacts/modal-defaults-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_12_48_net10.0.trx",
+        "passed": 115,
+        "failed": 0
+      },
+      {
+        "project": "Integration",
+        "trx": "artifacts/modal-defaults-final-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_13_34_net10.0.trx",
+        "passed": 1016,
+        "failed": 0
+      }
+    ],
+    "finalIntegrationLog": "artifacts/modal-defaults-final-tests.log",
+    "otherProjectsLog": "artifacts/modal-defaults-release-tests.log",
+    "checks": [
+      "Five refinement paths with actual WPF batch inputs and Apply commands.",
+      "Independent file errors preserved during failed and successful applications.",
+      "Invalid generated bounds preserve prior rows and block execution/read.",
+      "Result switching, other refinement computation, same seed binding and unavailable-seed removal.",
+      "Parameter export identity, project save/reopen, and existing result-removal regressions."
+    ]
+  },
+  "initialRunAnomaly": {
+    "log": "artifacts/modal-defaults-release-tests.log",
+    "process": "testhost.exe",
+    "passedBeforeAbort": 760,
+    "message": "CLR assertion: Attempt to execute managed code after the .NET runtime thread state has been destroyed.",
+    "followup": "Entire integration suite rerun completed: 1016 passed, 0 failed.",
+    "rootCause": "not established; not claimed as an application crash fix"
+  },
+  "ui": {
+    "report": "artifacts/validation/modal-defaults-feedback/20261210-121409/report.json",
+    "screenshots": 15,
+    "sizes": [
+      [
+        1200,
+        820
+      ],
+      [
+        760,
+        600
+      ]
+    ],
+    "bindingErrors": [],
+    "hardwareCalls": 0,
+    "visualReviewCompleted": true
+  },
+  "manual": {
+    "report": "artifacts/user-manual/0.78.34-release/verification.json",
+    "pages": 52,
+    "screenshots": 48,
+    "relocatedProjects": 6,
+    "verifyLog": "artifacts/modal-defaults-manual-verify.log",
+    "htmlLog": "artifacts/modal-defaults-manual-html.log",
+    "visualReview": "artifacts/user-manual/0.78.34-release/visual-review",
+    "visualReviewCompleted": true
+  },
+  "limits": [
+    "Generated isolated fixtures only. No real hardware, user windows, clipboard or measured files.",
+    "Fitting algorithms, normalization and file formats unchanged."
+  ]
+}
