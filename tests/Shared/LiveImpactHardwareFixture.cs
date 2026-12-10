@@ -11,6 +11,7 @@ public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
     public bool PauseAfterFirst { get; set; }
     public int? PauseBeforeSample { get; set; }
     public bool FailCleanup { get; set; }
+    public double? ActualRateHz { get; set; }
     public int OpenCalls, DisposeCalls;
     public TaskCompletionSource Paused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -18,7 +19,7 @@ public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
         Enumerable.Range(0, 3).Select(i => $"fixture/ai{i}"), new(true, 3, 1000, 102400, null, "Offline test only"));
     public IReadOnlyList<VoltageDevice> GetDevices() => [device];
     public IVoltageStream Open(VoltageCaptureSettings settings)
-    { OpenCalls++; return new Stream(this, new(device, settings, settings.RequestedRateHz + .125)); }
+    { OpenCalls++; return new Stream(this, new(device, settings, ActualRateHz ?? settings.RequestedRateHz + .125)); }
     private sealed class Stream(LiveImpactHardwareFixture owner, VoltageStreamInfo info) : IVoltageStream
     {
         public VoltageStreamInfo Info => info;

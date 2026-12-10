@@ -3,7 +3,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <Version>0.78.30</Version>
+    <Version>0.78.31</Version>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/xiangcaizi/modal-testing</RepositoryUrl>
     <Copyright>Copyright (c) 2026 xiangcaizi and contributors</Copyright>

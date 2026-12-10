@@ -122,7 +122,7 @@ public sealed partial class MainWindowViewModel
         if (signalRecording)
         {
             signalEnding = true; SignalCaptureState = "正在结束保存";
-            SignalStatus = "正在停止采集并完成已有数据保存，请稍候。"; StatusText = SignalStatus; StopSignalCommand.Refresh();
+            SignalStatus = "正在停止采集并完成已有数据保存，请稍候。"; StatusText = SignalStatus; StopSignalCommand.Refresh(); NotifyLiveImpacts();
         }
         if (signalProcessing) { signalCancelRequested = true; NotifySignalProgress(); }
         signalCancellation?.Cancel();
@@ -143,10 +143,7 @@ public sealed partial class MainWindowViewModel
             settings = ReadSignalCaptureSettings(); rate = settings.RequestedRateHz;
             if (IsLiveImpactMode)
             {
-                liveSettings = liveImpactDraft.Parse();
-                var (reference, _) = liveSettings.Channels(setup);
-                if (liveSettings.Quality.TriggerNewtons >= settings.Inputs[reference].RangeVolts * setup.Channels[reference].Sensor!.Calibration.ScalePerVolt())
-                    throw new ArgumentException("力触发阈值必须小于参考通道的量程。");
+                liveSettings = ReadLiveImpactSettings();
                 if (ProjectSignalRecords.Count >= ProjectSignals.MaximumRecords) throw new ArgumentException("工程记录已达上限，请新建工程后开始测试。");
             }
             if (File.Exists(path)) throw new IOException("此记录已存在，请选择新的文件名；连续采集不会覆盖原始记录。");
@@ -181,6 +178,7 @@ public sealed partial class MainWindowViewModel
             SignalCaptureState = iepe ? "配置供电并等待稳定（5 秒）" : "正在采集";
             SignalStatus = SelectedVoltageDevice!.DisplayName + $" · {settings.Inputs.Count} 通道。" +
                 (iepe ? "配置 IEPE 后等待 5 秒再记录，现在请勿敲击；可随时停止。" : "连续记录。点击“停止并保存”结束。");
+            StatusText = SignalStatus;
             var outcome = await Task.Run(async () =>
             {
                 stop.Token.ThrowIfCancellationRequested();
@@ -231,7 +229,7 @@ public sealed partial class MainWindowViewModel
             progress.Dispose(); signalGeneration++; signalRecording = false; signalEnding = false; signalCancellation = null; EndSignalProgress(); IsBusy = false;
             Changed(nameof(IsSignalRecording)); Changed(nameof(DeviceStatus));
             NotifyIepeDiagnostics();
-            activeLiveImpacts = null; NotifyLiveImpacts();
+            activeLiveImpacts = null; NotifyLiveImpactRate(); NotifyLiveImpacts();
         }
         if (live is not null && savedOutcome is not null) await CompleteLiveImpactAsync(live, savedOutcome);
     }

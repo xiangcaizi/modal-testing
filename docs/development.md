@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.31 的实时敲击启动及停止提示按当前生命周期刷新；`ReadLiveImpactSettings` 统一行内错误与开始前的触发量程校验，`SignalStartBlockReason` 给禁用按钮提供当前设备／通道／采样率／敲击原因。`ActiveImpactRate` 使用活动数据源的实际采样率，避免写盘进度尚未到达时倒计时缺失；预计设置与实际采集中标签分明，保持请求值及分段点数不变。倒计时仍包含完整连击保护间隔，不修改识别或接受规则。`ClearCurrentProjectSignal` 同步清空实时样本数、速率和存储状态。`CaptureLifecycleFeedbackWorkflowTests` 与 `OfflineValidation --capture-lifecycle` 使用可暂停替身覆盖启动、停止、超量程、实际采样率、自动 H1、工程重开及宽窄布局，不访问硬件。
+
 0.78.30 的 `ReadSignalCaptureInputs` 为采集、独立线路检查与设置区错误共用预检，不创建任务；设备、采样率或通道变化同步刷新可用性与错误。侧栏通过同一耦合解析显示有效值；编辑器保存非 DC 的默认耦合，旧格式 DC/off 仍可省略。`CouplingChoices` 保留不兼容的原值供显式纠正，校验仍依照 `Couplings`。`DeviceSetupConsistencyWorkflowTests` 覆盖四类设备失配、修正恢复、自动映射重复、实际 WPF 选择器、记录及工程重开。`OfflineValidation --device-setup-consistency` 检查宽窄窗口的主页面及通道窗口；既有 `--capture-input-consistency` 继续检查采样率与独立检测。
 
 0.78.29 的 `NiDeviceCapabilities` 查询设备属性并验证同步连续电压能力，不按型号决定采集可用性；型号差异只用于已验证的线路检测与 IEPE 稳定时序。`NiDaqmxNativeApi.Capabilities` 按本机 NI-DAQmx ANSI C 头文件声明读取数组及标量；枚举不创建任务，能力失败以单设备原因返回。NI 9234 在 Start 后舍弃按实际采样率计算的稳定期样本；无检测适配使用明确的 `NotSupported` 快照，不混同读取失败 `Unavailable`。接口仍限单设备同步、对称量程与既有采样范围。`NiDeviceCapabilitiesTests` 覆盖查询、配置校验、稳定样本、取消和关闭；`DeviceCapabilityWorkflowTests` 覆盖 WPF 选项、刷新保留、保存重开与实际采样率。`OfflineValidation --ni-capabilities` 检查隔离主窗口、通道窗口及宽窄布局。实机验收尚未进行。

@@ -106,6 +106,7 @@ public sealed partial class MainWindowViewModel
         ReleaseSignalReader(); signalChannel = 0; RestoreSignalCalibrations(null); RestoreSignalRegions(null);
         pendingSignalRecipe = null; pendingSignalCollection = null;
         SignalLivePlot = null; lastCapturePreview = null; signalLiveChannelNames = []; NotifySignalPreviewGroups();
+        signalWritten = 0; signalLiveRate = 0; signalStorage = null; NotifySignalStorage();
         SignalCapturePath = "选择文件后显示保存位置"; SignalCaptureState = "待开始";
         InvalidateSignalResult();
         foreach (var property in new[] { nameof(SignalChannels), nameof(SelectedSignalChannel), nameof(SignalRecordSummary), nameof(SignalRecordTitle),

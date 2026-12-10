@@ -7,6 +7,11 @@ namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
 {
     public string SignalCaptureRateError => TryCaptureRate(out _, out var error) ? "" : error;
+    public string SignalStartBlockReason => IsBusy ? "当前操作尚未结束，请稍候。"
+        : SelectedVoltageDevice is null ? "请先刷新并选择采集设备。"
+        : !SelectedVoltageDevice.Capabilities.Supported ? SelectedVoltageDevice.Capabilities.Description
+        : SignalCaptureSetupError.Length > 0 ? SignalCaptureSetupError
+        : SignalCaptureRateError.Length > 0 ? SignalCaptureRateError : LiveImpactSetupError;
     private bool CanUseSignalHardware => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true &&
         SignalCaptureRateError.Length == 0 && SignalCaptureSetupError.Length == 0;
     public string SignalCaptureSetupError
@@ -80,7 +85,7 @@ public sealed partial class MainWindowViewModel
     {
         Changed(nameof(SignalCaptureRateError)); Changed(nameof(LiveImpactTiming)); Changed(nameof(LiveImpactInstruction));
         Changed(nameof(SignalCaptureSetupError)); Changed(nameof(SignalSetupSummary)); Changed(nameof(IepeStatusDetail));
-        Changed(nameof(LiveImpactResolutions)); Changed(nameof(LiveImpactResolutionSamples));
+        NotifyLiveImpactRate();
         RefreshVoltageCommands();
     }
 }

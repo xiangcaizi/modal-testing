@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.31",
+  "status": "passed",
+  "scope": [
+    "Synchronize live-impact instructions and undo availability during startup and manual stop, including the footer after preflight.",
+    "Reject trigger force at or above the calibrated reference-channel range before choosing a recording file.",
+    "Explain disabled start actions through device, channel, rate and impact validation, including collapsed settings.",
+    "Use the active source's actual rate for resolution, timing and countdown; label pre-capture estimates explicitly and retain requested settings.",
+    "Clear previous live sample count, file size and storage status when creating or reopening a project without removing archived recordings or H1."
+  ],
+  "baseline": {
+    "sourceCommit": "cabdc85783bd3c9f0300d42d1d7b16e193272699",
+    "log": "artifacts/capture-lifecycle-before.log",
+    "failed": 6,
+    "note": "Five assertions reproduced stale state or missing trigger validation. The actual-rate case timed out because the countdown was absent before the first writer preview. Three additional boundary/disabled-help cases were added subsequently."
+  },
+  "tests": {
+    "newIntegrationCases": 9,
+    "fullIntegration": {
+      "passed": 996,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/capture-lifecycle-full.log",
+      "trx": "artifacts/capture-lifecycle-results/admin_DESKTOP-7H4S4T8_2026-12-10_18_28_20_net10.0.trx"
+    },
+    "finalTargeted": {
+      "passed": 9,
+      "failed": 0,
+      "log": "artifacts/capture-lifecycle-targeted-final.log"
+    },
+    "sequence": "The full suite passed before the final one-line footer update. All nine new cases and the lifecycle UI runner passed after that update. Counts overlap and must not be added together.",
+    "checks": [
+      "Actual WPF startup and stop text updates while the generated provider is paused",
+      "Trigger equal to and above the range disables start, creates no file and never opens the provider",
+      "Continuous capture remains available with an irrelevant invalid impact threshold",
+      "Disabled button tooltip and accessibility help explain invalid rate and impact inputs",
+      "Requested 1024 Hz versus actual 2048 Hz produces 2 Hz bins for 1024 samples and a 0.4 s remaining guard interval",
+      "Saving and reopening preserves requested parameters, actual H1 frequency bins and provider open count",
+      "New/reopened projects clear only live statistics and retain saved H1 on reopening"
+    ]
+  },
+  "ui": {
+    "reports": [
+      "artifacts/validation/capture-lifecycle/20261210-103128/report.json",
+      "artifacts/validation/live-impact-replacement/20261210-102915/report.json"
+    ],
+    "buildLog": "artifacts/capture-lifecycle-ui-build.log",
+    "screenshots": 18,
+    "sizes": [[1200, 820], [760, 600]],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "visualReview": "Reviewed startup, actual-rate capture, unreachable trigger, completed H1, reopened capture, replacement waiting and manual-stop screens at wide and compact sizes. Final startup footer inspected individually.",
+    "replacement": "Three attempts with one rejected remain at accepted 2/3 until a replacement passes; early manual stop does not publish automatic H1."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.31-release",
+    "assetsLog": "artifacts/capture-lifecycle-guide-assets.log",
+    "buildLog": "artifacts/capture-lifecycle-guide-build.log",
+    "verificationLog": "artifacts/capture-lifecycle-guide-verify.log",
+    "htmlLog": "artifacts/capture-lifecycle-guide-html.log",
+    "renderLog": "artifacts/capture-lifecycle-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": ["Numeric answers", "Local links", "PDF text bounds", "Archive checksums", "HTML viewer, zoom, Escape and compact layout"],
+    "visualReview": "All 52 rendered pages reviewed in contact sheets; updated live-impact instructions on page 50 inspected individually."
+  },
+  "limits": [
+    "No real hardware, user recordings, active user windows or system clipboard were used.",
+    "The existing full trigger-separation countdown includes the double-hit guard and was found correct; its endpoint is unchanged.",
+    "No changes to trigger detection, quality rules, accepted count, identification algorithms, exports or project schema.",
+    "GitHub was not pushed."
+  ]
+}
