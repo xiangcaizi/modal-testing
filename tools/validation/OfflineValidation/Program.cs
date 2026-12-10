@@ -54,6 +54,8 @@ internal static partial class Program
                 { await ValidateDeviceCapabilities(); app.Shutdown(0); return; }
                 if (args.Contains("--capture-lifecycle"))
                 { await ValidateCaptureLifecycleFeedback(); app.Shutdown(0); return; }
+                if (args.Contains("--capture-automatic-stop"))
+                { await ValidateCaptureAutomaticStop(); app.Shutdown(0); return; }
                 if (args.Contains("--device-setup-consistency"))
                 { await ValidateDeviceSetupConsistency(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))

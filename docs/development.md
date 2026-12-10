@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.32 在 `ApplyCaptureProgress` 首次进入自动结束时同步刷新实时敲击提示与撤销命令。`CaptureAutomaticStopWorkflowTests` 以容量不足／容量查询失败触发真实记录器结束，并暂停替身释放，检查 WPF 绑定即时更新。`OfflineValidation --capture-automatic-stop` 另覆盖宽窄窗口、未达标无自动 H1、已有复核保存重开；所有数据和设备均隔离。采集卡片增加滚动容器并保留预览行最小高度，避免错误条或记录列表出现后压扁图形；同一回归文件覆盖紧凑及宽窗口的预览高度和可达性。
+
 0.78.31 的实时敲击启动及停止提示按当前生命周期刷新；`ReadLiveImpactSettings` 统一行内错误与开始前的触发量程校验，`SignalStartBlockReason` 给禁用按钮提供当前设备／通道／采样率／敲击原因。`ActiveImpactRate` 使用活动数据源的实际采样率，避免写盘进度尚未到达时倒计时缺失；预计设置与实际采集中标签分明，保持请求值及分段点数不变。倒计时仍包含完整连击保护间隔，不修改识别或接受规则。`ClearCurrentProjectSignal` 同步清空实时样本数、速率和存储状态。`CaptureLifecycleFeedbackWorkflowTests` 与 `OfflineValidation --capture-lifecycle` 使用可暂停替身覆盖启动、停止、超量程、实际采样率、自动 H1、工程重开及宽窄布局，不访问硬件。
 
 0.78.30 的 `ReadSignalCaptureInputs` 为采集、独立线路检查与设置区错误共用预检，不创建任务；设备、采样率或通道变化同步刷新可用性与错误。侧栏通过同一耦合解析显示有效值；编辑器保存非 DC 的默认耦合，旧格式 DC/off 仍可省略。`CouplingChoices` 保留不兼容的原值供显式纠正，校验仍依照 `Couplings`。`DeviceSetupConsistencyWorkflowTests` 覆盖四类设备失配、修正恢复、自动映射重复、实际 WPF 选择器、记录及工程重开。`OfflineValidation --device-setup-consistency` 检查宽窄窗口的主页面及通道窗口；既有 `--capture-input-consistency` 继续检查采样率与独立检测。

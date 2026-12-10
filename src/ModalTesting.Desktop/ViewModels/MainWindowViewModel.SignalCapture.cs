@@ -68,7 +68,13 @@ public sealed partial class MainWindowViewModel
         ApplyIepeDiagnostics(progress.IepeDiagnostics);
         signalWritten = progress.SampleCount; signalLiveRate = progress.ActualRateHz; signalStorage = progress.Storage;
         if (progress.Preview is { Channel1.Count: > 0 }) { lastCapturePreview = progress; SignalLivePlot = LiveSignalPlot(progress); Changed(nameof(SignalLivePlot)); }
-        if (progress.Phase == SignalCapturePhase.Finalizing) signalEnding = true;
+        if (progress.Phase == SignalCapturePhase.Finalizing && !signalEnding)
+        {
+            signalEnding = true;
+            // Automatic storage stops must refresh the same bindings and commands as a manual stop,
+            // even while the recorder is still draining data or releasing the source.
+            NotifyLiveImpacts();
+        }
         var settling = progress.SampleCount == 0 && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
         SignalCaptureState = signalEnding ? "正在结束保存" : settling ? "等待传感器稳定（5 秒）" : "正在采集";
         SignalStatus = signalEnding ? (progress.Message.Length > 0 ? progress.Message : "正在停止采集并完成已有数据保存，请稍候。")

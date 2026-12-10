@@ -12,6 +12,10 @@ public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
     public int? PauseBeforeSample { get; set; }
     public bool FailCleanup { get; set; }
     public double? ActualRateHz { get; set; }
+    public int BlockDelayMilliseconds { get; set; } = 1;
+    public bool PauseOnDispose { get; set; }
+    public TaskCompletionSource Disposing { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource ContinueDispose { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public int OpenCalls, DisposeCalls;
     public TaskCompletionSource Paused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public TaskCompletionSource Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -30,11 +34,19 @@ public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
             {
                 if ((owner.PauseAfterFirst || owner.PauseBeforeSample.HasValue) && !paused && start >= (owner.PauseBeforeSample ?? 2200))
                 { paused = true; owner.Paused.TrySetResult(); await owner.Continue.Task.WaitAsync(token); }
-                await Task.Delay(1, token);
+                await Task.Delay(owner.BlockDelayMilliseconds, token);
                 yield return new(start, 3, Enumerable.Range(start, (int)Math.Min(137, owner.Data.SampleCount - start)).SelectMany(i => owner.Data.Values.Select(c => c[i])));
             }
         }
         public void Dispose()
-        { owner.DisposeCalls++; if (owner.FailCleanup) throw new IOException("injected cleanup failure"); }
+        {
+            owner.DisposeCalls++;
+            if (owner.PauseOnDispose)
+            {
+                owner.Disposing.TrySetResult();
+                if (!owner.ContinueDispose.Task.Wait(TimeSpan.FromSeconds(20))) throw new IOException("test cleanup gate timed out");
+            }
+            if (owner.FailCleanup) throw new IOException("injected cleanup failure");
+        }
     }
 }

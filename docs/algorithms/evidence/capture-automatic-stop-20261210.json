@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.32",
+  "status": "passed",
+  "scope": [
+    "Refresh live-impact instruction and undo availability when automatic finalization begins.",
+    "Keep the capture preview readable and scrollable when error banners or recent records reduce available space."
+  ],
+  "baseline": {
+    "sourceCommit": "fc522756ccfef087fe60a58bea177b612b6d1dfd",
+    "automaticStopLog": "artifacts/automatic-stop-before.log",
+    "failedAutomaticStopCases": 2,
+    "failure": "The bound instruction continued to invite hitting during finalization.",
+    "layoutLog": "artifacts/automatic-stop-layout-before.log",
+    "layoutFailure": "After the instruction fix, WPF rendering reproduced a preview height below 160 pixels when the interruption banner appeared."
+  },
+  "integration": {
+    "newCases": 4,
+    "passed": 1000,
+    "failed": 0,
+    "skipped": 0,
+    "log": "artifacts/automatic-stop-release-tests.log",
+    "trx": "artifacts/automatic-stop-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_00_54_net10.0.trx",
+    "checks": [
+      "Low-space and unavailable-space automatic stops while substitute device cleanup is gated.",
+      "Instruction, undo and stop button bindings update before cleanup completes.",
+      "Interrupted record stays readable and retains its accepted hit without automatic H1.",
+      "Compact and wide previews remain reachable, including with recent records expanded."
+    ]
+  },
+  "ui": {
+    "report": "artifacts/validation/capture-automatic-stop/20261210-110002/report.json",
+    "buildLog": "artifacts/automatic-stop-ui-final-build.log",
+    "screenshots": 14,
+    "sizes": [
+      [
+        1200,
+        820
+      ],
+      [
+        760,
+        600
+      ]
+    ],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "partialReviewReopened": true,
+    "automaticH1ForIncompleteTest": false,
+    "visualReview": "Reviewed wide and compact finalizing/interrupted layouts and scrolled previews after imposing a 180-pixel minimum plot height."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.32-release",
+    "assetsLog": "artifacts/automatic-stop-guide-assets-final.log",
+    "buildLog": "artifacts/automatic-stop-guide-build.log",
+    "verificationLog": "artifacts/automatic-stop-guide-verify.log",
+    "htmlLog": "artifacts/automatic-stop-guide-html.log",
+    "renderLog": "artifacts/automatic-stop-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "visualReview": "All 52 pages rendered and reviewed in contact sheets; updated pages 49 and 50 inspected individually.",
+    "checks": [
+      "Numeric answers",
+      "Local links",
+      "PDF text bounds",
+      "Archive checksums",
+      "HTML viewer, zoom, Escape and compact layout"
+    ]
+  },
+  "limits": [
+    "All generated recordings, project round trips and offscreen windows were isolated from user data and actual devices.",
+    "No numerical algorithm, impact quality rule, target count or project format changes.",
+    "No GitHub push."
+  ]
+}

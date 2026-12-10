@@ -56,8 +56,9 @@
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,12">
+                    <ScrollViewer x:Name="CaptureContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Stretch">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="180" /></Grid.RowDefinitions>
                         <ScrollViewer x:Name="CaptureStatusScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="320">
                         <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -104,6 +105,7 @@
                         </WrapPanel>
                         <oxy:PlotView x:Name="LivePlot" Grid.Row="2" SizeChanged="LivePlot_SizeChanged" Model="{Binding SignalLivePlot}" AutomationProperties.Name="最近五秒连续信号预览" ToolTip="最近 5 秒滚动波形；绘图按区间保留极值，原始数据逐点保存。" />
                     </Grid>
+                    </ScrollViewer>
                 </Border>
                 <Border x:Name="RecentRecordsPane" Grid.Row="1" Style="{StaticResource Card}" Padding="12" Visibility="Collapsed">
                     <Expander Header="最近信号记录"><DockPanel Margin="0,8,0,0" Height="140">
