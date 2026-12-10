@@ -1,6 +1,6 @@
 namespace ModalTesting.Core.Acquisition;
 
-public enum IepeLineState { Disabled, Pending, NoFaultDetected, OpenCircuit, ShortCircuit, OpenAndShort, Unavailable }
+public enum IepeLineState { Disabled, Pending, NoFaultDetected, OpenCircuit, ShortCircuit, OpenAndShort, Unavailable, NotSupported }
 
 public sealed record IepeChannelDiagnostic(string PhysicalChannel, IepeLineState State, string Detail = "")
 {
@@ -12,9 +12,10 @@ public sealed record IepeChannelDiagnostic(string PhysicalChannel, IepeLineState
         IepeLineState.OpenCircuit => "检测到开路",
         IepeLineState.ShortCircuit => "检测到短路",
         IepeLineState.OpenAndShort => "检测区间内报告开路及短路",
+        IepeLineState.NotSupported => "线路检测不可用 · 不代表线路正常",
         _ => "状态无法读取"
     };
-    public bool RequiresStop => State is IepeLineState.OpenCircuit or IepeLineState.ShortCircuit or IepeLineState.OpenAndShort or IepeLineState.Unavailable || Detail.Length > 0;
+    public bool RequiresStop => State is IepeLineState.OpenCircuit or IepeLineState.ShortCircuit or IepeLineState.OpenAndShort or IepeLineState.Unavailable || State != IepeLineState.NotSupported && Detail.Length > 0;
 }
 
 /// <summary>Immutable hardware observation, not a calibration or a guarantee of valid vibration data.</summary>
@@ -37,4 +38,7 @@ public sealed class IepeDiagnosticSnapshot
         .Select(c => $"{c.PhysicalChannel}：{c.Description}" + (c.Detail.Length > 0 ? $"（{c.Detail}）" : "")));
     public static IepeDiagnosticSnapshot Pending(IReadOnlyList<VoltageInput> inputs) => new(inputs.Select(i =>
         new IepeChannelDiagnostic(i.PhysicalChannel, i.ExcitationAmps > 0 ? IepeLineState.Pending : IepeLineState.Disabled)));
+    public static IepeDiagnosticSnapshot Unsupported(IReadOnlyList<VoltageInput> inputs, string reason) => new(inputs.Select(i =>
+        new IepeChannelDiagnostic(i.PhysicalChannel, i.ExcitationAmps > 0 ? IepeLineState.NotSupported : IepeLineState.Disabled,
+            i.ExcitationAmps > 0 ? reason : "")));
 }

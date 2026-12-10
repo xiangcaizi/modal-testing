@@ -11,12 +11,14 @@ public sealed partial class MainWindowViewModel
     public IepeDiagnosticSnapshot? IepeDiagnostics => iepeDiagnostics;
     public bool IsIepeChecking => iepeChecking;
     public bool IepeStatusWarning => iepeDiagnostics?.RequiresStop == true || iepeCheckNote.Length > 0;
-    public bool CanCheckIepe => CanUseSignalHardware && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
+    public bool CanCheckIepe => CanUseSignalHardware && SelectedVoltageDevice?.Capabilities.SupportsIepeDiagnostics == true && SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0);
     public RelayCommand CheckIepeCommand { get; private set; } = null!;
     public RelayCommand CancelIepeCheckCommand { get; private set; } = null!;
     public string IepeStatusText => iepeChecking ? "IEPE 线路：正在供电、等待稳定并检测…"
         : iepeDiagnostics?.RequiresStop == true ? "IEPE 线路：" + string.Join("；", iepeDiagnostics.Channels.Where(c => c.RequiresStop).Select(c => $"{c.PhysicalChannel} {c.Description}"))
         : iepeCheckNote.Length > 0 ? "IEPE 线路：" + iepeCheckNote
+        : iepeDiagnostics?.Channels.Any(c => c.State == IepeLineState.NotSupported) == true || SelectedVoltageDevice?.Capabilities.SupportsIepeDiagnostics == false
+            ? "IEPE 线路：当前设备没有可用的自动线路检测"
         : iepeDiagnostics is null ? "IEPE 线路：尚未检测"
         : iepeDiagnostics.CheckedUtc is null ? iepeDiagnostics.Channels.All(c => c.State == IepeLineState.Disabled)
             ? "IEPE 线路：未启用供电，不检测" : "IEPE 线路：尚未得到线路检测结果"
@@ -25,6 +27,9 @@ public sealed partial class MainWindowViewModel
     {
         get
         {
+            if (iepeDiagnostics?.Channels.Any(c => c.State == IepeLineState.NotSupported) == true || SelectedVoltageDevice?.Capabilities.SupportsIepeDiagnostics == false)
+                return SelectedVoltageDevice?.Capabilities.DiagnosticAvailability is { Length: > 0 } note ? note : "当前设备的自动线路检测不可用，不能据此判断线路正常。";
+            if (SelectedVoltageDevice is null) return "请先刷新并选择设备，再设置通道的 IEPE 供电。";
             if (iepeDiagnostics is null) return "按“通道与传感器”设置检测；采集时自动检查。“检查 IEPE 线路”约需 5—6 秒，会供电，结束时主动关闭 IEPE，不保存波形。";
             var lines = iepeDiagnostics.Channels.Select(c =>
             {

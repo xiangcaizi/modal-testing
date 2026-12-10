@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.29",
+  "status": "passed",
+  "scope": [
+    "Read NI device capabilities instead of gating acquisition by USB-4431 product name.",
+    "Drive coupling, IEPE current, input range and sample-rate validation from queried values.",
+    "Support post-start IEPE settling while distinguishing power support from fault-detection support."
+  ],
+  "baseline": {
+    "sourceCommit": "7b77a0ad8d157255bf48a15b0a0dd26bca87b4e7",
+    "finding": "Enumeration and Open used a USB-4431 product-name gate. Confirmed by source inspection; no real-device failing run performed."
+  },
+  "tests": {
+    "newAcquisitionCases": 14,
+    "newIntegrationCases": 5,
+    "fullIntegration": {
+      "passed": 980,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/ni-capability-full.log",
+      "trx": "artifacts/ni-capability-results/admin_DESKTOP-7H4S4T8_2026-12-10_16_50_45_net10.0.trx"
+    },
+    "acquisition": {
+      "passed": 115,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/ni-capability-acquisition.log"
+    },
+    "core": {
+      "passed": 208,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/ni-capability-core.log"
+    },
+    "covers": [
+      "NI 9234 and an otherwise unknown compatible product are resolved from property responses.",
+      "Malformed or failed essential and excitation queries do not advertise usable capabilities.",
+      "Voltage-only, fixed-AC, multiple-current and unsupported acquisition cases.",
+      "Driver current selection, +/-5 V configuration, requested/actual rate persistence, project reopen and selected-device preservation.",
+      "Start-before-settle discards initial samples, preserves channel remapping and starts the published record at sample zero.",
+      "Settling cancellation stops and disables excitation; existing read-failure and cleanup protections remain covered."
+    ]
+  },
+  "ui": {
+    "report": "artifacts/validation/ni-capabilities/20261210-085854/report.json",
+    "buildLog": "artifacts/ni-capability-ui-build.log",
+    "log": "artifacts/ni-capability-ui.log",
+    "screenshots": 10,
+    "sizes": [
+      [
+        1200,
+        820
+      ],
+      [
+        760,
+        600
+      ]
+    ],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "fixtureOpenCalls": 1,
+    "fixtureDisposeCalls": 1,
+    "projectReopened": true,
+    "unsupportedDiagnosticsReportedHealthy": false,
+    "visualReview": "All ten screenshots inspected; unavailable-power explanation moved above the selector and verified in the narrow window.",
+    "fixture": {
+      "supplyAmps": 0.002,
+      "inputRangeVolts": 5,
+      "actualRateHz": 4266.666666666667
+    }
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.29-release",
+    "assetsLog": "artifacts/ni-capability-guide-assets.log",
+    "buildLog": "artifacts/ni-capability-guide-build.log",
+    "verificationLog": "artifacts/ni-capability-guide-verify.log",
+    "htmlLog": "artifacts/ni-capability-guide-html.log",
+    "renderLog": "artifacts/ni-capability-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": [
+      "Numeric answers",
+      "Local links",
+      "PDF text bounds",
+      "Archive checksums",
+      "HTML viewer, zoom, Escape and compact layout"
+    ],
+    "visualReview": "All 52 pages rendered and reviewed in contact sheets; configuration pages 47 and 48 inspected individually. Page 48 callout corrected to the visible sensitivity-unit selector and re-rendered/rechecked."
+  },
+  "sources": [
+    "https://www.ni.com/docs/en-US/bundle/ni-9234-specs/page/specs.html",
+    "https://www.ni.com/docs/en-US/bundle/ni-daqmx-c-api-ref/page/group__supported__properties__by__device_ni_9234_supported_properties.html",
+    "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA0VU0000000TQD0A2&l=en-US",
+    "https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000P9zdSAC&l=en-US"
+  ],
+  "nativeAbiCheckedAgainst": "C:/Program Files (x86)/National Instruments/NI-DAQ/DAQmx ANSI C Dev/include/NIDAQmx.h",
+  "limits": [
+    "Generated data and isolated WPF windows only; no actual NI hardware, user recordings, active user windows or system clipboard used.",
+    "Single-device synchronous continuous voltage input only, 1-64 channels, intersected with the existing software range of 1000-102400 Hz.",
+    "Uses the largest reported symmetric bipolar range; manual selection among multiple ranges is not implemented.",
+    "IEPE accepts reported discrete currents, not a guessed 2.1 mA value. Continuous excitation ranges are not implemented.",
+    "NI 9234 and other unadapted diagnostic paths explicitly report unavailable line detection, never a healthy line.",
+    "NI 9234 real-hardware acceptance remains outstanding. Capability-query success alone does not establish acceptance.",
+    "No modal numerical algorithm, export semantics or project schema changes.",
+    "Final changes after the full suite were guidance text and manual annotations; final UI/manual checks and portable build cover those outputs.",
+    "GitHub was not pushed."
+  ]
+}

@@ -6,7 +6,7 @@ using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Acquisition.NiDaqmx;
 
-/// <summary>Physical USB-4431 adapter; explicit per-input IEPE, no AO/reset/self-test.</summary>
+/// <summary>Capability-queried NI synchronous voltage adapter; explicit per-input IEPE, no AO/reset/self-test.</summary>
 public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
 {
     private readonly INiDaqmxApi api;
@@ -27,7 +27,6 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         // Re-enumerate at acquisition time: a previous UI selection is not proof of a connected device.
         var device = GetDevices().SingleOrDefault(d => d.Name == settings.DeviceName)
             ?? throw new IOException("未找到所选设备，请连接设备后刷新。");
-        if (device.Product != "USB-4431") throw new NotSupportedException("此型号尚未提供经配置核对的 NI 采集适配。");
         _ = new VoltageStreamInfo(device, settings, settings.RequestedRateHz);
         // DSA devices require ascending physical AI numbers, independently of UI/sensor order.
         var nativeInputs = settings.Inputs.Select((input, index) => (Input: input, LogicalIndex: index))
@@ -42,11 +41,11 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             {
                 var input = item.Input;
                 if (input.ExcitationAmps > 0) task.ExcitedInputs.Add(input);
-                api.ConfigureInput(task.Value, input);
+                api.ConfigureInput(task.Value, input, device.Capabilities);
             }
             api.ConfigureClock(task.Value, settings.RequestedRateHz, (ulong)Math.Ceiling(settings.RequestedRateHz * 2));
             api.Commit(task.Value);
-            foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input);
+            foreach (var input in settings.Inputs) api.VerifyInput(task.Value, input, device.Capabilities);
             var info = new VoltageStreamInfo(device, settings, api.GetActualRate(task.Value));
             return new Stream(api, task, info, noDataTimeout, nativeInputs.Select(item => item.LogicalIndex).ToArray(), iepeSettlingTime);
         }
@@ -81,7 +80,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             var errors = new List<Exception>();
             if (ExcitedInputs.Count > 0)
                 try { api.DisableExcitation(current, ExcitedInputs); }
-                catch (Exception error) { errors.Add(new IOException("未能确认 IEPE 已关闭；请停止使用并断开采集卡 USB 后再换线。", error)); }
+                catch (Exception error) { errors.Add(new IOException("未能确认 IEPE 已关闭；请停止使用，断开采集设备供电后再换线。", error)); }
             try { api.Clear(current); } catch (Exception error) { errors.Add(error); }
             if (errors.Count > 0) throw new AggregateException("关闭 NI 任务失败。", errors);
         }
@@ -102,7 +101,9 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
         private bool startAttempted;
         private Exception? readFailure;
         public VoltageStreamInfo Info { get; } = info;
-        private IepeDiagnosticSnapshot diagnostics = IepeDiagnosticSnapshot.Pending(info.Settings.Inputs);
+        private IepeDiagnosticSnapshot diagnostics = info.Device.Capabilities.SupportsIepeDiagnostics
+            ? IepeDiagnosticSnapshot.Pending(info.Settings.Inputs)
+            : IepeDiagnosticSnapshot.Unsupported(info.Settings.Inputs, info.Device.Capabilities.DiagnosticAvailability);
         public IepeDiagnosticSnapshot IepeDiagnostics => Volatile.Read(ref diagnostics);
 
         public async IAsyncEnumerable<RawVoltageBlock> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -116,9 +117,20 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     // Wait after committing IEPE, before starting the sample clock; no samples are discarded.
-                    if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0))
+                    if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0) && !Info.Device.Capabilities.SettleAfterStart)
                         await Task.Delay(iepeSettlingTime, cancellationToken).ConfigureAwait(false);
                     cancellationToken.ThrowIfCancellationRequested(); startAttempted = true; api.Start(task.Value);
+                    if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0) && Info.Device.Capabilities.SettleAfterStart)
+                    {
+                        // C Series excitation can begin at Start. Drain the settling samples so
+                        // neither the hardware buffer nor saved data includes the power-on transient.
+                        var remaining = checked((long)Math.Ceiling(Info.ActualRateHz * iepeSettlingTime.TotalSeconds));
+                        while (remaining > 0)
+                        {
+                            var discarded = await ReadNextAsync(0, cancellationToken, (int)Math.Min(4096, remaining)).ConfigureAwait(false);
+                            remaining -= discarded.SampleCount;
+                        }
+                    }
                 }
                 catch (Exception error) { readFailure = error; throw; }
                 while (true)
@@ -131,7 +143,7 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
             finally { Dispose(); }
         }
 
-        private async Task<RawVoltageBlock> ReadNextAsync(long next, CancellationToken token)
+        private async Task<RawVoltageBlock> ReadNextAsync(long next, CancellationToken token, int maximumSamples = 4096)
         {
             try
             {
@@ -145,12 +157,12 @@ public sealed class NiDaqmxDeviceProvider : IVoltageDeviceProvider
                     if (wait.Elapsed >= noDataTimeout) throw new TimeoutException("NI 采集持续未返回数据；已停止本次采集。");
                     await Task.Delay(10, token).ConfigureAwait(false);
                 }
-                var count = (int)Math.Min(available, 4096u);
+                var count = (int)Math.Min(available, (uint)maximumSamples);
                 var buffer = new double[count * Info.Settings.Inputs.Count];
                 var read = api.Read(task.Value, count, buffer);
                 token.ThrowIfCancellationRequested();
                 if (read != count) throw new InvalidDataException("NI 返回的点数与请求不符；未继续拼接可能不完整的数据。");
-                if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0))
+                if (Info.Settings.Inputs.Any(i => i.ExcitationAmps > 0) && Info.Device.Capabilities.SupportsIepeDiagnostics)
                 {
                     var snapshot = api.ReadIepeDiagnostics(task.Value, Info.Settings.Inputs, checked(next + read));
                     Volatile.Write(ref diagnostics, snapshot);

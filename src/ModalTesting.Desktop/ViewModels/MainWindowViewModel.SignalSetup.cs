@@ -11,13 +11,17 @@ public sealed partial class MainWindowViewModel
         string.Join("\n", SignalCaptureSetup.Channels.Select(c => $"{c.Name}：{c.InputChannel ?? "待绑定"} · {c.Input?.Coupling ?? InputCoupling.DC} · " +
             (c.Input?.ExcitationAmps is > 0 ? $"IEPE {c.Input.ExcitationAmps * 1000:G4} mA" : "IEPE 关")));
     public IReadOnlyList<string> SignalAvailableInputs => VoltageChannels;
-    public string SignalDeviceCapabilities => SelectedVoltageDevice?.Capabilities.Description ?? "选择设备后显示其采集支持范围。";
+    public string SignalDeviceCapabilities => SelectedVoltageDevice?.Capabilities.Description ?? "请先刷新并选择设备，再设置通道的量程与 IEPE。";
     private string[] ResolveSignalInputs() => SignalCaptureSetup.Channels.Select((c, i) => c.InputChannel is { } physical
         ? SignalAvailableInputs.Contains(physical) ? physical : ""
         : SignalAvailableInputs.ElementAtOrDefault(i) ?? "").ToArray();
     public SignalSetupEditorModel CreateSignalSetupEditor() => new(SignalCaptureSetup, ResolveSignalInputs(), SignalAvailableInputs, SignalSensors,
         SelectedVoltageDevice?.Capabilities.IepeCurrentAmps ?? 0,
-        inputRangeVolts: SelectedVoltageDevice is { Capabilities.Supported: true } device ? device.Capabilities.InputRangeVolts : null);
+        defaultCoupling: SelectedVoltageDevice?.Capabilities.Couplings.FirstOrDefault() ?? InputCoupling.DC,
+        inputRangeVolts: SelectedVoltageDevice is { Capabilities.Supported: true } device ? device.Capabilities.InputRangeVolts : null,
+        capabilities: SelectedVoltageDevice?.Capabilities ?? VoltageDeviceCapabilities.Unsupported with
+        { IepeAvailability = "尚未读取设备能力。请关闭此窗口，在信号采集页点击“刷新 NI 设备”并选择设备，再重新打开通道设置。" },
+        deviceStatus: SelectedVoltageDevice is { } selected ? selected.DisplayName + (selected.Capabilities.Supported ? " · 能力已读取" : " · 当前不可采集") : "尚未选择设备 · 请先刷新 NI 设备");
     public bool ApplySignalSetup(SignalSetup setup, SignalSensorCatalog? sensors = null)
     {
         if (IsBusy) return false;

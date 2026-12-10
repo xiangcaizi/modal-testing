@@ -8,6 +8,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,16">
             <TextBlock Text="通道与传感器" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding DeviceStatus}" TextWrapping="Wrap" Style="{StaticResource Description}" Margin="0,4,0,0" />
             <TextBlock Text="{Binding InputRangeSummary}" Style="{StaticResource Description}" Margin="0,6,0,4" />
             <TextBlock Text="先核对通道总览，再编辑选中通道。传感器档案随工程保存，旧记录保留采集时的设置。" Style="{StaticResource Description}" />
         </StackPanel>
@@ -56,8 +57,8 @@
                 <TextBlock Text="输入耦合" Style="{StaticResource FieldLabel}" />
                 <ComboBox x:Name="InputCouplingSelector" ItemsSource="{Binding Couplings}" SelectedItem="{Binding Coupling, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道输入耦合" Margin="0,0,0,12" />
                 <TextBlock Text="ICP / IEPE 传感器供电" Style="{StaticResource FieldLabel}" />
-                <ComboBox x:Name="ExcitationSelector" ItemsSource="{Binding ExcitationChoices}" SelectedValuePath="Amps" DisplayMemberPath="Label" SelectedValue="{Binding ExcitationAmps, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道 IEPE 供电" Margin="0,0,0,8" />
-                <TextBlock Text="{Binding PowerHelp}" Style="{StaticResource Description}" Margin="0,0,0,12" />
+                <TextBlock x:Name="PowerHelp" Text="{Binding PowerHelp}" Style="{StaticResource Description}" Margin="0,0,0,8" />
+                <ComboBox x:Name="ExcitationSelector" ItemsSource="{Binding ExcitationChoices}" IsEnabled="{Binding CanSelectExcitation}" SelectedValuePath="Amps" DisplayMemberPath="Label" SelectedValue="{Binding ExcitationAmps, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道 IEPE 供电" Margin="0,0,0,8" />
                 <ItemsControl ItemsSource="{Binding ElementName=InputCouplingSelector, Path=(Validation.Errors)}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding ErrorContent}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 <ItemsControl ItemsSource="{Binding ElementName=ExcitationSelector, Path=(Validation.Errors)}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding ErrorContent}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 <TextBlock Text="信号类型" Style="{StaticResource FieldLabel}" />

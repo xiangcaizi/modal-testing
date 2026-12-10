@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.29 的 `NiDeviceCapabilities` 查询设备属性并验证同步连续电压能力，不按型号决定采集可用性；型号差异只用于已验证的线路检测与 IEPE 稳定时序。`NiDaqmxNativeApi.Capabilities` 按本机 NI-DAQmx ANSI C 头文件声明读取数组及标量；枚举不创建任务，能力失败以单设备原因返回。NI 9234 在 Start 后舍弃按实际采样率计算的稳定期样本；无检测适配使用明确的 `NotSupported` 快照，不混同读取失败 `Unavailable`。接口仍限单设备同步、对称量程与既有采样范围。`NiDeviceCapabilitiesTests` 覆盖查询、配置校验、稳定样本、取消和关闭；`DeviceCapabilityWorkflowTests` 覆盖 WPF 选项、刷新保留、保存重开与实际采样率。`OfflineValidation --ni-capabilities` 检查隔离主窗口、通道窗口及宽窄布局。实机验收尚未进行。
+
 0.78.28 补充 `LiveImpactRejectedReplacementWorkflowTests`：模拟前三击中第二击分别因过载、尾部、预触发或连击被排除，暂停输入确认仍在采集、合格 2/3，再补第四击并验证自动 H1、原始文件长度和保存重开。另覆盖前三击全失败以及未达标手动停止/数据源结束。既有 `LiveImpactSignalSource` 按接受数达标的条件保持不变；未在当前源码复现按总次数结束的问题，不将本次展示修正声称为已定位该实机故障。`--live-impact-replacement` 生成接口验证宽窄窗口，展示排除数、补敲数和停止原因；不访问实机或用户记录。
 
 0.78.27 的 `MainWindowViewModel.CaptureInputs` 统一采集与独立 IEPE 检查的数值解析、设备条件和输入配置。采样率不接受数字分组符，按设备上下限及通道总采样率限制检查；输入、设备和通道变动同时更新错误、操作可用性及敲击时长。IEPE 不依赖敲击角色、次数或阈值。`LiveImpactCaptureDraft.Parse` 同样拒绝数值分组符并提供中文字段错误；未填好参数时不显示残缺计数或邀请开始。`CaptureInputConsistencyWorkflowTests` 覆盖错误输入、区域设置、请求/实际采样率、实际 WPF 按钮刷新和忙时编辑保护；`OfflineValidation --capture-input-consistency` 用生成接口在宽窄窗口检查输入和独立检测。无需连接真实设备，工程格式保持 v42。

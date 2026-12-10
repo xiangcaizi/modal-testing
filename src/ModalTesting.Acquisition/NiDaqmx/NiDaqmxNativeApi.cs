@@ -6,7 +6,7 @@ using ModalTesting.Core.Acquisition;
 
 namespace ModalTesting.Acquisition.NiDaqmx;
 
-internal sealed class NiDaqmxNativeApi : INiDaqmxApi
+internal sealed partial class NiDaqmxNativeApi : INiDaqmxApi
 {
     private static void RequirePlatform()
     {
@@ -43,9 +43,7 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
             var channels = Text((b, n) => Native.DAQmxGetDevAIPhysicalChans(name, b, n), "输入通道")
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (channels.Length == 0) continue;
-            var capabilities = product == "USB-4431"
-                ? new VoltageDeviceCapabilities(true, Math.Min(4, channels.Length), 1000, 102400, null, "NI USB-4431：1—4 路同步电压，±10 V；各通道可选 AC/DC、IEPE 关闭或 2.1 mA。实机传感器采集待验收。", .0021)
-                : VoltageDeviceCapabilities.Unsupported;
+            var capabilities = NiDeviceCapabilities.Read(product, channels.Length, property => QueryCapability(name, property));
             devices.Add(new VoltageDevice(name, product, serial.ToString("X"), false, channels, capabilities));
         }
         return devices.AsReadOnly();
@@ -59,24 +57,33 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
     }
     public void CreateInput(nint task, VoltageInput input) =>
         Check(Native.DAQmxCreateAIVoltageChan(task, input.PhysicalChannel, "", -1, -input.RangeVolts, input.RangeVolts, 10348, null), "电压输入");
-    public void ConfigureInput(nint task, VoltageInput input)
+    public void ConfigureInput(nint task, VoltageInput input, VoltageDeviceCapabilities capabilities)
     {
-        Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, input.ExcitationAmps > 0 ? 10200 : 10230), "设置 IEPE 来源");
-        Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, input.ExcitationAmps), "设置 IEPE 电流");
-        Check(Native.DAQmxSetAICoupling(task, input.PhysicalChannel, input.Coupling == InputCoupling.DC ? 10050 : 10045), "输入耦合");
+        if (capabilities.HasExcitationControl)
+        {
+            Check(Native.DAQmxSetAIExcitSrc(task, input.PhysicalChannel, input.ExcitationAmps > 0 ? 10200 : 10230), "设置 IEPE 来源");
+            Check(Native.DAQmxSetAIExcitVal(task, input.PhysicalChannel, input.ExcitationAmps), "设置 IEPE 电流");
+        }
+        if (capabilities.Couplings.Count > 1)
+            Check(Native.DAQmxSetAICoupling(task, input.PhysicalChannel, input.Coupling == InputCoupling.DC ? 10050 : 10045), "输入耦合");
     }
     public void ConfigureClock(nint task, double rateHz, ulong bufferSamples) =>
         Check(Native.DAQmxCfgSampClkTiming(task, "", rateHz, 10280, 10123, bufferSamples), "同步采样时钟");
     public void Commit(nint task) => Check(Native.DAQmxTaskControl(task, 3), "提交任务配置");
     public double GetActualRate(nint task)
     { Check(Native.DAQmxGetSampClkRate(task, out var value), "实际采样率"); return value; }
-    public void VerifyInput(nint task, VoltageInput input)
+    public void VerifyInput(nint task, VoltageInput input, VoltageDeviceCapabilities capabilities)
     {
         Check(Native.DAQmxGetAIMin(task, input.PhysicalChannel, out var minimum), "读取输入下限");
         Check(Native.DAQmxGetAIMax(task, input.PhysicalChannel, out var maximum), "读取输入上限");
-        Check(Native.DAQmxGetAICoupling(task, input.PhysicalChannel, out var coupling), "读取耦合");
-        Check(Native.DAQmxGetAIExcitSrc(task, input.PhysicalChannel, out var source), "读取激励来源");
-        Check(Native.DAQmxGetAIExcitVal(task, input.PhysicalChannel, out var excitation), "读取激励电流");
+        var coupling = capabilities.Couplings[0] == InputCoupling.DC ? 10050 : 10045;
+        if (capabilities.Couplings.Count > 1) Check(Native.DAQmxGetAICoupling(task, input.PhysicalChannel, out coupling), "读取耦合");
+        var source = 10230; var excitation = 0d;
+        if (capabilities.HasExcitationControl)
+        {
+            Check(Native.DAQmxGetAIExcitSrc(task, input.PhysicalChannel, out source), "读取激励来源");
+            Check(Native.DAQmxGetAIExcitVal(task, input.PhysicalChannel, out excitation), "读取激励电流");
+        }
         ValidateInputReadback(input, minimum, maximum, coupling, source, excitation);
     }
     internal static void ValidateInputReadback(VoltageInput input, double minimum, double maximum, int coupling, int source, double excitation)
@@ -140,7 +147,7 @@ internal sealed class NiDaqmxNativeApi : INiDaqmxApi
             ? Native.DAQmxGetReadOpenCurrentLoopChans(task, b, n) : Native.DAQmxGetReadOvercurrentChans(task, b, n), "读取 IEPE 故障通道"),
         name => Text((b, n) => Native.DAQmxGetPhysicalChanName(task, name, b, n), "定位 IEPE 故障物理通道"));
 
-    private static class Native
+    private static partial class Native
     {
         private const string Dll = "nicaiu.dll";
         [DllImport(Dll, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]

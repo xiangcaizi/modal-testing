@@ -8,7 +8,7 @@
         <WrapPanel Grid.Row="1" Margin="0,0,0,12">
             <Button x:Name="StartRecording" Content="{Binding SignalStartLabel}" Click="Start_Click" IsEnabled="{Binding CanStartSignalRecording}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="StopRecording" Content="停止并保存" Command="{Binding StopSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
-            <Button x:Name="CheckIepe" Content="检查 IEPE 线路" Command="{Binding CheckIepeCommand}" Margin="0,0,8,0" ToolTip="按当前通道设置供电并检查开路/短路，约 5—6 秒；结束后关闭 IEPE，不保存波形。" />
+            <Button x:Name="CheckIepe" Content="检查 IEPE 线路" Command="{Binding CheckIepeCommand}" Margin="0,0,8,0" ToolTip="{Binding IepeStatusDetail}" ToolTipService.ShowOnDisabled="True" />
             <Button x:Name="CancelIepe" Content="取消检查" Command="{Binding CancelIepeCheckCommand}" Margin="0,0,8,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsIepeChecking}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
             <Button Content="打开信号记录…" Click="Open_Click" IsEnabled="{Binding CanImport}" />
             <Button Content="最近记录" Click="RecentRecords_Click" Style="{StaticResource QuietButton}" Margin="8,0,0,0" />

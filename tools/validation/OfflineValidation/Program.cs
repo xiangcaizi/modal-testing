@@ -50,6 +50,8 @@ internal static partial class Program
                 { await ValidateImpactWaveformContext(); app.Shutdown(0); return; }
                 if (args.Contains("--capture-input-consistency"))
                 { await ValidateCaptureInputConsistency(); app.Shutdown(0); return; }
+                if (args.Contains("--ni-capabilities"))
+                { await ValidateDeviceCapabilities(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))

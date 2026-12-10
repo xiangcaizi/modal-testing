@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel
         if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
             throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备改变后需重新绑定。");
         var settings = new VoltageCaptureSettings(device.Name, inputs.Select((p, i) => new VoltageInput(p,
-            setup.Channels[i].Input?.Coupling ?? InputCoupling.DC, device.Capabilities.InputRangeVolts,
+            setup.Channels[i].Input?.Coupling ?? device.Capabilities.Couplings.First(), device.Capabilities.InputRangeVolts,
             setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
         device.Capabilities.Validate(settings);
         return settings;

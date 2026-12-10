@@ -35,13 +35,13 @@ public sealed partial class NiDaqmxTests
                 throw new NiDaqmxException("电压输入", -200618, "Physical AI channels must be created in ascending order.");
             Inputs.Add(input); activeInputs.Add(input);
         }
-        public void ConfigureInput(nint task, VoltageInput input)
+        public void ConfigureInput(nint task, VoltageInput input, VoltageDeviceCapabilities capabilities)
         { Assert.Contains(input, activeInputs); ConfiguredInputs.Add(input); Call("configure:" + input.PhysicalChannel); }
         public void ConfigureClock(nint task, double rateHz, ulong bufferSamples)
         { Call("clock"); Assert.Equal(4096, rateHz); Assert.True(bufferSamples >= rateHz); }
         public void Commit(nint task) => Call("commit");
         public double GetActualRate(nint task) { Call("rate"); return Rate; }
-        public void VerifyInput(nint task, VoltageInput input) => Call("verify:" + input.PhysicalChannel);
+        public void VerifyInput(nint task, VoltageInput input, VoltageDeviceCapabilities capabilities) => Call("verify:" + input.PhysicalChannel);
         public void Start(nint task) => Call("start");
         public uint Available(nint task) { Call("available"); return Ready; }
         public int Read(nint task, int count, double[] buffer)
@@ -248,7 +248,7 @@ public sealed partial class NiDaqmxTests
     public async Task MissingOrUnsupportedDevicesNeverStartATask(string scenario)
     {
         var api = new Api { Devices = scenario == "empty" ? Array.Empty<VoltageDevice>() :
-            new[] { Device(scenario == "other-product" ? "Other" : "USB-4431", scenario == "simulated") } };
+            new[] { scenario == "other-product" ? new VoltageDevice("Dev1", "Other", "FIXTURE", false, ["Dev1/ai0", "Dev1/ai1"], VoltageDeviceCapabilities.Unsupported) : Device(simulated: true) } };
         await Assert.ThrowsAnyAsync<Exception>(() => new VoltageRecorder().CaptureAsync(Provider(api), Settings()));
         Assert.DoesNotContain("create", api.Calls);
     }

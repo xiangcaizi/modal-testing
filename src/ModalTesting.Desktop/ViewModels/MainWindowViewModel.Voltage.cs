@@ -66,6 +66,7 @@ public sealed partial class MainWindowViewModel
     public async Task RefreshVoltageDevicesAsync(CancellationToken token = default)
     {
         if (IsBusy) return;
+        var previousDevice = SelectedVoltageDevice?.Name;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
         voltageCancellation = cancellation; IsBusy = true; ErrorMessage = "";
         VoltageDeviceStatus = "正在检查 NI 设备…";
@@ -84,7 +85,8 @@ public sealed partial class MainWindowViewModel
         {
             voltageCancellation = null; IsBusy = false;
             Changed(nameof(VoltageDevices));
-            SelectedVoltageDevice = voltageDevices.FirstOrDefault();
+            SelectedVoltageDevice = voltageDevices.FirstOrDefault(d => d.Name == previousDevice)
+                ?? voltageDevices.FirstOrDefault(d => d.Capabilities.Supported) ?? voltageDevices.FirstOrDefault();
             RefreshVoltageCommands();
         }
     }
