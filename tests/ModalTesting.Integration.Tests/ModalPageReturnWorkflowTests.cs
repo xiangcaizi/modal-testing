@@ -41,7 +41,7 @@ public sealed partial class SignalWorkflowTests
             Assert.NotEmpty(selector.Items); Assert.True(selector.IsEnabled); Assert.True(selector.SelectedIndex >= 0);
             vm.NewProject(); await Idle(); Assert.Empty(selector.Items); Assert.Equal(-1, selector.SelectedIndex);
         }
-        finally { window.DataContext = null; window.Close(); vm.DisposeSignals(); }
+        finally { vm.NewProject(); window.DataContext = null; window.Close(); vm.DisposeSignals(); }
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout(); }
     });
 
@@ -90,7 +90,7 @@ public sealed partial class SignalWorkflowTests
             }
             Assert.Equal(0, hardware.OpenCalls);
         }
-        finally { window.DataContext = null; window.Close(); vm.DisposeSignals(); }
+        finally { vm.NewProject(); window.DataContext = null; window.Close(); vm.DisposeSignals(); }
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout(); }
     });
 }

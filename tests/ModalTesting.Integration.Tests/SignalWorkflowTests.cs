@@ -250,22 +250,5 @@ public sealed partial class SignalWorkflowTests
         }
         public void Dispose() { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }
-    private static async Task OnDispatcher(Func<Task> action)
-    {
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            dispatcher.BeginInvoke(new Action(async () =>
-            {
-                try { await action(); completion.SetResult(); }
-                catch (Exception e) { completion.SetException(e); }
-                finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
-            }));
-            Dispatcher.Run();
-        });
-        thread.SetApartmentState(ApartmentState.STA); thread.IsBackground = true; thread.Start();
-        await completion.Task.WaitAsync(TimeSpan.FromSeconds(30));
-    }
+    private static Task OnDispatcher(Func<Task> action) => StaDispatcher.RunAsync(action, TimeSpan.FromSeconds(30));
 }

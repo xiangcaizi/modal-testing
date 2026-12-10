@@ -180,7 +180,7 @@ public sealed class WindowConstructionTests
         Assert.True(model.DeleteCurrentMeasurement(_ => true)); await Dispatcher.Yield(DispatcherPriority.DataBind);
         Assert.NotEqual(first, model.CurrentMeasurement!.Id); Assert.Same(model.SelectedMeasurement, selector.SelectedItem);
         Assert.NotEqual("", selector.SelectionBoxItem); Assert.True(delete.IsEnabled);
-        window.DataContext = null; window.Close();
+        model.NewProject(); window.DataContext = null; window.Close(); model.DisposeSignals();
     });
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class WindowConstructionTests
             Assert.Equal(items[0].Definition.Name, selector.Text);
             Assert.NotEqual("", selector.SelectionBoxItem);
         }
-        finally { window.DataContext = null; window.Close(); System.IO.Directory.Delete(directory, true); }
+        finally { model.NewProject(); window.DataContext = null; window.Close(); model.DisposeSignals(); System.IO.Directory.Delete(directory, true); }
     });
 
     [Fact]
@@ -294,24 +294,5 @@ public sealed class WindowConstructionTests
         window.Close(); model.NewProject(); await Dispatcher.Yield(DispatcherPriority.DataBind); Assert.False(button.IsEnabled); view.DataContext = null;
     });
 
-    private static async Task OnDispatcher(Func<Task> action)
-    {
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            dispatcher.BeginInvoke(new Action(async () =>
-            {
-                try { await action(); completion.SetResult(); }
-                catch (Exception error) { completion.SetException(error); }
-                finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
-            }));
-            Dispatcher.Run();
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-        await completion.Task.WaitAsync(TimeSpan.FromSeconds(20));
-    }
+    private static Task OnDispatcher(Func<Task> action) => StaDispatcher.RunAsync(action, TimeSpan.FromSeconds(20));
 }

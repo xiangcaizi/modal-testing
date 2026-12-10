@@ -44,6 +44,42 @@ internal static partial class Program
                 Require(range == (plot.Axes[1].ActualMinimum, plot.Axes[1].ActualMaximum), "Page reset retained a hidden vertical range");
             }
         }
+        var cancelledInput = Path.Combine(output, prefix + "-cancel.frf");
+        await File.WriteAllTextAsync(cancelledInput, "100 1 2\n200 3 4");
+        var checkedBusy = false;
+        await vm.ImportAsync(cancelledInput, _ =>
+        {
+            var frame = new DispatcherFrame(); Exception? failure = null;
+            owner.Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                try
+                {
+                    Require(vm.IsBusy, "Busy viewing check did not enter a pending operation");
+                    await Form("相位");
+                    Fit().Axes[0].Zoom(26, 31); Fit().Axes[1].Zoom(-45, 90);
+                    Residual().Axes[1].Zoom(0, .0002);
+                    Require(reset.IsEnabled && resetCommand.CanExecute(null), "Page zoom reset is disabled while viewing remains available");
+                    await Shot("busy-wide", 1200, 820); await Shot("busy-compact", 760, 600);
+                    ((IInvokeProvider)new ButtonAutomationPeer(reset).GetPattern(PatternInterface.Invoke)!).Invoke(); await Idle();
+                    foreach (var plot in new[] { Fit(), Residual() })
+                    {
+                        ((IPlotModel)plot).Update(true);
+                        var restored = (plot.Axes[0].ActualMinimum, plot.Axes[0].ActualMaximum,
+                            plot.Axes[1].ActualMinimum, plot.Axes[1].ActualMaximum);
+                        plot.ResetAllAxes(); ((IPlotModel)plot).Update(true);
+                        Require(restored == (plot.Axes[0].ActualMinimum, plot.Axes[0].ActualMaximum,
+                            plot.Axes[1].ActualMinimum, plot.Axes[1].ActualMaximum), "Busy reset did not restore automatic axes");
+                    }
+                    checkedBusy = true;
+                }
+                catch (Exception e) { failure = e; }
+                finally { frame.Continue = false; }
+            }));
+            Dispatcher.PushFrame(frame);
+            if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+            return null;
+        });
+        Require(checkedBusy && !vm.IsBusy && reset.IsEnabled, "Cancelled operation did not restore normal viewing state");
         PlotModel Fit() => single ? vm.AnalysisResultPlot! : path == 3 ? vm.SharedFitPlot! : vm.CommonFitPlot!;
         PlotModel Residual() => single ? vm.AnalysisResidualPlot! : path == 3 ? vm.SharedResidualPlot! : vm.CommonResidualPlot!;
         async Task Form(string form) { selector.SelectedItem = single ? vm.Curves.Single(c => c.Label == form) : form; await Idle(); }
@@ -56,7 +92,9 @@ internal static partial class Program
         async Task Shot(string form, int width, int height)
         {
             owner.Width = width; owner.Height = height; await Idle();
-            Descendants(view).OfType<PlotView>().Single(p => ReferenceEquals(p.Model, Fit())).BringIntoView(); await Idle();
+            FrameworkElement target = form.StartsWith("busy", StringComparison.Ordinal) ? reset :
+                Descendants(view).OfType<PlotView>().Single(p => ReferenceEquals(p.Model, Fit()));
+            target.BringIntoView(); await Idle();
             var image = Path.Combine(output, $"{prefix}-page-zoom-{form}.png");
             await RenderVersionWindow(owner, image, width, height); images.Add(image);
         }

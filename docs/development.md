@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.78.35 移除单条 `ResetAnalysisZoomCommand` 和共同 `ResetCommonZoomCommand` 的忙碌限制；它们只恢复图表显示，不修改识别输入或计算结果，与 `ModalComparisonModel.ResetCommand` 及局部共同拟合一致。`ModalBusyPresentationWorkflowTests` 用取消导入时的挂起状态，覆盖八种原重构／精修组合的实际按钮、未完成设置、频率与纵轴恢复、联动窗口独立范围及 CSV／保存重开；空工程仍禁用重置。`ValidateModalPageZoom` 在 `--single-frf`／`--common-current` 两个既有离屏入口中，额外验证五种方法主页面忙碌时的 1200×820／760×600 布局和实际按钮点击。图解步骤不变，继续适用 0.78.34 手册。
+
+同轮将集成测试的两套 STA 包装统一为 `StaDispatcher`，只在 dispatcher 结束且所属线程退出后完成测试。`DispatcherLifetimeTests` 以可控制的关闭阶段验证此顺序；构造窗口的测量项测试先清空隔离工程再关闭，避免排队的未保存确认干扰线程清理。这只改变测试设施，不改变应用退出逻辑。首次 CLR 断言及中间测试超时保留在本轮证据中，不将测试流程修正等同于已证明该 CLR 断言的根因。
+
 0.78.34 将单条批量范围应用失败保存在对应精修草稿，通过既有 `ComplexSearchError`／`RealModalSearchError` 显示并阻止读取；实际编辑、成功应用或恢复设置后清除，普通刷新和同值初值绑定不会清除。`RefinementDrafts` 在计算另一种精修时保留该状态。共同模块的 `CommonSearchEditor.Read` 同样拒绝未解决的应用失败，避免直接调用绕过按钮校验。`ModalDefaultsFeedbackWorkflowTests` 覆盖五类实际控件、越出分析频段的继续精修初值、独立文件错误、恢复设置及参数导出／保存重开。`OfflineValidation --modal-defaults-feedback` 使用隔离主窗口检查 1200×820 与 760×600 下局部提示的可达性、修正后的消失和绑定错误。
 
 0.78.33 移除单条 `AnalysisCurve` 与 `ShowSingleRefinementComparison` 的忙碌拒绝条件，与共同模块的查看行为一致；结果切换及计算命令仍保留各自保护。`ModalBusyPresentationWorkflowTests` 在可取消导入的忙碌阶段操作主页面和联动窗口的真实控件，覆盖三条识别路径、七种原重构／精修组合，检查曲线、叠加、查看频段、结果对象、保存重开及参数 CSV 一致。完整回归同时覆盖移除精修、表格与导出；所有工程和窗口离屏隔离。针对性命令：`dotnet test tests/ModalTesting.Integration.Tests/ModalTesting.Integration.Tests.csproj --artifacts-path artifacts/modal-busy-tests --filter FullyQualifiedName~ModalViewingControlsStayInSyncDuringCancelledWork`。

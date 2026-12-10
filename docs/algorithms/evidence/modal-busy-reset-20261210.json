@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.35",
+  "status": "passed-with-recorded-test-host-anomaly",
+  "baselineCommit": "4923bf7001bc0fe1188d91480cfbfa7e89315866",
+  "fixes": [
+    "Single and common modal page reset remains available while viewing an existing input/result during other work.",
+    "UI tests complete only after dispatcher shutdown and STA thread exit.",
+    "Isolated test projects are cleared before closing windows to avoid unsaved-confirmation callbacks."
+  ],
+  "reproduction": {
+    "dispatcherLifetime": {
+      "log": "artifacts/modal-dispatcher-before.log",
+      "failed": 1
+    },
+    "busyReset": {
+      "log": "artifacts/modal-reset-before.log",
+      "failed": 8
+    }
+  },
+  "regression": {
+    "project": "ModalTesting.Integration.Tests",
+    "checks": [
+      "Eight original/complex/real result combinations, actual WPF controls, unfinished settings preserved.",
+      "Frequency and vertical reset, linked-window range independence, current-result selection protection, empty input disabled.",
+      "Original/refined switching and removal, save/reopen and table/export regressions.",
+      "Dispatcher and thread lifetime ordering."
+    ],
+    "targetedCleanupLog": "artifacts/modal-dispatcher-cleanup-fixed.log",
+    "log": "artifacts/modal-reset-verified.log",
+    "passed": 1018,
+    "failed": 0,
+    "targetedCleanupPassed": 27,
+    "skipped": 0,
+    "trx": "artifacts/modal-reset-verified-results/admin_DESKTOP-7H4S4T8_2026-12-10_20_52_38_net10.0.trx"
+  },
+  "ui": {
+    "reviewedChangedScreenshots": [
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-frf\\20261210-124725\\single-page-zoom-busy-wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-frf\\20261210-124725\\single-page-zoom-busy-compact.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-frf\\20261210-124725\\local-single-page-zoom-busy-wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\single-frf\\20261210-124725\\local-single-page-zoom-busy-compact.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\shared-page-zoom-busy-wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\shared-page-zoom-busy-compact.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\matrix-page-zoom-busy-wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\matrix-page-zoom-busy-compact.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\local-common-page-zoom-busy-wide.png",
+      "E:\\Code\\Modal Testing Software\\artifacts\\validation\\common-current\\20261210-124821\\local-common-page-zoom-busy-compact.png"
+    ],
+    "reviewedCount": 10,
+    "hardwareCalls": 0,
+    "bindingErrors": 0,
+    "singleReport": "artifacts/validation/single-frf/20261210-124725/report.json",
+    "commonReport": "artifacts/validation/common-current/20261210-124821/report.json",
+    "automatedScreenshots": 379,
+    "sizes": [
+      [
+        1200,
+        820
+      ],
+      [
+        760,
+        600
+      ]
+    ],
+    "systemClipboardModified": false
+  },
+  "investigation": {
+    "finalOutcome": "Full 1018-test run completed with exit code 0, no assertion or timeout.",
+    "clrRootCause": "Not established. Test-lifetime and cleanup fixes are not claimed as proof of the CLR assertion root cause.",
+    "intermediateRuns": [
+      {
+        "log": "artifacts/modal-reset-final.log",
+        "note": "WindowConstruction teardown timeout; owned test host stopped after timeout to discard its blocked test dialog."
+      },
+      {
+        "log": "artifacts/modal-reset-complete.log",
+        "note": "1016 passed, 2 page-return teardown timeouts; same isolated-window cleanup corrected."
+      }
+    ],
+    "confirmedDefect": "The original wrapper completed before shutdown; explicit held-shutdown regression reproduced this.",
+    "initialClrAbort": {
+      "passedBeforeAbort": 759,
+      "log": "artifacts/modal-reset-full.log",
+      "process": "testhost.exe",
+      "message": "Attempt to execute managed code after the .NET runtime thread state has been destroyed."
+    }
+  },
+  "manual": {
+    "regenerated": false,
+    "compatibleVersion": "0.78.34",
+    "reason": "No page layout, action label or workflow-step changes."
+  },
+  "limits": [
+    "Generated isolated inputs only; no real devices, user windows, measured files or clipboard.",
+    "Fitting algorithms, normalization, parameter export semantics and project format unchanged.",
+    "Other project suites not rerun for this UI availability and test-infrastructure change."
+  ]
+}

@@ -147,7 +147,7 @@ public sealed partial class MainWindowViewModel
             singleVerticalViews.Reset();
             foreach (var plot in new[] { AnalysisInputPlot, AnalysisResultPlot, AnalysisResidualPlot, AdvancedStabilityPlot })
             { plot?.ResetAllAxes(); plot?.InvalidatePlot(false); }
-        }, () => !IsBusy && HasAnalysisInput);
+        }, () => HasAnalysisInput);
         ClearAnalysisCommand = new(ClearAnalysisResult, () => !IsBusy && HasAnalysisResult);
         AssessAnalysisCommand = new(() => _ = AssessMultiModeAsync(), () => CanAssessAnalysis);
         ExportAnalysisCommand = new(ExportAnalysisResult, () => !IsBusy && HasAnalysisResult);

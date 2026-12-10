@@ -85,7 +85,7 @@ public sealed partial class MainWindowViewModel
         if (PrepareCommonExport()) SelectedExportContentKind = ExportContent.CommonShapes;
     }, () => !IsBusy && HasCommonCurrent);
     private RelayCommand? commonIdentifyCommand, commonResultsCommand, commonExportCommand, commonRefinedExportCommand, clearCommonRefinementCommand, resetCommonZoomCommand;
-    public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => { commonVerticalViews.Reset(); commonLinkedPlots?.Reset(); }, () => !IsBusy && HasCommonCurrent);
+    public RelayCommand ResetCommonZoomCommand => resetCommonZoomCommand ??= new(() => { commonVerticalViews.Reset(); commonLinkedPlots?.Reset(); }, () => HasCommonCurrent);
     public RelayCommand CommonIdentifyCommand => commonIdentifyCommand ??= new(() => CommonWorkflowStep = 1, () => true);
     public RelayCommand CommonResultsCommand => commonResultsCommand ??= new(() => CommonWorkflowStep = 2, () => true);
     public RelayCommand ExportCommonCurrentCommand => commonExportCommand ??= new(() => PrepareCommonExport(), () => !IsBusy && HasCommonCurrent);

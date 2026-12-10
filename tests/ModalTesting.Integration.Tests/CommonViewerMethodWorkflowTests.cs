@@ -142,7 +142,7 @@ public sealed partial class SignalWorkflowTests
             vm.NewProject(); await Idle(); Assert.Equal(-1, ((ComboBox)reopened.FindName("CurrentResult")).SelectedIndex);
             Assert.Equal(0, hardware.OpenCalls);
         }
-        finally { foreach (Window child in owner.OwnedWindows.Cast<Window>().ToArray()) child.Close(); owner.DataContext = null; owner.Close(); vm.DisposeSignals(); }
+        finally { vm.NewProject(); foreach (Window child in owner.OwnedWindows.Cast<Window>().ToArray()) child.Close(); owner.DataContext = null; owner.Close(); vm.DisposeSignals(); }
         static void Open(UserControl panel)
         {
             ((TabControl)panel.FindName("ResultTabs")).SelectedIndex = 1;
