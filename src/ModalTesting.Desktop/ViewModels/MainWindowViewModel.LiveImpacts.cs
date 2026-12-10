@@ -40,7 +40,7 @@ public sealed partial class MainWindowViewModel
     public string LiveImpactPreTrigger { get => liveImpactDraft.PreTrigger; set => EditLiveImpact(liveImpactDraft with { PreTrigger = value }); }
     public string LiveImpactTailLimit { get => liveImpactDraft.TailLimit; set => EditLiveImpact(liveImpactDraft with { TailLimit = value }); }
     public string LiveImpactPreLimit { get => liveImpactDraft.PreLimit; set => EditLiveImpact(liveImpactDraft with { PreLimit = value }); }
-    public string SignalCaptureSubtitle => IsLiveImpactMode ? "完成目标次数后自动计算频响。" : "持续记录，停止后保存。";
+    public string SignalCaptureSubtitle => IsLiveImpactMode ? "合格次数达标后自动计算频响；失败敲击不计数，继续补敲。" : "持续记录，停止后保存。";
     public string SignalStartLabel => IsLiveImpactMode ? "开始敲击测试…" : "开始采集…";
     public string LiveImpactSetupError
     {
@@ -65,19 +65,20 @@ public sealed partial class MainWindowViewModel
         .Select(c => $"{(c.Role == SignalChannelRole.Reference ? "力参考" : "响应")}：{c.Name} · {c.InputChannel ?? "待绑定"}"));
     private string LiveImpactTargetText => int.TryParse(LiveImpactTarget, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) && count is >= 2 and <= 100
         ? count.ToString(CultureInfo.InvariantCulture) : "—";
-    public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTargetText} 次";
+    public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTargetText} 次" +
+        (liveImpactProgress is { Candidates.Count: > 0 } p ? $" · 排除 {p.Candidates.Count(c => c.Decision == ImpactDecision.Rejected)} 次" : "");
     public string LiveImpactInstruction => liveImpactProgress is null ? LiveImpactSetupError.Length > 0 || SignalCaptureRateError.Length > 0
             ? "请先完成左侧参数设置，再开始敲击测试。"
             : SelectedVoltageDevice?.Capabilities.Supported != true ? "请先连接并选择支持的采集设备。" : "点击开始，等待就绪提示。"
-        : !IsSignalRecording ? "本次采集已结束。"
+        : !IsSignalRecording ? liveImpactProgress.TargetReached ? "本次采集已结束，合格次数已达标。" : "本次采集已结束，合格次数未达标。"
         : signalEnding || liveImpactProgress.TargetReached ? "正在保存，请勿继续敲击。"
         : liveImpactProgress.Capturing ? LiveImpactRemainingText
-        : "可敲击：保持相同位置和方向。";
+        : $"可继续敲击，还需 {Math.Max(0, liveImpactProgress.Target - liveImpactProgress.Accepted)} 次合格敲击。";
     private string LiveImpactRemainingText => liveImpactProgress?.TriggerSample is { } trigger && signalLiveRate > 0 && int.TryParse(LiveImpactLength, out var n)
         ? $"正在记录，请勿敲击 · 还需约 {Math.Max(0, (trigger + n - liveImpactProgress.Samples) / signalLiveRate):F1} 秒"
         : "正在记录，请勿敲击。";
     public string LiveImpactLastResult => liveImpactProgress?.Candidates.LastOrDefault() is not { } c ? ""
-        : c.Decision == ImpactDecision.Accepted ? "上一击已接受。" : c.Reason;
+        : c.Decision == ImpactDecision.Accepted ? "上一击已接受。" : "上一击未计入合格次数：" + c.Reason;
     public IReadOnlyList<string> LiveImpactHistory => liveImpactProgress?.Candidates.Select((c, i) =>
         $"{i + 1:00} · {(c.Decision == ImpactDecision.Accepted ? "合格" : "排除")} · {(c.Decision == ImpactDecision.Accepted ? c.Quality : c.Reason)}").ToArray() ?? [];
     public RelayCommand UndoLiveImpactCommand { get; private set; } = null!;
@@ -151,7 +152,15 @@ public sealed partial class MainWindowViewModel
             else
             {
                 editor.TabIndex = 1; editor.ImpactTabIndex = 1;
-                SignalStatus = $"本组提前结束，保留 {review.AcceptedCount}/{settings.TargetCount} 次合格敲击及复核记录；未自动计算 H1。可手动复核计算，或重新测试。";
+                var reason = outcome.Completion switch
+                {
+                    SignalCompletion.Interrupted => "采集中断",
+                    SignalCompletion.Stopped => "手动停止",
+                    _ => live.TargetReached ? "保存后复核未达标" : "数据源提前结束"
+                };
+                SignalCaptureState = (review.AcceptedCount < settings.TargetCount ? "未达标 · " : "已保存 · ") + reason;
+                SignalStatus = $"本组提前结束（{reason}），保留 {review.AcceptedCount}/{settings.TargetCount} 次合格敲击及复核记录；未自动计算 H1。" +
+                    (outcome.Message.Length > 0 ? "原因：" + outcome.Message : "可手动复核计算，或重新测试。");
                 editor.Message = SignalStatus;
             }
             StatusText = SignalStatus; MarkWorkbenchChanged();

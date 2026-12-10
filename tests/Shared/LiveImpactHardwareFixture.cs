@@ -7,8 +7,9 @@ namespace ModalTesting.TestSupport;
 // Linked only into integration tests and offline validation. Never a selectable product data source.
 public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
 {
-    public SignalImpactFixture.Reader Data { get; } = new(12000, [1000, 3000, 5000, 8000]);
+    public SignalImpactFixture.Reader Data { get; init; } = new(12000, [1000, 3000, 5000, 8000]);
     public bool PauseAfterFirst { get; set; }
+    public int? PauseBeforeSample { get; set; }
     public bool FailCleanup { get; set; }
     public int OpenCalls, DisposeCalls;
     public TaskCompletionSource Paused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -26,7 +27,7 @@ public sealed class LiveImpactHardwareFixture : IVoltageDeviceProvider
             var paused = false;
             for (var start = 0; start < owner.Data.SampleCount; start += 137)
             {
-                if (owner.PauseAfterFirst && !paused && start >= 2200)
+                if ((owner.PauseAfterFirst || owner.PauseBeforeSample.HasValue) && !paused && start >= (owner.PauseBeforeSample ?? 2200))
                 { paused = true; owner.Paused.TrySetResult(); await owner.Continue.Task.WaitAsync(token); }
                 await Task.Delay(1, token);
                 yield return new(start, 3, Enumerable.Range(start, (int)Math.Min(137, owner.Data.SampleCount - start)).SelectMany(i => owner.Data.Values.Select(c => c[i])));

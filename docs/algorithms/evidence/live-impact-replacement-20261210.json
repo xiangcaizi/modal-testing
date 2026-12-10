@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.28",
+  "status": "passed",
+  "scope": [
+    "Label the requested count as accepted impacts and display rejected count and remaining accepted impacts.",
+    "Distinguish manual stop, interruption, early source end and below-target offline review.",
+    "Verify rejected replacements through streaming, saving, offline review, automatic H1 and project reopen."
+  ],
+  "baseline": {
+    "sourceCommit": "5910b4434bd80911814e7ee3bf2b8fbff9dd6937",
+    "log": "artifacts/live-impact-replacement-baseline.log",
+    "passed": 4,
+    "failed": 0,
+    "reportedPrematureStopReproduced": false,
+    "note": "Four generated rejection scenarios already continued until three accepted impacts before production changes. The reported real-device premature stop has not been located."
+  },
+  "tests": {
+    "newIntegrationCases": 7,
+    "targetedIntegration": {
+      "passed": 10,
+      "failed": 0,
+      "log": "artifacts/live-impact-replacement-targeted.log"
+    },
+    "fullIntegration": {
+      "passed": 975,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/live-impact-replacement-full.log",
+      "trx": "artifacts/live-impact-replacement-tests/admin_DESKTOP-7H4S4T8_2026-12-10_15_52_18_net10.0.trx"
+    },
+    "streamingNumerics": {
+      "passed": 12,
+      "failed": 0,
+      "log": "artifacts/live-impact-replacement-numerics.log"
+    },
+    "covers": [
+      "Overload, double impact, pre-trigger instability and response tail rejection: two accepted out of the first three attempts remain recording; the next accepted impact completes H1.",
+      "First three attempts all rejected: recording continues until three additional accepted impacts.",
+      "Manual stop and early source end below target retain review and do not publish automatic H1.",
+      "Saved raw sample count, accepted-only H1 source, project save/reopen and provider disposal.",
+      "Existing undo, cleanup, block boundary, incomplete capture, candidate limit and sample gap checks."
+    ]
+  },
+  "ui": {
+    "report": "artifacts/validation/live-impact-replacement/20261210-075304/report.json",
+    "buildLog": "artifacts/live-impact-replacement-ui-build.log",
+    "log": "artifacts/live-impact-replacement-ui.log",
+    "screenshots": 8,
+    "sizes": [[1200, 820], [760, 600]],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "method": "Isolated actual WPF main window and generated provider; invoke recording and stop commands, verify replacement and H1 states, save and reopen isolated project.",
+    "visualReview": "All eight screenshots inspected: waiting for replacement, third accepted H1, before manual stop and explained manual stop at both window sizes."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.28-release",
+    "assetsLog": "artifacts/live-impact-replacement-guide-assets.log",
+    "buildLog": "artifacts/live-impact-replacement-guide-build.log",
+    "verificationLog": "artifacts/live-impact-replacement-guide-verify.log",
+    "htmlLog": "artifacts/live-impact-replacement-guide-html.log",
+    "renderLog": "artifacts/live-impact-replacement-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": ["Numeric answers", "Local links", "PDF text bounds", "Archive checksums", "HTML viewer, zoom, Escape and compact layout"],
+    "visualReview": "All 52 final rendered pages reviewed in contact sheets; changed realtime-impact page 50 inspected individually."
+  },
+  "limits": [
+    "No real hardware, user recordings, active user windows or system clipboard were used.",
+    "Existing accepted-count termination algorithm, quality thresholds, hardware protections and 100-candidate limit remain unchanged.",
+    "These checks do not establish the cause of the user's real-device premature stop.",
+    "No numerical identification, parameter export or project schema changes.",
+    "GitHub was not pushed."
+  ]
+}

@@ -62,6 +62,8 @@ internal static partial class Program
                 { await ValidateMeasurementWorkflow(); app.Shutdown(0); return; }
                 if (args.Contains("--live-impacts"))
                 { await ValidateLiveImpacts(args.ElementAtOrDefault(Array.IndexOf(args, "--live-impacts") + 1)); app.Shutdown(0); return; }
+                if (args.Contains("--live-impact-replacement"))
+                { await ValidateLiveImpactReplacement(); app.Shutdown(0); return; }
                 if (args.Contains("--iepe-diagnostics-ui"))
                 { await ValidateIepeDiagnosticsUi(); app.Shutdown(0); return; }
                 if (args.Contains("--iepe-hardware-check"))
