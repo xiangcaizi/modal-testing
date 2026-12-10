@@ -67,7 +67,7 @@ public sealed partial class MainWindowViewModel
         ? count.ToString(CultureInfo.InvariantCulture) : "—";
     public string LiveImpactCount => $"合格 {liveImpactProgress?.Accepted ?? 0} / {liveImpactProgress?.Target.ToString(CultureInfo.InvariantCulture) ?? LiveImpactTargetText} 次" +
         (liveImpactProgress is { Candidates.Count: > 0 } p ? $" · 排除 {p.Candidates.Count(c => c.Decision == ImpactDecision.Rejected)} 次" : "");
-    public string LiveImpactInstruction => liveImpactProgress is null ? LiveImpactSetupError.Length > 0 || SignalCaptureRateError.Length > 0
+    public string LiveImpactInstruction => liveImpactProgress is null ? LiveImpactSetupError.Length > 0 || SignalCaptureRateError.Length > 0 || SignalCaptureSetupError.Length > 0
             ? "请先完成左侧参数设置，再开始敲击测试。"
             : SelectedVoltageDevice?.Capabilities.Supported != true ? "请先连接并选择支持的采集设备。" : "点击开始，等待就绪提示。"
         : !IsSignalRecording ? liveImpactProgress.TargetReached ? "本次采集已结束，合格次数已达标。" : "本次采集已结束，合格次数未达标。"

@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.30 的 `ReadSignalCaptureInputs` 为采集、独立线路检查与设置区错误共用预检，不创建任务；设备、采样率或通道变化同步刷新可用性与错误。侧栏通过同一耦合解析显示有效值；编辑器保存非 DC 的默认耦合，旧格式 DC/off 仍可省略。`CouplingChoices` 保留不兼容的原值供显式纠正，校验仍依照 `Couplings`。`DeviceSetupConsistencyWorkflowTests` 覆盖四类设备失配、修正恢复、自动映射重复、实际 WPF 选择器、记录及工程重开。`OfflineValidation --device-setup-consistency` 检查宽窄窗口的主页面及通道窗口；既有 `--capture-input-consistency` 继续检查采样率与独立检测。
+
 0.78.29 的 `NiDeviceCapabilities` 查询设备属性并验证同步连续电压能力，不按型号决定采集可用性；型号差异只用于已验证的线路检测与 IEPE 稳定时序。`NiDaqmxNativeApi.Capabilities` 按本机 NI-DAQmx ANSI C 头文件声明读取数组及标量；枚举不创建任务，能力失败以单设备原因返回。NI 9234 在 Start 后舍弃按实际采样率计算的稳定期样本；无检测适配使用明确的 `NotSupported` 快照，不混同读取失败 `Unavailable`。接口仍限单设备同步、对称量程与既有采样范围。`NiDeviceCapabilitiesTests` 覆盖查询、配置校验、稳定样本、取消和关闭；`DeviceCapabilityWorkflowTests` 覆盖 WPF 选项、刷新保留、保存重开与实际采样率。`OfflineValidation --ni-capabilities` 检查隔离主窗口、通道窗口及宽窄布局。实机验收尚未进行。
 
 0.78.28 补充 `LiveImpactRejectedReplacementWorkflowTests`：模拟前三击中第二击分别因过载、尾部、预触发或连击被排除，暂停输入确认仍在采集、合格 2/3，再补第四击并验证自动 H1、原始文件长度和保存重开。另覆盖前三击全失败以及未达标手动停止/数据源结束。既有 `LiveImpactSignalSource` 按接受数达标的条件保持不变；未在当前源码复现按总次数结束的问题，不将本次展示修正声称为已定位该实机故障。`--live-impact-replacement` 生成接口验证宽窄窗口，展示排除数、补敲数和停止原因；不访问实机或用户记录。

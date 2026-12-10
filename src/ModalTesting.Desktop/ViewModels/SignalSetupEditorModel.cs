@@ -179,7 +179,6 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     private SignalChannelRole role;
     private MeasurementDirection direction;
     private readonly SignalInputConditioning? originalConditioning;
-    private readonly InputCoupling inheritedCoupling;
     private readonly IReadOnlyList<double> supportedCurrents;
     private readonly string powerAvailability;
     private InputCoupling coupling;
@@ -189,11 +188,13 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
         double iepeCurrentAmps = 0, InputCoupling defaultCoupling = InputCoupling.DC, VoltageDeviceCapabilities? capabilities = null)
     {
         channelId = setup.Id; originalInput = setup.InputChannel; name = setup.Name; point = setup.Point; direction = setup.Direction; role = setup.Role;
-        originalConditioning = setup.Input; inheritedCoupling = defaultCoupling;
+        originalConditioning = setup.Input;
         supportedCurrents = capabilities?.IepeCurrents ?? (iepeCurrentAmps > 0 ? new[] { iepeCurrentAmps } : Array.Empty<double>());
         Couplings = capabilities?.Couplings ?? new[] { InputCoupling.DC, InputCoupling.AC };
         powerAvailability = capabilities?.IepeAvailability ?? "";
         coupling = setup.Input?.Coupling ?? defaultCoupling; excitationAmps = setup.Input?.ExcitationAmps ?? 0;
+        // Keep an incompatible saved value visible; validation requires an explicit correction.
+        CouplingChoices = Couplings.Contains(coupling) ? Couplings : Couplings.Append(coupling).ToArray();
         var choices = new List<SignalExcitationChoice> { new(0, "关闭（外部供电 / 普通电压）") };
         foreach (var current in supportedCurrents) choices.Add(new(current, $"内部 IEPE · {current * 1000:G4} mA"));
         if (excitationAmps > 0 && !supportedCurrents.Contains(excitationAmps)) choices.Add(new(excitationAmps, $"{excitationAmps * 1000:G4} mA（当前设备不可用）"));
@@ -211,6 +212,7 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     public IReadOnlyList<string> AvailableInputs { get; }
     public string PhysicalChannel { get => physicalChannel; set => Set(ref physicalChannel, value); }
     public IReadOnlyList<InputCoupling> Couplings { get; }
+    public IReadOnlyList<InputCoupling> CouplingChoices { get; }
     public IReadOnlyList<SignalExcitationChoice> ExcitationChoices { get; }
     public bool CanSelectExcitation => ExcitationChoices.Count > 1;
     public InputCoupling Coupling { get => coupling; set { if (coupling != value) { coupling = value; Changed(nameof(Coupling)); } } }
@@ -289,7 +291,8 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     public SignalChannelSetup Snapshot()
     {
         if (HasErrors) throw new ArgumentException($"{Name}：{ErrorSummary}");
-        var conditioning = originalConditioning is null && Coupling == inheritedCoupling && ExcitationAmps == 0
+        // Null is the legacy DC/off default. An accepted AC default must survive changing devices or reopening.
+        var conditioning = originalConditioning is null && Coupling == InputCoupling.DC && ExcitationAmps == 0
             ? null : new SignalInputConditioning(Coupling, ExcitationAmps);
         var result = new SignalChannelSetup(channelId, Name.Trim(), Point.Trim(), Direction, Role, SensorSnapshot(), string.IsNullOrWhiteSpace(PhysicalChannel) ? originalInput : PhysicalChannel, conditioning);
         result.Validate(); return result;

@@ -7,9 +7,18 @@ public sealed partial class MainWindowViewModel
 {
     public SignalSetup SignalCaptureSetup { get; private set; } = SignalSetup.VoltagePair();
     public SignalSensorCatalog SignalSensors { get; private set; } = SignalSensorCatalog.Empty;
-    public string SignalSetupSummary => $"{SignalCaptureSetup.Channels.Count} 个通道 · 已绑定 {SignalCaptureSetup.Channels.Count(c => c.Sensor is not null)} 个分量 · 档案 {SignalSensors.Components.Select(c => c.SensorId).Distinct().Count()} 个传感器\n" +
-        string.Join("\n", SignalCaptureSetup.Channels.Select(c => $"{c.Name}：{c.InputChannel ?? "待绑定"} · {c.Input?.Coupling ?? InputCoupling.DC} · " +
-            (c.Input?.ExcitationAmps is > 0 ? $"IEPE {c.Input.ExcitationAmps * 1000:G4} mA" : "IEPE 关")));
+    public string SignalSetupSummary
+    {
+        get
+        {
+            var inputs = ResolveSignalInputs();
+            return $"{SignalCaptureSetup.Channels.Count} 个通道 · 已绑定 {SignalCaptureSetup.Channels.Count(c => c.Sensor is not null)} 个分量 · 档案 {SignalSensors.Components.Select(c => c.SensorId).Distinct().Count()} 个传感器\n" +
+                string.Join("\n", SignalCaptureSetup.Channels.Select((c, i) =>
+                    $"{c.Name}：{c.InputChannel ?? (inputs[i].Length > 0 ? inputs[i] + "（自动）" : "待绑定")} · " +
+                    (c.Input is null && SelectedVoltageDevice?.Capabilities.Supported != true ? "耦合待确认" : ResolveSignalCoupling(c).ToString()) + " · " +
+                    (c.Input?.ExcitationAmps is > 0 ? $"IEPE {c.Input.ExcitationAmps * 1000:G4} mA" : "IEPE 关")));
+        }
+    }
     public IReadOnlyList<string> SignalAvailableInputs => VoltageChannels;
     public string SignalDeviceCapabilities => SelectedVoltageDevice?.Capabilities.Description ?? "请先刷新并选择设备，再设置通道的量程与 IEPE。";
     private string[] ResolveSignalInputs() => SignalCaptureSetup.Channels.Select((c, i) => c.InputChannel is { } physical

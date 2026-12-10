@@ -26,7 +26,8 @@ public sealed partial class SignalWorkflowTests
             model.SelectedVoltageDevice = device;
             Assert.Throws<ArgumentException>(() => model.CreateSignalSetupEditor().Snapshot());
             var path = files.Path("must-not-start.mtsignal"); await model.StartSignalRecordingAsync(path);
-            Assert.True(model.HasError); Assert.False(File.Exists(path));
+            Assert.False(model.CanStartSignalRecording); Assert.Contains("重新绑定", model.SignalCaptureSetupError);
+            Assert.False(File.Exists(path));
         }
         finally { model.DisposeSignals(); }
     });

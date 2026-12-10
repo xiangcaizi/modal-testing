@@ -1,12 +1,49 @@
 using System.Globalization;
 using ModalTesting.Core.Acquisition;
+using ModalTesting.Core.Signals;
 
 namespace ModalTesting.Desktop.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
     public string SignalCaptureRateError => TryCaptureRate(out _, out var error) ? "" : error;
-    private bool CanUseSignalHardware => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true && SignalCaptureRateError.Length == 0;
+    private bool CanUseSignalHardware => !IsBusy && SelectedVoltageDevice?.Capabilities.Supported == true &&
+        SignalCaptureRateError.Length == 0 && SignalCaptureSetupError.Length == 0;
+    public string SignalCaptureSetupError
+    {
+        get
+        {
+            if (SelectedVoltageDevice is not { Capabilities.Supported: true } device) return "";
+            try { _ = ReadSignalCaptureInputs(device); return ""; }
+            catch (Exception error) when (IsSignalError(error)) { return error.Message; }
+        }
+    }
+
+    private InputCoupling ResolveSignalCoupling(SignalChannelSetup channel) => channel.Input?.Coupling
+        ?? SelectedVoltageDevice?.Capabilities.Couplings.FirstOrDefault() ?? InputCoupling.DC;
+
+    private VoltageInput[] ReadSignalCaptureInputs(VoltageDevice device)
+    {
+        var channels = SignalCaptureSetup.Channels;
+        var capabilities = device.Capabilities;
+        if (channels.Count > capabilities.MaximumChannels)
+            throw new ArgumentException($"当前配置有 {channels.Count} 个通道，设备最多支持 {capabilities.MaximumChannels} 个；请在“通道与传感器”中移除多余通道。");
+        var physical = ResolveSignalInputs(); var result = new VoltageInput[channels.Count];
+        for (var i = 0; i < channels.Count; i++)
+        {
+            var channel = channels[i]; var coupling = ResolveSignalCoupling(channel); var current = channel.Input?.ExcitationAmps ?? 0;
+            if (string.IsNullOrWhiteSpace(physical[i]))
+                throw new ArgumentException($"{channel.Name}：请在“通道与传感器”中重新绑定当前设备的物理输入。");
+            if (!capabilities.Couplings.Contains(coupling))
+                throw new ArgumentException($"{channel.Name}：当前设备不支持 {coupling} 耦合，请在“通道与传感器”中重新选择。");
+            if (current > 0 && !capabilities.IepeCurrents.Contains(current))
+                throw new ArgumentException($"{channel.Name}：当前设备不支持 IEPE {current * 1000:G4} mA，请在“通道与传感器”中重新选择供电。");
+            result[i] = new(physical[i], coupling, capabilities.InputRangeVolts, current);
+        }
+        if (physical.Distinct(StringComparer.OrdinalIgnoreCase).Count() != physical.Length)
+            throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入。");
+        return result;
+    }
 
     private bool TryCaptureRate(out double rate, out string error)
     {
@@ -34,12 +71,7 @@ public sealed partial class MainWindowViewModel
     {
         if (!TryCaptureRate(out var rate, out var error)) throw new ArgumentException(error);
         var device = SelectedVoltageDevice ?? throw new ArgumentException("请选择采集设备。");
-        var inputs = ResolveSignalInputs(); var setup = SignalCaptureSetup;
-        if (inputs.Any(string.IsNullOrWhiteSpace) || inputs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != inputs.Length)
-            throw new ArgumentException("请在“通道与传感器”中为每个通道选择不同的物理输入；设备改变后需重新绑定。");
-        var settings = new VoltageCaptureSettings(device.Name, inputs.Select((p, i) => new VoltageInput(p,
-            setup.Channels[i].Input?.Coupling ?? device.Capabilities.Couplings.First(), device.Capabilities.InputRangeVolts,
-            setup.Channels[i].Input?.ExcitationAmps ?? 0)).ToArray(), rate, 4096);
+        var settings = new VoltageCaptureSettings(device.Name, ReadSignalCaptureInputs(device), rate, 4096);
         device.Capabilities.Validate(settings);
         return settings;
     }
@@ -47,6 +79,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshCaptureInputs()
     {
         Changed(nameof(SignalCaptureRateError)); Changed(nameof(LiveImpactTiming)); Changed(nameof(LiveImpactInstruction));
+        Changed(nameof(SignalCaptureSetupError)); Changed(nameof(SignalSetupSummary)); Changed(nameof(IepeStatusDetail));
         Changed(nameof(LiveImpactResolutions)); Changed(nameof(LiveImpactResolutionSamples));
         RefreshVoltageCommands();
     }

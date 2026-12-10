@@ -30,6 +30,10 @@ public sealed partial class MainWindowViewModel
             if (iepeDiagnostics?.Channels.Any(c => c.State == IepeLineState.NotSupported) == true || SelectedVoltageDevice?.Capabilities.SupportsIepeDiagnostics == false)
                 return SelectedVoltageDevice?.Capabilities.DiagnosticAvailability is { Length: > 0 } note ? note : "当前设备的自动线路检测不可用，不能据此判断线路正常。";
             if (SelectedVoltageDevice is null) return "请先刷新并选择设备，再设置通道的 IEPE 供电。";
+            if (iepeDiagnostics is null && SignalCaptureSetupError.Length > 0) return SignalCaptureSetupError;
+            if (iepeDiagnostics is null && SignalCaptureRateError.Length > 0) return SignalCaptureRateError;
+            if (iepeDiagnostics is null && !SignalCaptureSetup.Channels.Any(c => c.Input?.ExcitationAmps > 0))
+                return "当前通道未启用内部 IEPE；需要供电的传感器请先在“通道与传感器”中配置。";
             if (iepeDiagnostics is null) return "按“通道与传感器”设置检测；采集时自动检查。“检查 IEPE 线路”约需 5—6 秒，会供电，结束时主动关闭 IEPE，不保存波形。";
             var lines = iepeDiagnostics.Channels.Select(c =>
             {

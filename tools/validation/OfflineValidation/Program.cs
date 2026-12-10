@@ -52,6 +52,8 @@ internal static partial class Program
                 { await ValidateCaptureInputConsistency(); app.Shutdown(0); return; }
                 if (args.Contains("--ni-capabilities"))
                 { await ValidateDeviceCapabilities(); app.Shutdown(0); return; }
+                if (args.Contains("--device-setup-consistency"))
+                { await ValidateDeviceSetupConsistency(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))

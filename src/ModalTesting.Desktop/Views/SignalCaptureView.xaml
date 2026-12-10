@@ -6,7 +6,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,12"><WrapPanel><TextBlock Text="信号采集" Style="{StaticResource PageTitle}" Margin="0,0,20,0" /><ComboBox x:Name="CaptureMode" ItemsSource="{Binding SignalCaptureModes}" SelectedIndex="{Binding SignalCaptureMode}" IsEnabled="{Binding CanImport}" AutomationProperties.Name="采集方式" MinWidth="240" VerticalAlignment="Center" Margin="0,0,0,4" /></WrapPanel><TextBlock x:Name="PageSubtitle" Text="{Binding SignalCaptureSubtitle}" Style="{StaticResource Description}" /></StackPanel>
         <WrapPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button x:Name="StartRecording" Content="{Binding SignalStartLabel}" Click="Start_Click" IsEnabled="{Binding CanStartSignalRecording}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+            <Button x:Name="StartRecording" Content="{Binding SignalStartLabel}" Click="Start_Click" IsEnabled="{Binding CanStartSignalRecording}" ToolTip="{Binding SignalCaptureSetupError}" ToolTipService.ShowOnDisabled="True" AutomationProperties.HelpText="{Binding SignalCaptureSetupError}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="StopRecording" Content="停止并保存" Command="{Binding StopSignalCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
             <Button x:Name="CheckIepe" Content="检查 IEPE 线路" Command="{Binding CheckIepeCommand}" Margin="0,0,8,0" ToolTip="{Binding IepeStatusDetail}" ToolTipService.ShowOnDisabled="True" />
             <Button x:Name="CancelIepe" Content="取消检查" Command="{Binding CancelIepeCheckCommand}" Margin="0,0,8,0"><Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsIepeChecking}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></Button.Style></Button>
@@ -20,6 +20,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="16" IsEnabled="{Binding CanImport}">
                         <Button x:Name="ConfigureChannels" Content="通道与传感器…" Click="ConfigureChannels_Click" Margin="0,0,0,12" />
+                        <TextBlock x:Name="CaptureSetupError" Text="{Binding SignalCaptureSetupError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,12"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                         <StackPanel x:Name="LiveImpactSettings">
                             <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding IsLiveImpactMode}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
                             <TextBlock Text="目标合格次数" Style="{StaticResource FieldLabel}" />

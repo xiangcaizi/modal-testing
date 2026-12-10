@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.30",
+  "status": "passed",
+  "scope": [
+    "Share read-only channel preflight between capture readiness, independent IEPE checking and actual capture settings.",
+    "Reject incompatible device bindings, channel count, coupling, IEPE current and duplicate automatic/explicit mappings before selecting a recording file.",
+    "Display effective coupling and automatic physical mapping consistently with acquisition.",
+    "Persist explicitly accepted AC defaults through saving, reopening and changing devices.",
+    "Keep unsupported saved coupling visible until explicitly corrected, with field-local validation instead of unrelated red frames."
+  ],
+  "baseline": {
+    "sourceCommit": "ca0481106f76f221b75a7da3bf01ab00618868af",
+    "log": "artifacts/device-setup-baseline.log",
+    "failed": 6,
+    "note": "The duplicate-mapping case was added after the six original failures were reproduced."
+  },
+  "tests": {
+    "newIntegrationCases": 7,
+    "fullIntegration": {
+      "passed": 987,
+      "failed": 0,
+      "skipped": 0,
+      "log": "artifacts/device-setup-full-final.log",
+      "trx": "artifacts/device-setup-results/admin_DESKTOP-7H4S4T8_2026-12-10_17_44_36_net10.0.trx"
+    },
+    "signalRegression": {
+      "passed": 376,
+      "failed": 0,
+      "log": "artifacts/device-setup-signals-final.log"
+    },
+    "finalTargeted": {
+      "passed": 7,
+      "failed": 0,
+      "log": "artifacts/device-setup-targeted-final.log"
+    },
+    "sequence": "The full suite preceded final local error-adornment polish. Signal regression followed selector validation changes; all seven new cases and all three UI runs passed after the final read-only grid style. These test counts overlap and must not be added together.",
+    "covers": [
+      "Four device mismatch cases and correction restore both capture and IEPE-check availability",
+      "Invalid direct capture does not open a provider or create a recording",
+      "Fixed-AC summary, applied setup, recording header and reopened project agree",
+      "Unsupported saved coupling remains selected in the actual WPF selector",
+      "Channel selectors and read-only overview do not show unrelated field-error frames",
+      "Mixed explicit/automatic channel mapping cannot capture the same physical input twice"
+    ]
+  },
+  "ui": {
+    "reports": [
+      "artifacts/validation/device-setup-consistency/20261210-094909/report.json",
+      "artifacts/validation/capture-input-consistency/20261210-094958/report.json",
+      "artifacts/validation/ni-capabilities/20261210-095153/report.json"
+    ],
+    "buildLog": "artifacts/device-setup-ui-build.log",
+    "screenshots": 28,
+    "sizes": [[1200, 820], [760, 600]],
+    "bindingErrors": [],
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "projectReopened": true,
+    "method": "Isolated actual WPF main and channel windows with generated capability and IEPE providers.",
+    "visualReview": "Reviewed wide/compact error, correction, mapping, independent-check and capability states; final unsupported-coupling and failed-capability screenshots confirm field-local error adorners."
+  },
+  "manual": {
+    "directory": "artifacts/user-manual/0.78.30-release",
+    "assetsLog": "artifacts/device-setup-guide-assets.log",
+    "buildLog": "artifacts/device-setup-guide-build.log",
+    "verificationLog": "artifacts/device-setup-guide-verify.log",
+    "htmlLog": "artifacts/device-setup-guide-html.log",
+    "renderLog": "artifacts/device-setup-guide-render.log",
+    "pages": 52,
+    "annotatedScreenshots": 48,
+    "portableProjects": 6,
+    "checks": ["Numeric answers", "Local links", "PDF text bounds", "Archive checksums", "HTML viewer, zoom, Escape and compact layout"],
+    "visualReview": "All 52 final rendered pages reviewed in contact sheets; the updated channel configuration page also inspected individually."
+  },
+  "limits": [
+    "No real NI hardware, user recordings, active user windows or system clipboard were used.",
+    "No numerical identification, exported parameter semantics or project format changes.",
+    "Hardware capability fixtures do not constitute real-device acceptance.",
+    "GitHub was not pushed."
+  ]
+}

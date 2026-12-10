@@ -45,7 +45,8 @@ public sealed partial class SignalWorkflowTests
             var current = model.SignalCaptureSetup;
             model.ApplySignalSetup(new(current.Id, current.Revision + 1, current.Channels.Select(c => c with { Input = new(InputCoupling.AC, .004) }).ToArray()));
             await model.StartSignalRecordingAsync(files.Path("invalid.mtsignal"));
-            Assert.True(model.HasError); Assert.False(File.Exists(files.Path("invalid.mtsignal"))); Assert.Equal(1, provider.OpenCalls);
+            Assert.False(model.CanStartSignalRecording); Assert.Contains("IEPE 4 mA", model.SignalCaptureSetupError);
+            Assert.False(File.Exists(files.Path("invalid.mtsignal"))); Assert.Equal(1, provider.OpenCalls);
         }
         finally { model.DisposeSignals(); }
     });
