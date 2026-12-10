@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-10",
+  "version": "0.78.33",
+  "status": "passed",
+  "scope": [
+    "Keep single-FRF curve-form changes effective during background work, matching common-modal viewing.",
+    "Keep original-reconstruction overlay checkboxes, main plots and linked-viewer plots synchronized during background work."
+  ],
+  "baseline": {
+    "sourceCommit": "064b017f372d64ad0800bd31a8ea90b0a471b400",
+    "curveFormLog": "artifacts/modal-busy-before.log",
+    "curveFormFailedCases": 3,
+    "overlayLogAfterCurveFix": "artifacts/modal-busy-overlay-before.log",
+    "overlayFailedCases": 2
+  },
+  "regression": {
+    "targetedLog": "artifacts/modal-busy-fixed.log",
+    "newCases": 7,
+    "targetedPassed": 7,
+    "fullSolutionLog": "artifacts/modal-busy-release-tests.log",
+    "passed": 2098,
+    "failed": 0,
+    "skipped": 0,
+    "runs": [
+      {
+        "trx": "artifacts/modal-busy-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_33_16_net10.0.trx",
+        "project": "Core",
+        "passed": 208,
+        "failed": 0,
+        "total": 208
+      },
+      {
+        "trx": "artifacts/modal-busy-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_33_25_net10.0.trx",
+        "project": "Storage",
+        "passed": 406,
+        "failed": 0,
+        "total": 406
+      },
+      {
+        "trx": "artifacts/modal-busy-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_33_54_net10.0.trx",
+        "project": "Integration",
+        "passed": 1007,
+        "failed": 0,
+        "total": 1007
+      },
+      {
+        "trx": "artifacts/modal-busy-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_36_04_net10.0.trx",
+        "project": "Numerics",
+        "passed": 362,
+        "failed": 0,
+        "total": 362
+      },
+      {
+        "trx": "artifacts/modal-busy-release-results/admin_DESKTOP-7H4S4T8_2026-12-10_19_36_24_net10.0.trx",
+        "project": "Acquisition",
+        "passed": 115,
+        "failed": 0,
+        "total": 115
+      }
+    ],
+    "checks": [
+      "Real offscreen WPF selectors and checkboxes while import is awaiting a cancelled unit choice.",
+      "Single, shared-pole and matrix original/available complex/real results.",
+      "Both main-page and linked-viewer overlay controls update plot series and bound values.",
+      "Viewing frequency range and computed result identity remain unchanged.",
+      "Parameter CSV remains identical after presentation edits and project save/reopen.",
+      "Original result disables duplicate overlay; full suite covers removal, tables and export."
+    ]
+  },
+  "manual": {
+    "report": "artifacts/user-manual/0.78.33-release/verification.json",
+    "pages": 52,
+    "screenshots": 48,
+    "relocatedProjects": 6,
+    "hardwareCalls": 0,
+    "bindingErrors": [],
+    "verifyLog": "artifacts/modal-busy-manual-verify.log",
+    "htmlLog": "artifacts/modal-busy-manual-html.log",
+    "visualReview": "artifacts/user-manual/0.78.33-release/visual-review",
+    "visualReviewCompleted": true
+  },
+  "limits": [
+    "Isolated generated fixtures only; no hardware, user windows, system clipboard or measured recordings.",
+    "No change to fitting algorithms, normalization, physical parameter interpretation or file format."
+  ]
+}

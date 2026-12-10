@@ -94,7 +94,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="重置缩放" Command="{Binding ResetAnalysisZoomCommand}" Padding="8,5" Style="{StaticResource QuietButton}" ToolTip="恢复完整频段，并清除各曲线形式和残差的手动纵轴范围。" />
                             <Button x:Name="SingleVersionsNavigation" Visibility="Collapsed" DockPanel.Dock="Right" Content="分析版本" Click="ShowSingleVersions" Padding="8,5" Margin="4,0" />
-                            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Curves}" SelectedItem="{Binding AnalysisCurve}" DisplayMemberPath="Label" Width="82" Margin="8,0" AutomationProperties.Name="分析曲线类型" />
+                            <ComboBox x:Name="ResultCurveSelector" DockPanel.Dock="Right" ItemsSource="{Binding Curves}" SelectedItem="{Binding AnalysisCurve}" DisplayMemberPath="Label" Width="82" Margin="8,0" AutomationProperties.Name="分析曲线类型" />
                             <TextBlock Text="结果曲线" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>

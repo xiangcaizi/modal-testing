@@ -68,7 +68,7 @@ public sealed partial class MainWindowViewModel
         get => analysisCurve;
         set
         {
-            if (!IsBusy && value is not null && Curves.Contains(value) && Set(ref analysisCurve, value))
+            if (value is not null && Curves.Contains(value) && Set(ref analysisCurve, value))
             {
                 if (AnalysisSource.Kind == MultiModeSource.ImportedFrf) SelectedCurve = value;
                 RebuildAnalysisPreview(); RefreshAnalysisState();

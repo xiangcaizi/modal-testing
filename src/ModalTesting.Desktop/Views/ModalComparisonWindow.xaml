@@ -34,7 +34,7 @@
    <TextBlock x:Name="ViewRangeError" Text="{Binding ViewRangeError}" TextWrapping="Wrap" Foreground="#B3261E" AutomationProperties.LiveSetting="Polite">
     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
    </TextBlock>
-   <WrapPanel Margin="0,0,0,8"><CheckBox Content="叠加原重构" IsChecked="{Binding CompareOriginal}" IsEnabled="{Binding CanCompareOriginal}" Margin="0,0,18,0"/><TextBlock Text="{Binding SelectedModeLabel}" VerticalAlignment="Center"/></WrapPanel>
+   <WrapPanel Margin="0,0,0,8"><CheckBox x:Name="OriginalComparisonToggle" Content="叠加原重构" IsChecked="{Binding CompareOriginal}" IsEnabled="{Binding CanCompareOriginal}" Margin="0,0,18,0"/><TextBlock Text="{Binding SelectedModeLabel}" VerticalAlignment="Center"/></WrapPanel>
   </StackPanel>
   <ScrollViewer x:Name="PlotViewport" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <ItemsControl x:Name="PlotCards" ItemsSource="{Binding Cards}">

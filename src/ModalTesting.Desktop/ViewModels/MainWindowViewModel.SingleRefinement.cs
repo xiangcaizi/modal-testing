@@ -14,7 +14,7 @@ public sealed partial class MainWindowViewModel
     private string singleNoiseUnavailable = "先提交重构。";
     private RefinementReviewRow? singleReviewSelection;
     private bool showSingleRefinementComparison;
-    public bool ShowSingleRefinementComparison { get => showSingleRefinementComparison; set { if (!IsBusy && Set(ref showSingleRefinementComparison, value)) RefreshAnalysisState(); } }
+    public bool ShowSingleRefinementComparison { get => showSingleRefinementComparison; set { if (Set(ref showSingleRefinementComparison, value)) RefreshAnalysisState(); } }
     public string SingleAdoptionStatus => AdvancedModal is not { } r ? "尚无计算结果。" :
         $"当前使用：{r.ResultOrigin}。" + (r.Refinement is not null && !r.CanAdoptRefinement ? "精修需复核。" : "");
     public string SingleAdoptionDetail => AdvancedModal?.Refinement is { } r ? string.Join("；",r.Review.Poles.Select(p=>p.Reason).Distinct()) : "尚未计算精修。";
