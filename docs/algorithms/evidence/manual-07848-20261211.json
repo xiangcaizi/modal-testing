@@ -1,0 +1,180 @@
+{
+  "status": "passed",
+  "version": "0.78.48",
+  "date": "2026-12-11",
+  "applicationCommit": "8dc176208095f05a91e3ac1dd55d7e9c672dda6f",
+  "applicationSourceMatchesReleaseTag": true,
+  "scope": "Manual content, actual offscreen WPF screenshots, generated teaching data, verification and download documentation; no application behavior changes.",
+  "build": {
+    "configuration": "Release",
+    "warnings": 0,
+    "errors": 0,
+    "log": "artifacts/manual-07848-build.log"
+  },
+  "generation": {
+    "report": "artifacts/user-manual/0.78.48-release/verification.json",
+    "hardwareCalls": 0,
+    "bindingErrors": [],
+    "mainExercises": [
+      "dual-tone signal processing",
+      "three impacts to H1 and single-FRF modes",
+      "single-reference common real modes",
+      "two-reference 2x2 matrix real modes"
+    ],
+    "relocatedProjects": [
+      "参考结果\\01-后处理完成.mtproj",
+      "参考结果\\02-单条模态完成.mtproj",
+      "参考结果\\03-共同模态完成.mtproj",
+      "参考结果\\04-双参考实模态完成.mtproj",
+      "练习数据\\03-频响已准备.mtproj",
+      "练习数据\\04-双参考频响已准备.mtproj"
+    ],
+    "rawUnchanged": true,
+    "navigation": {
+      "PeakHz": 120,
+      "OverloadCount": 3,
+      "FirstOverloadSample": 4096,
+      "FirstOverloadSeconds": 2,
+      "Volts": 10,
+      "RawUnchanged": true
+    },
+    "channelDraftChecks": [
+      "Invalid name locates field and shows current error.",
+      "Correcting name clears stale error.",
+      "Catalog target channel selection and sensor move validate without applying to any user project."
+    ]
+  },
+  "document": {
+    "status": "passed",
+    "pages": 57,
+    "screenshots": 53,
+    "portableProjects": 6,
+    "peakAndOverloadNavigation": true,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true
+  },
+  "html": {
+    "status": "passed",
+    "pages": 57,
+    "errors": [],
+    "imageViewer": true,
+    "escape": true,
+    "compactNoOverflow": true
+  },
+  "visual": {
+    "status": "passed",
+    "version": "0.78.48",
+    "date": "2026-12-11",
+    "renderer": "Poppler pdftoppm -scale-to 1600 -png",
+    "pagesReviewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "enlargedPageReview": [
+      7,
+      11,
+      12,
+      51,
+      53
+    ],
+    "corrections": [
+      "Matched numbered highlights to steps on quality-check and overload-location pages."
+    ],
+    "pdfSha256": "c3897b45c0e543c5b8b6dfaf571983395306537242f73a92eebd8cf738be1c81",
+    "htmlDesktopAndCompactReviewed": true,
+    "issuesRemaining": []
+  },
+  "newIllustratedSteps": [
+    "Frequency peak to spectrum",
+    "Overload quality check",
+    "First overload raw sample",
+    "Channel field correction",
+    "Sensor catalog target channel"
+  ],
+  "release": {
+    "status": "published",
+    "release": "https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.48",
+    "releaseId": 477829691,
+    "softwareTagUnchanged": "8dc176208095f05a91e3ac1dd55d7e9c672dda6f",
+    "existingAssetsUnchanged": true,
+    "anonymousDownloadHashesVerified": true,
+    "assets": [
+      {
+        "id": 864486956,
+        "name": "ModalTesting-0.78.48-UserGuide-and-Examples.zip",
+        "size": 38355289,
+        "digest": "sha256:70cfadb07b131b9db56b1abcf691cbeb2c69ea6d662f3e39c3f7a94342790ab2",
+        "browser_download_url": "https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.48/ModalTesting-0.78.48-UserGuide-and-Examples.zip"
+      },
+      {
+        "id": 864487446,
+        "name": "SHA256SUMS-manual-0.78.48.txt",
+        "size": 115,
+        "digest": "sha256:8707589cedf73c814d530e9e0e763a5fa9665abd2363f1f3e1b860fbadecc605",
+        "browser_download_url": "https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.48/SHA256SUMS-manual-0.78.48.txt"
+      }
+    ]
+  },
+  "limitations": [
+    "All practice records are generated and marked non-measured.",
+    "Hardware pages show inactive configuration examples; no real device acceptance test was performed.",
+    "No real user records, active windows or system clipboard were used."
+  ]
+}

@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.78.34-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.78.34-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.78.48-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.78.48-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -75,6 +75,7 @@ internal static partial class Program
             ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 0;
             vm.SignalCurve = vm.SignalCurves.Last(); await Shot("06-psd");
             ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 2; await Shot("07-signal-quality");
+            var navigation = await BuildManualSignalNavigation(vm, analysis, cases, answers, Shot);
 
             vm.NewProject(); await vm.OpenSignalAsync(impacts); vm.SelectedTab = 10;
             vm.SelectedSignalChannel = 0; vm.SignalStartSeconds = "0"; vm.SignalEndSeconds = "22"; vm.SignalSegmentLength = "8192";
@@ -237,6 +238,22 @@ internal static partial class Program
                 await Capture(dialog.Window, "29-channel-settings");
                 ((FrameworkElement)dialog.Window.FindName("SensitivityValue")).BringIntoView();
                 await Capture(dialog.Window, "30-sensor-settings");
+                var name = (TextBox)dialog.Window.FindName("ChannelName"); var originalName = editor.SelectedChannel.Name;
+                name.Text = ""; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                ((Button)dialog.Window.FindName("ApplyButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Capture(dialog.Window, "29b-channel-error");
+                Require(editor.SelectedChannel.HasErrors && ((TextBlock)dialog.Window.FindName("ValidationMessage")).Text.Length > 0, "Missing channel error guidance");
+                name.Text = originalName; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(!editor.SelectedChannel.HasErrors && ((TextBlock)dialog.Window.FindName("ValidationMessage")).Text.Length == 0, "Corrected channel retained error");
+                ((TabControl)dialog.Window.FindName("DetailTabs")).SelectedIndex = 1;
+                ((ComboBox)dialog.Window.FindName("CatalogChannelSelector")).SelectedIndex = 1;
+                ((ComboBox)dialog.Window.FindName("SensorCatalogSelector")).SelectedIndex = 0;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(editor.SelectedChannel == editor.Channels[1] && editor.CanMoveSensor, "Catalog target unavailable");
+                await Capture(dialog.Window, "30b-sensor-catalog");
+                ((Button)dialog.Window.FindName("MoveCatalogSensor")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Require(!editor.Channels[0].Calibration.UsesSensitivity && editor.Channels[1].Calibration.UsesSensitivity, "Sensor was not moved to selected target");
+                editor.Snapshot(); editor.SnapshotCatalog(); // Validate the isolated draft without applying it to the user's project.
             }
             Require(hardware.Calls == 0, "Hardware was used.");
             Require(hashes.All(p => p.Value == Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(p.Key)))), "Practice raw data changed.");
@@ -266,7 +283,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.34", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.48", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -325,7 +342,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.34-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.48-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.argv[2] || 'playwright');
-const base = path.resolve('artifacts/user-manual/0.78.34-release');
-const guide = path.join(base, 'ModalTesting-0.78.34-操作手册与练习', '开始阅读.html');
+const base = path.resolve('artifacts/user-manual/0.78.48-release');
+const guide = path.join(base, 'ModalTesting-0.78.48-操作手册与练习', '开始阅读.html');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
@@ -12,7 +12,8 @@ const guide = path.join(base, 'ModalTesting-0.78.34-操作手册与练习', '开
     const errors = []; page.on('pageerror', e => errors.push(String(e)));
     await page.goto(pathToFileURL(guide).href);
     const count = await page.locator('section[id^=p]').count();
-    if (count !== 52) throw new Error('Incomplete HTML guide: ' + count);
+    const expected = JSON.parse(fs.readFileSync(path.join(base, 'page-manifest.json'), 'utf8')).length;
+    if (count !== expected) throw new Error('Incomplete HTML guide: ' + count);
     await page.locator('nav a[href="#p18"]').click();
     await page.locator('#p18 .image-button').click();
     if (!await page.locator('#viewer').evaluate(e => e.open)) throw new Error('Screenshot viewer did not open');
