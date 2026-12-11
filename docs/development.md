@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.39 的 `SignalChannelSetupDraft.Errors` 对原始电压跳过不参与快照的传感器名称、分量、型号和序列号；通道字段与硬件校验仍执行，草稿本身不被改写，切回传感器模式时重新检查。`SignalTypeSwitchWorkflowTests` 使用实际下拉框覆盖四类隐藏错误、保存重开、已有档案重绑、四类通道／硬件错误和其他活动轴的身份错误；`OfflineValidation --signal-type-switch` 使用隔离设备替身，在 1200×820／760×600 下检查切换、AC／IEPE 保留、原始电压及重绑保存重开，全程不启动采集。完整集成回归继续覆盖单条／共同原重构、精修切换、移除、保存重开和表格／导出，不修改计算模型或格式。
+
 0.78.38 的 `SignalSetupWindow` 补齐测点、型号、序列号的错误定位映射，使用 Loaded 阶段等待页签内容可见后聚焦；排队操作检查窗口、通道、页签及当前问题，关闭时取消。滚动范围包含标签、输入和行内错误。文本字段共用 `ChannelFieldErrors`，错误字典提供字段名及具体原因，移除传感器末尾重复的整通道汇总。`SignalSetupErrorFocusWorkflowTests` 覆盖七类字段的宽窄布局、其他通道／档案页入口、修正和保存重开，以及四种后续操作保护；`OfflineValidation --device-setup-consistency` 调用 `ValidateChannelErrorFocus`，不替软件补做滚动或聚焦，直接检查应用后的焦点和可见区域。完整集成回归继续覆盖单条／共同原重构、可用精修、切换、移除、保存重开、表格及导出；不操作真实设备或用户窗口。
 
 0.78.37 的 `SignalSetupWindow` 在应用校验失败后利用编辑器完成校验时发布的 `ValidationSummary`，更新第一个未解决问题；全部有效时清除该提示，关闭窗口时解除订阅。其他操作异常不按字段校验自动清除。只读总览及档案目标通道的字段绑定不参与输入错误装饰，行状态及可编辑控件校验继续保留。`SignalSetupFeedbackWorkflowTests` 操作真实输入框检查名称、重复输入、灵敏度、跨通道剩余问题、取消及保存重开；`TransferResponseSelectionWorkflowTests` 补充 H1 响应选择器重算、恢复与减少通道的检查。`OfflineValidation --device-setup-consistency` 额外检查耦合失败后的实际应用提示及 1200×820／760×600 布局；旧 `--signal-setup` 检查不再手动清空提示来掩盖残留。完整集成回归继续覆盖单条／共同原重构、可用精修、切换、移除、保存重开、表格和导出，图解步骤不变。

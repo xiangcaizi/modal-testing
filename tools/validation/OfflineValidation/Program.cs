@@ -60,6 +60,8 @@ internal static partial class Program
                 { await ValidateCaptureAutomaticStop(); app.Shutdown(0); return; }
                 if (args.Contains("--device-setup-consistency"))
                 { await ValidateDeviceSetupConsistency(); app.Shutdown(0); return; }
+                if (args.Contains("--signal-type-switch"))
+                { await ValidateSignalTypeSwitch(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))

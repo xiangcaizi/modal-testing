@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.39",
+  "status": "passed",
+  "baselineCommit": "c7822ed74d5d6aa46dceb13a419bff44f09dc3a6",
+  "fix": "Do not let hidden sensor name, component, model or serial errors block a raw-voltage configuration whose snapshot contains no sensor. Validate these retained fields again on returning to sensor mode.",
+  "reproduction": {
+    "log": "artifacts/signal-type-before.log",
+    "failed": 4,
+    "passed": 0,
+    "scope": "Actual offscreen WPF signal-type selector: each invalid sensor text field still blocked voltage after becoming hidden."
+  },
+  "regression": {
+    "newCases": 9,
+    "targeted": { "log": "artifacts/signal-type-fixed.log", "passed": 8, "failed": 0 },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/signal-type-full.log",
+    "trx": "artifacts/signal-type-results/admin_DESKTOP-7H4S4T8_2026-12-11_09_36_12_net10.0.trx",
+    "passed": 1072,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Four hidden sensor text errors, actual selector changes, inline errors and footer feedback, retained text on return, unapplied draft protection, voltage save/reopen and saved-catalog rebinding.",
+      "Channel name, point, duplicate physical input and unsupported excitation remain invalid in voltage mode.",
+      "An invalid shared sensor identity on another active axis continues to block application.",
+      "Existing single/common original reconstruction, available refinements, switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/signal-type-ui-final-build.log",
+    "runLog": "artifacts/signal-type-ui-final.log",
+    "report": "artifacts/validation/signal-type-switch/20261211-013725/report.json",
+    "screenshots": 8,
+    "screenshotsVisuallyReviewed": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "stages": ["invalid-sensor", "voltage-ready", "sensor-draft-returned", "catalog-restored"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "fixtureOpenCalls": 0,
+    "systemClipboardModified": false,
+    "voltageSavedAndReopened": true,
+    "catalogReboundAndReopened": true,
+    "channelConditioningPreserved": true,
+    "method": "Actual offscreen controls with an isolated device-capability fixture. Invalid captures press Apply after resizing and use the application's error navigation; valid captures scroll the field into view. The initial capture helper's manual scroll on errors was corrected before the final run."
+  },
+  "scopeLimits": [
+    "Only generated isolated projects and offscreen windows; no real hardware, measured files, user windows, system mouse, keyboard input or clipboard were operated.",
+    "No solver, physical-parameter semantics, export format or project schema change. Other unit-test projects were not rerun for this desktop validation change.",
+    "Retention applies to the four sensor text fields. Existing sensitivity and unit reset behavior on signal-type changes is unchanged.",
+    "Catalog rebinding checks use an already-saved sensor; this change does not introduce retention of unsaved sensor catalog entries."
+  ],
+  "manual": "The 0.78.34 illustrated manual's operation sequence remains applicable. The 0.78.39 release note describes validation matching the selected signal type."
+}

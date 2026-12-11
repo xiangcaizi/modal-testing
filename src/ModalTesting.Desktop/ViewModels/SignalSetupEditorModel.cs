@@ -261,6 +261,9 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
             (nameof(Component), Component, Calibration.UsesSensitivity, "分量 / 轴"),
             (nameof(SensorModel), SensorModel, false, "型号"), (nameof(SensorSerial), SensorSerial, false, "序列号") })
         {
+            // A voltage snapshot has no sensor metadata; keep its hidden draft for a possible return,
+            // but validate only fields that participate in the current configuration.
+            if (!Calibration.UsesSensitivity && property is nameof(SensorName) or nameof(Component) or nameof(SensorModel) or nameof(SensorSerial)) continue;
             if (required && string.IsNullOrWhiteSpace(value)) result[property] = $"{label}不能为空。";
             else if (value.Length > 128) result[property] = $"{label}不能超过 128 字。";
             else if (value.Any(char.IsControl)) result[property] = $"{label}不能包含换行、制表符等控制字符。";
