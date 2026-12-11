@@ -108,8 +108,9 @@ public sealed class SignalSetupEditorModel : INotifyPropertyChanged
     }
     private void Remember(SignalChannelSetupDraft channel)
     {
-        // Preserve the last valid component before an explicit replacement/removal; incomplete edits never enter the catalog.
-        if (!channel.HasErrors && channel.TrySensor() is { } sensor) catalog = catalog.Merge([sensor]);
+        // Channel mapping/conditioning errors must not discard valid sensor edits when unbinding.
+        // Invalid sensor fields still cannot replace the saved component.
+        if (!channel.HasSensorErrors && channel.TrySensor() is { } sensor) catalog = catalog.Merge([sensor]);
     }
     private SignalSensorCatalog CurrentCatalog() => catalog.Merge(Channels.Select(c => c.TrySensor()).OfType<SignalSensorSnapshot>());
     public SignalSensorCatalog SnapshotCatalog() { _ = Snapshot(); return CurrentCatalog(); }
@@ -250,6 +251,7 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     public string ErrorSummary => string.Join(" ", Errors().Values.Distinct());
     public string RowState => HasErrors ? "需检查" : "有效";
     public bool HasErrors => Errors().Count != 0;
+    internal bool HasSensorErrors => Errors().Keys.Any(p => p is nameof(SensorName) or nameof(Component) or nameof(SensorModel) or nameof(SensorSerial) or nameof(Calibration));
     public string? FirstErrorProperty => Errors().Keys.FirstOrDefault();
     public IEnumerable GetErrors(string? propertyName) => string.IsNullOrEmpty(propertyName) ? Errors().Values : Errors().TryGetValue(propertyName, out var error) ? new[] { error } : Array.Empty<string>();
     private Dictionary<string, string> Errors()

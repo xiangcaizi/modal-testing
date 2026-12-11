@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.40",
+  "status": "passed",
+  "baselineCommit": "84da2164bd4fc80a1563f38f8a250684413887ab",
+  "fix": "Preserve valid sensor drafts before detach, removal or replacement even when unrelated channel fields are invalid. Use the existing sensor-field errors to prevent invalid drafts from overwriting the saved catalog.",
+  "reproduction": {
+    "log": "artifacts/sensor-retention-before.log",
+    "failed": 6,
+    "passed": 0,
+    "scope": "New and edited sensors with an empty channel name: detach, remove and replace lost the new component or reverted its calibration to the saved value."
+  },
+  "regression": {
+    "newCases": 14,
+    "targeted": { "log": "artifacts/sensor-retention-fixed.log", "passed": 14, "failed": 0 },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/sensor-retention-full.log",
+    "trx": "artifacts/sensor-retention-results/admin_DESKTOP-7H4S4T8_2026-12-11_09_48_22_net10.0.trx",
+    "passed": 1086,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual WPF name, detach and replace controls; model channel removal; six new/edited sensor scenarios, rebinding and save/reopen.",
+      "Unapplied sensor and channel drafts do not modify the project.",
+      "Invalid point, duplicate input and unsupported excitation still block application after detach while retaining valid sensor edits.",
+      "Invalid sensor name, axis, model, serial and sensitivity do not overwrite the existing catalog.",
+      "Existing single/common original reconstruction, refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/sensor-retention-ui-final-build.log",
+    "runLog": "artifacts/sensor-retention-ui-final.log",
+    "report": "artifacts/validation/sensor-retention/20261211-014926/report.json",
+    "screenshots": 8,
+    "screenshotsVisuallyReviewed": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "stages": ["edited-retained", "edited-rebound", "new-retained", "new-rebound"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "fixtureOpenCalls": 0,
+    "systemClipboardModified": false,
+    "detachedAndReboundSavedAndReopened": true,
+    "channelConditioningPreserved": true,
+    "method": "Actual offscreen controls and an isolated device-capability fixture. Rebound captures scroll to the sensitivity area for visual comparison; no production scrolling behavior was changed."
+  },
+  "scopeLimits": [
+    "Only generated isolated projects and offscreen windows; no real hardware, measured files, user windows, system mouse, keyboard input or clipboard were operated.",
+    "No solver, physical-parameter semantics, export format or project schema change. Other unit-test projects were not rerun for this desktop validation change.",
+    "Only currently valid sensor drafts are retained by these explicit operations. No new recovery of earlier valid states during incomplete sensor editing was introduced."
+  ],
+  "manual": "The 0.78.34 illustrated manual's operation sequence remains applicable; the 0.78.40 release note explains sensor retention independent of channel errors."
+}

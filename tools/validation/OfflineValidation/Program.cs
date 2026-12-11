@@ -62,6 +62,8 @@ internal static partial class Program
                 { await ValidateDeviceSetupConsistency(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-type-switch"))
                 { await ValidateSignalTypeSwitch(); app.Shutdown(0); return; }
+                if (args.Contains("--sensor-retention"))
+                { await ValidateSensorRetention(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-interaction"))
                 { await ValidateSignalTransferInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--single-frf"))
