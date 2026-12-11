@@ -15,8 +15,11 @@ public sealed partial class MainWindowViewModel
     private int signalPreviewGroupSize = 4;
     public IReadOnlyList<SignalChannelChoice> SignalPreviewGroups => Enumerable.Range(0, ((lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count) + signalPreviewGroupSize - 1) / signalPreviewGroupSize)
         .Select(i => new SignalChannelChoice(i, signalPreviewGroupSize == 1
-            ? $"预览 {i + 1} · {signalLiveChannelNames.ElementAtOrDefault(i) ?? SignalCaptureSetup.Channels.ElementAtOrDefault(i)?.Name}"
+            ? $"预览 {i + 1} · {SignalPreviewChannelName(i)}"
             : $"预览通道 {i * signalPreviewGroupSize + 1}—{Math.Min((i + 1) * signalPreviewGroupSize, lastCapturePreview?.Preview?.Channels.Count ?? SignalCaptureSetup.Channels.Count)}")).ToArray();
+    // Labels and channel count must describe the same context. An empty/failed attempt has no captured preview.
+    private string SignalPreviewChannelName(int index) => lastCapturePreview is null
+        ? SignalCaptureSetup.Channels[index].Name : signalLiveChannelNames.ElementAtOrDefault(index) ?? $"通道 {index + 1}";
     public void SetSignalPreviewHeight(double height)
     {
         if (!double.IsFinite(height) || height <= 0) return;

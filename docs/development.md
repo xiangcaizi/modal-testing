@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.42 的 `SignalPreviewChannelName` 与预览通道数量使用相同上下文：有 `lastCapturePreview` 时取采集名称，否则取当前 `SignalCaptureSetup`，不让零样本／失败启动残留的名称覆盖新配置。`CapturePreviewContextWorkflowTests` 覆盖零样本中断、启动前失败、已有波形、增减与改名、实际窗口缩放、选择同步、保存重开及原始文件哈希。`OfflineValidation --capture-preview-context` 使用隔离容量与设备替身检查实际主页面、宽窄窗口和重开；容量故障恢复后再验证保存，不访问真实设备或记录。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开和表格／导出。没有更改预览分组算法、采集或文件格式。
+
 0.78.41 的 `SignalSetupWindow.CatalogChannelSelector` 直接绑定既有 `Channels`／`SelectedChannel`，与设置页及总览共用目标，不新增选择状态。档案说明放在操作区之后，确保窄窗口优先显示目标、分量与绑定／移动按钮。`SensorTargetWorkflowTests` 覆盖宽窄窗口的两个选择入口、绑定／移动状态、被替换档案保留、耦合保持与保存重开；`OfflineValidation --sensor-target` 使用隔离设备替身和实际控件，检查四个核心控件均位于滚动视口内。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开及表格／导出。图解手册主体流程仍适用，新增入口补充在 `docs/user-guide/sensor-catalog.md`。
 
 0.78.40 的 `SignalSetupEditorModel.Remember` 按传感器字段及灵敏度的有效性保留档案，不再被通道名称、测点、输入或调理错误阻止。`HasSensorErrors` 从既有错误字典筛选，传感器字段错误及分量冲突继续阻止覆盖原档案；完整配置仍使用原有校验。`SensorRetentionWorkflowTests` 覆盖新建／修改传感器的解除绑定、移除通道、更换、重绑及保存重开，另核对通道配置错误继续有效、无效传感器不覆盖旧档案。`OfflineValidation --sensor-retention` 使用隔离设备替身检查实际控件与宽窄布局，全程不启动采集。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开及表格／导出。

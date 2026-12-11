@@ -58,6 +58,8 @@ internal static partial class Program
                 { await ValidateCaptureLifecycleFeedback(); app.Shutdown(0); return; }
                 if (args.Contains("--capture-automatic-stop"))
                 { await ValidateCaptureAutomaticStop(); app.Shutdown(0); return; }
+                if (args.Contains("--capture-preview-context"))
+                { await ValidateCapturePreviewContext(); app.Shutdown(0); return; }
                 if (args.Contains("--device-setup-consistency"))
                 { await ValidateDeviceSetupConsistency(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-type-switch"))

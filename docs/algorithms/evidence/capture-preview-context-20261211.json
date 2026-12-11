@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.42",
+  "status": "passed",
+  "baselineCommit": "82b6c14a664d5b95d3807a1a96a51224f9bcaaa4",
+  "fix": "Preview channel names now use the same context as the channel count: captured names when a waveform exists, otherwise current setup names. Empty or failed attempts no longer override renamed/reconfigured channels.",
+  "reproduction": {
+    "log": "artifacts/capture-preview-context-baseline.log",
+    "failed": 1,
+    "passed": 1,
+    "scope": "Zero-sample interrupted capture followed by renaming and reducing channels kept obsolete names. The populated-preview case, actual window resizing and group selection already passed."
+  },
+  "regression": {
+    "newCases": 3,
+    "targeted": { "log": "artifacts/capture-preview-context-final-targeted.log", "passed": 3, "failed": 0 },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/capture-preview-context-full.log",
+    "trx": "artifacts/capture-preview-context-results/admin_DESKTOP-7H4S4T8_2026-12-11_10_22_50_net10.0.trx",
+    "passed": 1093,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual WPF preview selector after zero-sample interruption, preflight failure, channel renaming and adding/removing channels.",
+      "Populated preview retains captured names and channels after future setup changes; real window resizing keeps group selection and displayed curves consistent.",
+      "Save/reopen clears the live preview and restores current setup labels; original generated records retain their SHA-256 hash.",
+      "Preflight failure makes zero fixture hardware opens.",
+      "Existing single/common original reconstruction, refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/capture-preview-context-ui-final-build.log",
+    "runLog": "artifacts/capture-preview-context-ui-final.log",
+    "report": "artifacts/validation/capture-preview-context/20261211-022253/report.json",
+    "screenshots": 6,
+    "screenshotsVisuallyReviewed": 6,
+    "windowSizes": ["1200x820", "760x600"],
+    "stages": ["preflight", "empty", "recorded"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "fixtureOpenCalls": 2,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "rawRecordsUnchanged": true,
+    "method": "Actual offscreen main windows with isolated generated streams and recoverable space-check failures; no NI device is opened."
+  },
+  "validationIterations": [
+    "The initial test forced a preview height inconsistent with the actual window. It was replaced by real window resizing before the baseline reproduction; no resize bug is claimed.",
+    "The first fixed test kept the injected space-query failure active during save. The shared test probe now explicitly recovers before persistence checks; the save rejection was expected behavior.",
+    "An initial validation-tool build error from comparing byte spans across await was corrected by awaiting the hash input before comparison. No desktop production build error was introduced."
+  ],
+  "scopeLimits": [
+    "Only generated isolated projects and offscreen windows; no real hardware, measured files, user windows, system mouse, keyboard input or clipboard were operated.",
+    "No capture, preview grouping, solver, physical-parameter semantics, export format or project schema change. Other unit-test projects were not rerun for this display-context change."
+  ],
+  "manual": "The 0.78.34 illustrated manual's main workflow remains applicable. Preview context is explained in docs/user-guide/continuous-signals.md; the previously added catalog target selector still uses the separate sensor-catalog instructions."
+}
