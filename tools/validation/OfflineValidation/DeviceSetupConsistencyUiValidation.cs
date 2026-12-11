@@ -73,11 +73,12 @@ internal static partial class Program
             Require(await vm.SaveProjectAsync(Path.Combine(output, "ac.mtproj")), vm.ErrorMessage);
             Require(await vm.OpenProjectAsync(Path.Combine(output, "ac.mtproj")), vm.ErrorMessage);
             Require(vm.SignalCaptureSetup.Channels.All(c => c.Input?.Coupling == InputCoupling.AC), "Reopening lost AC");
+            await ValidateChannelErrorFocus(output, screenshots);
             Require(errors.Messages.Count == 0, string.Join("\n", errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", RealHardwareCalls = 0,
                 BindingErrors = errors.Messages, Screenshots = screenshots, SystemClipboardModified = false,
-                FixtureOpenCalls = provider.OpenCalls, FixtureDisposeCalls = provider.DisposeCalls, ProjectReopened = true,
-                Scope = "Actual WPF main and channel windows; current, physical mapping, unsupported coupling, live apply feedback, correction and applied AC persistence" }, new JsonSerializerOptions { WriteIndented = true }));
+                FixtureOpenCalls = provider.OpenCalls, FixtureDisposeCalls = provider.DisposeCalls, ProjectReopened = true, ChannelErrorFocusChecked = true,
+                Scope = "Actual WPF main and channel windows; current, physical mapping, unsupported coupling, live apply feedback, error-field focus and visibility, correction and applied AC persistence" }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Device setup consistency UI passed: " + output);
 
             async Task MainCapture(string name)

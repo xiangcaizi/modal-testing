@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using ModalTesting.Core.Signals;
 using ModalTesting.Desktop.ViewModels;
 
@@ -9,11 +11,12 @@ public partial class SignalSetupWindow : Window
 {
     private readonly SignalSetupEditorModel editor;
     private bool showApplyValidation;
+    private DispatcherOperation? errorFocusOperation;
     public SignalSetupWindow(SignalSetupEditorModel editor)
     {
         InitializeComponent(); this.editor = editor; DataContext = editor;
         editor.PropertyChanged += Editor_PropertyChanged;
-        Closed += (_, _) => editor.PropertyChanged -= Editor_PropertyChanged;
+        Closed += (_, _) => { editor.PropertyChanged -= Editor_PropertyChanged; errorFocusOperation?.Abort(); };
     }
     public SignalSetup? Result { get; private set; }
     public SignalSensorCatalog? CatalogResult { get; private set; }
@@ -94,18 +97,49 @@ public partial class SignalSetupWindow : Window
             showApplyValidation = editor.Channels.Any(channel => channel.HasErrors);
             if (showApplyValidation) RefreshApplyValidation();
             ChannelGrid.ScrollIntoView(editor.SelectedChannel);
-            var control = editor.SelectedChannel.FirstErrorProperty switch
+            FocusInvalidField(editor.SelectedChannel);
+        }
+    }
+    private void FocusInvalidField(SignalChannelSetupDraft channel)
+    {
+        errorFocusOperation?.Abort();
+        var property = channel.FirstErrorProperty;
+        if (property is null) return;
+        // Tab content must be visible and rebound before it can accept focus.
+        errorFocusOperation = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            errorFocusOperation = null;
+            if (!IsLoaded || !ReferenceEquals(DataContext, editor) || !ReferenceEquals(editor.SelectedChannel, channel) ||
+                DetailTabs.SelectedIndex != 0 || channel.FirstErrorProperty != property) return;
+            DetailTabs.UpdateLayout();
+            var control = property switch
             {
                 nameof(SignalChannelSetupDraft.Name) => (FrameworkElement)ChannelName,
+                nameof(SignalChannelSetupDraft.Point) => ChannelPoint,
                 nameof(SignalChannelSetupDraft.PhysicalChannel) => PhysicalInput,
                 nameof(SignalChannelSetupDraft.Coupling) => InputCouplingSelector,
                 nameof(SignalChannelSetupDraft.ExcitationAmps) => ExcitationSelector,
                 nameof(SignalChannelSetupDraft.SensorName) => SensorName,
                 nameof(SignalChannelSetupDraft.Component) => ComponentName,
+                nameof(SignalChannelSetupDraft.SensorModel) => SensorModel,
+                nameof(SignalChannelSetupDraft.SensorSerial) => SensorSerial,
                 nameof(SignalChannelSetupDraft.Calibration) => SensitivityValue,
                 _ => ChannelName
             };
-            control.BringIntoView(); control.Focus();
-        }
+            control.Focus(); BringFieldIntoView(control);
+        }));
+    }
+    private static void BringFieldIntoView(FrameworkElement control)
+    {
+        // Include the field label and its inline error, not only the input border.
+        FrameworkElement host = control.Parent is Grid grid ? grid : control;
+        if (host.Parent is not Panel panel) { control.BringIntoView(); return; }
+        var index = panel.Children.IndexOf(host);
+        var bounds = host.TransformToAncestor(panel).TransformBounds(new Rect(host.RenderSize));
+        if (index > 0 && panel.Children[index - 1] is TextBlock label)
+            bounds.Union(label.TransformToAncestor(panel).TransformBounds(new Rect(label.RenderSize)));
+        if (index + 1 < panel.Children.Count && panel.Children[index + 1] is ItemsControl errors)
+            bounds.Union(errors.TransformToAncestor(panel).TransformBounds(new Rect(errors.RenderSize)));
+        panel.BringIntoView(bounds);
     }
 }

@@ -107,6 +107,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.35.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.36.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.37.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.38.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/channel-error-focus-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/channel-setup-feedback-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/modal-busy-reset-20261210.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/transfer-band-gesture-20261211.json') -Destination $evidencePath

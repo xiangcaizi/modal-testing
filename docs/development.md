@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.38 的 `SignalSetupWindow` 补齐测点、型号、序列号的错误定位映射，使用 Loaded 阶段等待页签内容可见后聚焦；排队操作检查窗口、通道、页签及当前问题，关闭时取消。滚动范围包含标签、输入和行内错误。文本字段共用 `ChannelFieldErrors`，错误字典提供字段名及具体原因，移除传感器末尾重复的整通道汇总。`SignalSetupErrorFocusWorkflowTests` 覆盖七类字段的宽窄布局、其他通道／档案页入口、修正和保存重开，以及四种后续操作保护；`OfflineValidation --device-setup-consistency` 调用 `ValidateChannelErrorFocus`，不替软件补做滚动或聚焦，直接检查应用后的焦点和可见区域。完整集成回归继续覆盖单条／共同原重构、可用精修、切换、移除、保存重开、表格及导出；不操作真实设备或用户窗口。
+
 0.78.37 的 `SignalSetupWindow` 在应用校验失败后利用编辑器完成校验时发布的 `ValidationSummary`，更新第一个未解决问题；全部有效时清除该提示，关闭窗口时解除订阅。其他操作异常不按字段校验自动清除。只读总览及档案目标通道的字段绑定不参与输入错误装饰，行状态及可编辑控件校验继续保留。`SignalSetupFeedbackWorkflowTests` 操作真实输入框检查名称、重复输入、灵敏度、跨通道剩余问题、取消及保存重开；`TransferResponseSelectionWorkflowTests` 补充 H1 响应选择器重算、恢复与减少通道的检查。`OfflineValidation --device-setup-consistency` 额外检查耦合失败后的实际应用提示及 1200×820／760×600 布局；旧 `--signal-setup` 检查不再手动清空提示来掩盖残留。完整集成回归继续覆盖单条／共同原重构、可用精修、切换、移除、保存重开、表格和导出，图解步骤不变。
 
 0.78.36 将 `SignalTransferView` 的频段框选绑定到开始时的编辑器与 PlotModel；上下文变化、进入忙碌、关闭框选、切换页签及卸载时取消，始终从原图移除临时矩形。鼠标释放时先结束手势，再提交频段，防止绑定同步重建后误用新图。四张图共用同一逻辑，正常正反向框选及单击行为不变。`TransferBandGestureWorkflowTests` 不使用系统鼠标，调用实际事件处理所用的坐标入口检查旧手势取消、重新框选和草稿恢复；`OfflineValidation --review-feedback` 额外通过实际曲线选择框检查宽窄布局与保存重开。其余单条／共同模态交互由完整集成回归覆盖；算法、文件格式与图解步骤不变，继续适用 0.78.34 手册。

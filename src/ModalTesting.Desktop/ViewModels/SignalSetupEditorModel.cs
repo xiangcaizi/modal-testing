@@ -255,8 +255,16 @@ public sealed class SignalChannelSetupDraft : INotifyPropertyChanged, INotifyDat
     private Dictionary<string, string> Errors()
     {
         var result = new Dictionary<string, string>(externalErrors);
-        foreach (var field in new[] { (nameof(Name), Name, true), (nameof(Point), Point, false), (nameof(SensorName), SensorName, Calibration.UsesSensitivity), (nameof(Component), Component, Calibration.UsesSensitivity), (nameof(SensorModel), SensorModel, false), (nameof(SensorSerial), SensorSerial, false) })
-            if (field.Item2.Length > 128 || field.Item2.Any(char.IsControl) || field.Item3 && string.IsNullOrWhiteSpace(field.Item2)) result[field.Item1] = "请填写有效内容（最多 128 字，不能含换行）。";
+        foreach (var (property, value, required, label) in new[] {
+            (nameof(Name), Name, true, "通道名称"), (nameof(Point), Point, false, "测点"),
+            (nameof(SensorName), SensorName, Calibration.UsesSensitivity, "传感器名称"),
+            (nameof(Component), Component, Calibration.UsesSensitivity, "分量 / 轴"),
+            (nameof(SensorModel), SensorModel, false, "型号"), (nameof(SensorSerial), SensorSerial, false, "序列号") })
+        {
+            if (required && string.IsNullOrWhiteSpace(value)) result[property] = $"{label}不能为空。";
+            else if (value.Length > 128) result[property] = $"{label}不能超过 128 字。";
+            else if (value.Any(char.IsControl)) result[property] = $"{label}不能包含换行、制表符等控制字符。";
+        }
         if (AvailableInputs.Count > 0 && !AvailableInputs.Contains(PhysicalChannel)) result[nameof(PhysicalChannel)] = "请选择当前数据源的物理输入。";
         if (Calibration.HasErrors) result[nameof(Calibration)] = string.Join(" ", Calibration.GetErrors(nameof(Calibration.SensitivityText)).Cast<string>());
         if (!VoltageInput.ValidExcitation(Coupling, ExcitationAmps)) result[nameof(Coupling)] = "启用 IEPE 时须选择 AC 耦合。";

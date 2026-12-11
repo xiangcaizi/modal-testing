@@ -3,7 +3,13 @@
     Title="通道与传感器" Width="1140" Height="820" MinWidth="600" MinHeight="560"
     WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13"
     Foreground="{DynamicResource InkBrush}" Background="{DynamicResource CanvasBrush}" UseLayoutRounding="True">
-    <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="ShowSensor" /></ResourceDictionary></Window.Resources>
+    <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml" /></ResourceDictionary.MergedDictionaries><BooleanToVisibilityConverter x:Key="ShowSensor" />
+        <Style x:Key="ChannelFieldErrors" TargetType="ItemsControl">
+            <Setter Property="ItemTemplate"><Setter.Value><DataTemplate>
+                <TextBlock Text="{Binding ErrorContent}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,4,0,0" />
+            </DataTemplate></Setter.Value></Setter>
+        </Style>
+    </ResourceDictionary></Window.Resources>
     <Grid Margin="20" Background="{StaticResource CanvasBrush}">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,16">
@@ -48,8 +54,8 @@
                 <ComboBox x:Name="PhysicalInput" ItemsSource="{Binding AvailableInputs}" SelectedItem="{Binding PhysicalChannel, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道物理输入" Margin="0,0,0,12" />
                 <ItemsControl ItemsSource="{Binding ElementName=PhysicalInput, Path=(Validation.Errors)}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding ErrorContent}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" /></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <StackPanel><TextBlock Text="通道名称 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ChannelName" MaxLength="128" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道名称" /></StackPanel>
-                    <StackPanel Grid.Column="2"><TextBlock Text="测点" Style="{StaticResource FieldLabel}" /><TextBox MaxLength="128" Text="{Binding Point, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道测点" /></StackPanel>
+                    <StackPanel><TextBlock Text="通道名称 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ChannelName" MaxLength="128" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道名称" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=ChannelName, Path=(Validation.Errors)}" /></StackPanel>
+                    <StackPanel Grid.Column="2"><TextBlock Text="测点" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ChannelPoint" MaxLength="128" Text="{Binding Point, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="通道测点" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=ChannelPoint, Path=(Validation.Errors)}" /></StackPanel>
                 </Grid>
                 <Grid Margin="0,12,0,20"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Text="方向" Style="{StaticResource FieldLabel}" /><ComboBox ItemsSource="{Binding Directions}" SelectedValue="{Binding Direction}" SelectedValuePath="Kind" DisplayMemberPath="Label" AutomationProperties.Name="测量方向" /></StackPanel>
@@ -69,14 +75,14 @@
                 <ComboBox x:Name="SensorTypeSelector" ItemsSource="{Binding Calibration.SensorTypes}" SelectedItem="{Binding Calibration.SensorType}" DisplayMemberPath="Label" AutomationProperties.Name="采集通道传感器类型" Margin="0,0,0,12" />
                 <StackPanel Visibility="{Binding Calibration.UsesSensitivity, Converter={StaticResource ShowSensor}}">
                     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <StackPanel><TextBlock Text="传感器名称 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SensorName" MaxLength="128" Text="{Binding SensorName, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器名称" /></StackPanel>
-                        <StackPanel Grid.Column="2"><TextBlock Text="分量 / 轴 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ComponentName" MaxLength="128" Text="{Binding Component, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器分量" /></StackPanel>
+                        <StackPanel><TextBlock Text="传感器名称 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SensorName" MaxLength="128" Text="{Binding SensorName, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器名称" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=SensorName, Path=(Validation.Errors)}" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="分量 / 轴 *" Style="{StaticResource FieldLabel}" /><TextBox x:Name="ComponentName" MaxLength="128" Text="{Binding Component, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器分量" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=ComponentName, Path=(Validation.Errors)}" /></StackPanel>
                     </Grid>
                     <Grid Margin="0,12,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <StackPanel><TextBlock Text="型号（可留空）" Style="{StaticResource FieldLabel}" /><TextBox MaxLength="128" Text="{Binding SensorModel, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器型号" /></StackPanel>
-                        <StackPanel Grid.Column="2"><TextBlock Text="序列号（可留空）" Style="{StaticResource FieldLabel}" /><TextBox MaxLength="128" Text="{Binding SensorSerial, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器序列号" /></StackPanel>
+                        <StackPanel><TextBlock Text="型号（可留空）" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SensorModel" MaxLength="128" Text="{Binding SensorModel, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器型号" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=SensorModel, Path=(Validation.Errors)}" /></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="序列号（可留空）" Style="{StaticResource FieldLabel}" /><TextBox x:Name="SensorSerial" MaxLength="128" Text="{Binding SensorSerial, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="传感器序列号" /><ItemsControl Style="{StaticResource ChannelFieldErrors}" ItemsSource="{Binding ElementName=SensorSerial, Path=(Validation.Errors)}" /></StackPanel>
                     </Grid>
-                    <StackPanel DataContext="{Binding Calibration}">
+                    <StackPanel DataContext="{Binding Calibration, ValidatesOnNotifyDataErrors=False}">
                         <TextBlock Text="灵敏度 * / 单位（证书值）" Style="{StaticResource FieldLabel}" />
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="SensitivityValue" MaxLength="512" Text="{Binding SensitivityText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" AutomationProperties.Name="采集传感器灵敏度" />
@@ -88,7 +94,6 @@
                     </StackPanel>
                     <WrapPanel><Button x:Name="ReplaceSensor" Content="新建 / 更换传感器" Click="ReplaceSensor_Click" HorizontalAlignment="Left" Style="{StaticResource QuietButton}" ToolTip="为此通道建立新的传感器身份，并清空名称、型号、序列号和灵敏度。取消窗口可放弃更改。" Margin="0,0,8,12" /><Button x:Name="DetachSensor" Content="解除绑定" Click="DetachSensor_Click" Margin="0,0,0,12" ToolTip="保留档案，当前通道恢复原始电压。" /></WrapPanel>
                 </StackPanel>
-                <TextBlock Text="{Binding ErrorSummary}" Foreground="{StaticResource WarningInkBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
                 <TextBlock Text="{Binding Calibration.Summary}" Style="{StaticResource Description}" Margin="0,0,0,12" />
                 <TextBlock Text="原始样本以 V 保存，灵敏度用于后处理换算。供电按通道单独选择；应用配置不会立即通电。外部调理器输出应关闭内部 IEPE。" Style="{StaticResource Description}" />
             </StackPanel>

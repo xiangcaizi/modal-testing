@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.38",
+  "status": "passed",
+  "baselineCommit": "ed67549c9525f0f97e1cc067988c7544c202650f",
+  "fixes": [
+    "Map point, sensor model and serial validation failures to the actual input instead of the channel-name field.",
+    "Wait until the settings tab is visible before focusing; discard pending navigation after a channel/tab change, correction or window close.",
+    "Scroll the field label, input and inline error into view together.",
+    "Identify invalid text fields and their specific cause; show errors beside the fields and remove the duplicate sensor-area summary.",
+    "Do not place an additional validation border around the entire calibration context panel."
+  ],
+  "reproduction": [
+    { "log": "artifacts/setup-focus-before.log", "failed": 3, "passed": 4,
+      "scope": "Actual offscreen WPF Apply button: point, model and serial errors focused the channel name." },
+    { "log": "artifacts/setup-focus-expanded.log", "failed": 14, "passed": 0,
+      "stage": "After adding the missing mappings and inline errors, before deferred focus and field-region scrolling.",
+      "scope": "Seven fields in wide catalog-tab and compact settings-tab cases; catalog focus remained on Apply, or the inline error remained outside the viewport." }
+  ],
+  "regression": {
+    "newCases": 18,
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/setup-focus-full.log",
+    "trx": "artifacts/setup-focus-results/admin_DESKTOP-7H4S4T8_2026-12-11_09_23_26_net10.0.trx",
+    "passed": 1063,
+    "failed": 0,
+    "skipped": 0,
+    "finalTargeted": { "log": "artifacts/setup-focus-final-targeted.log", "passed": 22, "failed": 0 },
+    "sequence": "The full suite passed. After the final XAML-only suppression of the calibration container border, the 22 relevant interaction cases and the complete device-setup UI validation passed again.",
+    "coverage": [
+      "Seven text/sensitivity fields across 1200x820 and 760x600 windows; another selected channel and catalog-tab entry.",
+      "Actual focused control, inline error visibility, corrected bindings, unapplied draft protection and save/reopen.",
+      "Pending focus cancellation after channel change, tab change, correction or window close.",
+      "Existing single/common original reconstruction, available refinements, switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/setup-focus-ui-final-build.log",
+    "report": "artifacts/validation/device-setup-consistency/20261211-012520/report.json",
+    "screenshots": 22,
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "visualReviews": [
+      { "directory": "artifacts/validation/device-setup-consistency/20261211-012328",
+        "files": ["field-error-Point-1200.png", "field-error-Point-760.png", "field-error-SensorModel-1200.png", "field-error-SensorModel-760.png", "field-error-SensorSerial-1200.png", "field-error-SensorSerial-760.png", "field-error-Sensitivity-1200.png", "field-error-Sensitivity-760.png", "field-corrected-1200.png", "field-corrected-760.png", "remaining-name-error-1200.png", "remaining-name-error-760.png"] },
+      { "directory": "artifacts/validation/device-setup-consistency/20261211-012520",
+        "files": ["field-error-Sensitivity-1200.png", "field-error-Sensitivity-760.png"],
+        "scope": "Rechecked the final removal of the calibration container border." }
+    ],
+    "method": "Tests inspect actual logical focus and viewport bounds after Apply; they do not focus or scroll the error target on behalf of the application."
+  },
+  "scopeLimits": [
+    "Only isolated generated projects and offscreen windows were used; no real hardware, measured files, user windows, system mouse, keyboard input or clipboard were operated.",
+    "No solver, physical-parameter semantics, export format or project schema change.",
+    "Other unit-test projects were not rerun for this desktop interaction change."
+  ],
+  "manual": "The operation sequence in the 0.78.34 illustrated manual remains applicable; the release note explains field-local errors and corrected navigation."
+}
