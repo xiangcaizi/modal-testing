@@ -47,7 +47,7 @@ internal static partial class Program
             await Draw(root, "missing-sensitivity", 660, 660);
             ((TextBox)dialog.FindName("SensitivityValue")).Text = "10";
             editor.Channels[0].Point = "P1"; editor.Channels[0].Role = SignalChannelRole.Reference;
-            ((TextBlock)dialog.FindName("ValidationMessage")).Text = "";
+            Require(((TextBlock)dialog.FindName("ValidationMessage")).Text.Length == 0, "Corrected sensitivity retained stale apply feedback.");
             await Draw(root, "force-configured", 660, 660);
             Require(((TextBox)dialog.FindName("SensitivityValue")).ActualWidth >= 180, "Sensitivity input clipped.");
             ((ComboBox)dialog.FindName("ChannelSelector")).SelectedIndex = 1;

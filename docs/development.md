@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.37 的 `SignalSetupWindow` 在应用校验失败后利用编辑器完成校验时发布的 `ValidationSummary`，更新第一个未解决问题；全部有效时清除该提示，关闭窗口时解除订阅。其他操作异常不按字段校验自动清除。只读总览及档案目标通道的字段绑定不参与输入错误装饰，行状态及可编辑控件校验继续保留。`SignalSetupFeedbackWorkflowTests` 操作真实输入框检查名称、重复输入、灵敏度、跨通道剩余问题、取消及保存重开；`TransferResponseSelectionWorkflowTests` 补充 H1 响应选择器重算、恢复与减少通道的检查。`OfflineValidation --device-setup-consistency` 额外检查耦合失败后的实际应用提示及 1200×820／760×600 布局；旧 `--signal-setup` 检查不再手动清空提示来掩盖残留。完整集成回归继续覆盖单条／共同原重构、可用精修、切换、移除、保存重开、表格和导出，图解步骤不变。
+
 0.78.36 将 `SignalTransferView` 的频段框选绑定到开始时的编辑器与 PlotModel；上下文变化、进入忙碌、关闭框选、切换页签及卸载时取消，始终从原图移除临时矩形。鼠标释放时先结束手势，再提交频段，防止绑定同步重建后误用新图。四张图共用同一逻辑，正常正反向框选及单击行为不变。`TransferBandGestureWorkflowTests` 不使用系统鼠标，调用实际事件处理所用的坐标入口检查旧手势取消、重新框选和草稿恢复；`OfflineValidation --review-feedback` 额外通过实际曲线选择框检查宽窄布局与保存重开。其余单条／共同模态交互由完整集成回归覆盖；算法、文件格式与图解步骤不变，继续适用 0.78.34 手册。
 
 0.78.35 移除单条 `ResetAnalysisZoomCommand` 和共同 `ResetCommonZoomCommand` 的忙碌限制；它们只恢复图表显示，不修改识别输入或计算结果，与 `ModalComparisonModel.ResetCommand` 及局部共同拟合一致。`ModalBusyPresentationWorkflowTests` 用取消导入时的挂起状态，覆盖八种原重构／精修组合的实际按钮、未完成设置、频率与纵轴恢复、联动窗口独立范围及 CSV／保存重开；空工程仍禁用重置。`ValidateModalPageZoom` 在 `--single-frf`／`--common-current` 两个既有离屏入口中，额外验证五种方法主页面忙碌时的 1200×820／760×600 布局和实际按钮点击。图解步骤不变，继续适用 0.78.34 手册。

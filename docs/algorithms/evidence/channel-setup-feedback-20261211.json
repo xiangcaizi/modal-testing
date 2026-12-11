@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.37",
+  "status": "passed",
+  "baselineCommit": "fd5c0e1014d7e079a72db32103388f2c6ce3cb31",
+  "fixes": [
+    "After a failed channel-setup application, show the current first unresolved problem and clear the message when all fields are valid.",
+    "Use a channel number when an invalid empty name cannot identify the channel; stop observing the draft when the window closes.",
+    "Keep error borders on editable controls, not on read-only channel names, physical inputs, points or the sensor-catalog target label."
+  ],
+  "reproduction": [
+    { "log": "artifacts/setup-feedback-before.log", "failed": 3, "passed": 0,
+      "scope": "Name, duplicate physical input and sensitivity corrections retained the old application error." },
+    { "log": "artifacts/setup-readonly-before.log", "failed": 2, "passed": 1,
+      "scope": "After fixing stale feedback, invalid name and physical input still placed red edit adorners on read-only overview text." }
+  ],
+  "regression": {
+    "newCases": 6,
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/setup-feedback-final.log",
+    "trx": "artifacts/setup-feedback-final-results/admin_DESKTOP-7H4S4T8_2026-12-11_09_04_05_net10.0.trx",
+    "passed": 1045,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual WPF name, physical-input and sensitivity controls; first issue corrected with a second channel still invalid; all issues corrected; save/reopen.",
+      "Closing an invalid channel window does not apply the draft or leave feedback subscriptions active.",
+      "H1 response selector after repeated publication, draft restoration and removal of a response; model, selection and bindings agree.",
+      "Existing single/common original reconstruction, available refinements, switching, removal, save/reopen, tables and exports."
+    ],
+    "firstFullRun": { "log": "artifacts/setup-feedback-full.log", "passed": 1045, "failed": 0 },
+    "nonReproduced": "The H1 response-selector cases passed before production edits; no selector fix is claimed."
+  },
+  "ui": {
+    "buildLog": "artifacts/setup-feedback-ui-build-complete.log",
+    "report": "artifacts/validation/device-setup-consistency/20261211-010408/report.json",
+    "sizes": ["1200x820", "760x600"],
+    "screenshots": 12,
+    "reviewedChangedScreenshots": [
+      "unsupported-coupling-visible-1200.png", "unsupported-coupling-visible-760.png",
+      "remaining-name-error-1200.png", "remaining-name-error-760.png",
+      "coupling-corrected-1200.png", "coupling-corrected-760.png"
+    ],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "systemMouseUsed": false,
+    "legacySensorRenderReport": "artifacts/validation/signal-setup/20261211-005947/report.json",
+    "legacyReviewedScreenshots": ["missing-sensitivity.png", "force-configured.png"],
+    "legacyCheck": "The existing sensitivity rendering check now asserts that the real window clears feedback instead of manually clearing it.",
+    "intermediateNote": "The first extended device UI assertion incorrectly expected literal DC in the editor's generic coupling error. Corrected the assertion to the actual coupling message; both subsequent runs passed."
+  },
+  "scopeLimits": [
+    "No real hardware, user windows, measured files, system mouse or system clipboard were operated.",
+    "No numerical algorithm, physical-parameter semantics, export format or project schema change.",
+    "Other unit-test projects were not rerun for this desktop-only change."
+  ],
+  "manual": "0.78.34 illustrated manual remains applicable; the release note describes corrected feedback and read-only error presentation."
+}

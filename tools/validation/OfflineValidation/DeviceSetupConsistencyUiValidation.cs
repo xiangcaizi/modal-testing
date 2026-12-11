@@ -51,9 +51,19 @@ internal static partial class Program
                 Require(coupling.SelectedItem is InputCoupling.DC && Validation.GetHasError(coupling), "Saved unsupported coupling was blank or unmarked");
                 Require(!Validation.GetHasError((ComboBox)dialog.FindName("ChannelSelector")) && !Validation.GetHasError((DataGrid)dialog.FindName("ChannelGrid")), "Channel selection incorrectly marked invalid");
                 Require(!Descendants((DataGrid)dialog.FindName("ChannelGrid")).Any(element => Validation.GetHasError(element) && Validation.GetErrorTemplate(element) is not null), "Read-only overview has misleading field error adorners");
+                var feedback = (TextBlock)dialog.FindName("ValidationMessage");
+                ((Button)dialog.FindName("ApplyButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Idle();
+                Require(feedback.Text.Contains("耦合方式"), "Apply did not identify unsupported coupling");
                 await Capture(dialog, "unsupported-coupling-visible", (FrameworkElement)dialog.FindName("CouplingField"));
+                var channelName = edit.SelectedChannel.Name; edit.SelectedChannel.Name = "";
                 coupling.SelectedItem = InputCoupling.AC; await Idle();
                 Require(!Validation.GetHasError(coupling), "Coupling correction retained an error");
+                Require(feedback.Text.StartsWith("通道 2：") && !feedback.Text.Contains("耦合方式"), "Apply feedback retained the resolved coupling error");
+                Require(Validation.GetHasError((TextBox)dialog.FindName("ChannelName")), "Invalid name lost its editable-field marker");
+                Require(!Descendants((DataGrid)dialog.FindName("ChannelGrid")).Any(element => Validation.GetHasError(element) && Validation.GetErrorTemplate(element) is not null), "Read-only text has misleading field error adorners");
+                await Capture(dialog, "remaining-name-error", feedback);
+                ((TextBox)dialog.FindName("ChannelName")).Text = channelName; await Idle();
+                Require(feedback.Text.Length == 0 && edit.Channels.All(c => !c.HasErrors), "Corrected channel retained stale apply feedback");
                 await Capture(dialog, "coupling-corrected", coupling); vm.ApplySignalSetup(edit.Snapshot());
             }
             finally { dialog.Close(); }
@@ -67,7 +77,7 @@ internal static partial class Program
             await File.WriteAllTextAsync(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { Status = "passed", RealHardwareCalls = 0,
                 BindingErrors = errors.Messages, Screenshots = screenshots, SystemClipboardModified = false,
                 FixtureOpenCalls = provider.OpenCalls, FixtureDisposeCalls = provider.DisposeCalls, ProjectReopened = true,
-                Scope = "Actual WPF main and channel windows; current, physical mapping, unsupported coupling, correction and applied AC persistence" }, new JsonSerializerOptions { WriteIndented = true }));
+                Scope = "Actual WPF main and channel windows; current, physical mapping, unsupported coupling, live apply feedback, correction and applied AC persistence" }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Device setup consistency UI passed: " + output);
 
             async Task MainCapture(string name)

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using ModalTesting.Core.Signals;
 using ModalTesting.Desktop.ViewModels;
@@ -6,9 +7,30 @@ namespace ModalTesting.Desktop.Views;
 
 public partial class SignalSetupWindow : Window
 {
-    public SignalSetupWindow(SignalSetupEditorModel editor) { InitializeComponent(); DataContext = editor; }
+    private readonly SignalSetupEditorModel editor;
+    private bool showApplyValidation;
+    public SignalSetupWindow(SignalSetupEditorModel editor)
+    {
+        InitializeComponent(); this.editor = editor; DataContext = editor;
+        editor.PropertyChanged += Editor_PropertyChanged;
+        Closed += (_, _) => editor.PropertyChanged -= Editor_PropertyChanged;
+    }
     public SignalSetup? Result { get; private set; }
     public SignalSensorCatalog? CatalogResult { get; private set; }
+    private void Editor_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // Refresh has finished validating every channel before publishing this summary.
+        if (showApplyValidation && e.PropertyName == nameof(SignalSetupEditorModel.ValidationSummary))
+            RefreshApplyValidation();
+    }
+    private void RefreshApplyValidation()
+    {
+        var invalid = editor.Channels.FirstOrDefault(channel => channel.HasErrors);
+        showApplyValidation = invalid is not null;
+        if (invalid is null) { ValidationMessage.Text = ""; return; }
+        var name = string.IsNullOrWhiteSpace(invalid.Name) ? $"通道 {editor.Channels.IndexOf(invalid) + 1}" : invalid.Name;
+        ValidationMessage.Text = $"{name}：{invalid.ErrorSummary}";
+    }
     private void ChannelGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     { EnsureSelectedRowVisible(); }
     private void EnsureSelectedRowVisible() => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
@@ -41,6 +63,7 @@ public partial class SignalSetupWindow : Window
     private void AddComponent_Click(object sender, RoutedEventArgs e) => RunEdit(() => ((SignalSetupEditorModel)DataContext).AddSensorComponent());
     private void RunEdit(Action action)
     {
+        showApplyValidation = false;
         try { action(); ValidationMessage.Text = ""; DetailTabs.SelectedIndex = 0; }
         catch (Exception error) when (error is ArgumentException or OverflowException) { ValidationMessage.Text = error.Message; }
     }
@@ -68,6 +91,8 @@ public partial class SignalSetupWindow : Window
         catch (Exception error) when (error is ArgumentException or OverflowException)
         {
             ValidationMessage.Text = error.Message; DetailTabs.SelectedIndex = 0;
+            showApplyValidation = editor.Channels.Any(channel => channel.HasErrors);
+            if (showApplyValidation) RefreshApplyValidation();
             ChannelGrid.ScrollIntoView(editor.SelectedChannel);
             var control = editor.SelectedChannel.FirstErrorProperty switch
             {
