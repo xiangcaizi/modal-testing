@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.41 的 `SignalSetupWindow.CatalogChannelSelector` 直接绑定既有 `Channels`／`SelectedChannel`，与设置页及总览共用目标，不新增选择状态。档案说明放在操作区之后，确保窄窗口优先显示目标、分量与绑定／移动按钮。`SensorTargetWorkflowTests` 覆盖宽窄窗口的两个选择入口、绑定／移动状态、被替换档案保留、耦合保持与保存重开；`OfflineValidation --sensor-target` 使用隔离设备替身和实际控件，检查四个核心控件均位于滚动视口内。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开及表格／导出。图解手册主体流程仍适用，新增入口补充在 `docs/user-guide/sensor-catalog.md`。
+
 0.78.40 的 `SignalSetupEditorModel.Remember` 按传感器字段及灵敏度的有效性保留档案，不再被通道名称、测点、输入或调理错误阻止。`HasSensorErrors` 从既有错误字典筛选，传感器字段错误及分量冲突继续阻止覆盖原档案；完整配置仍使用原有校验。`SensorRetentionWorkflowTests` 覆盖新建／修改传感器的解除绑定、移除通道、更换、重绑及保存重开，另核对通道配置错误继续有效、无效传感器不覆盖旧档案。`OfflineValidation --sensor-retention` 使用隔离设备替身检查实际控件与宽窄布局，全程不启动采集。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开及表格／导出。
 
 0.78.39 的 `SignalChannelSetupDraft.Errors` 对原始电压跳过不参与快照的传感器名称、分量、型号和序列号；通道字段与硬件校验仍执行，草稿本身不被改写，切回传感器模式时重新检查。`SignalTypeSwitchWorkflowTests` 使用实际下拉框覆盖四类隐藏错误、保存重开、已有档案重绑、四类通道／硬件错误和其他活动轴的身份错误；`OfflineValidation --signal-type-switch` 使用隔离设备替身，在 1200×820／760×600 下检查切换、AC／IEPE 保留、原始电压及重绑保存重开，全程不启动采集。完整集成回归继续覆盖单条／共同原重构、精修切换、移除、保存重开和表格／导出，不修改计算模型或格式。

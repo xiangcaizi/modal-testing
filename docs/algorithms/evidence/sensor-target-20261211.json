@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.41",
+  "status": "passed",
+  "baselineCommit": "7f8c78e98521ec93d59fec7af032837d54de0b74",
+  "inspection": "The catalog tab displayed a read-only target name. Wide windows could select another channel in the overview, while compact windows hid that overview and required a round trip to the settings tab.",
+  "changes": [
+    "Bind a catalog target selector to the existing Channels and SelectedChannel shared by the settings selector and overview; do not add separate binding state.",
+    "Place catalog notes after the primary workflow so the two selectors and binding/moving buttons remain fully visible at the tested compact size.",
+    "Update sensor-catalog instructions for the direct target selector, device-derived range/coupling/IEPE choices and shared continuous/live-impact setup."
+  ],
+  "regression": {
+    "newCases": 4,
+    "targeted": { "log": "artifacts/sensor-target-targeted.log", "passed": 4, "failed": 0 },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/sensor-target-full.log",
+    "trx": "artifacts/sensor-target-results/admin_DESKTOP-7H4S4T8_2026-12-11_10_09_24_net10.0.trx",
+    "passed": 1090,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual WPF controls at 1200x820 and 760x600: target changes in both tabs, overview synchronization, retained sensor selection and binding/moving button state.",
+      "Binding or moving uses the selected channel, preserves channel conditioning and the displaced sensor, and does not apply drafts before explicit application.",
+      "Save/reopen preserves the resulting setup and catalog.",
+      "Existing single/common original reconstruction, refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/sensor-target-ui-final-build.log",
+    "runLog": "artifacts/sensor-target-ui-final.log",
+    "report": "artifacts/validation/sensor-target/20261211-020926/report.json",
+    "screenshots": 8,
+    "screenshotsVisuallyReviewed": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "stages": ["bind-target", "bind-completed", "move-target", "move-completed"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "fixtureOpenCalls": 0,
+    "systemClipboardModified": false,
+    "viewportChecks": "Both selectors and both action buttons must be fully inside the ScrollContentPresenter without helper scrolling.",
+    "iteration": "The first candidate with the new selector clipped the compact action row. It was corrected by moving catalog notes below the workflow; final viewport assertions and screenshots passed. This was an implementation iteration, not a claimed pre-existing released defect."
+  },
+  "scopeLimits": [
+    "Only generated isolated projects and offscreen windows; no real hardware, measured files, user windows, system mouse, keyboard input or clipboard were operated.",
+    "No new crash was reproduced in this round. The delivered changes address an interaction inconsistency and stale usage documentation.",
+    "No solver, physical-parameter semantics, export format or project schema change. Other unit-test projects were not rerun for this XAML interaction change."
+  ],
+  "manual": "The 0.78.34 illustrated manual's main workflow remains applicable; its screenshots do not include the new target selector. Updated steps are in docs/user-guide/sensor-catalog.md and the 0.78.41 release note."
+}

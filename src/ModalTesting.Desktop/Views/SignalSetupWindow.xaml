@@ -101,8 +101,8 @@
                 </ScrollViewer></TabItem>
                 <TabItem Header="传感器档案"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12">
                     <TextBlock Text="复用工程内传感器" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="{Binding CatalogSummary}" Style="{StaticResource Description}" Margin="0,0,0,16" />
-                    <TextBlock Text="目标通道" Style="{StaticResource FieldLabel}" /><TextBlock Text="{Binding SelectedChannel.Name, ValidatesOnNotifyDataErrors=False}" FontWeight="SemiBold" Margin="0,0,0,16" />
+                    <TextBlock Text="目标通道" Style="{StaticResource FieldLabel}" />
+                    <ComboBox x:Name="CatalogChannelSelector" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel, ValidatesOnNotifyDataErrors=False}" DisplayMemberPath="Name" AutomationProperties.Name="传感器档案目标通道" Margin="0,0,0,16" />
                     <TextBlock Text="传感器 / 分量" Style="{StaticResource FieldLabel}" />
                     <ComboBox x:Name="SensorCatalogSelector" ItemsSource="{Binding SensorChoices}" SelectedValuePath="ComponentId" SelectedValue="{Binding SelectedComponentId}" DisplayMemberPath="Label" AutomationProperties.Name="工程传感器档案" Margin="0,0,0,12" />
                     <TextBlock Text="{Binding CatalogSelectionDetails}" Style="{StaticResource Description}" Margin="0,0,0,16" />
@@ -111,6 +111,7 @@
                     <Button x:Name="AddSensorComponent" Content="新增同一传感器的分量…" Click="AddComponent_Click" IsEnabled="{Binding CanAddComponent}" HorizontalAlignment="Left" Margin="0,0,0,8" />
                     <TextBlock Text="例如三轴传感器：共用一个传感器身份，X / Y / Z 分量分别绑定三个通道；每个分量填写自己的灵敏度。" Style="{StaticResource Description}" Margin="0,0,0,20" />
                     <TextBlock Text="编辑名称、型号或序列号会同步到同一传感器的其他分量；修改灵敏度只更新当前分量的标定版本。点击下方“应用到后续采集”才提交本窗口更改。" Style="{StaticResource Description}" />
+                    <TextBlock Text="{Binding CatalogSummary}" Style="{StaticResource Description}" Margin="0,12,0,0" />
                 </StackPanel></ScrollViewer></TabItem>
             </TabControl>
         </Grid>
