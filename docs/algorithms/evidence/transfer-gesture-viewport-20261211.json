@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.46",
+  "status": "passed",
+  "baselineCommit": "9dbd71f2c3854685d258508000f515f86fd35d21",
+  "fixes": [
+    "H1, coherence, force PSD and response PSD selection cancels when the active chart axes or size changes. An unfinished drag no longer commits coordinates from different viewports.",
+    "Subscriptions exist only for an active gesture and are removed on completion or cancellation. The original accepted band and computed spectra are preserved; a new drag can be started normally."
+  ],
+  "reproduction": [
+    {
+      "log": "artifacts/transfer-gesture-viewport-baseline.log",
+      "failed": 12,
+      "passed": 17,
+      "scope": "Four charts retain their temporary selection after zoom, reset or window-width changes."
+    },
+    {
+      "log": "artifacts/transfer-gesture-viewport-range-baseline.log",
+      "failed": 12,
+      "passed": 17,
+      "scope": "Assertions were extended to release the stale gesture: the accepted 90-150 Hz band was incorrectly replaced, confirming an input change rather than only a residual drawing artifact."
+    }
+  ],
+  "regression": {
+    "newCases": 12,
+    "targeted": {
+      "log": "artifacts/transfer-gesture-viewport-targeted.log",
+      "passed": 63,
+      "failed": 0,
+      "scope": "TransferBandGesture, TransferBandFocus and SignalTimeGesture workflows."
+    },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/transfer-gesture-viewport-full.log",
+    "trx": "artifacts/transfer-gesture-viewport-results/admin_DESKTOP-7H4S4T8_2026-12-11_14_47_14_net10.0.trx",
+    "passed": 1141,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Four frequency charts: zoom, reset and resize cancellation, prior band retention, temporary annotation cleanup and result identity.",
+      "Existing context-switch cancellation, normal reverse selection, click without drag, draft restoration and frequency focus.",
+      "Time-waveform gesture consistency and compact layout regressions.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/transfer-gesture-viewport-ui-final-build.log",
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "runLog": "artifacts/transfer-gesture-viewport-ui-final.log",
+    "report": "artifacts/validation/transfer-gesture-viewport/20261211-064717/report.json",
+    "windowSizes": ["1200x820", "760x600"],
+    "cancellations": 24,
+    "screenshots": 10,
+    "screenshotsVisuallyReviewed": 10,
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "csvUnchanged": true,
+    "rawRecordUnchanged": true,
+    "method": "Actual offscreen main windows and four chart controls with generated synchronous signals. Calls use the same coordinate entry points as the mouse handlers without operating the system mouse. Each cancellation sequence is followed by a new valid reverse selection; saved sources remain read-only."
+  },
+  "validationIterations": [
+    "The initial UI run attempted selection after archiving, which intentionally opens a read-only source. The validator was corrected to select SignalRecord explicitly before editing. No application behavior was changed to satisfy that incorrect test setup.",
+    "The final UI run passed all 24 cancellation sequences, restart checks, save/reopen, CSV and original-record SHA-256 checks; all ten screenshots were visually reviewed."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, acquisition, export schema or project-format changes.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "These checks do not establish that the entire application is free of defects."
+  ]
+}

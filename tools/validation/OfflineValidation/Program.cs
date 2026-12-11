@@ -40,6 +40,8 @@ internal static partial class Program
                 { await ValidatePlotResetAvailability(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-band-focus"))
                 { await ValidateTransferBandFocus(); app.Shutdown(0); return; }
+                if (args.Contains("--transfer-gesture-viewport"))
+                { await ValidateTransferViewportGesture(); app.Shutdown(0); return; }
                 if (args.Contains("--cmp-tables"))
                 { await ValidateCmpTables(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-result-tables"))

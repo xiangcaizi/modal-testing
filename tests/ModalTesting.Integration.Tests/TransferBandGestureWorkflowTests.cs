@@ -17,6 +17,9 @@ public sealed partial class SignalWorkflowTests
     [InlineData(0, "busy")][InlineData(1, "busy")][InlineData(2, "busy")][InlineData(3, "busy")]
     [InlineData(0, "off")][InlineData(0, "tab")][InlineData(0, "hide")][InlineData(0, "unload")]
     [InlineData(0, "publish")]
+    [InlineData(0, "zoom")][InlineData(1, "zoom")][InlineData(2, "zoom")][InlineData(3, "zoom")]
+    [InlineData(0, "reset")][InlineData(1, "reset")][InlineData(2, "reset")][InlineData(3, "reset")]
+    [InlineData(0, "resize")][InlineData(1, "resize")][InlineData(2, "resize")][InlineData(3, "resize")]
     public Task TransferBandGestureCannotSurviveContextChange(int chart, string change) => OnDispatcher(async () =>
     {
         var vm = new MainWindowViewModel(new NoHardware()); var spectrum = SignalTransferFixture.Spectrum();
@@ -29,6 +32,7 @@ public sealed partial class SignalWorkflowTests
         {
             window.Show(); await TransferIdle(window);
             var plot = (PlotView)view.FindName(new[] { "TransferPlot", "CoherencePlot", "ForcePlot", "ResponsePlot" }[chart]);
+            if (change == "reset") { editor.FocusBand(); await TransferIdle(window); }
             var original = plot.Model; var annotations = original.Annotations.ToArray();
             Assert.True(view.BeginBandSelection(plot, Position(original, 105)));
             Assert.Equal(annotations.Length + 1, original.Annotations.Count);
@@ -42,13 +46,17 @@ public sealed partial class SignalWorkflowTests
                 case "hide": view.Visibility = Visibility.Collapsed; view.Visibility = Visibility.Visible; break;
                 case "unload": window.Content = null; await TransferIdle(window); window.Content = view; break;
                 case "publish": editor.Publish([spectrum], 90, 150); break;
+                case "zoom": original.Axes[0].Zoom(95, 135); original.InvalidatePlot(false); break;
+                case "reset": editor.ResetFrequencyZoom(); break;
+                case "resize": window.Width += 150; break;
             }
             await TransferIdle(window);
             // Cancelling must remove the temporary rectangle from the plot where the gesture began,
             // even when WPF has already replaced PlotView.Model. No system mouse input is used.
-            Assert.Equal(annotations, original.Annotations);
-            Assert.False(view.FinishBandSelection(Position(plot.Model, 125)));
+            var afterChange = original.Annotations.ToArray();
+            var finished = view.FinishBandSelection(Position(plot.Model, 125));
             Assert.Equal("90", editor.MinimumHz); Assert.Equal("150", editor.MaximumHz);
+            Assert.False(finished); Assert.Equal(annotations, afterChange);
             Assert.Equal("95", replacement.MinimumHz); Assert.Equal("145", replacement.MaximumHz);
             Assert.Same(spectrum, editor.SelectedResult); Assert.Same(spectrum, replacement.SelectedResult);
             view.DataContext = editor; await TransferIdle(window);

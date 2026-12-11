@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using OxyPlot;
 using OxyPlot.Annotations;
+using OxyPlot.Axes;
 using OxyPlot.Wpf;
 using ModalTesting.Desktop.ViewModels;
 
@@ -15,6 +16,7 @@ public partial class SignalTransferView : UserControl
     private PlotView? draggingPlot;
     private PlotModel? draggingModel;
     private SignalTransferEditorModel? draggingEditor;
+    private Axis[] draggingAxes = [];
     private double bandStart;
     private double bandStartScreen;
     private RectangleAnnotation? draggingBand;
@@ -32,6 +34,12 @@ public partial class SignalTransferView : UserControl
         if (Editor is not { SelectBand:true,CanSelectBand:true } || plot.Model is not { } model || !model.PlotArea.Contains(point.X,point.Y)) return false;
         bandStartScreen=point.X; bandStart=model.Axes[0].InverseTransform(point.X);
         draggingPlot=plot; draggingModel=model; draggingEditor=Editor;
+        draggingAxes=model.Axes.ToArray();
+        // A screen coordinate is valid only for the viewport in which the drag began.
+#pragma warning disable CS0618 // OxyPlot 2.2; the replacement API targets 4.0.
+        foreach (var axis in draggingAxes) axis.AxisChanged += BandAxisChanged;
+#pragma warning restore CS0618
+        plot.SizeChanged += BandPlotSizeChanged;
         draggingBand=new RectangleAnnotation { MinimumX=bandStart,MaximumX=bandStart,Fill=OxyColor.FromAColor(55,OxyColors.SteelBlue) };
         model.Annotations.Add(draggingBand); return true;
     }
@@ -60,10 +68,17 @@ public partial class SignalTransferView : UserControl
         ReferenceEquals(draggingPlot?.Model, draggingModel) && ReferenceEquals(Editor, draggingEditor) &&
         draggingEditor is { SelectBand: true, CanSelectBand: true };
     private void BandLostCapture(object sender,MouseEventArgs e) => ClearDrag();
+    private void BandAxisChanged(object? sender, AxisChangedEventArgs e) => ClearDrag();
+    private void BandPlotSizeChanged(object sender, SizeChangedEventArgs e) => ClearDrag();
     private void ClearDrag()
     {
         var plot=draggingPlot; var model=draggingModel; var band=draggingBand;
         draggingPlot=null; draggingModel=null; draggingEditor=null; draggingBand=null;
+#pragma warning disable CS0618
+        foreach (var axis in draggingAxes) axis.AxisChanged -= BandAxisChanged;
+#pragma warning restore CS0618
+        draggingAxes=[];
+        if(plot is not null) plot.SizeChanged -= BandPlotSizeChanged;
         if(model is not null && band is not null) { model.Annotations.Remove(band); model.InvalidatePlot(false); }
         if(plot?.IsMouseCaptured == true) plot.ReleaseMouseCapture();
     }

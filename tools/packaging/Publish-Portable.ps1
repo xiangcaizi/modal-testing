@@ -115,6 +115,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.43.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.44.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.45.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.46.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/transfer-gesture-viewport-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/transfer-band-focus-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/plot-reset-availability-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-time-gesture-20261211.json') -Destination $evidencePath
