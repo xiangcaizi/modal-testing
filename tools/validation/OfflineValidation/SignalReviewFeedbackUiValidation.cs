@@ -3,12 +3,15 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using ModalTesting.Desktop;
 using ModalTesting.Desktop.ViewModels;
 using ModalTesting.Desktop.Views;
+using OxyPlot;
+using OxyPlot.Wpf;
 
 internal static partial class Program
 {
@@ -48,7 +51,23 @@ internal static partial class Program
                 chartTabs.SetCurrentValue(Selector.SelectedIndexProperty, chart); editor.SetBandFromPlot(100.01, 100.02); await Idle();
                 Require(notice.IsVisible && notice.Text.Contains("未更改") && editor.MinimumHz == "20" && editor.MaximumHz == "220", "Rejected drag feedback is missing or altered the band");
                 await Capture("rejected-band-" + chart);
+                editor.SelectBand = true;
+                var plot = (PlotView)view.FindName(new[] { "TransferPlot", "CoherencePlot", "ForcePlot", "ResponsePlot" }[chart]);
+                var original = plot.Model; var annotations = original.Annotations.ToArray();
+                Require(view.BeginBandSelection(plot, BandPoint(original, 80)), "Cannot start band gesture");
+                var curve = Descendants(view).OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == "H1 曲线类型");
+                Require(curve.IsEnabled == (chart == 0), "H1 curve selector is available on the wrong chart");
+                if (chart == 0) curve.SetCurrentValue(Selector.SelectedIndexProperty, (editor.Curve + 1) % 4);
+                else { editor.Busy = true; editor.Busy = false; }
+                await Idle();
+                Require(original.Annotations.SequenceEqual(annotations) && !view.FinishBandSelection(BandPoint(plot.Model, 160)), "Stale band gesture survived a curve change");
+                Require(editor.MinimumHz == "20" && editor.MaximumHz == "220" && ReferenceEquals(results, editor.Results), "Cancelled gesture changed band or H1");
+                await Capture("cancelled-gesture-" + chart);
             }
+            var selectedCurve = editor.Curve;
+            chartTabs.SetCurrentValue(Selector.SelectedIndexProperty, 0); await Idle();
+            var restoredCurve = Descendants(view).OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == "H1 曲线类型");
+            Require(restoredCurve.IsEnabled && restoredCurve.SelectedIndex == selectedCurve, "Returning to H1 lost its display form");
             editor.SetBandFromPlot(200, 25); await Idle(); Require(!notice.IsVisible && editor.MinimumHz == "25" && editor.MaximumHz == "200", "Corrected band did not clear feedback");
             await Capture("corrected-band");
             var project = Path.Combine(output, "saved.mtproj"); Require(await vm.SaveProjectAsync(project), vm.ErrorMessage);
@@ -67,6 +86,7 @@ internal static partial class Program
                 BindingErrors = errors.Messages, Screenshots = images, SystemClipboardModified = false, Source = "Generated impacts; direct band-selection handler and actual review buttons" }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine("Signal review feedback UI passed: " + output);
             void Click(Button button) { Require(button.IsEnabled && button.IsVisible, "Unavailable: " + button.Content); button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+            static Point BandPoint(PlotModel model, double hz) => new(model.Axes[0].Transform(hz), model.PlotArea.Top + model.PlotArea.Height / 2);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = previous; }
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout(); }

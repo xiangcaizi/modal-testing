@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.36 将 `SignalTransferView` 的频段框选绑定到开始时的编辑器与 PlotModel；上下文变化、进入忙碌、关闭框选、切换页签及卸载时取消，始终从原图移除临时矩形。鼠标释放时先结束手势，再提交频段，防止绑定同步重建后误用新图。四张图共用同一逻辑，正常正反向框选及单击行为不变。`TransferBandGestureWorkflowTests` 不使用系统鼠标，调用实际事件处理所用的坐标入口检查旧手势取消、重新框选和草稿恢复；`OfflineValidation --review-feedback` 额外通过实际曲线选择框检查宽窄布局与保存重开。其余单条／共同模态交互由完整集成回归覆盖；算法、文件格式与图解步骤不变，继续适用 0.78.34 手册。
+
 0.78.35 移除单条 `ResetAnalysisZoomCommand` 和共同 `ResetCommonZoomCommand` 的忙碌限制；它们只恢复图表显示，不修改识别输入或计算结果，与 `ModalComparisonModel.ResetCommand` 及局部共同拟合一致。`ModalBusyPresentationWorkflowTests` 用取消导入时的挂起状态，覆盖八种原重构／精修组合的实际按钮、未完成设置、频率与纵轴恢复、联动窗口独立范围及 CSV／保存重开；空工程仍禁用重置。`ValidateModalPageZoom` 在 `--single-frf`／`--common-current` 两个既有离屏入口中，额外验证五种方法主页面忙碌时的 1200×820／760×600 布局和实际按钮点击。图解步骤不变，继续适用 0.78.34 手册。
 
 同轮将集成测试的两套 STA 包装统一为 `StaDispatcher`，只在 dispatcher 结束且所属线程退出后完成测试。`DispatcherLifetimeTests` 以可控制的关闭阶段验证此顺序；构造窗口的测量项测试先清空隔离工程再关闭，避免排队的未保存确认干扰线程清理。这只改变测试设施，不改变应用退出逻辑。首次 CLR 断言及中间测试超时保留在本轮证据中，不将测试流程修正等同于已证明该 CLR 断言的根因。

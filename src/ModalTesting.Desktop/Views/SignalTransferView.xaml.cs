@@ -13,6 +13,8 @@ namespace ModalTesting.Desktop.Views;
 public partial class SignalTransferView : UserControl
 {
     private PlotView? draggingPlot;
+    private PlotModel? draggingModel;
+    private SignalTransferEditorModel? draggingEditor;
     private double bandStart;
     private double bandStartScreen;
     private RectangleAnnotation? draggingBand;
@@ -21,30 +23,49 @@ public partial class SignalTransferView : UserControl
     private void ResetZoom_Click(object sender, RoutedEventArgs e) => Editor?.ResetFrequencyZoom();
     private void BandDown(object sender, MouseButtonEventArgs e)
     {
-        if (Editor is not { SelectBand:true,CanSelectBand:true } || sender is not PlotView { Model: { } model } plot) return;
-        var point=e.GetPosition(plot); if(!model.PlotArea.Contains(point.X,point.Y)) return;
-        bandStartScreen=point.X; bandStart=model.Axes[0].InverseTransform(point.X); draggingPlot=plot;
+        if (sender is not PlotView plot || !BeginBandSelection(plot, e.GetPosition(plot))) return;
+        plot.CaptureMouse(); e.Handled=true;
+    }
+    internal bool BeginBandSelection(PlotView plot, Point point)
+    {
+        ClearDrag();
+        if (Editor is not { SelectBand:true,CanSelectBand:true } || plot.Model is not { } model || !model.PlotArea.Contains(point.X,point.Y)) return false;
+        bandStartScreen=point.X; bandStart=model.Axes[0].InverseTransform(point.X);
+        draggingPlot=plot; draggingModel=model; draggingEditor=Editor;
         draggingBand=new RectangleAnnotation { MinimumX=bandStart,MaximumX=bandStart,Fill=OxyColor.FromAColor(55,OxyColors.SteelBlue) };
-        model.Annotations.Add(draggingBand); plot.CaptureMouse(); e.Handled=true;
+        model.Annotations.Add(draggingBand); return true;
     }
     private void BandMove(object sender,MouseEventArgs e)
     {
-        if(draggingPlot?.Model is not { } model || draggingBand is null) return;
+        if (!IsCurrentBandGesture) { ClearDrag(); return; }
+        var model=draggingModel!;
         var end=model.Axes[0].InverseTransform(Math.Clamp(e.GetPosition(draggingPlot).X,model.PlotArea.Left,model.PlotArea.Right));
-        draggingBand.MinimumX=Math.Min(bandStart,end); draggingBand.MaximumX=Math.Max(bandStart,end); model.InvalidatePlot(false); e.Handled=true;
+        draggingBand!.MinimumX=Math.Min(bandStart,end); draggingBand.MaximumX=Math.Max(bandStart,end); model.InvalidatePlot(false); e.Handled=true;
     }
     private void BandUp(object sender,MouseButtonEventArgs e)
     {
-        if(draggingPlot?.Model is not { } model) return;
-        var plot=draggingPlot; var end=model.Axes[0].InverseTransform(Math.Clamp(e.GetPosition(plot).X,model.PlotArea.Left,model.PlotArea.Right));
-        if(Math.Abs(e.GetPosition(plot).X-bandStartScreen)>=SystemParameters.MinimumHorizontalDragDistance) Editor?.SetBandFromPlot(bandStart,end);
-        ClearDrag(); plot.ReleaseMouseCapture(); e.Handled=true;
+        if (draggingPlot is { } plot && FinishBandSelection(e.GetPosition(plot))) e.Handled=true;
     }
+    internal bool FinishBandSelection(Point point)
+    {
+        if (!IsCurrentBandGesture) { ClearDrag(); return false; }
+        var model=draggingModel!; var editor=draggingEditor!;
+        var start=bandStart; var moved=Math.Abs(point.X-bandStartScreen)>=SystemParameters.MinimumHorizontalDragDistance;
+        var end=model.Axes[0].InverseTransform(Math.Clamp(point.X,model.PlotArea.Left,model.PlotArea.Right));
+        // Updating the band can synchronously rebuild bindings. End the gesture against its original
+        // plot before publishing the selection, never against a replacement PlotView.Model.
+        ClearDrag(); if(moved) editor.SetBandFromPlot(start,end); return true;
+    }
+    private bool IsCurrentBandGesture => draggingBand is not null && draggingModel is not null &&
+        ReferenceEquals(draggingPlot?.Model, draggingModel) && ReferenceEquals(Editor, draggingEditor) &&
+        draggingEditor is { SelectBand: true, CanSelectBand: true };
     private void BandLostCapture(object sender,MouseEventArgs e) => ClearDrag();
     private void ClearDrag()
     {
-        if(draggingPlot?.Model is { } model && draggingBand is not null) { model.Annotations.Remove(draggingBand); model.InvalidatePlot(false); }
-        draggingPlot=null; draggingBand=null;
+        var plot=draggingPlot; var model=draggingModel; var band=draggingBand;
+        draggingPlot=null; draggingModel=null; draggingEditor=null; draggingBand=null;
+        if(model is not null && band is not null) { model.Annotations.Remove(band); model.InvalidatePlot(false); }
+        if(plot?.IsMouseCaptured == true) plot.ReleaseMouseCapture();
     }
     private SignalTransferEditorModel? Editor => DataContext as SignalTransferEditorModel;
     private SignalTransferEditorModel? observed;
@@ -55,10 +76,12 @@ public partial class SignalTransferView : UserControl
         DataContextChanged += (_, _) => ObserveEditor(Editor);
         Loaded += (_, _) => ObserveEditor(Editor);
         Unloaded += (_, _) => ObserveEditor(null);
-        PreviewKeyDown += (_, e) => { if(e.Key==Key.Escape && draggingPlot is { } plot) { ClearDrag(); plot.ReleaseMouseCapture(); e.Handled=true; } };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ClearDrag(); };
+        PreviewKeyDown += (_, e) => { if(e.Key==Key.Escape && draggingPlot is not null) { ClearDrag(); e.Handled=true; } };
     }
     private void ObserveEditor(SignalTransferEditorModel? editor)
     {
+        ClearDrag();
         if (observed is not null) observed.PropertyChanged -= EditorChanged;
         observed = editor;
         if (observed is not null) observed.PropertyChanged += EditorChanged;
@@ -66,6 +89,12 @@ public partial class SignalTransferView : UserControl
     }
     private void EditorChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (draggingPlot is not null && (e.PropertyName is nameof(SignalTransferEditorModel.Curve)
+            or nameof(SignalTransferEditorModel.ResultIndex) or nameof(SignalTransferEditorModel.Results)
+            or nameof(SignalTransferEditorModel.H1Plot) or nameof(SignalTransferEditorModel.CoherencePlot)
+            or nameof(SignalTransferEditorModel.ForceSpectrumPlot) or nameof(SignalTransferEditorModel.ResponseSpectrumPlot)
+            or nameof(SignalTransferEditorModel.TabIndex) or nameof(SignalTransferEditorModel.ChartTabIndex)
+            || !IsCurrentBandGesture)) ClearDrag();
         if (e.PropertyName is nameof(SignalTransferEditorModel.ImpactRows) or nameof(SignalTransferEditorModel.ImpactIndex)) QueueCandidateSelection();
     }
     private void QueueCandidateSelection()

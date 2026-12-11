@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.36",
+  "status": "passed",
+  "baselineCommit": "790477cbc320f6cf689c328f9e7f7f15cceccd5d",
+  "fixes": [
+    "Cancel an unfinished frequency-band gesture when its editor, curve, plot, tab or availability changes.",
+    "Remove the temporary rectangle from the original PlotModel before publishing a completed selection; do not use a replacement editor or plot.",
+    "Enable the H1 curve-form selector only on the H1 chart; retain its selection when returning from coherence or PSD."
+  ],
+  "reproduction": {
+    "log": "artifacts/transfer-gesture-before.log",
+    "failed": 12,
+    "scope": "Four charts crossed with editor replacement, curve replacement and busy/idle transition.",
+    "method": "Coordinate handling was extracted unchanged from the mouse handlers before the baseline run. Tests invoke that same entry point without system mouse input."
+  },
+  "regression": {
+    "targetedAfterFix": { "log": "artifacts/transfer-gesture-fixed.log", "passed": 12, "failed": 0 },
+    "newCases": 21,
+    "coverage": [
+      "Original plot annotations cleared, stale completion ignored, accepted band and H1 unchanged.",
+      "Selection toggle, chart tab, visibility, unload/reload and published result changes cancel the pending gesture.",
+      "Restart, reverse drag, click without movement and draft capture/restore across all four charts.",
+      "Existing single/common original and available refinements, switching, removal, save/reopen, parameter tables and exports."
+    ],
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/transfer-gesture-final.log",
+    "trx": "artifacts/transfer-gesture-final-results/admin_DESKTOP-7H4S4T8_2026-12-11_08_41_57_net10.0.trx",
+    "passed": 1039,
+    "failed": 0,
+    "skipped": 0,
+    "intermediateNote": "The first expanded run exposed four invalid generated-draft fixtures (two included responses but only one supplied spectrum); corrected the fixtures before both complete passing runs."
+  },
+  "ui": {
+    "buildLog": "artifacts/transfer-gesture-ui-final-build.log",
+    "report": "artifacts/validation/review-feedback/20261211-004110/report.json",
+    "sizes": ["1200x820", "760x600"],
+    "screenshots": 24,
+    "reviewedChangedScreenshots": [
+      "cancelled-gesture-0-1200.png", "cancelled-gesture-0-760.png",
+      "cancelled-gesture-1-1200.png", "cancelled-gesture-1-760.png",
+      "cancelled-gesture-2-1200.png", "cancelled-gesture-2-760.png",
+      "cancelled-gesture-3-1200.png", "cancelled-gesture-3-760.png"
+    ],
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "systemClipboardModified": false,
+    "systemMouseUsed": false
+  },
+  "scopeLimits": [
+    "No hardware, user windows, real measurements or native file dialogs were operated.",
+    "No solver, physical-parameter semantics, export format or project schema change.",
+    "Other unit-test projects were not rerun for this desktop-only change."
+  ],
+  "manual": "0.78.34 illustrated manual remains applicable; continuous-h1.md adds gesture-cancellation and H1-selector guidance."
+}
