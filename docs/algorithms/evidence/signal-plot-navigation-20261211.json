@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.48",
+  "status": "passed",
+  "baselineCommit": "0f087d54da5437addde4d7dbda43dc22e7d7c1c6",
+  "fixes": [
+    "Peak and overload navigation share a deferred reveal of the destination chart after tab layout. Scrolling through readouts no longer leaves the destination chart clipped above the compact viewport.",
+    "Overload navigation resets the time plot's vertical axis so an earlier manual zoom cannot hide the selected sample. Analysis results, selected interval and cursor B are preserved."
+  ],
+  "reproduction": {
+    "log": "artifacts/signal-plot-navigation-baseline.log",
+    "failed": 3,
+    "passed": 2,
+    "scope": "Peak and overload navigation retained a negative plot top in the 760-pixel window; an overload sample near 11.94 V was outside the retained 100-200 V vertical view. Both wide-window visibility cases passed."
+  },
+  "regression": {
+    "newCases": 5,
+    "targeted": {
+      "log": "artifacts/signal-plot-navigation-targeted.log",
+      "passed": 12,
+      "failed": 0,
+      "scope": "SignalPlotNavigation, SignalOverloadNavigation, PeakNavigation and Overload filters."
+    },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/signal-plot-navigation-full.log",
+    "trx": "artifacts/signal-plot-navigation-results/admin_DESKTOP-7H4S4T8_2026-12-11_15_26_54_net10.0.trx",
+    "passed": 1150,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual peak and overload buttons after scrolling through readouts, at 760 and 1200 pixel widths; chart bounds are checked against the scroll viewport.",
+      "Explicit overload navigation restores a vertical range containing the selected sample.",
+      "Result identity, analysis interval and both B cursors remain unchanged; save/reopen preserves spectrum CSV and original-record SHA-256.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/signal-plot-navigation-ui-settled-build.log",
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "runLog": "artifacts/signal-plot-navigation-ui-settled.log",
+    "report": "artifacts/validation/signal-plot-navigation/20261211-072839/report.json",
+    "windowSizes": ["1200x820", "760x600"],
+    "screenshots": 6,
+    "screenshotsVisuallyReviewed": 6,
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "csvUnchanged": true,
+    "rawRecordUnchanged": true,
+    "targetVisibilityCheckedBeforeCapture": true,
+    "method": "Generated voltage records in actual offscreen main windows. Invoke the source button, wait for layout and raw waveform loading, assert destination bounds, then capture without moving the target into view from the screenshot helper."
+  },
+  "validationIterations": [
+    "The first UI validator build used a span-based hash comparison across await and did not compile. The after-hash is now materialized before comparison; no application change was needed.",
+    "The initial UI run passed visibility checks but captured the waveform before its asynchronous raw-sample refresh. The final validator waits for raw-sample rendering; all six final screenshots were reviewed."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, acquisition, export schema or project-format changes.",
+    "The hidden legacy region page was inspected but not changed; the fixes affect the currently available peak and quality pages.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "These checks do not establish that the entire application is free of defects."
+  ]
+}

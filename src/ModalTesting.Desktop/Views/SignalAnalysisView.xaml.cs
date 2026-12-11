@@ -265,12 +265,24 @@ public partial class SignalAnalysisView : UserControl
     private void ShowPeak_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanLocateSignalPeak: true } model) return;
-        ResultTabs.SelectedIndex = 0; PlotLayoutSelector.SelectedIndex = 3; model.LocateSelectedSignalPeak();
+        RevealSignalPlot(model, 3); model.LocateSelectedSignalPeak();
     }
     private async void LocateOverload_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanLocateSignalOverload: true } model) return;
-        ResultTabs.SelectedIndex = 0; PlotLayoutSelector.SelectedIndex = 2; await model.LocateSignalOverloadAsync();
+        RevealSignalPlot(model, 2); await model.LocateSignalOverloadAsync();
+    }
+    private void RevealSignalPlot(MainWindowViewModel model, int layout)
+    {
+        ResultTabs.SelectedIndex = 0; PlotLayoutSelector.SelectedIndex = layout;
+        var result = model.SignalResult;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            // Wait for the destination tab to lay out; do not retain a scroll offset from the readouts.
+            if (!IsLoaded || !IsVisible || !ReferenceEquals(DataContext, model) || !ReferenceEquals(model.SignalResult, result)
+                || ResultTabs.SelectedIndex != 0 || PlotLayoutSelector.SelectedIndex != layout) return;
+            (layout == 2 ? TimePlot : FrequencyPlot).BringIntoView();
+        }));
     }
     private async void LocateRecord_Click(object sender, RoutedEventArgs e)
     {

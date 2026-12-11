@@ -187,9 +187,10 @@ public sealed partial class MainWindowViewModel
         if (!CanLocateSignalOverload || SignalResult is not { Quality.FirstOverloadSample: { } sample } r) return;
         var time = sample / r.Header.ActualRateHz;
         await PinSignalTimeAsync(time, 1);
-        if (!ReferenceEquals(r, SignalResult) || !CanReadSignal) return;
-        SignalTimePlot?.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(Math.Max(0, time - 32 / r.Header.ActualRateHz), Math.Min(signalReader!.DurationSeconds, time + 33 / r.Header.ActualRateHz));
-        SignalTimePlot?.InvalidatePlot(false);
+        if (!ReferenceEquals(r, SignalResult) || !CanReadSignal || SignalTimePlot is not { } plot) return;
+        plot.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(Math.Max(0, time - 32 / r.Header.ActualRateHz), Math.Min(signalReader!.DurationSeconds, time + 33 / r.Header.ActualRateHz));
+        plot.Axes.Single(a => a.Position == AxisPosition.Left).Reset();
+        plot.InvalidatePlot(false);
     }
 
     private void UpdateSignalTimeMarkers()
