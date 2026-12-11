@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.47 的 `LocateSelectedSignalPeak` 共用于峰值行选择和“查看峰值所在频谱”按钮；按当前有效选择重设频谱 A、横轴附近范围及自动纵轴。`CanLocateSignalPeak` 统一选中项、结果和忙碌条件，列表／谱型／通道变化及时刷新。`SignalPeakNavigationWorkflowTests` 覆盖三种谱型的真实按钮、手动移动视野与游标后的返回、无选择／搜索错误／忙碌／换通道状态、保存重开及 CSV／原始记录一致性。`OfflineValidation --signal-peak-navigation` 使用隔离主窗口、生成记录和实际按钮检查宽窄布局，不访问硬件、系统鼠标或剪贴板。单条／共同模态仍通过完整集成回归覆盖；算法和文件格式不变。
+
 0.78.46 的 `SignalTransferView` 仅在拖选期间订阅当前图的 `AxisChanged` 与 `SizeChanged`；坐标系变化即取消旧手势，结束／取消时解除订阅并从原图移除临时框。四张频率图共用此实现，与时间框选的视图变化规则一致。`TransferBandGestureWorkflowTests` 增加四图的缩放、重置与尺寸变化回归；`OfflineValidation --transfer-gesture-viewport` 使用隔离主窗口覆盖宽窄布局、取消后重新框选、草稿保存重开及已归档来源只读。检查保留 H1 CSV 和原始记录哈希，不访问实际设备、实测文件或系统剪贴板。
 
 0.78.45 的 `SignalTransferEditorModel.CanFocusBand` 与 `FocusBand` 共用 `TryFocusBand`，要求有限、递增且位于当前实际谱范围内；`SignalTransferView` 的定位按钮绑定此状态。查看允许 DC／谱缺口，归档仍由原 `BandError` 校验。频响图页使用最低图表高度与纵向滚动；滚动取消未完成的拖选，不将其他表格页置于无限高度布局。`TransferBandFocusWorkflowTests` 检查八类无效输入的按钮与四图范围、修正恢复、草稿恢复、只读／忙碌状态、紧凑布局、滚动取消及保存重开 CSV；`OfflineValidation --transfer-band-focus` 使用实际主窗口与按钮检查宽窄布局、错误及恢复、缺口、只读和重开。所有数据均隔离生成，不调用设备或系统剪贴板。

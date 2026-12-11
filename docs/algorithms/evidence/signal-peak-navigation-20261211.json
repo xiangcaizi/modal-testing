@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.47",
+  "status": "passed",
+  "baselineCommit": "e108307fb9bbba47cf0b38ae74102fe9ac9bf1d4",
+  "fixes": [
+    "The peak-table row and View peak spectrum button share navigation: restore cursor A to the selected peak, center its frequency neighborhood and reset the vertical axis.",
+    "Peak navigation requires an available selected peak and an idle analysis view. Selection, search, spectrum type, channel and busy-state changes refresh button availability. Cursor B, time readings and computed data are preserved."
+  ],
+  "reproduction": {
+    "log": "artifacts/signal-peak-navigation-baseline-corrected.log",
+    "failed": 4,
+    "passed": 1,
+    "scope": "Three spectrum types retained cursor A at 128 Hz instead of returning to the selected 320 Hz peak; the button was enabled without a selected peak. An existing viewport regression passed."
+  },
+  "regression": {
+    "newCases": 4,
+    "targeted": {
+      "log": "artifacts/signal-peak-navigation-targeted.log",
+      "passed": 7,
+      "failed": 0,
+      "scope": "PeakNavigation, FixedReadings, PeakTableBinding and SpectrumType filters; before adding the busy-state assertion."
+    },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/signal-peak-navigation-full.log",
+    "trx": "artifacts/signal-peak-navigation-results/admin_DESKTOP-7H4S4T8_2026-12-11_15_10_13_net10.0.trx",
+    "passed": 1145,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "FFT amplitude, power spectrum and PSD: actual button invocation after manual cursor and horizontal/vertical viewport changes.",
+      "No selection, invalid search, spectrum/channel changes, busy-state blocking and recovery after canceled import.",
+      "Selected row, cursor B, time readings, result identity and analysis interval retention; save/reopen, byte-equivalent CSV and unchanged raw-record SHA-256.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/signal-peak-navigation-ui-build.log",
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "runLog": "artifacts/signal-peak-navigation-ui.log",
+    "report": "artifacts/validation/signal-peak-navigation/20261211-070509/report.json",
+    "windowSizes": ["1200x820", "760x600"],
+    "screenshots": 10,
+    "screenshotsVisuallyReviewed": 10,
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "csvUnchanged": true,
+    "rawRecordUnchanged": true,
+    "method": "Actual offscreen main windows, generated two-tone signals, real table selection and button automation peers. Three spectrum types, no selection, invalid search and project reopening were checked at wide and compact sizes without operating the system mouse.",
+    "buildScope": "The UI candidate used the final production behavior before the version metadata was advanced to 0.78.47. The final integration run used 0.78.47."
+  },
+  "validationIterations": [
+    "The initial regression fixture supplied the wrong view type to an existing test-window helper and treated a Task-returning export method as a bool. The fixture was corrected before reproducing the four application failures.",
+    "The added busy-state regression initially treated ImportAsync as returning bool, causing a test compilation error. It now checks that the unit-selection callback was reached, verifies the disabled button and blocked navigation while busy, cancels import and verifies availability afterward. The final full run passed."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, acquisition, export schema or project-format changes.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "These checks do not establish that the entire application is free of defects."
+  ]
+}

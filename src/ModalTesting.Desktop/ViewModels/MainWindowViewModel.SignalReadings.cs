@@ -26,6 +26,7 @@ public sealed partial class MainWindowViewModel
         set { if (value is not null && SignalCursorModes.Contains(value) && Set(ref signalCursorMode, value) && value.Slot != 0) SelectSignalOnChart = false; }
     }
     public bool CanReadSignal => !IsBusy && SignalResult is not null;
+    public bool CanLocateSignalPeak => CanReadSignal && SelectedSignalPeak is { } peak && SignalPeaks.Contains(peak);
     public string SignalPeakStart { get => signalPeakStart; set { if (!IsBusy && Set(ref signalPeakStart, value)) RefreshSignalPeaks(); } }
     public string SignalPeakEnd { get => signalPeakEnd; set { if (!IsBusy && Set(ref signalPeakEnd, value)) RefreshSignalPeaks(); } }
     public string SignalPeakError { get => signalPeakError; private set => Set(ref signalPeakError, value); }
@@ -46,14 +47,20 @@ public sealed partial class MainWindowViewModel
         get => selectedSignalPeak;
         set
         {
-            if (Set(ref selectedSignalPeak, value) && value is not null && CanReadSignal && SignalPeaks.Contains(value))
+            if (Set(ref selectedSignalPeak, value))
             {
-                PinSignalFrequency(value.FrequencyHz, 1);
-                var step = SignalResult!.Header.ActualRateHz / SignalResult.Options.SegmentLength;
-                SignalSpectrumPlot?.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(Math.Max(0, value.FrequencyHz - step * 5), Math.Min(SignalResult.Header.ActualRateHz / 2, value.FrequencyHz + step * 5));
-                SignalSpectrumPlot?.InvalidatePlot(false);
+                Changed(nameof(CanLocateSignalPeak)); LocateSelectedSignalPeak();
             }
         }
+    }
+    public void LocateSelectedSignalPeak()
+    {
+        if (!CanLocateSignalPeak || SelectedSignalPeak is not { } peak || SignalSpectrumPlot is not { } plot || SignalResult is not { } result) return;
+        PinSignalFrequency(peak.FrequencyHz, 1);
+        var step = result.Header.ActualRateHz / result.Options.SegmentLength;
+        plot.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(Math.Max(0, peak.FrequencyHz - step * 5), Math.Min(result.Header.ActualRateHz / 2, peak.FrequencyHz + step * 5));
+        plot.Axes.Single(a => a.Position == AxisPosition.Left).Reset();
+        plot.InvalidatePlot(false);
     }
 
     public string SignalQualitySummary
@@ -120,7 +127,7 @@ public sealed partial class MainWindowViewModel
     private void NotifySignalReadings()
     {
         foreach (var name in new[] { nameof(SignalTimeA), nameof(SignalTimeB), nameof(SignalFrequencyA), nameof(SignalFrequencyB), nameof(SignalTimeReadout), nameof(SignalFrequencyReadout),
-            nameof(SignalQualitySummary), nameof(SignalQualityRows), nameof(SignalQualityLocations), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
+            nameof(SignalQualitySummary), nameof(SignalQualityRows), nameof(SignalQualityLocations), nameof(CanReadSignal), nameof(CanLocateSignalOverload), nameof(CanLocateSignalPeak) }) Changed(name);
         LocateSignalOverloadCommand?.Refresh(); UpdateSignalTimeMarkers(); UpdateSignalFrequencyMarkers();
     }
     private void CancelSignalReading() { signalReadingGeneration++; signalReadingCancellation?.Cancel(); signalReadingCancellation = null; }

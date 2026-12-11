@@ -262,7 +262,11 @@ public partial class SignalAnalysisView : UserControl
             await model.PinSignalInputAsync(kind.StartsWith("time", StringComparison.Ordinal), kind.EndsWith("a", StringComparison.Ordinal) ? 1 : 2);
     }
     private void ClearCursors_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel { CanReadSignal: true } model) model.ClearSignalReadings(); }
-    private void ShowPeak_Click(object sender, RoutedEventArgs e) { ResultTabs.SelectedIndex = 0; PlotLayoutSelector.SelectedIndex = 3; }
+    private void ShowPeak_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { CanLocateSignalPeak: true } model) return;
+        ResultTabs.SelectedIndex = 0; PlotLayoutSelector.SelectedIndex = 3; model.LocateSelectedSignalPeak();
+    }
     private async void LocateOverload_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel { CanLocateSignalOverload: true } model) return;

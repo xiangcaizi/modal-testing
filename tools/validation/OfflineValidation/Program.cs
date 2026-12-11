@@ -48,6 +48,8 @@ internal static partial class Program
                 { await ValidateSignalResultTables(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-spectrum-viewport"))
                 { await ValidateSignalSpectrumViewport(); app.Shutdown(0); return; }
+                if (args.Contains("--signal-peak-navigation"))
+                { await ValidateSignalPeakNavigation(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-time-gesture"))
                 { await ValidateSignalTimeGesture(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-output"))

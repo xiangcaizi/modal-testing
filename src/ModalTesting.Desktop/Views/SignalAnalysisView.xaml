@@ -175,7 +175,7 @@
                             <DataGrid.Columns><DataGridTextColumn Header="频率 (Hz)" Binding="{Binding FrequencyHz, StringFormat=G9}" Width="*" /><DataGridTextColumn Header="当前谱值" Binding="{Binding Value, StringFormat=G9}" Width="*" /></DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{Binding SignalSpectrumUnit, StringFormat=谱值单位：{0}}" Style="{StaticResource Description}" Margin="0,10,0,8" />
-                        <Button Content="查看峰值所在频谱" Click="ShowPeak_Click" IsEnabled="{Binding CanReadSignal}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                        <Button x:Name="LocateSignalPeakButton" Content="查看峰值所在频谱" Click="ShowPeak_Click" IsEnabled="{Binding CanLocateSignalPeak}" ToolTip="先选择峰值行；点击后定位该峰值并固定频谱游标 A。" ToolTipService.ShowOnDisabled="True" HorizontalAlignment="Left" Margin="0,0,0,10" />
                         <TextBlock Text="选择表格行会设置频谱游标 A，并缩放到附近频点；按 Tab 和方向键也可选择。搜索范围只影响峰值表，不改变 FFT 或 Welch 结果。" Style="{StaticResource Description}" />
                     </StackPanel></ScrollViewer></TabItem>
                     <TabItem x:Name="RecentRecordsTab" Header="最近记录"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">

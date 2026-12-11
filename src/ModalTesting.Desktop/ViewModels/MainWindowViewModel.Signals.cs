@@ -110,7 +110,7 @@ public sealed partial class MainWindowViewModel
         RefreshBackgroundAccess();
         Changed(nameof(CanViewSignalTransfer));
         Changed(nameof(CanRestoreSignalCalibration));
-        foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload) }) Changed(name);
+        foreach (var name in new[] { nameof(CanStartSignalRecording), nameof(CanAnalyzeSignal), nameof(CanExportSignal), nameof(CanSaveSignalRecipe), nameof(CanManageSignalRecord), nameof(HasSignalRecording), nameof(CanCancelSignalProcessing), nameof(CanInspectSignal), nameof(CanReadSignal), nameof(CanLocateSignalOverload), nameof(CanLocateSignalPeak) }) Changed(name);
         LocateSignalOverloadCommand?.Refresh();
         Changed(nameof(ShowAddCurrentSignalToProject)); Changed(nameof(SignalProjectMembership));
         StopSignalCommand?.Refresh(); AnalyzeSignalCommand?.Refresh(); OpenSelectedSignalCommand?.Refresh(); FullSignalRangeCommand?.Refresh(); ResetSignalZoomCommand?.Refresh();
