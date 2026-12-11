@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.78.44 去掉 `ResetSignalZoomCommand`、`ResetZoomCommand` 和 `ResetSpectralZoomCommand` 的忙碌限制；只按已有记录／FRF／谱结果判断可用，与模态查看及 H1 编辑器的显示操作一致。计算、修改频段及采集输入的保护保持原样。`PlotResetAvailabilityWorkflowTests` 使用可取消导入阶段验证四类实际按钮、横纵轴恢复、输入／结果对象、CSV、保存重开及空工程状态；`OfflineValidation --plot-reset-availability` 在隔离主窗口以实际按钮调用检查宽窄布局和忙碌状态。完整集成回归覆盖既有单条／共同原重构、精修、切换、移除、保存重开及表格／导出；不访问真实硬件或用户文件。
+
+0.78.44 同轮修正 `SpectraView` 的紧凑布局：外层滚动区与内容行最低 460 DIP 高度避免标题、工具栏和说明压扁谱图视口。内容高度跟随容器且至少 560 DIP，避免切到谱表时按全部数据行无限增高；检查同时限制表格高度与总滚动长度。`LegacyPlotsRemainReachableInCompactMainWindow` 检查 760×600 的空闲／忙碌主窗口中 H1、相干的滚动可达与至少 150 DIP 可见高度；界面检查同时覆盖 1200×820 和紧凑布局。测试清理先清空隔离工程，避免失败断言后的未保存对话框干扰结果。
+
 0.78.43 的 `SignalAnalysisView` 将时间框选绑定到开始时的页面模型与图形；关闭选段、切换游标、隐藏波形、改变坐标范围／尺寸或离开上下文时取消。提交选段前先移除原图临时矩形，不接管 OxyPlot 自己的平移／缩放鼠标捕获。图表页加入滚动容器，活动图表行保留 240 DIP 最低高度，底部计算操作保持固定；滚动取消旧手势。`SignalTimeGestureWorkflowTests` 通过实际控件和事件共用坐标入口验证取消、正反向／Shift 拖选、单击不提交、四种布局、保存重开及 CSV／原始文件一致；`OfflineValidation --signal-time-gesture` 检查隔离主窗口的宽窄布局、切换和重开。与频响页既有取消规则一致，不修改分析器、模态模块或格式；单条／共同结果既有流程继续通过完整集成回归覆盖。
 
 0.78.42 的 `SignalPreviewChannelName` 与预览通道数量使用相同上下文：有 `lastCapturePreview` 时取采集名称，否则取当前 `SignalCaptureSetup`，不让零样本／失败启动残留的名称覆盖新配置。`CapturePreviewContextWorkflowTests` 覆盖零样本中断、启动前失败、已有波形、增减与改名、实际窗口缩放、选择同步、保存重开及原始文件哈希。`OfflineValidation --capture-preview-context` 使用隔离容量与设备替身检查实际主页面、宽窄窗口和重开；容量故障恢复后再验证保存，不访问真实设备或记录。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开和表格／导出。没有更改预览分组算法、采集或文件格式。

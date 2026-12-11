@@ -36,6 +36,8 @@ internal static partial class Program
                 { await ValidateCommonCurrent(); app.Shutdown(0); return; }
                 if (args.Contains("--frequency-viewport"))
                 { await ValidateFrequencyViewport(); app.Shutdown(0); return; }
+                if (args.Contains("--plot-reset-availability"))
+                { await ValidatePlotResetAvailability(); app.Shutdown(0); return; }
                 if (args.Contains("--cmp-tables"))
                 { await ValidateCmpTables(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-result-tables"))

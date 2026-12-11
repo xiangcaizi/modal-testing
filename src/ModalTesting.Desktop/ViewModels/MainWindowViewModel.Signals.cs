@@ -102,7 +102,7 @@ public sealed partial class MainWindowViewModel
             if (signalReader is not null && SignalTimePlot is not null)
                 SignalTimePlot.Axes.Single(a => a.Position == AxisPosition.Bottom).Zoom(0, signalReader.DurationSeconds);
             SignalTimePlot?.InvalidatePlot(false); signalSpectrumViewport.Reset();
-        }, () => !IsBusy && HasSignalRecording);
+        }, () => HasSignalRecording);
     }
     private void RefreshSignalCommands()
     {

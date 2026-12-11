@@ -8,8 +8,9 @@
             <BooleanToVisibilityConverter x:Key="SpectraVisibility" />
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Margin="20,16,20,20">
-        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+    <ScrollViewer x:Name="SpectraContentScroll" Margin="20,16,20,20" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Stretch">
+    <Grid Height="{Binding ActualHeight, ElementName=SpectraContentScroll}" MinHeight="560">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="460" /></Grid.RowDefinitions>
         <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,16,0">
@@ -96,4 +97,5 @@
             </Border>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </UserControl>

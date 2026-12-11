@@ -61,7 +61,7 @@ public sealed partial class MainWindowViewModel
         InitializeSpectralFitting();
         spectralCurve = Curves[0];
         ComputeSpectraCommand = new(() => _ = ComputeSpectraAsync(), () => !IsBusy && impacts.Any(e => e.Decision == ImpactDecision.Accepted));
-        ResetSpectralZoomCommand = new(spectralFrequencyViewport.Reset, () => !IsBusy && HasSpectra);
+        ResetSpectralZoomCommand = new(spectralFrequencyViewport.Reset, () => HasSpectra);
     }
     public async Task ComputeSpectraAsync(CancellationToken cancellationToken = default)
     {

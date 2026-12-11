@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.44",
+  "status": "passed",
+  "baselineCommit": "8ff6fca93aa3ec1abbe4bbcc4cb4add911fb263a",
+  "fixes": [
+    "Signal analysis, imported FRF and legacy impact H1 reset commands require existing data but no longer disable display-only axis resets during pending work. Input-changing commands retain their busy guards.",
+    "Legacy spectra retain usable plot height in compact main windows, with outer scrolling and bounded content height; switching to the spectrum table does not expand the page to all data rows."
+  ],
+  "reproduction": [
+    {
+      "log": "artifacts/plot-reset-availability-baseline.log",
+      "failed": 4,
+      "passed": 0,
+      "scope": "Actual reset buttons disabled during a cancellable import, although existing curves were available."
+    },
+    {
+      "log": "artifacts/legacy-plot-layout-baseline-corrected.log",
+      "failed": 2,
+      "passed": 0,
+      "scope": "At 760x600, the H1 view exposed only 29 DIP when idle and 0 DIP while busy after BringIntoView."
+    }
+  ],
+  "regression": {
+    "newCases": 6,
+    "targeted": {
+      "log": "artifacts/plot-reset-availability-bounded-targeted.log",
+      "passed": 6,
+      "failed": 0
+    },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/plot-reset-availability-bounded-full.log",
+    "trx": "artifacts/plot-reset-availability-bounded-results/admin_DESKTOP-7H4S4T8_2026-12-11_11_10_19_net10.0.trx",
+    "passed": 1117,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Computed signal, raw waveform, imported FRF and legacy H1 actual buttons and horizontal/vertical axis restoration during a cancelled operation.",
+      "Input values, result object identities, CSV before/after and after save/reopen, original generated recording SHA-256, and reset disabled in empty projects.",
+      "Compact main window idle/busy chart reachability and at least 150 DIP visible frame height, followed by bounded spectrum-table height and scroll extent.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/plot-reset-availability-ui-bounded-build.log",
+    "runLog": "artifacts/plot-reset-availability-ui-bounded.log",
+    "report": "artifacts/validation/plot-reset-availability/20261211-031017/report.json",
+    "screenshots": 10,
+    "screenshotsVisuallyReviewed": 10,
+    "windowSizes": [
+      "1200x820",
+      "760x600"
+    ],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "method": "Actual offscreen main windows, generated data, button automation peers without system input, chart-scroll checks and isolated project files."
+  },
+  "validationIterations": [
+    "The reset-only stage passed 1115 integration cases before the two compact-layout cases were added.",
+    "The first compact-layout baseline timed out because failed assertions closed dirty test projects and triggered offscreen unsaved-project dialogs. Clearing only each isolated project in teardown revealed the reproducible visible-height failures; this was a test-fixture correction, not a reported application crash.",
+    "The first scrolling layout passed 1117 integration cases and ten UI screenshots. Final layout additionally bounds content height to prevent an unconstrained spectrum table; the targeted cases now check table height and total scroll extent."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, export schema, acquisition or project-format changes.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "These checks do not establish that the entire application is free of defects."
+  ]
+}

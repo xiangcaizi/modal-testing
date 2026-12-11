@@ -36,7 +36,7 @@ public sealed partial class MainWindowViewModel : INotifyPropertyChanged
         selectedCurve = Curves[0];
         ApplyRangeCommand = new RelayCommand(ApplyRange, () => HasData && !IsBusy);
         FullRangeCommand = new RelayCommand(FullRange, () => HasData && !IsBusy);
-        ResetZoomCommand = new RelayCommand(importedFrequencyViewport.Reset, () => HasData && !IsBusy);
+        ResetZoomCommand = new RelayCommand(importedFrequencyViewport.Reset, () => HasData);
         FitCommand = new RelayCommand(() => _ = FitCurrentRangeAsync(), () => CanFit);
         ClearFitCommand = new RelayCommand(ClearFit, () => HasFit && !IsBusy);
         InitializeAcquisition();
