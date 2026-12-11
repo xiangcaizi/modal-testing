@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.45 的 `SignalTransferEditorModel.CanFocusBand` 与 `FocusBand` 共用 `TryFocusBand`，要求有限、递增且位于当前实际谱范围内；`SignalTransferView` 的定位按钮绑定此状态。查看允许 DC／谱缺口，归档仍由原 `BandError` 校验。频响图页使用最低图表高度与纵向滚动；滚动取消未完成的拖选，不将其他表格页置于无限高度布局。`TransferBandFocusWorkflowTests` 检查八类无效输入的按钮与四图范围、修正恢复、草稿恢复、只读／忙碌状态、紧凑布局、滚动取消及保存重开 CSV；`OfflineValidation --transfer-band-focus` 使用实际主窗口与按钮检查宽窄布局、错误及恢复、缺口、只读和重开。所有数据均隔离生成，不调用设备或系统剪贴板。
+
 0.78.44 去掉 `ResetSignalZoomCommand`、`ResetZoomCommand` 和 `ResetSpectralZoomCommand` 的忙碌限制；只按已有记录／FRF／谱结果判断可用，与模态查看及 H1 编辑器的显示操作一致。计算、修改频段及采集输入的保护保持原样。`PlotResetAvailabilityWorkflowTests` 使用可取消导入阶段验证四类实际按钮、横纵轴恢复、输入／结果对象、CSV、保存重开及空工程状态；`OfflineValidation --plot-reset-availability` 在隔离主窗口以实际按钮调用检查宽窄布局和忙碌状态。完整集成回归覆盖既有单条／共同原重构、精修、切换、移除、保存重开及表格／导出；不访问真实硬件或用户文件。
 
 0.78.44 同轮修正 `SpectraView` 的紧凑布局：外层滚动区与内容行最低 460 DIP 高度避免标题、工具栏和说明压扁谱图视口。内容高度跟随容器且至少 560 DIP，避免切到谱表时按全部数据行无限增高；检查同时限制表格高度与总滚动长度。`LegacyPlotsRemainReachableInCompactMainWindow` 检查 760×600 的空闲／忙碌主窗口中 H1、相干的滚动可达与至少 150 DIP 可见高度；界面检查同时覆盖 1200×820 和紧凑布局。测试清理先清空隔离工程，避免失败断言后的未保存对话框干扰结果。

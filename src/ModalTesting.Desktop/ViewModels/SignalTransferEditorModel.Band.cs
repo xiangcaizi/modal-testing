@@ -14,6 +14,7 @@ public sealed partial class SignalTransferEditorModel
     private readonly FrequencyPlotViewport frequencyViewport = new();
     public bool SelectBand { get => selectBand; set { selectBand = value; Notify(); } }
     public bool CanSelectBand => CanEdit && HasResults;
+    public bool CanFocusBand => TryFocusBand(out _, out _);
     public PlotModel? ForceSpectrumPlot { get; private set; }
     public PlotModel? ResponseSpectrumPlot { get; private set; }
     private IEnumerable<PlotModel> FrequencyPlots => new[] { H1Plot, CoherencePlot, ForceSpectrumPlot, ResponseSpectrumPlot }.OfType<PlotModel>();
@@ -76,11 +77,14 @@ public sealed partial class SignalTransferEditorModel
     }
     public void FocusBand()
     {
-        if (!TryBand(out var low,out var high)) return;
+        if (!TryFocusBand(out var low,out var high)) return;
         H1Plot?.Axes[0].Zoom(low,high); H1Plot?.InvalidatePlot(false);
         FitSpectrumAxes(low,high);
         NotifyPlotViewChanged();
     }
+    // Viewing may include H1 gaps or DC; archiving retains its stricter validity rules.
+    private bool TryFocusBand(out double low, out double high) => TryBand(out low, out high)
+        && SelectedResult is { } result && low >= result.Bins[0].FrequencyHz && high <= result.Bins[^1].FrequencyHz;
     public void ResetFrequencyZoom()
     { frequencyViewport.Reset(); NotifyPlotViewChanged(); }
     private void FitSpectrumAxes(double low,double high)
@@ -106,7 +110,7 @@ public sealed partial class SignalTransferEditorModel
             if(valid) plot.Annotations.Add(new RectangleAnnotation { Tag="selected-band",MinimumX=low,MaximumX=high,Fill=OxyColor.FromAColor(30,OxyColor.Parse("#2458A6")),Layer=AnnotationLayer.BelowSeries });
             plot.InvalidatePlot(false);
         }
-        foreach(var name in new[]{nameof(BandState),nameof(BandEvidence),nameof(EvidenceSummary),nameof(CanSelectBand)}) Notify(name);
+        foreach(var name in new[]{nameof(BandState),nameof(BandEvidence),nameof(EvidenceSummary),nameof(CanSelectBand),nameof(CanFocusBand)}) Notify(name);
     }
     private void LinkFrequencyAxes()
     {

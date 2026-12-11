@@ -77,6 +77,10 @@ public partial class SignalTransferView : UserControl
         Loaded += (_, _) => ObserveEditor(Editor);
         Unloaded += (_, _) => ObserveEditor(null);
         IsVisibleChanged += (_, _) => { if (!IsVisible) ClearDrag(); };
+        FrequencyContentScroll.ScrollChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, FrequencyContentScroll) && (e.VerticalChange != 0 || e.HorizontalChange != 0)) ClearDrag();
+        };
         PreviewKeyDown += (_, e) => { if(e.Key==Key.Escape && draggingPlot is not null) { ClearDrag(); e.Handled=true; } };
     }
     private void ObserveEditor(SignalTransferEditorModel? editor)

@@ -57,14 +57,14 @@
      </Grid></TabItem>
     </TabControl>
    </TabItem>
-   <TabItem Header="频响与相干" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><Grid Margin="4">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <TabItem Header="频响与相干" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><ScrollViewer x:Name="FrequencyContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Stretch"><Grid Margin="4">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="260"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel>
      <WrapPanel Margin="0,0,0,8"><TextBlock Text="查看响应" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox x:Name="ResultSelector" Width="245" ItemsSource="{Binding ResultChannels}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ResultIndex}" AutomationProperties.Name="查看 H1 响应"/><ComboBox Width="90" ItemsSource="{Binding Curves}" SelectedIndex="{Binding Curve}" AutomationProperties.Name="H1 曲线类型" IsEnabled="{Binding IsSelected, ElementName=H1ChartTab}" ToolTip="此显示形式仅用于 H1 频响。" ToolTipService.ShowOnDisabled="True" Margin="8,0,0,0"/></WrapPanel>
      <WrapPanel><CheckBox Content="拖动选频" IsChecked="{Binding SelectBand}" IsEnabled="{Binding CanSelectBand}" VerticalAlignment="Center" Margin="0,0,12,6"/>
       <TextBox Width="88" Text="{Binding MinimumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频起点" Margin="0,0,4,6"/><TextBlock Text="—" VerticalAlignment="Center" Margin="0,0,4,6"/>
       <TextBox Width="88" Text="{Binding MaximumHz, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanSelectBand}" AutomationProperties.Name="图表选频终点" Margin="0,0,4,6"/><TextBlock Text="Hz" VerticalAlignment="Center" Margin="0,0,8,6"/>
-      <Button Content="定位" ToolTip="将图表缩放到当前频段" Click="FocusBand_Click" Padding="8,5" Margin="0,0,8,6"/><Button Content="重置频段" Click="ResetBand_Click" IsEnabled="{Binding CanSelectBand}" Padding="8,5" Margin="0,0,8,6"/><Button x:Name="ResetTransferZoom" Content="重置缩放" Click="ResetZoom_Click" Padding="8,5" Margin="0,0,0,6"/>
+      <Button x:Name="FocusTransferBand" Content="定位" ToolTip="将图表缩放到当前频段，须在已计算的频率范围内。" ToolTipService.ShowOnDisabled="True" Click="FocusBand_Click" IsEnabled="{Binding CanFocusBand}" Padding="8,5" Margin="0,0,8,6"/><Button Content="重置频段" Click="ResetBand_Click" IsEnabled="{Binding CanSelectBand}" Padding="8,5" Margin="0,0,8,6"/><Button x:Name="ResetTransferZoom" Content="重置缩放" Click="ResetZoom_Click" Padding="8,5" Margin="0,0,0,6"/>
      </WrapPanel>
 
      <TextBlock x:Name="BandSelectionErrorText" Text="{Binding BandSelectionError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,4"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding BandSelectionError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
@@ -76,7 +76,7 @@
      <TabItem Header="力谱" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="ForcePlot" Model="{Binding ForceSpectrumPlot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
      <TabItem Header="响应谱" Style="{StaticResource WorkspaceTabItem}"><oxy:PlotView x:Name="ResponsePlot" Model="{Binding ResponseSpectrumPlot}" PreviewMouseLeftButtonDown="BandDown" PreviewMouseMove="BandMove" PreviewMouseLeftButtonUp="BandUp" LostMouseCapture="BandLostCapture" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged"/></TabItem>
     </TabControl>
-   </Grid></TabItem>
+   </Grid></ScrollViewer></TabItem>
    <TabItem Header="详情" Style="{StaticResource WorkspaceTabItem}" IsEnabled="{Binding HasResults}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
     <Button x:Name="AddTransfer" Content="保留频响" Click="Add_Click" IsEnabled="{Binding CanAdd}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
     <TextBlock Text="{Binding PersistenceSummary}" TextWrapping="Wrap" Margin="0,0,0,8"/><TextBlock Text="{Binding InputSummary}" Style="{StaticResource Description}"/>

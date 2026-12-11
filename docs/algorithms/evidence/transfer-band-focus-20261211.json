@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.45",
+  "status": "passed",
+  "baselineCommit": "b2ffbf37bcd428abbbb01d1a4ac265fd50009c33",
+  "fixes": [
+    "H1 focus availability and execution use the same finite, increasing, in-spectrum frequency-range check. Invalid inputs preserve the previous view; correcting them enables focus immediately.",
+    "The H1, coherence, force PSD and response PSD charts retain a minimum height with vertical scrolling in compact views, including when the processing footer is visible. Scrolling cancels an unfinished frequency selection."
+  ],
+  "reproduction": [
+    {
+      "log": "artifacts/transfer-band-focus-baseline.log",
+      "failed": 8,
+      "passed": 2,
+      "scope": "Empty, nonfinite, reversed, equal, negative or out-of-spectrum ranges leave the focus button enabled; out-of-spectrum ranges move all four charts beyond the available data."
+    },
+    {
+      "log": "artifacts/transfer-band-focus-layout-baseline.log",
+      "failed": 2,
+      "passed": 0,
+      "scope": "In a 730x350 isolated transfer view, the chart frame compresses to 64 DIP while busy and 131 DIP while idle."
+    }
+  ],
+  "regression": {
+    "newCases": 12,
+    "targeted": {
+      "log": "artifacts/transfer-band-focus-layout-targeted.log",
+      "passed": 12,
+      "failed": 0
+    },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/transfer-band-focus-final-full.log",
+    "trx": "artifacts/transfer-band-focus-final-results/admin_DESKTOP-7H4S4T8_2026-12-11_14_33_20_net10.0.trx",
+    "passed": 1129,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Actual WPF focus button, direct execution, horizontal and vertical range preservation, corrected-input recovery, and four-chart frequency synchronization.",
+      "Draft restoration, saved/read-only and busy viewing, and the distinction between inspecting DC or spectral gaps and archiving valid modal inputs.",
+      "Idle/busy compact layout across all four charts, usable plot height and scroll cancellation of unfinished frequency selections.",
+      "Save/reopen and exact H1 CSV equality, with generated data and no acquisition-device opens.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and export regression cases."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/transfer-band-focus-ui-layout-build.log",
+    "buildWarnings": 0,
+    "buildErrors": 0,
+    "runLog": "artifacts/transfer-band-focus-ui-layout.log",
+    "report": "artifacts/validation/transfer-band-focus/20261211-063137/report.json",
+    "screenshots": 10,
+    "screenshotsVisuallyReviewed": 10,
+    "windowSizes": ["1200x820", "760x600"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "csvUnchanged": true,
+    "rawRecordUnchanged": true,
+    "method": "Actual offscreen main windows, generated synchronous signal data, actual text inputs and button automation peers without system input; busy layout is checked by setting the editor busy state."
+  },
+  "validationIterations": [
+    "The first post-fix targeted run failed during draft restoration because the test fixture selected responses not present in its published spectrum. Matching the fixture response selection to its spectrum corrected the test, after which all ten initial focus cases passed.",
+    "The initial UI validator build used a span-based hash comparison across an await expression; computing the second hash before comparing fixed the validator build.",
+    "The focus-only implementation passed 1127 integration cases. Visual review then exposed the compact busy-chart compression; two layout regression cases were added, reproduced the failure and passed after scrolling/minimum-height support was added.",
+    "The final complete integration run passed 1129 cases. All ten screenshots from the final UI run were visually reviewed."
+  ],
+  "documentation": [
+    "Continuous H1 instructions now use the current Calculate frequency response, Details, Keep frequency response and Next: modal analysis labels and behavior.",
+    "The guide explains focus validation, compact chart scrolling and cancellation of an unfinished selection on scrolling."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, export schema, acquisition or project-format changes.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "These checks do not establish that the entire application is free of defects."
+  ]
+}
