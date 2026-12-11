@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.78.43 的 `SignalAnalysisView` 将时间框选绑定到开始时的页面模型与图形；关闭选段、切换游标、隐藏波形、改变坐标范围／尺寸或离开上下文时取消。提交选段前先移除原图临时矩形，不接管 OxyPlot 自己的平移／缩放鼠标捕获。图表页加入滚动容器，活动图表行保留 240 DIP 最低高度，底部计算操作保持固定；滚动取消旧手势。`SignalTimeGestureWorkflowTests` 通过实际控件和事件共用坐标入口验证取消、正反向／Shift 拖选、单击不提交、四种布局、保存重开及 CSV／原始文件一致；`OfflineValidation --signal-time-gesture` 检查隔离主窗口的宽窄布局、切换和重开。与频响页既有取消规则一致，不修改分析器、模态模块或格式；单条／共同结果既有流程继续通过完整集成回归覆盖。
+
 0.78.42 的 `SignalPreviewChannelName` 与预览通道数量使用相同上下文：有 `lastCapturePreview` 时取采集名称，否则取当前 `SignalCaptureSetup`，不让零样本／失败启动残留的名称覆盖新配置。`CapturePreviewContextWorkflowTests` 覆盖零样本中断、启动前失败、已有波形、增减与改名、实际窗口缩放、选择同步、保存重开及原始文件哈希。`OfflineValidation --capture-preview-context` 使用隔离容量与设备替身检查实际主页面、宽窄窗口和重开；容量故障恢复后再验证保存，不访问真实设备或记录。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开和表格／导出。没有更改预览分组算法、采集或文件格式。
 
 0.78.41 的 `SignalSetupWindow.CatalogChannelSelector` 直接绑定既有 `Channels`／`SelectedChannel`，与设置页及总览共用目标，不新增选择状态。档案说明放在操作区之后，确保窄窗口优先显示目标、分量与绑定／移动按钮。`SensorTargetWorkflowTests` 覆盖宽窄窗口的两个选择入口、绑定／移动状态、被替换档案保留、耦合保持与保存重开；`OfflineValidation --sensor-target` 使用隔离设备替身和实际控件，检查四个核心控件均位于滚动视口内。完整集成回归继续覆盖单条／共同结果切换、移除精修、保存重开及表格／导出。图解手册主体流程仍适用，新增入口补充在 `docs/user-guide/sensor-catalog.md`。

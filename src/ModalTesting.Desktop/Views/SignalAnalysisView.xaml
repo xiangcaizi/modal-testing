@@ -82,13 +82,14 @@
             <GridSplitter x:Name="SettingsSplitter" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" DragCompleted="SettingsSplitter_DragCompleted" AutomationProperties.Name="调整参数栏宽度" />
             <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                 <TabControl x:Name="ResultTabs" Style="{StaticResource WorkspaceTabs}">
-                    <TabItem Header="波形与频谱"><DockPanel Margin="12">
-                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TabItem Header="波形与频谱"><ScrollViewer x:Name="SignalContentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Stretch">
+                        <Grid Margin="12"><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <StackPanel Margin="0,0,0,8">
                             <WrapPanel><ComboBox x:Name="PlotLayoutSelector" SelectedIndex="0" SelectionChanged="PlotLayout_Changed" Width="125" Margin="0,0,8,6" AutomationProperties.Name="波形频谱布局"><ComboBoxItem Content="自动布局" /><ComboBoxItem Content="上下显示" /><ComboBoxItem Content="仅波形" /><ComboBoxItem Content="仅频谱" /></ComboBox><ComboBox ItemsSource="{Binding SignalCurves}" SelectedItem="{Binding SignalCurve}" DisplayMemberPath="Label" Width="165" AutomationProperties.Name="信号频谱显示类型" Margin="0,0,8,6" /><Button Content="重置缩放" Command="{Binding ResetSignalZoomCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,6" /><ComboBox x:Name="CursorModeSelector" ItemsSource="{Binding SignalCursorModes}" SelectedItem="{Binding SignalCursorMode}" DisplayMemberPath="Label" Width="140" IsEnabled="{Binding CanReadSignal}" AutomationProperties.Name="图表固定游标模式" ToolTip="计算后选择 A 或 B，点击波形或频谱。固定读数及键盘输入入口在图下。" Margin="0,0,0,6" /><Button x:Name="ReadoutsToggle" Content="游标与详情" Click="ReadoutsToggle_Click" Style="{StaticResource QuietButton}" Margin="8,0,0,6" /></WrapPanel>
                             <WrapPanel Visibility="{Binding Visibility, ElementName=TimePlot}" IsEnabled="{Binding CanInspectSignal}"><CheckBox x:Name="SelectRangeToggle" Content="拖动选段" IsChecked="{Binding SelectSignalOnChart}" ToolTip="开启后左键拖动选段；也可按住 Shift 拖动。关闭后保留图表默认操作。" VerticalAlignment="Center" Margin="0,0,10,6" /><Button x:Name="UseVisibleRange" Content="使用可见范围" Command="{Binding UseVisibleSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,8,6" /><Button Content="定位选区" Command="{Binding FocusSignalRangeCommand}" Style="{StaticResource QuietButton}" Margin="0,0,0,6" /></WrapPanel>
                             <TextBlock Visibility="{Binding Visibility, ElementName=TimePlot}" Text="{Binding SignalVisibleRange}" Style="{StaticResource Description}" FontSize="12" />
                         </StackPanel>
-                        <Grid><Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><Grid x:Name="SignalPlots" SizeChanged="Plots_SizeChanged">
+                        <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions><Grid x:Name="SignalPlots" SizeChanged="Plots_SizeChanged">
                             <Grid.RowDefinitions><RowDefinition x:Name="TimePlotRow" Height="*" /><RowDefinition x:Name="PlotDividerRow" Height="8" /><RowDefinition x:Name="FrequencyPlotRow" Height="*" /></Grid.RowDefinitions>
                             <oxy:PlotView x:Name="TimePlot" PreviewMouseUp="PlotViewChanged" PreviewMouseWheel="PlotViewChanged" Model="{Binding SignalTimePlot}" AutomationProperties.Name="所选信号时域波形，Shift 加左键拖动选段" Margin="0,0,0,12" PreviewMouseLeftButtonDown="TimePlot_Down" PreviewMouseMove="TimePlot_Move" PreviewMouseLeftButtonUp="TimePlot_Up" LostMouseCapture="TimePlot_LostCapture" PreviewKeyDown="TimePlot_KeyDown" />
                             <GridSplitter x:Name="PlotDivider" Grid.Row="1" Height="8" HorizontalAlignment="Stretch" Background="{StaticResource CanvasBrush}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="调整波形频谱高度" />
@@ -108,7 +109,7 @@
                             <Button Content="清除固定读数" Click="ClearCursors_Click" HorizontalAlignment="Left" IsEnabled="{Binding CanReadSignal}" />
                         </StackPanel></Expander>
                         </StackPanel></ScrollViewer></Grid>
-                    </DockPanel></TabItem>
+                    </Grid></ScrollViewer></TabItem>
                     <TabItem Header="统计与导出"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">
                         <TextBlock Text="所选区段统计量" Style="{StaticResource SectionTitle}" />
                         <WrapPanel Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=StatisticsTable}" ToolTip="Ctrl+C 也可复制；包含所选列表头和完整精度数值。需要单位时一起选中单位列。"/><TextBlock x:Name="StatisticsCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Description}"/></WrapPanel>

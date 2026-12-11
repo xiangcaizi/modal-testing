@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-11",
+  "version": "0.78.43",
+  "status": "passed",
+  "baselineCommit": "410c93f609eb2cd10368941c5983e9fafb1b6b85",
+  "fixes": [
+    "Unfinished time selections are tied to their original view model and plot, and cancelled when the selection/cursor mode, visibility, layout, viewport, size or analysis context changes. Cleanup does not release OxyPlot's own pan/zoom capture.",
+    "Waveform and spectrum rows retain a 240 DIP minimum height. An outer scroll container keeps compact and combined layouts readable while bottom analysis actions remain fixed. Scrolling cancels unfinished selections."
+  ],
+  "reproduction": {
+    "log": "artifacts/signal-time-gesture-baseline-confirmed.log",
+    "failed": 5,
+    "passed": 3,
+    "scope": "Off, cursor, layout, tab and hide transitions left the original gesture active; releasing it changed the analysis start from 0 to 0.199951171875 seconds. Existing unload, data-context and channel-change cancellation already passed.",
+    "method": "Extracted unchanged pointer begin/end bodies into internal coordinate entry points, then exercised actual WPF controls without system mouse input.",
+    "compactLayoutBefore": "artifacts/validation/signal-time-gesture/20261211-024114/cancelled-760.png"
+  },
+  "regression": {
+    "newCases": 18,
+    "targeted": { "log": "artifacts/signal-time-gesture-layout-targeted.log", "passed": 18, "failed": 0 },
+    "project": "ModalTesting.Integration.Tests",
+    "log": "artifacts/signal-time-gesture-final-full.log",
+    "trx": "artifacts/signal-time-gesture-final-results/admin_DESKTOP-7H4S4T8_2026-12-11_10_45_30_net10.0.trx",
+    "passed": 1111,
+    "failed": 0,
+    "skipped": 0,
+    "coverage": [
+      "Twelve context changes, temporary annotation cleanup and prevention of stale range commits.",
+      "Normal and Shift selection in both directions, restart after cancellation, click without range change, new selection invalidation and recomputation.",
+      "Four plot layouts at 760x600 and 1200x820; plot drawing height, scroll reachability and fixed compute button visibility.",
+      "Save/reopen, unchanged CSV after cancelled gestures, recalculated CSV after valid selection, and original generated recording SHA-256.",
+      "Existing single/common original reconstruction, available refinements, result switching, removal, save/reopen, tables and exports."
+    ]
+  },
+  "ui": {
+    "buildLog": "artifacts/signal-time-gesture-layout-ui-build.log",
+    "runLog": "artifacts/signal-time-gesture-layout-ui.log",
+    "report": "artifacts/validation/signal-time-gesture/20261211-024506/report.json",
+    "screenshots": 8,
+    "screenshotsVisuallyReviewed": 8,
+    "windowSizes": ["1200x820", "760x600"],
+    "stages": ["cancelled", "selected", "reopened", "both"],
+    "bindingErrors": 0,
+    "realHardwareCalls": 0,
+    "systemClipboardModified": false,
+    "savedAndReopened": true,
+    "rawRecordsUnchanged": true,
+    "method": "Actual offscreen main windows, generated recordings, real selectors, coordinate gesture entry points, drawing-height checks and isolated project files."
+  },
+  "validationIterations": [
+    "The initial cancellation baseline stopped at a stale-annotation assertion; a second baseline confirmed that completing the old gesture changed the time range.",
+    "An initial full regression passed 1108 cases before the additional layout change. Final evidence above includes the final mouse-capture guard and compact layout.",
+    "The first scroll test used a standalone 600-pixel-high view with no overflowing content. It was changed to 400 pixels and now asserts positive ScrollableHeight before testing cancellation. This fixture issue is recorded in artifacts/signal-time-gesture-final-targeted.log."
+  ],
+  "scopeLimits": [
+    "No real hardware, measured files, user windows, system mouse or clipboard operations.",
+    "No solver, normalization, export schema, acquisition or project-format changes.",
+    "The complete integration project was run; unrelated standalone unit-test projects were not rerun.",
+    "This is a targeted regression check, not proof that all application defects are absent."
+  ]
+}

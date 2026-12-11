@@ -32,6 +32,9 @@ public partial class SignalAnalysisView : UserControl
     private Axis? observedAxis;
     private PlotModel? observedPlot;
     private RectangleAnnotation? drag;
+    private PlotModel? dragPlot;
+    private MainWindowViewModel? dragOwner;
+    private bool dragUsesShift;
     private double dragStart;
     private Point dragScreen;
     private bool? parametersExpanded;
@@ -53,7 +56,12 @@ public partial class SignalAnalysisView : UserControl
         DataContextChanged += (_, _) => Observe(DataContext as MainWindowViewModel);
         Loaded += (_, _) => Observe(DataContext as MainWindowViewModel);
         Unloaded += (_, _) => Observe(null);
-        TimePlot.SizeChanged += (_, _) => ScheduleViewport();
+        TimePlot.SizeChanged += (_, _) => { EndDrag(); ScheduleViewport(); };
+        TimePlot.IsVisibleChanged += (_, _) => { if (!TimePlot.IsVisible) EndDrag(); };
+        SignalContentScroll.ScrollChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, SignalContentScroll) && (e.VerticalChange != 0 || e.HorizontalChange != 0)) EndDrag();
+        };
     }
     private void Workbench_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -91,7 +99,7 @@ public partial class SignalAnalysisView : UserControl
         ParametersToggle.Content = show ? "收起参数" : "显示参数";
     }
     private void SettingsSplitter_DragCompleted(object sender, DragCompletedEventArgs e) => parameterWidth = SettingsColumn.ActualWidth;
-    private void PlotLayout_Changed(object sender, SelectionChangedEventArgs e) => UpdatePlotLayout();
+    private void PlotLayout_Changed(object sender, SelectionChangedEventArgs e) { EndDrag(); UpdatePlotLayout(); }
     private void Plots_SizeChanged(object sender, SizeChangedEventArgs e) => UpdatePlotLayout();
     private void UpdatePlotLayout()
     {
@@ -113,7 +121,8 @@ public partial class SignalAnalysisView : UserControl
         PlotDivider.Visibility = mode == 0 ? Visibility.Visible : Visibility.Collapsed;
         TimePlotRow.Height = mode == 2 ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         FrequencyPlotRow.Height = mode == 1 ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        TimePlotRow.MinHeight = FrequencyPlotRow.MinHeight = 0;
+        TimePlotRow.MinHeight = mode == 2 ? 0 : 240;
+        FrequencyPlotRow.MinHeight = mode == 1 ? 0 : 240;
         PlotDividerRow.Height = new GridLength(mode == 0 ? 8 : 0);
     }
     private void ReadoutsToggle_Click(object sender, RoutedEventArgs e)
@@ -135,6 +144,8 @@ public partial class SignalAnalysisView : UserControl
     }
     private void ModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (drag is not null && (e.PropertyName is nameof(MainWindowViewModel.SelectSignalOnChart)
+            or nameof(MainWindowViewModel.SignalCursorMode) || !IsCurrentTimeGesture)) EndDrag();
         if (e.PropertyName is nameof(MainWindowViewModel.IsSignalWorkspaceReadOnly)
             or nameof(MainWindowViewModel.IsSignalInterrupted) or nameof(MainWindowViewModel.HasPendingSignalRecipe)) UpdateRecordDetails();
         if (e.PropertyName == nameof(MainWindowViewModel.SignalTimePlot)) { EndDrag(); AttachAxis(); }
@@ -160,7 +171,7 @@ public partial class SignalAnalysisView : UserControl
         ScheduleViewport();
     }
 #pragma warning restore CS0618
-    private void AxisChanged(object? sender, AxisChangedEventArgs e) => ScheduleViewport();
+    private void AxisChanged(object? sender, AxisChangedEventArgs e) { EndDrag(); ScheduleViewport(); }
     private void ScheduleViewport()
     {
         viewportTimer.Stop();
@@ -175,34 +186,55 @@ public partial class SignalAnalysisView : UserControl
             { e.Handled = true; await readingModel.PinSignalTimeAsync(observedAxis.InverseTransform(p.X), readingModel.SignalCursorMode.Slot); }
             return;
         }
-        if (observed is not { CanInspectSignal: true } model || observedAxis is null || observedPlot is null ||
-            (!model.SelectSignalOnChart && !Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) return;
-        var point = e.GetPosition(TimePlot);
-        if (!observedPlot.PlotArea.Contains(new ScreenPoint(point.X, point.Y))) return;
+        if (!BeginTimeSelection(e.GetPosition(TimePlot), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))) return;
+        TimePlot.CaptureMouse(); e.Handled = true;
+    }
+    internal bool BeginTimeSelection(Point point, bool shiftPressed = false)
+    {
+        EndDrag();
+        if (!TimePlot.IsVisible || observed is not { CanInspectSignal: true } model || observedAxis is null || observedPlot is null ||
+            !ReferenceEquals(TimePlot.Model, observedPlot) ||
+            (!model.SelectSignalOnChart && !shiftPressed)) return false;
+        if (!observedPlot.PlotArea.Contains(new ScreenPoint(point.X, point.Y))) return false;
         viewportTimer.Stop(); model.CancelSignalViewport(); dragStart = observedAxis.InverseTransform(point.X); dragScreen = point;
         drag = new RectangleAnnotation { MinimumX = dragStart, MaximumX = dragStart, Fill = OxyColor.FromAColor(45, OxyColor.Parse("#2458A6")), Stroke = OxyColor.Parse("#2458A6"), StrokeThickness = 1 };
-        observedPlot.Annotations.Add(drag); TimePlot.CaptureMouse(); e.Handled = true;
+        dragPlot = observedPlot; dragOwner = model; dragUsesShift = shiftPressed;
+        observedPlot.Annotations.Add(drag); return true;
     }
     private void TimePlot_Move(object sender, MouseEventArgs e)
     {
-        if (drag is null || observedAxis is null || observedPlot is null) return;
-        var x = Math.Clamp(e.GetPosition(TimePlot).X, observedPlot.PlotArea.Left, observedPlot.PlotArea.Right);
-        var end = observedAxis.InverseTransform(x); drag.MinimumX = Math.Min(dragStart, end); drag.MaximumX = Math.Max(dragStart, end);
-        observedPlot.InvalidatePlot(false); e.Handled = true;
+        if (!IsCurrentTimeGesture) { EndDrag(); return; }
+        var x = Math.Clamp(e.GetPosition(TimePlot).X, dragPlot!.PlotArea.Left, dragPlot.PlotArea.Right);
+        var end = observedAxis!.InverseTransform(x); drag!.MinimumX = Math.Min(dragStart, end); drag.MaximumX = Math.Max(dragStart, end);
+        dragPlot.InvalidatePlot(false); e.Handled = true;
     }
     private void TimePlot_Up(object sender, MouseButtonEventArgs e)
     {
-        if (drag is null || observedAxis is null || observedPlot is null) return;
-        var point = e.GetPosition(TimePlot); var end = observedAxis.InverseTransform(Math.Clamp(point.X, observedPlot.PlotArea.Left, observedPlot.PlotArea.Right));
-        var begin = dragStart; var moved = Math.Abs(point.X - dragScreen.X) >= 4;
-        EndDrag(); if (moved) observed?.SelectSignalRange(begin, end); else ScheduleViewport(); e.Handled = true;
+        if (FinishTimeSelection(e.GetPosition(TimePlot))) e.Handled = true;
     }
+    internal bool FinishTimeSelection(Point point)
+    {
+        if (!IsCurrentTimeGesture) { EndDrag(); return false; }
+        var owner = dragOwner!;
+        var end = observedAxis!.InverseTransform(Math.Clamp(point.X, dragPlot!.PlotArea.Left, dragPlot.PlotArea.Right));
+        var begin = dragStart; var moved = Math.Abs(point.X - dragScreen.X) >= SystemParameters.MinimumHorizontalDragDistance;
+        // Publishing a new range rebuilds the plot synchronously. Remove the temporary rectangle
+        // from its original plot before changing analysis input.
+        EndDrag(); if (moved) owner.SelectSignalRange(begin, end); else ScheduleViewport(); return true;
+    }
+    private bool IsCurrentTimeGesture => drag is not null && dragPlot is not null && observedAxis is not null &&
+        TimePlot.IsVisible && ReferenceEquals(TimePlot.Model, dragPlot) && ReferenceEquals(observedPlot, dragPlot) &&
+        ReferenceEquals(observed, dragOwner) && dragOwner is { CanInspectSignal: true } &&
+        (dragUsesShift || dragOwner.SelectSignalOnChart);
     private void TimePlot_LostCapture(object sender, MouseEventArgs e) { EndDrag(); ScheduleViewport(); }
     private void TimePlot_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Escape && drag is not null) { EndDrag(); ScheduleViewport(); e.Handled = true; } }
     private void EndDrag()
     {
-        if (drag is null) return;
-        observedPlot?.Annotations.Remove(drag); drag = null; TimePlot.ReleaseMouseCapture(); observedPlot?.InvalidatePlot(false);
+        if (drag is null) return; // Leave OxyPlot's own pan/zoom capture alone.
+        var plot = dragPlot; var rectangle = drag;
+        drag = null; dragPlot = null; dragOwner = null; dragUsesShift = false;
+        if (plot is not null && rectangle is not null) { plot.Annotations.Remove(rectangle); plot.InvalidatePlot(false); }
+        if (TimePlot?.IsMouseCaptured == true) TimePlot.ReleaseMouseCapture();
     }
     private async void Open_Click(object sender, RoutedEventArgs e)
     {
