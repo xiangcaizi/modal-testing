@@ -11,7 +11,7 @@ namespace ModalTesting.Storage.Projects;
 public sealed partial class ProjectStore
 {
     public const string Format = "modal-testing-project";
-    public const int FormatVersion = 42;
+    public const int FormatVersion = 43;
     public const int MaximumFileBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -47,6 +47,8 @@ public sealed partial class ProjectStore
                 var document = await JsonSerializer.DeserializeAsync<ProjectDocument>(stream, Options, cancellationToken)
                     ?? throw new FormatException("工程内容为空。");
                 cancellationToken.ThrowIfCancellationRequested();
+                // Check the actual file version before internal v7 measurement adapters are constructed.
+                if (document.Version < 43 && HasInitialSettings(document)) throw new FormatException("初次拟合搜索范围与候选阻尼范围需要工程格式版本 43。");
                 var project = FromDocument(ResolveSignalPaths(document, path));
                 cancellationToken.ThrowIfCancellationRequested();
                 return (project, document.Version);
@@ -133,7 +135,7 @@ public sealed partial class ProjectStore
             CmpUnitSystem.Parse(c.Unit) ?? throw new FormatException("不支持的 CMP 单位制。"), c.UnitOrigin, c.Source) : null;
         var fit = document.Fit is { } r ? new SingleModeFitResult(frf ?? throw new FormatException("拟合缺少 FRF 输入。"),
             r.MinimumHz, r.MaximumHz, r.FrequencyHz, r.DampingRatio, r.Compliance,
-            new Complex(r.BackgroundReal, r.BackgroundImaginary), r.RelativeError, r.VariationError, Samples(r.Samples), r.Warnings) : null;
+            new Complex(r.BackgroundReal, r.BackgroundImaginary), r.RelativeError, r.VariationError, Samples(r.Samples), r.Warnings, r.SearchSettings) : null;
         var acquisition = FromDocument(document.Acquisition);
         var spectralOptions = document.Spectral is { } s ? new SpectralOptions(s.Window, s.RemovePreTriggerMean) : SpectralOptions.Default;
         SpectralAnalysis? spectra = null;

@@ -19,6 +19,11 @@ public sealed partial class ResultExport
             string.Join(";", input.Measurements.Select(m => m.Definition.Id)), string.Join(";", input.Measurements.Select(m => m.Definition.Name)),
             string.Join(";", input.Measurements.Select(m => m.Data.Frf!.Source)),
             "重复簇分量基底不唯一；稳定性不等于实测正确性；正轴 SI，无逐格归一化。" + string.Join(";", input.Measurements.SelectMany(m => m.Data.SignalTransfer?.Spectrum.Warnings ?? []))];
+        if (options.DampingRange is { } initialRange)
+        {
+            common = [..common, "candidate_minimum_damping_percent", "candidate_maximum_damping_percent"];
+            metadata = [..metadata, 100 * initialRange.MinimumRatio, 100 * initialRange.MaximumRatio];
+        }
         object?[] Row(params object?[] values) => [.. metadata, .. values];
         string[] headers; Func<IEnumerable<object?[]>> rows;
         if (request.Content == ExportContent.Stability)

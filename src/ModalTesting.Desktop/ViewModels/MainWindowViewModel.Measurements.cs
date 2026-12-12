@@ -80,7 +80,7 @@ public sealed partial class MainWindowViewModel
         if (CurrentMeasurement is not { } d) return;
         measurements[measurements.FindIndex(m => m.Definition.Id == d.Id)] = new(d, CaptureMeasurementData());
         measurementDrafts[d.Id] = new(MeasurementSetup, Setup,
-            analysisDrafts.ToDictionary(p => p.Key, p => new AnalysisDraft(p.Value.Minimum, p.Value.Maximum) { Seeds = p.Value.Seeds }),
+            analysisDrafts.ToDictionary(p => p.Key, p => new AnalysisDraft(p.Value.Minimum, p.Value.Maximum) { Seeds = p.Value.Seeds, SearchSettings = p.Value.SearchSettings }),
             analysisSource, analysisMethod, analysisCurve, CaptureSingleIdentificationDrafts(), CaptureRefinementDrafts());
     }
     public bool AddMeasurement()

@@ -155,7 +155,7 @@ public sealed partial class MainWindowViewModel
     }
     private PolyreferenceScanOptions ParsePolyOptions() => new(ModalScanInput.Integer(PolyLowDegree, "起始次数"), ModalScanInput.Integer(PolyHighDegree, "最高次数"),
         ModalScanInput.Number(PolyFrequencyTolerance, "频率容差") / 100, ModalScanInput.Number(PolyDampingTolerance, "阻尼容差") / 100,
-        ModalScanInput.Number(PolyMac, "参与 MAC 下限"), ModalScanInput.Integer(PolyTransitions, "连续通过次数"));
+        ModalScanInput.Number(PolyMac, "参与 MAC 下限"), ModalScanInput.Integer(PolyTransitions, "连续通过次数")) { DampingRange = ReadCandidateRange(PolyCandidateMinimum, PolyCandidateMaximum) };
     public async Task ScanPolyreferenceAsync(CancellationToken token = default)
     {
         if (IsBusy) return;
@@ -216,11 +216,13 @@ public sealed partial class MainWindowViewModel
         Polyreference = result; polyCursorFrequency = null;
         if (result is null && restoringProject)
         {
+            RestoreCandidateRange(2, null);
             polyLowDegree = "2"; polyHighDegree = "12"; polyFrequencyTolerance = "1";
             polyDampingTolerance = "10"; polyMac = "0.95"; polyTransitions = "2";
         }
         if (result is not null && restoreSettings)
         {
+            RestoreCandidateRange(2, result.Scan.Options.DampingRange);
             matrixDynamicsExpanded = result.RealModal is not null;
             usePolyreference = true; sharedSource = MultiSources[0];
             var input = result.Scan.Input; var options = result.Scan.Options;

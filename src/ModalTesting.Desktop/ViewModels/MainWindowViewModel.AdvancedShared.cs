@@ -129,6 +129,7 @@ public sealed partial class MainWindowViewModel
     private void RestoreSharedAdvanced(AdvancedSharedModalResult? result)
     {
         AdvancedSharedModal=result; sharedCursorFrequency=null;
+        if (result is not null || restoringProject) RestoreCandidateRange(1, result?.Input.Options.DampingRange);
         RestoreSharedRefinement();
         if(result is not null)
         {

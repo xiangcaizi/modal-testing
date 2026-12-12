@@ -9,6 +9,14 @@ namespace ModalTesting.Desktop.Views;
 
 public partial class ModalAnalysisView : UserControl
 {
+    private void LocalBounds_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm || vm.CreateLocalBoundsEditor(false) is not { } editor) return;
+        var window = new LocalModalBoundsWindow(editor) { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() == true) vm.ApplyLocalBounds(editor, false);
+    }
+    private void ResetLocalBounds_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel vm) vm.ResetLocalBounds(false); }
     private void TransferSource_Click(object sender, RoutedEventArgs e)
     { if (DataContext is MainWindowViewModel model) model.OpenSavedFrequencyWorkspace(); }
     private MainWindowViewModel? observedModel;

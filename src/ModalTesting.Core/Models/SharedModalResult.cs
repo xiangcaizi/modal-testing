@@ -28,12 +28,13 @@ public sealed class SharedModalResult
             rows.Any(c => c.Length != count || c.Any(v => !double.IsFinite(v))) || offsets.Any(c => !double.IsFinite(c.Magnitude)))
             throw new ArgumentException("共同模态参数、测点系数或背景数量/数值无效。");
         var points = input.Channels[0].Samples;
+        var search = input.SearchSettings ?? LocalModalSearchSettings.Default(points[0].FrequencyHz, points[^1].FrequencyHz, input.InitialFrequencies);
         var warnings = new List<string>();
         for (var j = 0; j < count; j++)
         {
-            var mode = values[j]; var (low, high) = MultiModeFitResult.FrequencyBounds(input.InitialFrequencies, j, points[0].FrequencyHz, points[^1].FrequencyHz);
+            var mode = values[j]; var b = search.Bounds[j]; var low = b.MinimumFrequencyHz; var high = b.MaximumFrequencyHz;
             if (mode is null || !double.IsFinite(mode.FrequencyHz) || mode.FrequencyHz <= low || mode.FrequencyHz >= high ||
-                !double.IsFinite(mode.DampingRatio) || mode.DampingRatio is <= .0001 or >= .2)
+                !double.IsFinite(mode.DampingRatio) || mode.DampingRatio <= b.MinimumDampingRatio || mode.DampingRatio >= b.MaximumDampingRatio)
                 throw new ArgumentException("共同频率或阻尼超出支持的搜索范围。");
             var width = mode.FrequencyHz * mode.DampingRatio;
             if (mode.FrequencyHz - points[0].FrequencyHz < 2 * width || points[^1].FrequencyHz - mode.FrequencyHz < 2 * width)

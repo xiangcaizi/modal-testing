@@ -68,9 +68,15 @@
                             <TextBlock Text="用逗号分隔；自动推荐时可留空。" Style="{StaticResource Description}" FontSize="12" />
 
                         </WrapPanel>
+                        <StackPanel Visibility="{Binding IsLocalAnalysis, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,12">
+                            <WrapPanel><Button x:Name="LocalBoundsButton" Content="参数范围…" Click="LocalBounds_Click" Margin="0,0,8,6"/><Button Content="恢复默认范围" Click="ResetLocalBounds_Click" Margin="0,0,0,6"/></WrapPanel>
+                            <TextBlock Text="{Binding LocalBoundsSummary}" Style="{StaticResource Description}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding LocalAnalysisInputError}" Foreground="{StaticResource ErrorInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="初次拟合输入错误"/>
+                        </StackPanel>
                         <StackPanel Visibility="{Binding IsAdvancedAnalysis, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
                             <TextBlock Text="识别算法" Style="{StaticResource FieldLabel}" />
                             <ComboBox x:Name="IdentificationSelector" ItemsSource="{Binding ModalIdentificationMethods}" SelectedItem="{Binding AdvancedIdentification}" DisplayMemberPath="Label" Margin="0,0,0,12" AutomationProperties.Name="模态识别算法" />
+                            <local:CandidateDampingRange x:Name="InitialCandidateRange" MinimumText="{Binding AdvancedCandidateMinimum}" MaximumText="{Binding AdvancedCandidateMaximum}"/>
                             <TextBlock Text="模型阶次（偶数，非模态数）" Style="{StaticResource FieldLabel}" />
                             <UniformGrid Columns="2" Margin="0,0,0,10"><TextBox Text="{Binding AdvancedLowOrder, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" AutomationProperties.Name="最小模型阶次"/><TextBox Text="{Binding AdvancedHighOrder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="最大模型阶次"/></UniformGrid>
                             <Expander Header="稳定比较容差"><StackPanel Margin="0,8,0,0">

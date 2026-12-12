@@ -15,7 +15,7 @@ internal sealed record ProjectSignalsDocument(Guid? ActiveId, ModalTesting.Core.
 internal sealed record StructureDocument(string Format, StructureEdge[] Edges);
 internal sealed record JointModeDocument(double FrequencyHz, double DampingRatio, double StaticCompliance);
 internal sealed record JointFitDocument(string Algorithm, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
-    JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary);
+    JointModeDocument[] Modes, double BackgroundReal, double BackgroundImaginary, LocalModalSearchSettings? SearchSettings = null);
 internal sealed record MultiModeDocument(MultiModeSource Source, string? Conversion, string SourceFingerprint, JointFitDocument Fit,
     JointAssessmentDocument? Assessment = null);
 internal sealed record JointAssessmentDocument(string Algorithm, string? CandidateAlgorithm, bool AutomaticSeeds, JointTrialDocument[] Trials);
@@ -27,7 +27,7 @@ internal sealed record ModeDocument(double FrequencyHz, double DampingRatio, dou
 internal sealed record CmpDocument(string Source, string Unit, UnitOrigin UnitOrigin, double[] Locations, ModeDocument[] Modes);
 internal sealed record FitDocument(string Algorithm, double MinimumHz, double MaximumHz, double FrequencyHz,
     double DampingRatio, double Compliance, double BackgroundReal, double BackgroundImaginary,
-    double RelativeError, double VariationError, SampleDocument[] Samples, string[] Warnings);
+    double RelativeError, double VariationError, SampleDocument[] Samples, string[] Warnings, LocalModalSearchSettings? SearchSettings = null);
 internal sealed record ChannelDocument(string Name, string Point, string Direction, SignalQuantity Quantity, double VoltsPerUnit, double RangeVolts);
 internal sealed record SettingsDocument(int SampleRateHz, int SampleCount, int PreTriggerSamples, double TriggerNewtons,
     ChannelDocument Force, ChannelDocument Response);
@@ -58,7 +58,7 @@ internal sealed record SignalTransferDocument(string Algorithm, string Conversio
 
 internal sealed record SharedModalDocument(string Algorithm, string Normalization, MultiModeSource Source, bool ReferenceConfirmed,
     Guid[] MeasurementIds, string InputFingerprint, double MinimumHz, double MaximumHz, double[] InitialFrequencies,
-    SharedPoleDocument[] Modes, SharedChannelDocument[] Channels);
+    SharedPoleDocument[] Modes, SharedChannelDocument[] Channels, LocalModalSearchSettings? SearchSettings = null);
 internal sealed record SharedPoleDocument(double FrequencyHz, double DampingRatio);
 internal sealed record SharedChannelDocument(Guid MeasurementId, double[] Coefficients, double BackgroundReal, double BackgroundImaginary);
 

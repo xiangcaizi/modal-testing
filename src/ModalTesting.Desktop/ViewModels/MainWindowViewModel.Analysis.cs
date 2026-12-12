@@ -25,6 +25,7 @@ public sealed partial class MainWindowViewModel
     private sealed class AnalysisDraft(string minimum, string maximum)
     {
         public string Minimum = minimum, Maximum = maximum, Seeds = "";
+        public LocalModalSearchSettings? SearchSettings;
     }
     private readonly Dictionary<(MultiModeSource Source, AnalysisFitKind Method), AnalysisDraft> analysisDrafts = new()
     {
@@ -62,7 +63,7 @@ public sealed partial class MainWindowViewModel
     }
     public string AnalysisMinimum { get => CurrentAnalysisDraft.Minimum; set { if (!IsBusy && CurrentAnalysisDraft.Minimum != value) { CurrentAnalysisDraft.Minimum = value; Changed(); RefreshAnalysisCommands(); } } }
     public string AnalysisMaximum { get => CurrentAnalysisDraft.Maximum; set { if (!IsBusy && CurrentAnalysisDraft.Maximum != value) { CurrentAnalysisDraft.Maximum = value; Changed(); RefreshAnalysisCommands(); } } }
-    public string AnalysisSeeds { get => CurrentAnalysisDraft.Seeds; set { if (!IsBusy) { CurrentAnalysisDraft.Seeds = value; Changed(); } } }
+    public string AnalysisSeeds { get => CurrentAnalysisDraft.Seeds; set { if (!IsBusy && CurrentAnalysisDraft.Seeds != value) { CurrentAnalysisDraft.Seeds = value; Changed(); RefreshAnalysisCommands(); } } }
     public CurveOption AnalysisCurve
     {
         get => analysisCurve;
@@ -83,7 +84,7 @@ public sealed partial class MainWindowViewModel
     public bool HasAnalysisResult => HasAdvancedScan || AnalysisSingle is not null || AnalysisJoint is not null;
     public bool HasAnalysisInput => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? HasData : HasSpectra;
     public bool CanRunAnalysis => !IsBusy && (AnalysisSource.Kind == MultiModeSource.ImportedFrf ? CanFit : !IsAdvancedAnalysis && HasSpectra)
-        && (!IsAdvancedAnalysis || SingleScanInputError.Length == 0);
+        && (IsAdvancedAnalysis ? SingleScanInputError.Length == 0 : LocalAnalysisInputError.Length == 0);
     public bool CanAssessAnalysis => !IsBusy && AnalysisJoint is not null;
     public string AnalysisInputSummary => AnalysisSource.Kind == MultiModeSource.ImportedFrf ? $"{FileName} · {Summary}\n{UnitSummary}"
         : HasSpectra ? $"敲击 H1 · {spectra!.AverageCount} 次平均 · Δf = {spectra.ResolutionHz:G6} Hz。预览及拟合均转换为位移/力 (m/N)，零频率不参与。"
@@ -139,7 +140,7 @@ public sealed partial class MainWindowViewModel
     {
         analysisSource = MultiSources[0]; analysisMethod = AnalysisMethods[0]; analysisCurve = Curves[0];
         RunAnalysisCommand = new(() => _ = RunAnalysisAsync(), () => CanRunAnalysis);
-        AutoAnalysisCommand = new(() => _ = RunAnalysisAsync(automatic: true), () => CanRunAnalysis && IsJointAnalysis);
+        AutoAnalysisCommand = new(() => _ = RunAnalysisAsync(automatic: true), () => CanAutoAnalysis);
         PreviewAnalysisCommand = new(() => PreviewAnalysisRange(), () => !IsBusy && HasAnalysisInput);
         FullAnalysisRangeCommand = new(FullAnalysisRange, () => !IsBusy && HasAnalysisInput);
         ResetAnalysisZoomCommand = new(() =>
@@ -158,7 +159,7 @@ public sealed partial class MainWindowViewModel
     public async Task RunAnalysisAsync(CancellationToken token = default, bool automatic = false)
     {
         if (IsBusy) return;
-        if (!CanRunAnalysis) { ErrorMessage = IsAdvancedAnalysis && SingleScanInputError.Length > 0 ? "无法扫描：" + SingleScanInputError
+        if (automatic ? !CanAutoAnalysis : !CanRunAnalysis) { ErrorMessage = !IsAdvancedAnalysis && LocalAnalysisInputError.Length > 0 ? "无法拟合：" + LocalAnalysisInputError : IsAdvancedAnalysis && SingleScanInputError.Length > 0 ? "无法扫描：" + SingleScanInputError
             : "请先准备当前来源的有效频响数据；导入 FRF 拟合仅支持位移/力。"; return; }
         if (automatic && !IsJointAnalysis) { ErrorMessage = "自动推荐当前用于 2—4 阶联合拟合，请先选择多模态。"; return; }
         if (!TryAnalysisBand(out var low, out var high)) return;
@@ -238,6 +239,7 @@ public sealed partial class MainWindowViewModel
             var high = IsAdvancedAnalysis ? AdvancedModal!.Options.MaximumHz : AnalysisSingle?.MaximumFrequencyHz ?? AnalysisJoint!.Fit.MaximumFrequencyHz;
             CurrentAnalysisDraft.Minimum = low.ToString("G17", CultureInfo.InvariantCulture); CurrentAnalysisDraft.Maximum = high.ToString("G17", CultureInfo.InvariantCulture);
             if (AnalysisJoint is { } joint) CurrentAnalysisDraft.Seeds = string.Join(", ", joint.Fit.InitialFrequencies.Select(f => f.ToString("G17", CultureInfo.InvariantCulture)));
+            if (!IsAdvancedAnalysis) CurrentAnalysisDraft.SearchSettings = AnalysisSingle?.SearchSettings ?? AnalysisJoint?.Fit.SearchSettings;
         }
         NotifyAnalysisDraft(); RefreshAnalysisInput(); RefreshAnalysisState(); AnalysisPreviewExpanded = false; SelectedTab = 2;
     }
@@ -311,6 +313,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshAnalysisCommands()
     {
         if (!analysisInitialized) return;
+        RefreshLocalInitialInput();
         RefreshSingleRefinementCommands();
         foreach (var name in new[] { nameof(CanRunAnalysis), nameof(CanAssessAnalysis), nameof(HasAnalysisInput), nameof(AnalysisHelp) }) Changed(name);
         foreach (var command in new[] { RunAnalysisCommand, AutoAnalysisCommand, PreviewAnalysisCommand, FullAnalysisRangeCommand, ResetAnalysisZoomCommand, ClearAnalysisCommand,

@@ -130,6 +130,7 @@ public sealed partial class MainWindowViewModel
     }
     private void RestoreSharedModal(SharedModalResult? result)
     {
+        sharedLocalSearch = result?.Input.SearchSettings; Changed(nameof(SharedLocalBoundsSummary));
         SharedModal = result; sharedReferenceConfirmed = result is not null;
         sharedSource = MultiSources.Single(s => s.Kind == (result?.Input.Source ?? MultiModeSource.ImportedFrf));
         sharedMinimum = result?.Input.MinimumHz.ToString("G17", CultureInfo.InvariantCulture) ?? "95";

@@ -1,0 +1,66 @@
+{
+  "status": "passed",
+  "version": "0.79.0",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Core": 208,
+    "Acquisition": 115,
+    "Numerics": 371,
+    "Storage": 406,
+    "Integration": 1157
+  },
+  "totalTests": 2257,
+  "additionalFinalBoundaryTests": 25,
+  "ui": {
+    "entry": "--initial-identification",
+    "screenshots": 12,
+    "bindingErrors": 0,
+    "hardwareCalls": 0,
+    "scanWindows": [
+      "1200x820",
+      "760x600"
+    ],
+    "localDialogs": [
+      "780x430",
+      "580x330"
+    ],
+    "localModeCounts": [
+      1,
+      2,
+      4
+    ]
+  },
+  "manual": {
+    "status": "passed",
+    "pages": 60,
+    "screenshots": 56,
+    "portableProjects": 6,
+    "peakAndOverloadNavigation": true,
+    "localLinks": true,
+    "numericAnswers": true,
+    "pdfTextAndBounds": true,
+    "zipAndChecksums": true
+  },
+  "manualVisualReview": {
+    "renderedPages": 60,
+    "allPageContactSheetsReviewed": true,
+    "newPagesReviewedAtFullSize": [
+      22,
+      23,
+      24,
+      25
+    ],
+    "chineseGlyphsAndBounds": "passed"
+  },
+  "unchangedPhysicalSemantics": [
+    "single-FRF signed equivalents",
+    "common relative/normalized components",
+    "raw H1 quantity"
+  ],
+  "limitations": [
+    "No live device validation",
+    "Local shared fitting still requires one reference and response axis, 2-4 modes",
+    "Narrow-band high-order numerical rank loss remains guarded; damping acceptance is a post-solve filter"
+  ]
+}

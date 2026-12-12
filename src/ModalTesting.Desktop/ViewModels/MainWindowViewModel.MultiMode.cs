@@ -93,7 +93,7 @@ public sealed partial class MainWindowViewModel
                 input = derived.Response; low = input.MinimumFrequencyHz; high = input.MaximumFrequencyHz;
             }
             else input = Data ?? throw new ArgumentException("请先导入位移/力 FRF。");
-            var fit = await new JointModeFitter().FitAsync(input, low, high, seeds, cancellation.Token);
+            var fit = await new JointModeFitter().FitAsync(input, low, high, seeds, cancellation.Token, GetAnalysisDraft(MultiSource.Kind, AnalysisFitKind.Joint).SearchSettings);
             cancellation.Token.ThrowIfCancellationRequested();
             MultiMode = new(fit, derived); RefreshMultiMode(); MarkProjectChanged();
             ShowAnalysisResult(MultiMode.Source, AnalysisFitKind.Joint);
@@ -123,6 +123,8 @@ public sealed partial class MainWindowViewModel
             }
             else
             {
+                if (GetAnalysisDraft(MultiSource.Kind, AnalysisFitKind.Joint).SearchSettings is not null)
+                    throw new ArgumentException("已设置逐阶范围，请使用初值拟合；恢复默认范围后可自动推荐。");
                 if (!double.TryParse(multiMinimum, NumberStyles.Float, CultureInfo.InvariantCulture, out var low) ||
                     !double.TryParse(multiMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var high)) throw new ArgumentException("请输入有效的起止频率。");
                 derived = MultiSource.Kind == MultiModeSource.ImpactSpectra ? new SpectralFitInput(spectra ?? throw new ArgumentException("请先计算敲击 H1。"), low, high) : null;

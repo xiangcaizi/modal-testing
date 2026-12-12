@@ -54,7 +54,7 @@ public sealed partial class MainWindowViewModel
                 !double.TryParse(spectralFitMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out var maximum))
                 throw new ArgumentException("请输入有效的起止频率（Hz，小数点用 .）。");
             var input = new SpectralFitInput(spectra, minimum, maximum);
-            var fit = await fitter.FitAsync(input.Response, input.Response.MinimumFrequencyHz, input.Response.MaximumFrequencyHz, cancellation.Token);
+            var fit = await fitter.FitAsync(input.Response, input.Response.MinimumFrequencyHz, input.Response.MaximumFrequencyHz, cancellation.Token, GetAnalysisDraft(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single).SearchSettings);
             cancellation.Token.ThrowIfCancellationRequested();
             SpectralFit = new SpectralModeFit(input, fit); RefreshSpectralFit(); MarkProjectChanged();
             ShowAnalysisResult(MultiModeSource.ImpactSpectra, AnalysisFitKind.Single);

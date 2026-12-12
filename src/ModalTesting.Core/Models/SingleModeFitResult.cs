@@ -7,7 +7,7 @@ public sealed class SingleModeFitResult
 {
     public SingleModeFitResult(FrequencyResponse input, double minimumHz, double maximumHz, double frequencyHz,
         double dampingRatio, double compliance, Complex background, double relativeError, double variationError,
-        IEnumerable<FrfSample> fittedSamples, IEnumerable<string> warnings)
+        IEnumerable<FrfSample> fittedSamples, IEnumerable<string> warnings, LocalModalSearchSettings? searchSettings = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(fittedSamples);
@@ -21,6 +21,14 @@ public sealed class SingleModeFitResult
         if (samples.Length < 2 || samples.Any(s => !double.IsFinite(s.Magnitude)))
             throw new ArgumentException("拟合曲线无效。", nameof(fittedSamples));
         var measured = input.Samples.Where(s => s.FrequencyHz >= minimumHz && s.FrequencyHz <= maximumHz).ToArray();
+        if (searchSettings is not null)
+        {
+            if (measured.Length < 2) throw new ArgumentException("拟合频段缺少频点。");
+            searchSettings.Validate(measured[0].FrequencyHz, measured[^1].FrequencyHz);
+            var b = searchSettings.Bounds[0];
+            if (frequencyHz <= b.MinimumFrequencyHz || frequencyHz >= b.MaximumFrequencyHz || dampingRatio <= b.MinimumDampingRatio || dampingRatio >= b.MaximumDampingRatio)
+                throw new ArgumentException("单模态参数超出本次搜索范围。");
+        }
         if (samples.Length != measured.Length || samples.Where((s, i) => s.FrequencyHz != measured[i].FrequencyHz).Any())
             throw new ArgumentException("拟合曲线必须对应输入频段的实际频率点。", nameof(fittedSamples));
         var residuals = measured.Select((s, i) => new FrfSample(s.FrequencyHz, s.Value - samples[i].Value)).ToArray();
@@ -37,9 +45,11 @@ public sealed class SingleModeFitResult
         Samples = Array.AsReadOnly(samples);
         ResidualSamples = Array.AsReadOnly(residuals);
         Warnings = Array.AsReadOnly(warnings.ToArray());
+        SearchSettings = searchSettings?.Snapshot();
     }
 
     public const string Algorithm = "isolated-receptance-v1";
+    public LocalModalSearchSettings? SearchSettings { get; }
     public FrequencyResponse Input { get; }
     public double MinimumFrequencyHz { get; }
     public double MaximumFrequencyHz { get; }

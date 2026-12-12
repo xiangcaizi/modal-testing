@@ -23,6 +23,12 @@ public sealed record RealModalBounds(string PoleKey, double MinimumFrequencyHz, 
 public sealed record RealModalSearchSettings(RealModalSeedSource SeedSource, double FrequencyPercent,
     double MinimumDampingRatio, double MaximumDampingRatio, IReadOnlyList<RealModalBounds> Bounds)
 {
+    public static (double Low, double High) SuggestedDampingRange(IEnumerable<RealModalSeed> seeds)
+    {
+        var values = seeds.Select(s => s.DampingRatio).ToArray();
+        return values.Length == 0 ? (.0001, .199) :
+            (Math.Max(double.Epsilon, Math.Min(.0001, values.Min() / 2)), Math.Min(Math.BitDecrement(1d), Math.Max(.199, values.Max() * 1.5)));
+    }
     [JsonIgnore] public string SourceId => SeedSource switch { RealModalSeedSource.Original=>"original",RealModalSeedSource.ComplexRefinement=>"refinement",_=>"real-modal" };
     public void Validate(IReadOnlyList<string> keys)
     {

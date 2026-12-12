@@ -14,11 +14,11 @@ public sealed partial class ProjectStore
 
     private static JointFitDocument ToDocument(MultiModeFitResult fit) => new(MultiModeFitResult.Algorithm,
         fit.MinimumFrequencyHz, fit.MaximumFrequencyHz, fit.InitialFrequencies.ToArray(),
-        fit.Modes.Select(m => new JointModeDocument(m.FrequencyHz, m.DampingRatio, m.StaticCompliance)).ToArray(), fit.Background.Real, fit.Background.Imaginary);
+        fit.Modes.Select(m => new JointModeDocument(m.FrequencyHz, m.DampingRatio, m.StaticCompliance)).ToArray(), fit.Background.Real, fit.Background.Imaginary, fit.SearchSettings);
 
     private static MultiModeFitResult FromDocument(JointFitDocument r, FrequencyResponse input) => new(input,
         r.MinimumHz, r.MaximumHz, r.InitialFrequencies, r.Modes.Select(m => new FittedMode(m.FrequencyHz, m.DampingRatio, m.StaticCompliance)),
-        new Complex(r.BackgroundReal, r.BackgroundImaginary));
+        new Complex(r.BackgroundReal, r.BackgroundImaginary), r.SearchSettings);
 
     private static MultiModeAnalysis? FromDocument(MultiModeDocument? document, FrequencyResponse? frf, SpectralAnalysis? spectrum)
     {

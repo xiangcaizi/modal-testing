@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
     private ModalScanOptions ParseSharedScanOptions() => new(ModalScanInput.Number(SharedMinimum, "起始频率"), ModalScanInput.Number(SharedMaximum, "截止频率"),
         ModalScanInput.Integer(SharedLowOrder, "起始模型阶次"), ModalScanInput.Integer(SharedHighOrder, "最高模型阶次"),
         ModalScanInput.Number(SharedFrequencyTolerance, "频率容差") / 100, ModalScanInput.Number(SharedDampingTolerance, "阻尼容差") / 100,
-        ModalScanInput.Integer(SharedStableTransitions, "连续通过次数"));
+        ModalScanInput.Integer(SharedStableTransitions, "连续通过次数")) { DampingRange = ReadCandidateRange(SharedCandidateMinimum, SharedCandidateMaximum) };
     private void ValidateSharedDraftInput()
     {
         try

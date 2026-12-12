@@ -80,7 +80,7 @@ public static class PolyreferenceModalIdentifier
                 {
                     var root = evd.EigenValues[j]; if (root.Imaginary <= 1e-9 || root.Magnitude == 0) continue;
                     var pole = Complex.Log(root) / dt; var frequency = pole.Magnitude / (2 * Math.PI); var damping = -pole.Real / pole.Magnitude;
-                    if (!double.IsFinite(frequency) || frequency <= input.MinimumHz || frequency >= input.MaximumHz || !double.IsFinite(damping) || damping is <= 0 or >= .2) continue;
+                    if (!double.IsFinite(frequency) || frequency <= input.MinimumHz || frequency >= input.MaximumHz || !options.EffectiveDampingRange.Contains(damping)) continue;
                     var eigenvector = evd.EigenVectors.Column(j);
                     var residual = (leftCompanion * eigenvector - root * eigenvector).L2Norm() /
                         ((leftCompanion.FrobeniusNorm() + root.Magnitude) * eigenvector.L2Norm());
@@ -116,16 +116,13 @@ public static class PolyreferenceModalIdentifier
             Df = Math.Abs(v.FrequencyHz - p.FrequencyHz) / p.FrequencyHz,
             Dz = Math.Abs(v.DampingRatio - p.DampingRatio) / p.DampingRatio,
             Mac = ParticipationMac(v.Participation, p.Participation) }))
-            .Where(e => e.Df <= options.FrequencyTolerance)
-            .OrderByDescending(e => e.Dz <= options.DampingTolerance && e.Mac >= options.ParticipationMacMinimum)
-            .ThenBy(e => e.Df / options.FrequencyTolerance + e.Dz / options.DampingTolerance + (1 - e.Mac))
-            .ThenBy(e => e.V.Index).ThenBy(e => e.P.Index);
-        var used = new HashSet<int>(); var assigned = new HashSet<int>();
-        foreach (var e in edges)
+            .Where(e => e.Df <= options.FrequencyTolerance).ToDictionary(e => (e.V.Index, e.P.Index));
+        var assignment = PoleAssignment.Match(values.Length, previous.Count, edges.Values.Select(e => new PoleMatchEdge(e.V.Index, e.P.Index,
+            e.Dz <= options.DampingTolerance && e.Mac >= options.ParticipationMacMinimum && !e.V.RepeatedCluster && !e.P.RepeatedCluster,
+            e.Df / options.FrequencyTolerance + e.Dz / options.DampingTolerance + (1 - e.Mac))));
+        foreach (var pair in assignment)
         {
-            if (used.Contains(e.P.Index) || assigned.Contains(e.V.Index)) continue;
-            used.Add(e.P.Index); assigned.Add(e.V.Index);
-            var stable = e.Dz <= options.DampingTolerance && e.Mac >= options.ParticipationMacMinimum && !e.V.RepeatedCluster && !e.P.RepeatedCluster;
+            var e = edges[(pair.Current, pair.Previous)]; var stable = pair.Stable;
             result[e.V.Index] = e.V with { PreviousIndex = e.P.Index, FrequencyChange = e.Df, DampingChange = e.Dz,
                 ParticipationMac = e.Mac, StableTransitions = stable ? e.P.StableTransitions + 1 : 0 };
         }

@@ -78,6 +78,7 @@
       <Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" />
       <Button Content="清除共同结果" Command="{Binding ClearSharedCommand}" Padding="14,8" Margin="0,0,10,10" />
      </WrapPanel>
+     <WrapPanel IsEnabled="{Binding CanImport}" Margin="0,0,0,8"><Button x:Name="LocalBoundsButton" Content="参数范围…" Click="LocalBounds_Click" Margin="0,0,8,6"/><Button Content="恢复默认范围" Click="ResetLocalBounds_Click" Margin="0,0,8,6"/><TextBlock Text="{Binding SharedLocalBoundsSummary}" VerticalAlignment="Center" TextWrapping="Wrap"/></WrapPanel>
      <TextBlock Text="{Binding SharedLocalInputError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.Name="共同拟合输入错误">
       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SharedLocalInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
      </TextBlock>

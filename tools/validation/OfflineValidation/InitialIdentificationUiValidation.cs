@@ -1,0 +1,66 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Threading;
+using ModalTesting.Core.Models;
+using ModalTesting.Desktop;
+using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
+using ModalTesting.Storage.Projects;
+using ModalTesting.TestSupport;
+
+internal static partial class Program
+{
+    private static async Task ValidateInitialIdentification()
+    {
+        static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0790");Directory.CreateDirectory(output);
+        var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
+        var hardware=new UnifiedNoHardware();var images=new List<string>();
+        try {
+            for(int path=0;path<3;path++) {
+                var vm=new MainWindowViewModel(hardware);var window=new MainWindow(vm);PrepareOffscreen(window);
+                try {
+                    var input=Path.Combine(output,$"input-{path}.mtproj");await new ProjectStore().SaveFileAsync(input,ModalPlotFixture.Create(path));
+                    Require(await vm.OpenProjectAsync(input),vm.ErrorMessage);vm.SelectedTab=path==0?2:7;vm.CommonWorkflowStep=1;window.Show();await Idle();
+                    var range=Descendants(window).OfType<CandidateDampingRange>().Single(c=>c.IsVisible);
+                    var maximum=Descendants(range).OfType<TextBox>().Single(b=>BindingOperations.GetBinding(b,TextBox.TextProperty)?.Path.Path=="MaximumText");
+                    maximum.SetCurrentValue(TextBox.TextProperty,"100");maximum.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
+                    var command=path==0?vm.RunAnalysisCommand:path==1?vm.ScanSharedAdvancedCommand:vm.ScanPolyCommand;
+                    Require(!command.CanExecute(null),"Invalid candidate damping range allowed");
+                    foreach(var width in new[]{1200,760}) {
+                        window.Width=width;window.Height=width==760?600:820;await Idle();range.BringIntoView();await Idle();
+                        var r=maximum.TransformToAncestor(window).TransformBounds(new Rect(maximum.RenderSize));
+                        Require(r.Left>=0 && r.Right<=window.ActualWidth && r.Top>=0 && r.Bottom<=window.ActualHeight,"Candidate range inaccessible");
+                        var file=Path.Combine(output,$"scan-{path}-{width}.png");await RenderVersionWindow(window,file,width,(int)window.Height);images.Add(file);
+                    }
+                    maximum.SetCurrentValue(TextBox.TextProperty,"40");maximum.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
+                    Require(command.CanExecute(null),"Corrected candidate range remains disabled");
+                } finally {window.DataContext=null;vm.DisposeSignals();window.Close();}
+            }
+            foreach(var count in new[]{1,2,4}) {
+                double[]? seeds=count==1?null:Enumerable.Range(1,count).Select(i=>40d*i).ToArray();
+                var model=new LocalModalBoundsModel(20,220,seeds,null);
+                var dialog=new LocalModalBoundsWindow(model);PrepareOffscreen(dialog);dialog.Show();
+                try {
+                    var high=Descendants(dialog).OfType<TextBox>().First(b=>System.Windows.Automation.AutomationProperties.GetName(b)=="模态 1：阻尼上限百分比");
+                    high.SetCurrentValue(TextBox.TextProperty,"100");high.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
+                    Require(!model.CanApply && !((Button)dialog.FindName("ApplyBounds")).IsEnabled,"Invalid local bounds allowed");
+                    foreach(var size in new[]{(780,430),(580,330)}) {
+                        dialog.Width=size.Item1;dialog.Height=size.Item2;await Idle();
+                        var file=Path.Combine(output,$"local-{count}-{size.Item1}.png");await RenderVersionWindow(dialog,file,size.Item1,size.Item2);images.Add(file);
+                    }
+                    high.SetCurrentValue(TextBox.TextProperty,"40");high.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
+                    Require(model.CanApply && ((Button)dialog.FindName("ApplyBounds")).IsEnabled,"Corrected local bounds remain disabled");
+                } finally {dialog.DataContext=null;dialog.Close();}
+            }
+            Require(errors.Messages.Count==0 && hardware.Calls==0,string.Join("\n",errors.Messages));
+            await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new{Status="passed",HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Images=images},new JsonSerializerOptions{WriteIndented=true}));
+            Console.WriteLine("Initial identification UI passed: "+output);
+        }finally{PresentationTraceSources.DataBindingSource.Listeners.Remove(errors);PresentationTraceSources.DataBindingSource.Switch.Level=old;}
+    }
+}

@@ -46,7 +46,7 @@ public sealed partial class MainWindowViewModel
         StatusText = "正在拟合当前频段…";
         try
         {
-            var result = await fitter.FitAsync(input, minimum, maximum, cancellation.Token);
+            var result = await fitter.FitAsync(input, minimum, maximum, cancellation.Token, GetAnalysisDraft(MultiModeSource.ImportedFrf, AnalysisFitKind.Single).SearchSettings);
             cancellation.Token.ThrowIfCancellationRequested();
             FitResult = result;
             RefreshFitState();

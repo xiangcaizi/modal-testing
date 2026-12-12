@@ -161,6 +161,12 @@ public sealed partial class ResultExport
                     m.FrequencyChangePercent, m.DampingChangePercent, m.ComplianceChangePercent, m.CommonBandErrorPercent, m.Passed, m.Detail, assessment.AutomaticSeeds);
             });
         }
+        if (request.Content == ExportContent.Parameters && (joint?.Fit.SearchSettings ?? single?.SearchSettings) is { } initialSettings)
+        {
+            var originalRows = rows;
+            headers = [..headers, ..InitialBoundsHeaders];
+            rows = () => originalRows().Select((row, i) => (object?[])[..row, ..InitialBoundsValues(initialSettings.Bounds[i])]);
+        }
         var count = request.Content == ExportContent.Parameters ? joint?.Fit.Modes.Count ?? 1 : request.Content == ExportContent.Stability ? 4 : selected.Length;
         return new(request, headers, rows, frf, unit, $"{count} 行 · {low:G8}—{high:G8} Hz · {unit.Symbol} · 来源：{source}");
     }

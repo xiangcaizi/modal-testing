@@ -73,7 +73,7 @@ public sealed partial class CommonSearchWorkflowTests : IDisposable
         json[matrix?"polyreference":"advancedSharedModal"]=null;
         await File.WriteAllTextAsync(PathFor("old.mtproj"),json.ToJsonString());
         var e=await Assert.ThrowsAsync<FormatException>(()=>new ProjectStore().ReadFileAsync(PathFor("old.mtproj")));
-        Assert.Contains("40",e.Message);
+        Assert.Contains(matrix?"43":"40",e.Message);
     }
     [Fact]
     public async Task ApplyingInvalidDefaultsKeepsRowsAndReportsError()

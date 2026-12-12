@@ -7,12 +7,13 @@ public sealed partial class MainWindowViewModel
     // Navigation restores unfinished edits, never substitutes them for a computed result in a saved project.
     private sealed record SingleIdentificationDrafts(Guid? MeasurementId, AdvancedModalResult? Scan,
         ModalIdentificationOption Algorithm, string LowOrder, string HighOrder, string FrequencyTolerance, string DampingTolerance,
-        string[] IncludedKeys, string? CandidateKey, bool NoiseConfirmed, string Filter, bool AllOrders);
+        string[] IncludedKeys, string? CandidateKey, bool NoiseConfirmed, string Filter, bool AllOrders,
+        string CandidateMinimum, string CandidateMaximum);
 
     private SingleIdentificationDrafts CaptureSingleIdentificationDrafts() => new(CurrentMeasurement?.Id, AdvancedModal,
         advancedIdentification, advancedLowOrder, advancedHighOrder, advancedFrequencyTolerance, advancedDampingTolerance,
         AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToArray(), advancedCandidate?.Pole.Key,
-        singleCandidateNoiseConfirmed, singleCandidateFilter, singleCandidateAllOrders);
+        singleCandidateNoiseConfirmed, singleCandidateFilter, singleCandidateAllOrders, advancedCandidateMinimum, advancedCandidateMaximum);
 
     private void RestoreSingleIdentificationDrafts(SingleIdentificationDrafts draft)
     {
@@ -21,6 +22,8 @@ public sealed partial class MainWindowViewModel
         advancedIdentification = draft.Algorithm;
         advancedLowOrder = draft.LowOrder; advancedHighOrder = draft.HighOrder;
         advancedFrequencyTolerance = draft.FrequencyTolerance; advancedDampingTolerance = draft.DampingTolerance;
+        advancedCandidateMinimum = draft.CandidateMinimum; advancedCandidateMaximum = draft.CandidateMaximum;
+        Changed(nameof(AdvancedCandidateMinimum)); Changed(nameof(AdvancedCandidateMaximum));
         singleCandidateNoiseConfirmed = draft.NoiseConfirmed;
         singleCandidateFilter = draft.Filter; singleCandidateAllOrders = draft.AllOrders;
         var included = draft.IncludedKeys.ToHashSet();

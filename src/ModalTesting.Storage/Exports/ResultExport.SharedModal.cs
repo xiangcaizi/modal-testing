@@ -53,6 +53,12 @@ public sealed partial class ResultExport
                 r.Input.Channels[i].Samples[k].Value.Real, r.Input.Channels[i].Samples[k].Value.Imaginary, s.Value.Real, s.Value.Imaginary, c.Residuals[k].Value.Real, c.Residuals[k].Value.Imaginary ]));
             count = r.Channels.Sum(c => c.Samples.Count);
         }
+        if (request.Content == ExportContent.Parameters && r.Input.SearchSettings is { } initialSettings)
+        {
+            var originalRows = rows;
+            headers = [..headers, ..InitialBoundsHeaders];
+            rows = () => originalRows().Select((row, i) => (object?[])[..row, ..InitialBoundsValues(initialSettings.Bounds[i])]);
+        }
         return new(request, headers, rows, null, FrfUnit.MetresPerNewton, $"{count} 行 · {r.Channels.Count} 个测点 · {r.Modes.Count} 阶共同模态 · 固定 SI 单位");
     }
 }

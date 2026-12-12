@@ -13,7 +13,7 @@ public static class MatrixRealModalFitter
         token.ThrowIfCancellationRequested(); MatrixRealModalFit.ValidateInput(baseline);
         var input = baseline.Scan.Input; var dofs = input.Layout.Rows.Count; var cells = dofs*dofs;
         var frequencies = input.Frequencies; var n = frequencies.Count; var rows = 2*n*cells;
-        var seeds = baseline.Selected.OrderBy(p=>p.FrequencyHz).Select(p=>new RealModalSeed(p.Key,p.FrequencyHz,Math.Clamp(p.DampingRatio,.0001,.199))).ToArray();
+        var seeds = baseline.Selected.OrderBy(p=>p.FrequencyHz).Select(p=>new RealModalSeed(p.Key,p.FrequencyHz,searchSettings is null ? Math.Clamp(p.DampingRatio,.0001,.199) : p.DampingRatio)).ToArray();
         if (searchSettings is not null)
         {
             searchSettings.Validate(seeds.Select(s=>s.PoleKey).ToArray());

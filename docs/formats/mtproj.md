@@ -1,5 +1,7 @@
 # 自有工程格式 .mtproj
 
+v43（0.79.0）：单模态/联合/局部共同结果增加可选 `searchSettings.bounds`，逐阶键为 1、2…；每项保存频率和阻尼比上下限。`ModalScanOptions` 和 `PolyreferenceScanOptions` 增加可选 `dampingRange.minimumRatio/maximumRatio`，null 保持原 0—0.2 筛选及旧指纹。工程和命名版本均检查版本门槛。旧文件不携带这些字段时按原算法设置还原，不重新拟合。矩阵有界实模态新算法 `matrix-real-modal-user-bounds-v3` 保留未截断初始阻尼；继续读取 v2 的原截断初值语义。
+
 0.53 新增 `advancedModal.candidateReview`，保存单响应候选复核的算法/已应用条件、H1 来源指纹及完整逐阶留数估计。打开重建依据但不拟合，旧扫描缺省保持旧规则；版本低于 29 时不接受非空字段。详见[候选算法与保存](../algorithms/single-candidate-review.md)。
 
 应用版本：0.78.12；写入工程格式版本：42，支持读取版本 1—42。

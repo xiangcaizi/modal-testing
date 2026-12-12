@@ -21,6 +21,7 @@ public sealed partial class MainWindowViewModel
             : inherited is not null ? new(inherited.Minimum, inherited.Maximum) { Seeds = inherited.Seeds }
             : source == MultiModeSource.ImportedFrf ? new(StartFrequency, EndFrequency) : new(SpectralFitMinimum, SpectralFitMaximum);
         if (joint is not null) draft.Seeds = string.Join(", ", joint.InitialFrequencies.Select(ScanSettingText));
+        draft.SearchSettings = single?.SearchSettings ?? joint?.SearchSettings;
         analysisDrafts[key] = draft;
         return draft;
     }

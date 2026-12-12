@@ -7,8 +7,12 @@ public sealed record PolyreferenceScanOptions(int MinimumDegree = 2, int Maximum
     double FrequencyTolerance = .01, double DampingTolerance = .10,
     double ParticipationMacMinimum = .95, int StableTransitions = 2)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ModalDampingRange? DampingRange { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public ModalDampingRange EffectiveDampingRange => DampingRange ?? ModalDampingRange.Default;
     public void Validate(FrfMatrixInput input)
     {
+        EffectiveDampingRange.Validate();
         ArgumentNullException.ThrowIfNull(input);
         var references = input.Layout.Columns.Count;
         if (MinimumDegree < 2 || MaximumDegree > 24 || MinimumDegree % 2 != 0 || MaximumDegree % 2 != 0 ||
@@ -60,7 +64,7 @@ public sealed partial class PolyreferenceModalResult
             foreach (var p in v.Poles)
                 if (p.Degree != degree || p.Index < 0 || p.Index >= v.Poles.Count ||
                     !double.IsFinite(p.FrequencyHz) || p.FrequencyHz <= input.MinimumHz || p.FrequencyHz >= input.MaximumHz ||
-                    !double.IsFinite(p.DampingRatio) || p.DampingRatio is <= 0 or >= .2 ||
+                    !options.EffectiveDampingRange.Contains(p.DampingRatio) ||
                     p.Participation.Count != input.Layout.Columns.Count || p.Participation.Any(z => !double.IsFinite(z.Magnitude)) ||
                     Math.Abs(p.Participation.Sum(z => z.Magnitude * z.Magnitude) - 1) > 1e-8 ||
                     !double.IsFinite(p.EigenpairResidual) || p.EigenpairResidual < 0)

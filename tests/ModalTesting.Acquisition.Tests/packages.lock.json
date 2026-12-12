@@ -96,11 +96,17 @@
       "modaltesting.acquisition": {
         "type": "Project",
         "dependencies": {
-          "ModalTesting.Core": "[0.17.0, )"
+          "ModalTesting.Core": "[0.79.0, )"
         }
       },
       "modaltesting.core": {
         "type": "Project"
+      },
+      "modaltesting.storage": {
+        "type": "Project",
+        "dependencies": {
+          "ModalTesting.Core": "[0.79.0, )"
+        }
       }
     }
   }

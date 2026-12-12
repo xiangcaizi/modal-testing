@@ -28,6 +28,8 @@ internal static partial class Program
             {
                 if (args.Contains("--modal-selection-ui"))
                 { await ValidateModalSelectionInteractions(); app.Shutdown(0); return; }
+                if (args.Contains("--initial-identification"))
+                { await ValidateInitialIdentification(); app.Shutdown(0); return; }
                 if (args.Contains("--user-manual"))
                 { await BuildUserManualAssets(); app.Shutdown(0); return; }
                 if (args.Contains("--modal-defaults-feedback"))

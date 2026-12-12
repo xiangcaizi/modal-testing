@@ -94,7 +94,7 @@ public static partial class AdvancedModalIdentifier
                 {
                     if (root.Imaginary <= 1e-9 || root.Magnitude == 0) continue;
                     var pole = Complex.Log(root) / dt; var f = pole.Magnitude / (2 * Math.PI); var damping = -pole.Real / pole.Magnitude;
-                    if (double.IsFinite(f) && f > options.MinimumHz && f < options.MaximumHz && damping > 0 && damping < .2)
+                    if (double.IsFinite(f) && f > options.MinimumHz && f < options.MaximumHz && options.EffectiveDampingRange.Contains(damping))
                         candidates.Add((f, damping));
                 }
                 candidates.Sort((x,y) => x.F.CompareTo(y.F));
@@ -115,13 +115,13 @@ public static partial class AdvancedModalIdentifier
         // One-to-one matching prevents two nearby poles borrowing stability from the same predecessor.
         var edges = values.SelectMany((v, i) => previous.Select(p => new
         { I = i, P = p, Df = Math.Abs(v.F - p.FrequencyHz) / p.FrequencyHz, Dz = Math.Abs(v.Z - p.DampingRatio) / p.DampingRatio }))
-            .Where(e => e.Df <= options.FrequencyTolerance).OrderBy(e => e.Df).ThenBy(e => e.Dz).ThenBy(e => e.I).ToArray();
+            .Where(e => e.Df <= options.FrequencyTolerance).ToDictionary(e => (e.I, e.P.Index));
         var result = values.Select((v,i) => new ModalPole(order, i, v.F, v.Z, PoleStability.New, 0, null, null, null)).ToArray();
-        var used = new HashSet<int>(); var assigned = new HashSet<int>();
-        foreach (var e in edges)
+        var assignment = PoleAssignment.Match(values.Count, previous.Length, edges.Values.Select(e =>
+            new PoleMatchEdge(e.I, e.P.Index, e.Dz <= options.DampingTolerance, e.Df / options.FrequencyTolerance + e.Dz / options.DampingTolerance)));
+        foreach (var pair in assignment)
         {
-            if (used.Contains(e.P.Index) || assigned.Contains(e.I)) continue;
-            used.Add(e.P.Index); assigned.Add(e.I); var stable = e.Dz <= options.DampingTolerance;
+            var e = edges[(pair.Current, pair.Previous)]; var stable = pair.Stable;
             result[e.I] = result[e.I] with { PreviousIndex = e.P.Index, FrequencyChange = e.Df, DampingChange = e.Dz,
                 Stability = stable ? PoleStability.FrequencyAndDamping : PoleStability.Frequency, Consecutive = stable ? e.P.Consecutive + 1 : 0 };
         }

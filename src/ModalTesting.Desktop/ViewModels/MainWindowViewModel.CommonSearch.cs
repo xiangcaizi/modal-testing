@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModel
             s?.RealRefinement is not null,s?.RealRefinement?.Data.SearchSettings,s?.RealRefinement?.Bounds,restoringProject);
         var settings=p?.RealModal?.Data.SearchSettings;
         MatrixSearch.Bind(p?.Reconstruction is null?null:p.Scan.Input.Fingerprint+":"+string.Join(",",p.Reconstruction.Selected.Select(m=>m.Key)),p?.Scan.Input.MinimumHz??0,p?.Scan.Input.MaximumHz??0,
-            previous=>previous&&p?.RealModal is { } real?real.Data.Modes.Select(m=>new RealModalSeed(m.PoleKey,m.FrequencyHz,m.DampingRatio)).ToArray():p?.Reconstruction?.Selected.OrderBy(m=>m.FrequencyHz).Select(m=>new RealModalSeed(m.Key,m.FrequencyHz,Math.Clamp(m.DampingRatio,.0001,.199))).ToArray()??[],
+            previous=>previous&&p?.RealModal is { } real?real.Data.Modes.Select(m=>new RealModalSeed(m.PoleKey,m.FrequencyHz,m.DampingRatio)).ToArray():p?.Reconstruction?.Selected.OrderBy(m=>m.FrequencyHz).Select(m=>new RealModalSeed(m.Key,m.FrequencyHz,m.DampingRatio)).ToArray()??[],
             p?.RealModal is not null,settings is null?null:new(settings.SeedSource==RealModalSeedSource.PreviousRealModal?ComplexModalSeedSource.PreviousComplex:ComplexModalSeedSource.Original,settings.FrequencyPercent,settings.MinimumDampingRatio,settings.MaximumDampingRatio,settings.Bounds),p?.RealModal?.Bounds,restoringProject);
         (UsePolyreference?MatrixSearch:SharedSearch).SetDisplayOrder(CommonModes.Select(m=>m.Key));
         if (!UsePolyreference) SharedRealSearch.SetDisplayOrder(CommonModes.Select(m=>m.Key));

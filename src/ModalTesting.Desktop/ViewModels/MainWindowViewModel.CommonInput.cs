@@ -12,14 +12,14 @@ public sealed partial class MainWindowViewModel
     private RelayCommand? commonInputsCommand;
     public RelayCommand CommonInputsCommand => commonInputsCommand ??= new(() => CommonWorkflowStep = 0, () => !IsBusy);
 
-    private SharedModalInput CreateSharedLocalInput(IEnumerable<Measurement> items)
+    private SharedModalInput CreateSharedLocalInput(IEnumerable<Measurement> items, bool includeSearch = true)
     {
         var low = ModalScanInput.Number(SharedMinimum, "起始频率");
         var high = ModalScanInput.Number(SharedMaximum, "截止频率");
         var seeds = SharedSeeds.Split([',', '，', ';', '；', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries)
             .Select((text, i) => ModalScanInput.Number(text, $"第 {i + 1} 个初始频率")).ToArray();
         var ids = SharedSelections.Where(s => s.IsSelected).Select(s => s.Id).ToHashSet();
-        var input = new SharedModalInput(items.Where(m => ids.Contains(m.Definition.Id)), SharedSource.Kind, low, high, seeds, true);
+        var input = new SharedModalInput(items.Where(m => ids.Contains(m.Definition.Id)), SharedSource.Kind, low, high, seeds, true, includeSearch ? sharedLocalSearch : null);
         if (!SharedReferenceConfirmed) throw new ArgumentException(ReferenceConfirmationError);
         return input;
     }

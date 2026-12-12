@@ -9,7 +9,7 @@ public sealed partial class ProjectStore
         SharedModalResult.Algorithm, SharedModalResult.Normalization, r.Input.Source, r.Input.ReferenceConfirmed,
         r.Input.Channels.Select(c => c.Definition.Id).ToArray(), r.Input.Fingerprint, r.Input.MinimumHz, r.Input.MaximumHz,
         r.Input.InitialFrequencies.ToArray(), r.Modes.Select(m => new SharedPoleDocument(m.FrequencyHz, m.DampingRatio)).ToArray(),
-        r.Channels.Select(c => new SharedChannelDocument(c.MeasurementId, c.Coefficients.ToArray(), c.Background.Real, c.Background.Imaginary)).ToArray());
+        r.Channels.Select(c => new SharedChannelDocument(c.MeasurementId, c.Coefficients.ToArray(), c.Background.Real, c.Background.Imaginary)).ToArray(), r.Input.SearchSettings);
     private static void ValidateSharedModal(SharedModalDocument? r)
     {
         if (r is null) return;
@@ -26,7 +26,7 @@ public sealed partial class ProjectStore
         if (r is null) return null;
         var selected = r.MeasurementIds.Select(id => items.SingleOrDefault(m => m.Definition.Id == id)
             ?? throw new FormatException("共同模态引用了不存在的测量项。")).ToArray();
-        var input = new SharedModalInput(selected, r.Source, r.MinimumHz, r.MaximumHz, r.InitialFrequencies, r.ReferenceConfirmed);
+        var input = new SharedModalInput(selected, r.Source, r.MinimumHz, r.MaximumHz, r.InitialFrequencies, r.ReferenceConfirmed, r.SearchSettings);
         if (input.Fingerprint != r.InputFingerprint) throw new FormatException("共同模态结果与测点定义或输入频响的校验不一致。");
         return new(input, r.Modes.Select(m => new SharedMode(m.FrequencyHz, m.DampingRatio)), r.Channels.Select(c => c.Coefficients),
             r.Channels.Select(c => new Complex(c.BackgroundReal, c.BackgroundImaginary)));

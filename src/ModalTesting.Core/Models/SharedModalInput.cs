@@ -12,7 +12,7 @@ public sealed class SharedModalInput
 {
     public const int MaximumChannels = 32;
     public SharedModalInput(IEnumerable<Measurement> measurements, MultiModeSource source, double minimumHz, double maximumHz,
-        IEnumerable<double> initialFrequencies, bool referenceConfirmed)
+        IEnumerable<double> initialFrequencies, bool referenceConfirmed, LocalModalSearchSettings? searchSettings = null)
     {
         ArgumentNullException.ThrowIfNull(measurements); ArgumentNullException.ThrowIfNull(initialFrequencies);
         if (!referenceConfirmed) throw new ArgumentException("请确认这些频响来自同一结构状态、同一固定激励参考，且保留相位、标定及方向约定。");
@@ -50,9 +50,12 @@ public sealed class SharedModalInput
         }
         if ((long)channels.Count * channels[0].Samples.Count > 200_000) throw new ArgumentException("共同拟合最多处理 20 万个复数频点，请缩小频段或减少测点。");
         Source = source; MinimumHz = minimumHz; MaximumHz = maximumHz; InitialFrequencies = Array.AsReadOnly(seeds);
-        Channels = channels.AsReadOnly(); ResponseAxis = axis; Fingerprint = ComputeFingerprint();
+        Channels = channels.AsReadOnly(); ResponseAxis = axis;
+        searchSettings?.Validate(Channels[0].Samples[0].FrequencyHz, Channels[0].Samples[^1].FrequencyHz, InitialFrequencies);
+        SearchSettings = searchSettings?.Snapshot(); Fingerprint = ComputeFingerprint();
     }
     public MultiModeSource Source { get; }
+    public LocalModalSearchSettings? SearchSettings { get; }
     public double MinimumHz { get; }
     public double MaximumHz { get; }
     public string ResponseAxis { get; }
@@ -77,6 +80,7 @@ public sealed class SharedModalInput
         using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
         writer.Write(SharedModalResult.Algorithm); writer.Write((int)Source); writer.Write(MinimumHz); writer.Write(MaximumHz);
         foreach (var seed in InitialFrequencies) writer.Write(seed);
+        if (SearchSettings is not null) writer.Write(System.Text.Json.JsonSerializer.Serialize(SearchSettings));
         foreach (var c in Channels)
         {
             writer.Write(c.Definition.Id.ToByteArray()); writer.Write(c.Definition.Name);

@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.78.48-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.78.48-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.0-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.0-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -110,6 +110,19 @@ internal static partial class Program
             Require(await vm.SaveProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Joint);
             vm.AnalysisMinimum = "20"; vm.AnalysisMaximum = "220"; vm.AnalysisSeeds = "60,150";
+            var initialEditor = vm.CreateLocalBoundsEditor(false) ?? throw new Exception(vm.ErrorMessage);
+            using (var boundsDialog = new ManualWindowLifetime(new LocalModalBoundsWindow(initialEditor) { Owner = window }))
+            {
+                initialEditor.Rows[0].MinimumHz = "40"; initialEditor.Rows[0].MaximumHz = "100";
+                initialEditor.Rows[1].MinimumHz = "110"; initialEditor.Rows[1].MaximumHz = "190";
+                initialEditor.Rows[0].MaximumDampingPercent = "100";
+                await Capture(boundsDialog.Window, "15d-initial-errors");
+                Require(!initialEditor.CanApply && !((Button)boundsDialog.Window.FindName("ApplyBounds")).IsEnabled, "Invalid initial bounds allowed");
+                initialEditor.Rows[0].MaximumDampingPercent = "40";initialEditor.Rows[1].MaximumDampingPercent = "40";
+                Require(initialEditor.CanApply, initialEditor.Error);
+                await Capture(boundsDialog.Window, "15c-initial-bounds");
+            }
+            vm.ApplyLocalBounds(initialEditor, false);
             await vm.RunAnalysisAsync(); Require(vm.HasLocalAnalysisResult && !vm.HasError, vm.ErrorMessage);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); window.UpdateLayout();
             Require(vm.AnalysisRows.Count == 2 && vm.AnalysisRows.All(row => new[] { 60d, 150d }.Any(f => Math.Abs(f - row.FrequencyHz) < .25)), "Local teaching fit differs from truth");
@@ -130,6 +143,13 @@ internal static partial class Program
             vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.Lscf);
             vm.AnalysisMinimum = "20"; vm.AnalysisMaximum = "220"; vm.AdvancedLowOrder = "4"; vm.AdvancedHighOrder = "16";
             await Shot("15-modal-settings");
+            vm.AdvancedCandidateMaximum = "100";
+            Require(!vm.CanRunAnalysis && vm.SingleScanInputError.Contains("候选阻尼"), "Invalid scan range allowed");
+            var rangeView = Descendants((FrameworkElement)window.Content).OfType<ModalAnalysisView>().Single();
+            await Shot("15e-scan-range", (FrameworkElement)rangeView.FindName("InitialCandidateRange"));
+            vm.AdvancedCandidateMaximum = "40";
+            Require(vm.CanRunAnalysis, vm.SingleScanInputError);
+
             await vm.ScanAdvancedAsync(); Require(vm.HasAdvancedScan, vm.ErrorMessage);
             var modal = Descendants((FrameworkElement)window.Content).OfType<ModalAnalysisView>().Single();
             await Shot("16-stability", (FrameworkElement)modal.FindName("StabilityPlot"));
@@ -283,7 +303,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.78.48", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.0", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -302,13 +322,14 @@ internal static partial class Program
         }
         async Task Capture(Window target, string name)
         {
-            target.Width = 1280; target.Height = 900;
+            int width = target is LocalModalBoundsWindow ? 780 : 1280, height = target is LocalModalBoundsWindow ? 430 : 900;
+            target.Width = width; target.Height = height;
             var root = (FrameworkElement)target.Content;
-            root.Measure(new Size(1280, 900)); root.Arrange(new Rect(0, 0, 1280, 900)); root.UpdateLayout();
+            root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); root.UpdateLayout();
-            var bitmap = new RenderTargetBitmap(2560, 1800, 192, 192, PixelFormats.Pbgra32);
-            var background = new DrawingVisual(); using (var draw = background.RenderOpen()) draw.DrawRectangle(Brushes.White, null, new Rect(0, 0, 1280, 900));
+            var bitmap = new RenderTargetBitmap(width * 2, height * 2, 192, 192, PixelFormats.Pbgra32);
+            var background = new DrawingVisual(); using (var draw = background.RenderOpen()) draw.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
             bitmap.Render(background); bitmap.Render(root);
             var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(Path.Combine(shots, name + ".png"))) encoder.Save(file);
@@ -317,7 +338,7 @@ internal static partial class Program
                 .Select(e => { var r = e.TransformToAncestor(root).TransformBounds(new Rect(e.RenderSize)); return new { e.Name, Type = e.GetType().Name,
                     Text = e is TextBlock t ? t.Text : e is ContentControl c ? c.Content as string : e is TextBox b ? b.Text : "",
                     Automation = AutomationProperties.GetName(e), X = r.X + offset.X, Y = r.Y + offset.Y, W = r.Width, H = r.Height }; })
-                .Where(e => e.Y >= 0 && e.Y < 900 && (e.Name.Length > 0 || e.Automation.Length > 0 || !string.IsNullOrEmpty(e.Text))).ToArray();
+                .Where(e => e.Y >= 0 && e.Y < height && (e.Name.Length > 0 || e.Automation.Length > 0 || !string.IsNullOrEmpty(e.Text))).ToArray();
             await File.WriteAllTextAsync(Path.Combine(shots, name + ".json"), JsonSerializer.Serialize(nodes, ManualJson));
             Console.WriteLine("Captured " + name);
         }
@@ -342,7 +363,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.78.48-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.0-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

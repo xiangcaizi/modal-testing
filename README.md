@@ -4,12 +4,12 @@
 
 ## 开始使用
 
-普通使用者请在本仓库的 [0.78.48 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.48) 中下载以下两个附件。公开链接可直接访问和分享。
+普通使用者请在本仓库的 [0.79.0 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.79.0) 中下载以下两个附件。公开链接可直接访问和分享。
 
 | 下载内容 | 用途 |
 | --- | --- |
-| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.48/ModalTesting-0.78.48-win-x64.zip) | 0.78.48 免安装软件，自带 .NET 运行时 |
-| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.78.48/ModalTesting-0.78.48-UserGuide-and-Examples.zip) | 0.78.48 图解手册：57 页说明、53 张框选截图、四组主要练习、削顶定位练习及六份工程 |
+| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.0/ModalTesting-0.79.0-win-x64.zip) | 0.79.0 免安装软件，自带 .NET 运行时 |
+| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.0/ModalTesting-0.79.0-UserGuide-and-Examples.zip) | 0.79.0 图解手册：60 页说明、56 张框选截图、四组主要练习、削顶定位练习及六份工程 |
 
 1. 完整解压软件包，双击 `ModalTesting.Desktop.exe`。不需要安装 VS Code 或 .NET SDK；不要仅复制 exe，也不要直接在压缩包中运行。
 2. 解压手册资料包，打开 `开始阅读.html`，按“双频信号后处理 → 三次敲击与单条模态 → 单参考共同模态 → 双参考矩阵”顺序练习。教学数据为非实测，离线练习无需采集卡。
@@ -18,11 +18,11 @@
 
 GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请下载上表的 Windows 软件包。软件目前不带自动更新，新版应完整解压到新目录，保留原有工程与记录。
 
-图解手册已按 0.78.48 重新截图、计算练习并验证；新增峰值与削顶定位、通道纠错和档案目标通道步骤。发行页提供对应软件源码及校验文件；新版手册使用 `SHA256SUMS-manual-0.78.48.txt` 校验。
+图解手册已按 0.79.0 重新截图、计算练习并验证；新增初次拟合逐阶范围、输入错误纠正和候选阻尼范围步骤。发行页提供对应软件源码及校验文件；新版手册使用 `SHA256SUMS-0.79.0.txt` 校验。
 
 分享链接、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
 
-当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.78.48 发布说明](docs/releases/0.78.48.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
+当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.79.0 发布说明](docs/releases/0.79.0.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
 
 ## 开源许可
 
@@ -30,9 +30,9 @@ GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请�
 
 公开历史已清除无明确分发授权的原参考样例，现用具有生成公式及参数的 [自建 FRF/CMP 案例](data/fixtures/interoperability/README.md)。相关提交编号有变化，原始历史另行私有备份。
 
-## 当前源码版本：0.78.48
+## 当前源码版本：0.79.0
 
-信号后处理的峰值和削顶定位会自动滚动到目标图表，避免窄窗口保留读数区的旧滚动位置；削顶定位同时恢复自动纵轴，使异常样本可见。见[0.78.48 说明](docs/releases/0.78.48.md)。当前公开运行包为 0.78.48，随附对应 0.78.48 的图解手册与练习。
+单模态、多模态和局部共同拟合增加逐阶搜索范围；LSCF、VF、共享极点和矩阵 pLSCF 开放候选阻尼范围，并修复近邻稳定链匹配。见[初次识别说明](docs/user-guide/initial-identification.md)和[0.79.0 发行说明](docs/releases/0.79.0.md)。图解手册与软件同步更新。
 
 ## 0.78.12
 

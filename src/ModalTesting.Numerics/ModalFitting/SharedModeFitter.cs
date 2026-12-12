@@ -19,11 +19,14 @@ public sealed class SharedModeFitter
         var variation = centered.Sum(v => v.Sum(Squared));
         if (variation < values.Sum(v => v.Sum(Squared)) * 1e-12) throw new ArgumentException("响应变化不足以识别共同模态。");
         var seeds = input.InitialFrequencies;
-        var bounds = Enumerable.Range(0, count).Select(j => MultiModeFitResult.FrequencyBounds(seeds, j, points[0].FrequencyHz, points[^1].FrequencyHz)).ToArray();
+        var search = input.SearchSettings ?? LocalModalSearchSettings.Default(points[0].FrequencyHz, points[^1].FrequencyHz, seeds);
+        search.Validate(points[0].FrequencyHz, points[^1].FrequencyHz, seeds);
+        var bounds = search.Bounds.Select(b => (Low: b.MinimumFrequencyHz, High: b.MaximumFrequencyHz)).ToArray();
         var basis = Enumerable.Range(0, count).Select(_ => new Complex[n]).ToArray();
         var q = Enumerable.Range(0, count).Select(_ => new Complex[n]).ToArray();
         var means = new Complex[count]; var norms = new double[count]; var r = new double[count, count];
-        var logMin = Math.Log(.0001); var logSpan = Math.Log(.2) - logMin;
+        var logMin = search.Bounds.Select(b => Math.Log(b.MinimumDampingRatio)).ToArray();
+        var logSpan = search.Bounds.Select((b, i) => Math.Log(b.MaximumDampingRatio) - logMin[i]).ToArray();
         Candidate Evaluate(double[] x)
         {
             token.ThrowIfCancellationRequested();
@@ -33,7 +36,7 @@ public sealed class SharedModeFitter
             for (var j = 0; j < count; j++)
             {
                 var fn = bounds[j].Low + x[2 * j] * (bounds[j].High - bounds[j].Low);
-                var damping = Math.Exp(logMin + x[2 * j + 1] * logSpan); var sum = Complex.Zero;
+                var damping = Math.Exp(logMin[j] + x[2 * j + 1] * logSpan[j]); var sum = Complex.Zero;
                 for (var k = 0; k < n; k++)
                 {
                     var ratio = points[k].FrequencyHz / fn;
@@ -83,15 +86,15 @@ public sealed class SharedModeFitter
             for (var j = 0; j < count; j++)
             {
                 start[2 * j] = Math.Clamp((seeds[j] - bounds[j].Low) / (bounds[j].High - bounds[j].Low) + shift, .03, .97);
-                start[2 * j + 1] = (Math.Log(damping) - logMin) / logSpan;
+                start[2 * j + 1] = Math.Clamp((Math.Log(damping) - logMin[j]) / logSpan[j], .03, .97);
             }
             var candidate = Minimize(start, Evaluate);
             if (candidate is not null && (best is null || candidate.Error < best.Error)) best = candidate;
         }
         if (best is null || !double.IsFinite(best.Error)) throw new ArgumentException("共同拟合未收敛，请调整频段、初值或测点。");
-        if (best.X.Any(v => v < .001 || v > .999)) throw new ArgumentException("共同参数触及搜索边界，请调整初值或频段。");
+        if (search.BoundaryMessage(best.X) is { Length: > 0 } boundary) throw new ArgumentException(boundary);
         var modes = Enumerable.Range(0, count).Select(j => new SharedMode(bounds[j].Low + best.X[2 * j] * (bounds[j].High - bounds[j].Low),
-            Math.Exp(logMin + best.X[2 * j + 1] * logSpan)));
+            Math.Exp(logMin[j] + best.X[2 * j + 1] * logSpan[j])));
         token.ThrowIfCancellationRequested();
         return new(input, modes, best.Coefficients.Select(c => c.Select(v => v * scale)), best.Backgrounds.Select(v => v * scale));
     }

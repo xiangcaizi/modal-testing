@@ -14,10 +14,13 @@ public sealed record ModalScanOptions(double MinimumHz, double MaximumHz, int Mi
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ModalIdentificationMethod Method { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ModalDampingRange? DampingRange { get; init; }
+    [JsonIgnore] public ModalDampingRange EffectiveDampingRange => DampingRange ?? ModalDampingRange.Default;
     [JsonIgnore] public string MethodLabel => Method == ModalIdentificationMethod.VectorFitting ? "VF" : "LSCF";
     [JsonIgnore] public string AlgorithmId => Method == ModalIdentificationMethod.VectorFitting ? AdvancedModalResult.VectorFittingAlgorithm : AdvancedModalResult.Algorithm;
     public void Validate()
     {
+        EffectiveDampingRange.Validate();
         if (!Enum.IsDefined(Method)) throw new ArgumentException("未知的模态识别方法。");
         if (!double.IsFinite(MinimumHz) || !double.IsFinite(MaximumHz) || MinimumHz <= 0 || MaximumHz <= MinimumHz ||
             MinimumOrder < 2 || MaximumOrder > 32 || MinimumOrder % 2 != 0 || MaximumOrder % 2 != 0 || MaximumOrder < MinimumOrder + 4 ||
@@ -77,7 +80,7 @@ public sealed class AdvancedModalResult
             {
                 if (p is null || p.Order != order || p.Index < 0 || p.Index >= scan.Poles.Count || !known.TryAdd(p.Key, p) ||
                     !double.IsFinite(p.FrequencyHz) || p.FrequencyHz <= options.MinimumHz || p.FrequencyHz >= options.MaximumHz ||
-                    !double.IsFinite(p.DampingRatio) || p.DampingRatio is <= 0 or >= .2 || !Enum.IsDefined(p.Stability))
+                    !options.EffectiveDampingRange.Contains(p.DampingRatio) || !Enum.IsDefined(p.Stability))
                     throw new ArgumentException("扫描极点超出支持范围。");
                 if (p.PreviousIndex is { } prior)
                 {
@@ -151,7 +154,8 @@ public sealed class AdvancedModalResult
         if (input.SourceUnit.Quantity != FrfQuantity.DisplacementPerForce || options.MinimumHz < input.MinimumFrequencyHz || options.MaximumHz > input.MaximumFrequencyHz)
             throw new ArgumentException("高级识别需要位移/力 FRF，频段须在当前输入范围内。");
         var band = input.Samples.Where(s => s.FrequencyHz >= options.MinimumHz && s.FrequencyHz <= options.MaximumHz).ToArray();
-        if (band.Length < 4 * (options.MaximumOrder + 1) || band.Length > 20_000) throw new ArgumentException($"当前最大模型阶次需要至少 {4 * (options.MaximumOrder + 1)} 个频点，上限 20000；请扩大频段或降低最大阶次。");
+        if (band.Length > 20_000) throw new ArgumentException($"当前频段有 {band.Length} 个频点，超过 20000 点上限；请缩小频段。降低模型阶次不会减少输入频点。");
+        if (band.Length < 4 * (options.MaximumOrder + 1)) throw new ArgumentException($"当前最大模型阶次需要至少 {4 * (options.MaximumOrder + 1)} 个频点，当前 {band.Length} 点；请扩大频段或降低最大阶次。");
         var scale = band.Max(s => s.Magnitude);
         if (scale == 0) throw new ArgumentException("全零频响无法识别。");
         var values = band.Select(s => s.Value / scale).ToArray(); var mean = values.Aggregate(Complex.Zero, (a,b) => a+b) / values.Length;

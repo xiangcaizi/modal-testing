@@ -42,9 +42,10 @@ public sealed class CommonSearchEditor(Action changed, Func<bool>? canEdit = nul
             settings?.FrequencyPercent??20,settings?.MinimumDampingRatio??.0001,settings?.MaximumDampingRatio??.199,applied.ToArray()) : null;
         if(force||identity!=key)
         {
+            var suggested = RealModalSearchSettings.SuggestedDampingRange(seeds(false));
             identity=key;continuePrevious=settings?.SeedSource==ComplexModalSeedSource.PreviousComplex&&available;
-            frequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);minimumDamping=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??.0001);maximumDamping=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??.199);
-            var bounds=applied??seeds(false).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,low,high)).ToArray();
+            frequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);minimumDamping=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??suggested.Low);maximumDamping=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??suggested.High);
+            var bounds=applied??seeds(false).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,suggested.Low,suggested.High,low,high)).ToArray();
             Rows=bounds.Select((b,i)=>new RealModalBoundRow(i+1,b,Edited)).ToArray();applyError="";
         }
         if(!available && continuePrevious) { continuePrevious=false;applyError=""; }

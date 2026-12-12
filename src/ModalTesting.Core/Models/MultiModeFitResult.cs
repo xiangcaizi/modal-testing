@@ -22,17 +22,19 @@ public sealed class MultiModeFitResult
     public const int MaximumModes = 4;
 
     public MultiModeFitResult(FrequencyResponse input, double minimumHz, double maximumHz, IEnumerable<double> initialFrequencies,
-        IEnumerable<FittedMode> modes, Complex background)
+        IEnumerable<FittedMode> modes, Complex background, LocalModalSearchSettings? searchSettings = null)
     {
         ArgumentNullException.ThrowIfNull(initialFrequencies); ArgumentNullException.ThrowIfNull(modes);
         var seeds = initialFrequencies.ToArray(); var values = modes.ToArray();
         var measured = SelectBand(input, minimumHz, maximumHz, seeds);
+        var search = searchSettings ?? LocalModalSearchSettings.Default(measured[0].FrequencyHz, measured[^1].FrequencyHz, seeds);
+        search.Validate(measured[0].FrequencyHz, measured[^1].FrequencyHz, seeds);
         if (values.Length != seeds.Length || !double.IsFinite(background.Magnitude)) throw new ArgumentException("多模态参数数量或背景无效。");
         for (var i = 0; i < values.Length; i++)
         {
-            var mode = values[i]; var (low, high) = FrequencyBounds(seeds, i, measured[0].FrequencyHz, measured[^1].FrequencyHz);
+            var mode = values[i]; var b = search.Bounds[i]; var low = b.MinimumFrequencyHz; var high = b.MaximumFrequencyHz;
             if (mode is null || !double.IsFinite(mode.FrequencyHz) || mode.FrequencyHz <= low || mode.FrequencyHz >= high ||
-                !double.IsFinite(mode.DampingRatio) || mode.DampingRatio is <= .0001 or >= .2 ||
+                !double.IsFinite(mode.DampingRatio) || mode.DampingRatio <= b.MinimumDampingRatio || mode.DampingRatio >= b.MaximumDampingRatio ||
                 !double.IsFinite(mode.StaticCompliance) || mode.StaticCompliance == 0)
                 throw new ArgumentException("多模态参数超出初值对应的搜索区间或支持范围。");
         }
@@ -65,6 +67,7 @@ public sealed class MultiModeFitResult
                 warnings.Add($"第 {i}、{i + 1} 阶明显重叠，请改变初值和频段检查参数稳定性。");
         }
         Input = input; MinimumFrequencyHz = minimumHz; MaximumFrequencyHz = maximumHz; Background = background;
+        SearchSettings = searchSettings?.Snapshot();
         InitialFrequencies = Array.AsReadOnly(seeds); Modes = Array.AsReadOnly(values);
         Samples = Array.AsReadOnly(samples); ResidualSamples = Array.AsReadOnly(residuals); Warnings = warnings.AsReadOnly();
     }
@@ -87,6 +90,7 @@ public sealed class MultiModeFitResult
         (index == 0 ? low : (seeds[index - 1] + seeds[index]) / 2, index == seeds.Count - 1 ? high : (seeds[index] + seeds[index + 1]) / 2);
     private static double Squared(Complex value) => value.Real * value.Real + value.Imaginary * value.Imaginary;
     public FrequencyResponse Input { get; }
+    public LocalModalSearchSettings? SearchSettings { get; }
     public double MinimumFrequencyHz { get; }
     public double MaximumFrequencyHz { get; }
     public IReadOnlyList<double> InitialFrequencies { get; }

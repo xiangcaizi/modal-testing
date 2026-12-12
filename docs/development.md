@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.79.0：`LocalModalSearchSettings` 统一局部三入口逐阶范围；`ModalDampingRange` 与稳定变化容差分离；`PoleAssignment` 进行全局一对一分配。`InitialIdentificationRangeTests` 覆盖高/低阻尼、三种局部拟合、四种扫描、近邻分配及矩阵 v2 兼容；`InitialIdentificationWorkflowTests` 覆盖校验、草稿恢复、保存重开、v42 拒绝新设置和 CSV 一致性。`OfflineValidation --initial-identification` 检查三种扫描入口和 1/2/4 阶范围编辑器、宽窄窗口、实际输入框与计算禁用。`--user-manual` 重新生成 60 页手册的实际截图与六个可搬移工程。全程使用生成数据，不操作实机或用户文件。
+
 0.78.48 的 `SignalAnalysisView.RevealSignalPlot` 共用于峰值和削顶定位，等待目标页布局后滚动到实际图表，并在页面、布局或结果已切换时放弃过期滚动。`LocateSignalOverloadAsync` 同时重置纵轴以显示异常点。`SignalPlotNavigationWorkflowTests` 复现窄窗口旧滚动位置和纵轴缩放遮挡，检查宽窄页面、已有结果与 B 游标保留、保存重开及 CSV／原始文件一致。`OfflineValidation --signal-plot-navigation` 在实际主窗口点击按钮，直接断言目标位于视口内再截图，不由截图助手滚动目标；使用生成记录和隔离窗口，不访问实机、实测文件或系统剪贴板。
 
 0.78.47 的 `LocateSelectedSignalPeak` 共用于峰值行选择和“查看峰值所在频谱”按钮；按当前有效选择重设频谱 A、横轴附近范围及自动纵轴。`CanLocateSignalPeak` 统一选中项、结果和忙碌条件，列表／谱型／通道变化及时刷新。`SignalPeakNavigationWorkflowTests` 覆盖三种谱型的真实按钮、手动移动视野与游标后的返回、无选择／搜索错误／忙碌／换通道状态、保存重开及 CSV／原始记录一致性。`OfflineValidation --signal-peak-navigation` 使用隔离主窗口、生成记录和实际按钮检查宽窄布局，不访问硬件、系统鼠标或剪贴板。单条／共同模态仍通过完整集成回归覆盖；算法和文件格式不变。

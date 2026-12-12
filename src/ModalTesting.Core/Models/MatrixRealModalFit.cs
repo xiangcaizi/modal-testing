@@ -18,7 +18,8 @@ public sealed record MatrixModalParameter(int Number, double FrequencyHz, double
 public sealed class MatrixRealModalFit
 {
     public const string Algorithm = "matrix-real-modal-rank-one-lm-v1";
-    public const string BoundedAlgorithm = "matrix-real-modal-user-bounds-v2";
+    public const string LegacyBoundedAlgorithm = "matrix-real-modal-user-bounds-v2";
+    public const string BoundedAlgorithm = "matrix-real-modal-user-bounds-v3";
     public const int MaximumIterations = 120;
     public static void ValidateInput(PolyreferenceReconstruction baseline)
     {
@@ -40,8 +41,8 @@ public sealed class MatrixRealModalFit
         Input = baseline.Scan.Input;
         var dofs = Input.Layout.Rows.Count; var cells = dofs*dofs;
         var poles = baseline.Selected.OrderBy(p => p.FrequencyHz).ToArray();
-        var canonicalSeeds = poles.Select(p => new RealModalSeed(p.Key,p.FrequencyHz,Math.Clamp(p.DampingRatio,.0001,.199))).ToArray();
-        var bounded = data?.Algorithm == BoundedAlgorithm;
+        var bounded = data?.Algorithm is BoundedAlgorithm or LegacyBoundedAlgorithm;
+        var canonicalSeeds = poles.Select(p => new RealModalSeed(p.Key,p.FrequencyHz,data?.Algorithm == BoundedAlgorithm ? p.DampingRatio : Math.Clamp(p.DampingRatio,.0001,.199))).ToArray();
         if (data is null || !bounded && data.Algorithm != Algorithm || data.SourceFingerprint != Input.Fingerprint ||
             data.MinimumHz != Input.MinimumHz || data.MaximumHz != Input.MaximumHz ||
             data.Seeds is null || data.Modes is null || data.Seeds.Count != poles.Length || data.Modes.Count != poles.Length ||

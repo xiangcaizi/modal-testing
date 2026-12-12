@@ -4,6 +4,7 @@
   <StackPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
    <TextBlock Text="共享极点 LSCF · 单一固定参考，多响应" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,8" />
    <TextBlock Text="共同扫描模型阶次，再选极点重构各响应。联合检查频率、阻尼与响应复分量一致性；尚无多参考参与因子稳定判据，不等同于完整 PolyMAX。" TextWrapping="Wrap" Foreground="#566278" Margin="0,0,0,12" Visibility="Collapsed" />
+   <local:CandidateDampingRange x:Name="InitialCandidateRange" MinimumText="{Binding SharedCandidateMinimum}" MaximumText="{Binding SharedCandidateMaximum}" IsEnabled="{Binding CanImport}"/>
    <WrapPanel IsEnabled="{Binding CanImport}">
     <TextBlock Text="起始模型阶次" VerticalAlignment="Center" Margin="0,0,8,8" />
     <TextBox Text="{Binding SharedLowOrder, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,16,8" />

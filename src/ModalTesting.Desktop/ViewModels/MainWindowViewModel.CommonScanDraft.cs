@@ -27,6 +27,7 @@ public sealed partial class MainWindowViewModel
         if (matrix)
         {
             var options = Polyreference!.Scan.Options;
+            if (CandidateRangeChanged(PolyCandidateMinimum, PolyCandidateMaximum, options.EffectiveDampingRange)) changes.Add("候选阻尼范围");
             if (!SameInteger(PolyLowDegree, options.MinimumDegree) || !SameInteger(PolyHighDegree, options.MaximumDegree)) changes.Add("扫描阶次");
             if (!Same(PolyFrequencyTolerance, options.FrequencyTolerance * 100) || !Same(PolyDampingTolerance, options.DampingTolerance * 100) ||
                 !Same(PolyMac, options.ParticipationMacMinimum) || !SameInteger(PolyTransitions, options.StableTransitions)) changes.Add("稳定判据");
@@ -34,6 +35,7 @@ public sealed partial class MainWindowViewModel
         else
         {
             var options = AdvancedSharedModal!.Input.Options;
+            if (CandidateRangeChanged(SharedCandidateMinimum, SharedCandidateMaximum, options.EffectiveDampingRange)) changes.Add("候选阻尼范围");
             if (!SameInteger(SharedLowOrder, options.MinimumOrder) || !SameInteger(SharedHighOrder, options.MaximumOrder)) changes.Add("扫描阶次");
             if (!Same(SharedFrequencyTolerance, options.FrequencyTolerance * 100) || !Same(SharedDampingTolerance, options.DampingTolerance * 100) ||
                 !SameInteger(SharedStableTransitions, options.StableTransitions)) changes.Add("稳定判据");

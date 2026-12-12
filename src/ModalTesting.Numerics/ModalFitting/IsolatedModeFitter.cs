@@ -13,9 +13,9 @@ public sealed class IsolatedModeFitter
     public const double MaximumDamping = 0.2;
 
     public Task<SingleModeFitResult> FitAsync(FrequencyResponse data, double minimumHz, double maximumHz,
-        CancellationToken cancellationToken = default) => Task.Run(() => Fit(data, minimumHz, maximumHz, cancellationToken), cancellationToken);
+        CancellationToken cancellationToken = default, LocalModalSearchSettings? searchSettings = null) => Task.Run(() => Fit(data, minimumHz, maximumHz, cancellationToken, searchSettings), cancellationToken);
 
-    public SingleModeFitResult Fit(FrequencyResponse data, double minimumHz, double maximumHz, CancellationToken cancellationToken = default)
+    public SingleModeFitResult Fit(FrequencyResponse data, double minimumHz, double maximumHz, CancellationToken cancellationToken = default, LocalModalSearchSettings? searchSettings = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
@@ -36,11 +36,14 @@ public sealed class IsolatedModeFitter
         if (variation < norm * 1e-12)
             throw new ArgumentException("所选频段没有足够的响应变化，无法识别模态。");
 
-        var lower = points[0].FrequencyHz;
-        var upper = points[^1].FrequencyHz;
+        var search = searchSettings ?? LocalModalSearchSettings.Default(points[0].FrequencyHz, points[^1].FrequencyHz);
+        search.Validate(points[0].FrequencyHz, points[^1].FrequencyHz);
+        var bounds = search.Bounds[0];
+        var lower = bounds.MinimumFrequencyHz;
+        var upper = bounds.MaximumFrequencyHz;
         var span = upper - lower;
-        var logMin = Math.Log(MinimumDamping);
-        var logSpan = Math.Log(MaximumDamping) - logMin;
+        var logMin = Math.Log(bounds.MinimumDampingRatio);
+        var logSpan = Math.Log(bounds.MaximumDampingRatio) - logMin;
         var basis = new Complex[points.Length];
 
         Candidate Evaluate(double x, double y)
@@ -79,7 +82,7 @@ public sealed class IsolatedModeFitter
         // Cover the band and add observed high-response locations to resolve narrow peaks.
         var frequencies = Enumerable.Range(1, 39).Select(i => i / 40.0).ToList();
         frequencies.AddRange(Enumerable.Range(1, points.Length - 2).OrderByDescending(i => Squared(values[i] - mean))
-            .Take(8).Select(i => (points[i].FrequencyHz - lower) / span));
+            .Where(i => points[i].FrequencyHz > lower && points[i].FrequencyHz < upper).Take(8).Select(i => (points[i].FrequencyHz - lower) / span));
         var seeds = frequencies.Distinct().SelectMany(x => Enumerable.Range(0, 21).Select(j => Evaluate(x, j / 20.0)))
             .OrderBy(c => c.Error).Take(6).ToArray();
         Candidate? best = null;
@@ -92,8 +95,7 @@ public sealed class IsolatedModeFitter
             throw new ArgumentException("拟合未收敛，请选择覆盖单个共振峰两侧的频段。");
         var fn = lower + best.X * span;
         var zeta = Math.Exp(logMin + best.Y * logSpan);
-        if (best.X < 0.001 || best.X > 0.999 || best.Y < 0.001 || best.Y > 0.999)
-            throw new ArgumentException("拟合参数触及搜索边界，请调整频段；当前阻尼比范围为 0.01%—20%。");
+        if (search.BoundaryMessage([best.X, best.Y]) is { Length: > 0 } boundary) throw new ArgumentException(boundary);
         var bSi = best.Compliance * scale;
         var cSi = best.Background * scale;
         if (bSi == 0 || !double.IsFinite(bSi) || !double.IsFinite(cSi.Magnitude))
@@ -112,7 +114,7 @@ public sealed class IsolatedModeFitter
         if (Math.Abs(best.Compliance) < 1e-12)
             warnings.Add("模态分量相对背景很弱，参数可能不稳定。");
         cancellationToken.ThrowIfCancellationRequested();
-        return new SingleModeFitResult(data, minimumHz, maximumHz, fn, zeta, bSi, cSi, errorRatio, variationError, fitted, warnings);
+        return new SingleModeFitResult(data, minimumHz, maximumHz, fn, zeta, bSi, cSi, errorRatio, variationError, fitted, warnings, searchSettings);
     }
 
     public static Complex EvaluateModel(double frequencyHz, double naturalFrequencyHz, double dampingRatio, double compliance, Complex background)

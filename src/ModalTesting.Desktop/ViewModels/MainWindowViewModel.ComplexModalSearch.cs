@@ -62,8 +62,9 @@ public sealed partial class MainWindowViewModel
         complexDefaultsError="";
         var fit=AdvancedModal?.Refinement;var settings=fit?.Data.SearchSettings;
         complexSeedSource=settings?.SeedSource??ComplexModalSeedSource.Original;complexWeighting=fit?.Data.Weighting??SharedRefinementWeighting.EqualChannel;
-        complexFrequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);complexMinimumDampingPercent=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??.0001);complexMaximumDampingPercent=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??.199);
-        var bounds=fit?.Bounds??(AdvancedModal is {Selected.Count:>0} b?ComplexModalSearchSettings.Seeds(b,complexSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,b.Options.MinimumHz,b.Options.MaximumHz)).ToArray():[]);
+        var suggested = RealModalSearchSettings.SuggestedDampingRange(AdvancedModal is {Selected.Count:>0} source ? ComplexModalSearchSettings.Seeds(source,complexSeedSource) : []);
+        complexFrequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);complexMinimumDampingPercent=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??suggested.Low);complexMaximumDampingPercent=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??suggested.High);
+        var bounds=fit?.Bounds??(AdvancedModal is {Selected.Count:>0} b?ComplexModalSearchSettings.Seeds(b,complexSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,suggested.Low,suggested.High,b.Options.MinimumHz,b.Options.MaximumHz)).ToArray():[]);
         SetComplexBounds(bounds);
         foreach(var name in new[]{nameof(ComplexSeedSources),nameof(SelectedComplexSeedSource),nameof(SelectedComplexWeighting),nameof(ComplexFrequencyPercent),nameof(ComplexMinimumDampingPercent),nameof(ComplexMaximumDampingPercent),nameof(ComplexAppliedBounds),nameof(ComplexCalculationDetails)})Changed(name);
     }

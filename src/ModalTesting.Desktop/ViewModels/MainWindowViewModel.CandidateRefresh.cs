@@ -9,7 +9,10 @@ public sealed partial class MainWindowViewModel
     {
         var selected = AdvancedRows.Where(r => r.Included).Select(r => r.Pole.Key).ToHashSet();
         var focus = advancedCandidate?.Pole.Key; var drafts = CaptureRefinementDrafts();
+        var candidateRange = (advancedCandidateMinimum, advancedCandidateMaximum);
         RestoreAdvanced(result);
+        (advancedCandidateMinimum, advancedCandidateMaximum) = candidateRange;
+        Changed(nameof(AdvancedCandidateMinimum)); Changed(nameof(AdvancedCandidateMaximum));
         changingSingleSelection = true;
         try { foreach (var row in AdvancedRows) row.Included = selected.Contains(row.Pole.Key); }
         finally { changingSingleSelection = false; }

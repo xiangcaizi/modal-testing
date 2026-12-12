@@ -158,6 +158,7 @@ public sealed partial class MainWindowViewModel
             singleCandidateFilter = "全部"; singleCandidateAllOrders = false;
             Changed(nameof(SingleCandidateFilter)); Changed(nameof(SingleCandidateAllOrders));
         }
+        if (scan is not null || resetWorkspace) RestoreCandidateRange(0, scan?.Options.DampingRange);
         foreach(var name in new[]{nameof(AdvancedLowOrder),nameof(AdvancedHighOrder),nameof(AdvancedFrequencyTolerance),nameof(AdvancedDampingTolerance)}) Changed(name);
         AdvancedRows = scan?.Poles.OrderBy(p=>p.FrequencyHz).ThenBy(p=>p.Order).Select(p=>new AdvancedPoleRow(p,scan.Selected.Any(r=>r.PoleKey==p.Key),RefreshAdvancedCommands,
             singleReview: scan.CandidateReview?.Evidence.Single(e=>e.PoleKey==p.Key), selectionChanged: SinglePoleSelectionChanged)).ToArray() ?? [];

@@ -38,7 +38,7 @@ try {
         $target = Join-Path $docPath $doc; New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination $target
     }
-    foreach ($doc in @('user-guide/shared-real-refinement.md', 'algorithms/shared-real-refinement.md', 'user-guide/mode-shape-output.md')) {
+    foreach ($doc in @('user-guide/initial-identification.md', 'user-guide/shared-real-refinement.md', 'algorithms/shared-real-refinement.md', 'user-guide/mode-shape-output.md')) {
         Copy-Item -LiteralPath (Join-Path $repoPath "docs/$doc") -Destination (Join-Path $docPath $doc)
     }
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/user-guide/current-measurement.md') -Destination (Join-Path $docPath 'user-guide/current-measurement.md')
@@ -118,6 +118,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.46.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.47.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.48.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.0.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/initial-identification-0790.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-plot-navigation-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-peak-navigation-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/transfer-gesture-viewport-20261211.json') -Destination $evidencePath

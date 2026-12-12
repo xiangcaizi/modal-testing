@@ -4,6 +4,7 @@
   <StackPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
    <TextBlock Text="矩阵 pLSCF · 多参考识别" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,10" />
    <TextBlock Text="扫描 → 查看依据并勾选 → 联合重构 → 保存工程。使用上方的完整频响矩阵；条件确认位于“频响矩阵与 CMIF”中。" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
+   <local:CandidateDampingRange x:Name="InitialCandidateRange" MinimumText="{Binding PolyCandidateMinimum}" MaximumText="{Binding PolyCandidateMaximum}" IsEnabled="{Binding CanImport}"/>
    <WrapPanel IsEnabled="{Binding CanImport}">
     <TextBlock Text="起始次数" VerticalAlignment="Center" Margin="0,0,8,8" />
     <TextBox Text="{Binding PolyLowDegree, UpdateSourceTrigger=PropertyChanged}" Width="65" Margin="0,0,16,8" />

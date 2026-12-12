@@ -15,6 +15,7 @@ public sealed partial class MainWindowViewModel
     {
         if (AdvancedModal is not { Options: var options }) return [];
         var changes = new List<string>();
+        if (CandidateRangeChanged(AdvancedCandidateMinimum, AdvancedCandidateMaximum, options.EffectiveDampingRange)) changes.Add("候选阻尼范围");
         if (AdvancedIdentification.Method != options.Method) changes.Add("识别算法");
         if (!Same(AnalysisMinimum, options.MinimumHz) || !Same(AnalysisMaximum, options.MaximumHz)) changes.Add("分析频段");
         if (!SameInteger(AdvancedLowOrder, options.MinimumOrder) || !SameInteger(AdvancedHighOrder, options.MaximumOrder)) changes.Add("扫描阶次");
@@ -35,6 +36,7 @@ public sealed partial class MainWindowViewModel
         advancedLowOrder = ScanSettingText(options.MinimumOrder); advancedHighOrder = ScanSettingText(options.MaximumOrder);
         advancedFrequencyTolerance = ScanSettingText(options.FrequencyTolerance * 100);
         advancedDampingTolerance = ScanSettingText(options.DampingTolerance * 100);
+        RestoreCandidateRange(0, options.DampingRange);
         foreach (var name in new[] { nameof(AdvancedIdentification), nameof(AnalysisMinimum), nameof(AnalysisMaximum),
             nameof(AdvancedLowOrder), nameof(AdvancedHighOrder), nameof(AdvancedFrequencyTolerance), nameof(AdvancedDampingTolerance) }) Changed(name);
         RefreshAnalysisInput(); RefreshAdvancedCommands();
@@ -53,6 +55,7 @@ public sealed partial class MainWindowViewModel
         if (matrix)
         {
             var input = Polyreference!.Scan.Input; var options = Polyreference.Scan.Options;
+            RestoreCandidateRange(2, options.DampingRange);
             sharedMinimum = ScanSettingText(input.MinimumHz); sharedMaximum = ScanSettingText(input.MaximumHz);
             polyLowDegree = ScanSettingText(options.MinimumDegree); polyHighDegree = ScanSettingText(options.MaximumDegree);
             polyFrequencyTolerance = ScanSettingText(options.FrequencyTolerance * 100); polyDampingTolerance = ScanSettingText(options.DampingTolerance * 100);
@@ -63,6 +66,7 @@ public sealed partial class MainWindowViewModel
         else
         {
             var options = AdvancedSharedModal!.Input.Options;
+            RestoreCandidateRange(1, options.DampingRange);
             sharedMinimum = ScanSettingText(options.MinimumHz); sharedMaximum = ScanSettingText(options.MaximumHz);
             sharedLowOrder = ScanSettingText(options.MinimumOrder); sharedHighOrder = ScanSettingText(options.MaximumOrder);
             sharedFrequencyTolerance = ScanSettingText(options.FrequencyTolerance * 100); sharedDampingTolerance = ScanSettingText(options.DampingTolerance * 100);

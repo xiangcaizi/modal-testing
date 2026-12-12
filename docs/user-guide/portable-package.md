@@ -1,8 +1,8 @@
-# 使用免安装包（0.78.48）
+# 使用免安装包（0.79.0）
 
-从 [0.78.48 发行页](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.78.48) 下载 `ModalTesting-0.78.48-win-x64.zip`，**完整解压**后打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
+从 [0.79.0 发行页](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.79.0) 下载 `ModalTesting-0.79.0-win-x64.zip`，**完整解压**后打开其中的 `ModalTesting.Desktop.exe`。不要只复制 exe，也不要在压缩包内直接运行。软件自带 .NET 运行时，日常使用不需要启动 VS Code 或安装开发工具。
 
-配套资料包为已验证的 0.78.48 图解手册，提供 57 页说明、53 张框选截图、四组主要练习、削顶定位练习及六份工程。完整解压手册包，打开“开始阅读.html”按步骤操作；详细说明见[更新说明](../releases/0.78.48.md)和包内 `docs`。单参考多响应精修入口见[共同实模态精修](shared-real-refinement.md)。本版工程格式保持 v42，旧工程按提示另存升级并保留副本。
+配套资料包为已验证的 0.79.0 图解手册，提供 60 页说明、56 张框选截图、四组主要练习、削顶定位练习及六份工程。完整解压手册包，打开“开始阅读.html”按步骤操作；详细说明见[更新说明](../releases/0.79.0.md)和包内 `docs`。单参考多响应精修入口见[共同实模态精修](shared-real-refinement.md)。本版工程格式升级为 v43，旧工程按提示另存升级并保留副本。
 
 ## 历史版本记录
 

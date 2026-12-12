@@ -49,7 +49,7 @@ public static class VectorFittingIdentifier
                 }
                 var candidates = best!.Where(p => p.Imaginary > 0)
                     .Select(p => (F: p.Magnitude * options.MaximumHz, Z: -p.Real / p.Magnitude))
-                    .Where(p => double.IsFinite(p.F) && p.F > options.MinimumHz && p.F < options.MaximumHz && p.Z > 0 && p.Z < .2)
+                    .Where(p => double.IsFinite(p.F) && p.F > options.MinimumHz && p.F < options.MaximumHz && options.EffectiveDampingRange.Contains(p.Z))
                     .OrderBy(p => p.F).ToList();
                 previous = AdvancedModalIdentifier.Match(order, candidates, previous, options);
                 // EffectiveRank belongs to the LSCF denominator system; VF has its own explicit ranks.

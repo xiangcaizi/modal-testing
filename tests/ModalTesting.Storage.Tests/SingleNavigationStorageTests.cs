@@ -17,7 +17,7 @@ public sealed class SingleNavigationStorageTests : IDisposable
         var path = Path.Combine(directory, "nav.mtproj"); var store = new ProjectStore(); await store.SaveFileAsync(path, project);
         Assert.Equal(state.SingleAnalysis, (await store.ReadFileAsync(path)).Workbench!.SingleAnalysis);
         var json = JsonNode.Parse(await File.ReadAllTextAsync(path))!;
-        Assert.Equal(42, json["version"]!.GetValue<int>());
+        Assert.Equal(ProjectStore.FormatVersion, json["version"]!.GetValue<int>());
         json["version"] = 41; await File.WriteAllTextAsync(path, json.ToJsonString());
         await Assert.ThrowsAsync<FormatException>(() => store.ReadFileAsync(path));
         json["workbench"]!["singleAnalysis"] = null; await File.WriteAllTextAsync(path, json.ToJsonString());

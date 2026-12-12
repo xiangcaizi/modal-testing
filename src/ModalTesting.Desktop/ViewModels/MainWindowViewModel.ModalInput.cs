@@ -109,6 +109,7 @@ public sealed partial class MainWindowViewModel
             AdvancedLowOrder = d.Scan.Options.MinimumOrder.ToString(CultureInfo.InvariantCulture); AdvancedHighOrder = d.Scan.Options.MaximumOrder.ToString(CultureInfo.InvariantCulture);
             AdvancedFrequencyTolerance = (100 * d.Scan.Options.FrequencyTolerance).ToString("G17", CultureInfo.InvariantCulture);
             AdvancedDampingTolerance = (100 * d.Scan.Options.DampingTolerance).ToString("G17", CultureInfo.InvariantCulture);
+            RestoreCandidateRange(0, d.Scan.Options.DampingRange);
         }
         AnalysisMinimum = d.SuggestedLow.ToString("G17", CultureInfo.InvariantCulture); AnalysisMaximum = d.SuggestedHigh.ToString("G17", CultureInfo.InvariantCulture);
         RefreshAnalysisState(); MarkProjectChanged(); ErrorMessage = "";

@@ -35,6 +35,11 @@ public sealed partial class ResultExport
         string[] common = ["schema","algorithm","input_source","input_fingerprint","measurement_id","measurement_name","minimum_hz","maximum_hz","minimum_order","maximum_order","frequency_tolerance_relative","damping_tolerance_relative","stable_transitions","relative_error","warnings"];
         object?[] metadata = [Schema,algorithm,result.Input.Source,result.SourceFingerprint,definition.Id.ToString(),definition.Name,o.MinimumHz,o.MaximumHz,o.MinimumOrder,o.MaximumOrder,o.FrequencyTolerance,o.DampingTolerance,o.StableTransitions,result.RelativeError,
             "跨阶次稳定不等于真实物理模态；" + warnings];
+        if (o.DampingRange is { } initialRange)
+        {
+            common = [..common, "candidate_minimum_damping_percent", "candidate_maximum_damping_percent"];
+            metadata = [..metadata, 100 * initialRange.MinimumRatio, 100 * initialRange.MaximumRatio];
+        }
         object?[] Row(params object?[] values) => [..metadata,..values];
         string[] headers; Func<IEnumerable<object?[]>> rows;
         if (request.Content == ExportContent.Stability)

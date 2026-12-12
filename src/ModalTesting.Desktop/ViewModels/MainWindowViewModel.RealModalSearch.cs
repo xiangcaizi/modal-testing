@@ -140,10 +140,11 @@ public sealed partial class MainWindowViewModel
         var fit=AdvancedModal?.RealModal;var settings=fit?.Data.SearchSettings;
         realSeedSource=settings?.SeedSource??(fit?.Data.SeedSource=="refinement"&&HasSingleRefinement?RealModalSeedSource.ComplexRefinement:RealModalSeedSource.Original);
         if(!RealModalSeedSources.Any(o=>o.Kind==realSeedSource))realSeedSource=RealModalSeedSource.Original;
+        var suggested = RealModalSearchSettings.SuggestedDampingRange(AdvancedModal is {Selected.Count:>0} source ? RealModalSearchSettings.Seeds(source,realSeedSource) : []);
         realFrequencyPercent=RealModalBoundRow.Text(settings?.FrequencyPercent??20);
-        realMinimumDampingPercent=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??.0001);
-        realMaximumDampingPercent=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??.199);
-        var bounds=fit?.Bounds??(AdvancedModal is {Selected.Count:>0} b?RealModalSearchSettings.Seeds(b,realSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,.0001,.199,b.Options.MinimumHz,b.Options.MaximumHz)).ToArray():[]);
+        realMinimumDampingPercent=ModalSearchInput.PercentText(settings?.MinimumDampingRatio??suggested.Low);
+        realMaximumDampingPercent=ModalSearchInput.PercentText(settings?.MaximumDampingRatio??suggested.High);
+        var bounds=fit?.Bounds??(AdvancedModal is {Selected.Count:>0} b?RealModalSearchSettings.Seeds(b,realSeedSource).Select(s=>RealModalSearchSettings.DefaultBounds(s,20,suggested.Low,suggested.High,b.Options.MinimumHz,b.Options.MaximumHz)).ToArray():[]);
         SetRealBoundRows(bounds);
         foreach(var name in new[]{nameof(RealModalSeedSources),nameof(SelectedRealModalSeedSource),nameof(RealModalUseRefinementSeed),nameof(RealFrequencyPercent),nameof(RealMinimumDampingPercent),nameof(RealMaximumDampingPercent)})Changed(name);
     }
