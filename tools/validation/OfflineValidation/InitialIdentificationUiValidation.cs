@@ -17,7 +17,7 @@ internal static partial class Program
     private static async Task ValidateInitialIdentification()
     {
         static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        var output=Path.GetFullPath("artifacts/validation/initial-identification-0792");Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0793");Directory.CreateDirectory(output);
         var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
         var hardware=new UnifiedNoHardware();var images=new List<string>();
@@ -56,6 +56,26 @@ internal static partial class Program
                     }
                     high.SetCurrentValue(TextBox.TextProperty,"40");high.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
                     Require(model.CanApply && ((Button)dialog.FindName("ApplyBounds")).IsEnabled,"Corrected local bounds remain disabled");
+                    TextBox Field(int row, string property) => Descendants(dialog).OfType<TextBox>().Single(b =>
+                        ReferenceEquals(b.DataContext, model.Rows[row]) && BindingOperations.GetBinding(b, TextBox.TextProperty)?.Path.Path == property);
+                    void Edit(TextBox box, string value) { box.SetCurrentValue(TextBox.TextProperty, value); box.GetBindingExpression(TextBox.TextProperty)!.UpdateSource(); }
+                    var upper = Field(0, nameof(RealModalBoundRow.MaximumHz));
+                    Edit(upper, count == 1 ? "230" : "65"); await Idle();
+                    Require(Validation.GetHasError(upper) && !model.CanApply, "Local context must mark the offending frequency endpoint");
+                    if (count > 1) Require(Validation.GetHasError(Field(1, nameof(RealModalBoundRow.MinimumHz))), "Overlap must mark both neighboring limits");
+                    Require(!Validation.GetHasError(Field(0, nameof(RealModalBoundRow.MinimumDampingPercent))), "Context error marked an unrelated damping field");
+                    foreach(var size in new[]{(780,430),(580,330)}) {
+                        dialog.Width=size.Item1;dialog.Height=size.Item2;await Idle();
+                        var apply=(Button)dialog.FindName("ApplyBounds");
+                        var rect=apply.TransformToAncestor(dialog).TransformBounds(new Rect(apply.RenderSize));
+                        Require(rect.Bottom<=dialog.ActualHeight && rect.Right<=dialog.ActualWidth,"Local bounds action is clipped");
+                        var file=Path.Combine(output,$"local-context-{count}-{size.Item1}.png");await RenderVersionWindow(dialog,file,size.Item1,size.Item2);images.Add(file);
+                    }
+                    if(count>1) Edit(Field(1,nameof(RealModalBoundRow.MinimumHz)),"65"); else Edit(upper,"220");
+                    await Idle();
+                    Require(model.CanApply && !Validation.GetHasError(upper),"Neighbor correction did not clear both errors");
+                    Require(Descendants(dialog).OfType<TextBox>().All(b=>!Validation.GetHasError(b)),"Stale field error after correction");
+                    model.Reset(); await Idle(); Require(model.CanApply,"Reset did not restore valid bounds");
                 } finally {dialog.DataContext=null;dialog.Close();}
             }
             for (var kind=0; kind<3; kind++)

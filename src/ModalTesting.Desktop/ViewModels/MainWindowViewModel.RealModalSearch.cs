@@ -11,13 +11,14 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged, INotifyDataError
     public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
     private static readonly string[] Fields = [nameof(MinimumHz), nameof(MaximumHz), nameof(MinimumDampingPercent), nameof(MaximumDampingPercent)];
     private readonly Action changed;
+    private readonly Func<string, string?>? contextError;
     public int Number { get; private set; }
     internal void SetNumber(int value) { Number=value;PropertyChanged?.Invoke(this,new(nameof(Number)));NotifyErrors(); }
     public string PoleKey { get; }
     private string minimumHz,maximumHz,minimumDamping,maximumDamping;
-    public RealModalBoundRow(int number,RealModalBounds bounds,Action changed)
+    public RealModalBoundRow(int number,RealModalBounds bounds,Action changed, Func<string, string?>? contextError = null)
     {
-        Number=number;PoleKey=bounds.PoleKey;this.changed=changed;
+        Number=number;PoleKey=bounds.PoleKey;this.changed=changed;this.contextError=contextError;
         minimumHz=Text(bounds.MinimumFrequencyHz);maximumHz=Text(bounds.MaximumFrequencyHz);
         minimumDamping=ModalSearchInput.PercentText(bounds.MinimumDampingRatio);maximumDamping=ModalSearchInput.PercentText(bounds.MaximumDampingRatio);
     }
@@ -37,7 +38,9 @@ public sealed class RealModalBoundRow : INotifyPropertyChanged, INotifyDataError
         foreach (var field in Fields) ErrorsChanged?.Invoke(this, new(field));
         PropertyChanged?.Invoke(this, new(nameof(HasErrors)));
     }
-    private string? FieldError(string field)
+    internal void RefreshContextErrors() => NotifyErrors();
+    private string? FieldError(string field) => BasicFieldError(field) ?? contextError?.Invoke(field);
+    private string? BasicFieldError(string field)
     {
         if (!Fields.Contains(field)) return null;
         var frequency = field is nameof(MinimumHz) or nameof(MaximumHz);

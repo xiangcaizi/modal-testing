@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.79.3：`LocalModalBoundsModel` 向共用 `RealModalBoundRow` 提供初次拟合的上下文校验，补齐实际频段、初值位置、严格递增和相邻分界的字段反馈。编辑后刷新所有相邻行的 `ErrorsChanged`，避免只更新当前行；精修不传入此上下文，继续支持上下限相等的固定参数。Core 校验仅细化错误文字，不改变接受条件。`LocalBoundsContextWorkflowTests` 的 7 项用例先在旧实现复现失败；`--initial-identification` 增加 1/2/4 阶、宽窄窗口、越界/重叠及邻格修复检查。`--single-frf`／`--common-current` 复查结果切换、精修、保存重开和导出；`--user-manual` 更新范围重叠截图。
+
 0.79.2：`IdentificationInputFeedback` 共用于单条和共同各识别入口，空消息折叠、长消息限高滚动、读屏提示和阻断颜色一致。单条局部错误移到固定操作区；`AnalysisInputFeedback` 区分手动初值无效与仍可自动推荐，忙碌状态不改变提示含义。共同范围恢复补发 `SharedLocalBoundsSummary` 通知。`IdentificationFeedbackWorkflowTests` 覆盖 13 项输入纠正、状态通知、方法切换、自动推荐与 CSV／重开保持；其中通知问题先复现失败再修复。`--identification-feedback` 验证七种方法变体的实际输入、禁用状态、宽窄窗口和滚动可见性；`--single-frf`／`--common-current` 同步复查既有结果流程。`--user-manual` 生成 62 页、58 张截图。
 
 0.79.1：`LocalFitDraft` 为单模态、多模态联合及局部共同拟合比较已算输入与草稿，`FitDraftNotice` 共用提示和恢复入口。恢复只改输入，不重载结果、联动图或模态焦点，不代替测量条件确认。范围编辑器将等同默认的设置归一为空覆盖项，避免禁用自动推荐；模态数变化保留原范围并明确恢复步骤。`LocalFitDraftWorkflowTests` 覆盖两类 FRF 来源、默认语义、通知、恢复、保存重开和 CSV 一致。`--initial-identification` 增加三个局部入口的宽窄窗口与实际恢复按钮验证；`--user-manual` 生成 61 页、57 张截图。

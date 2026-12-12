@@ -23,8 +23,8 @@ from reportlab.lib.styles import ParagraphStyle
 from guide_content import PAGES
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = ROOT / 'artifacts/user-manual/0.79.2-release'
-OUT = WORK / 'ModalTesting-0.79.2-操作手册与练习'
+WORK = ROOT / 'artifacts/user-manual/0.79.3-release'
+OUT = WORK / 'ModalTesting-0.79.3-操作手册与练习'
 IMAGES = OUT / 'images'
 IMAGES.mkdir(parents=True, exist_ok=True)
 FONT = Path('C:/Windows/Fonts/msyh.ttc')
@@ -115,9 +115,9 @@ def expected(c, text):
 
 
 def write_pdf():
-    path = OUT / '模态测试软件-0.79.2-图解操作手册.pdf'
+    path = OUT / '模态测试软件-0.79.3-图解操作手册.pdf'
     c = canvas.Canvas(str(path), pagesize=(W, H), pageCompression=1)
-    c.setTitle('模态测试软件 0.79.2 · 图解操作手册与练习')
+    c.setTitle('模态测试软件 0.79.3 · 图解操作手册与练习')
     c.setAuthor('Modal Testing Software')
     last_section = None
     for index, page in enumerate(PAGES, 1):
@@ -159,7 +159,7 @@ def write_pdf():
                 raise ValueError(f'Text page overflow {index}: {y}')
         expected(c, page['expected'])
         c.setFont('Guide', 10); c.setFillColor(HexColor('#64758e'))
-        c.drawString(36, 28, 'Modal Testing Software 0.79.2  |  教学数据，非实测  |  2026-12-12')
+        c.drawString(36, 28, 'Modal Testing Software 0.79.3  |  教学数据，非实测  |  2026-12-12')
         c.drawRightString(W - 36, 28, f'{index:02d} / {len(PAGES):02d}')
         c.showPage()
     c.save()
@@ -183,15 +183,15 @@ def write_html():
         if page.get('intro'):
             body = f'<p class="intro">{esc(page["intro"])}</p>' + body
         sections.append(f'<section id="p{n}"><div class="eyebrow">{esc(page["section"])} · {n:02d}/{len(PAGES)}</div><h2>{esc(page["title"])}</h2>{body}<div class="check"><strong>完成检查</strong><p>{esc(page["expected"])}</p></div></section>')
-    document = '''<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模态测试软件 0.79.2 · 图解操作手册</title><style>
+    document = '''<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模态测试软件 0.79.3 · 图解操作手册</title><style>
     :root{font-family:"Microsoft YaHei","Noto Sans SC",sans-serif;color:#24344a;background:#eef2f7;font-size:16px;line-height:1.75}*{box-sizing:border-box}body{margin:0}a{color:#225bb0;text-decoration:none}a:hover{text-decoration:underline}header{position:sticky;top:0;z-index:2;background:#162c45;color:white;padding:12px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px}header a{color:#d5e6ff}header strong{font-size:19px}nav{width:270px;position:fixed;left:0;top:62px;bottom:0;overflow:auto;background:white;padding:20px 16px;border-right:1px solid #dbe3ef}nav a{display:block;padding:6px 7px;font-size:13px}nav span{color:#8998aa;margin-right:4px}main{margin-left:270px;padding:22px;max-width:1900px}section{background:#fff;border:1px solid #dde5ef;border-radius:9px;padding:30px;margin-bottom:25px;scroll-margin-top:80px}.eyebrow{color:#225bb0;font-size:13px;font-weight:700}h2{font-size:26px;line-height:1.4;color:#15263e;margin:8px 0 24px}.intro{color:#52667f}p{margin:12px 0}.instruction{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1fr);gap:26px;align-items:start}figure{margin:0}img{display:block;width:100%;height:auto}.image-button{padding:0;background:white;border:1px solid #cbd6e6;width:100%;cursor:zoom-in}figcaption{font-size:12px;color:#6d7b91;margin:7px 0}ol{margin:0;padding-left:29px}li{padding-left:6px;margin:0 0 18px}li::marker{font-weight:bold;color:#cb4825}.note{font-size:13px;border-top:1px solid #e1e7ef;padding-top:13px;color:#52667f}.note strong{color:#225bb0}.check{background:#f0f5fb;border-radius:6px;padding:16px 20px;margin-top:22px;display:flex;gap:22px;align-items:start}.check strong{white-space:nowrap;color:#225bb0}.check p{margin:0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;vertical-align:top;padding:13px;border-bottom:1px solid #dbe3ef}th{background:#eaf0f8}tr:nth-child(2n+1){background:#fafbfd}.downloads{font-size:13px;display:flex;gap:20px}.filelinks{padding:20px;background:#eaf0f8;border-radius:5px}.filelinks a{display:block;margin:6px 0}dialog{max-width:96vw;max-height:96vh;width:1450px;border:0;border-radius:8px;padding:0;box-shadow:0 18px 70px #0006}dialog::backdrop{background:#14243bc7}.zoom-bar{position:sticky;top:0;background:white;display:flex;justify-content:space-between;padding:10px;z-index:2}.zoom-bar button{padding:7px 17px;border:1px solid #bbc9dc;border-radius:5px;background:#f2f6fb;cursor:pointer}.zoom-body{overflow:auto;max-height:84vh}.zoom-body img{width:100%}.zoom-body.original img{width:2560px;max-width:none}footer{text-align:center;color:#6b7d92;font-size:12px;padding:10px}
     @media(max-width:1450px){.instruction{grid-template-columns:1fr}.steps{max-width:none}ol{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.note{margin-top:0}}@media(max-width:800px){header{position:static;display:block}nav{position:static;width:auto;max-height:240px}main{margin:0;padding:10px}section{padding:18px}ol{display:block}.check{display:block}.check strong{display:block;margin-bottom:8px}}@media print{header,nav,dialog{display:none}main{margin:0;padding:0}section{break-before:page;border:0}.instruction{grid-template-columns:1fr}section:first-child{break-before:auto}.check{break-inside:avoid}img{max-height:60vh;width:auto;max-width:100%}}
-    </style><header><strong>模态测试软件 0.79.2 · 图解操作手册</strong><div class="downloads"><a href="模态测试软件-0.79.2-图解操作手册.pdf">打开 PDF</a><a href="#files">练习文件</a></div></header><nav aria-label="手册目录">''' + ''.join(nav) + '''</nav><main>''' + ''.join(sections) + '''<section id="files"><h2>练习与参考文件</h2><p>在软件中使用“打开记录…”或“打开工程”。浏览器点击文件链接可能下载文件，不会自动导入软件。移动工程时带上同名 .data 文件夹。</p><div class="filelinks">'''
+    </style><header><strong>模态测试软件 0.79.3 · 图解操作手册</strong><div class="downloads"><a href="模态测试软件-0.79.3-图解操作手册.pdf">打开 PDF</a><a href="#files">练习文件</a></div></header><nav aria-label="手册目录">''' + ''.join(nav) + '''</nav><main>''' + ''.join(sections) + '''<section id="files"><h2>练习与参考文件</h2><p>在软件中使用“打开记录…”或“打开工程”。浏览器点击文件链接可能下载文件，不会自动导入软件。移动工程时带上同名 .data 文件夹。</p><div class="filelinks">'''
     for file in sorted(OUT.rglob('*')):
         if file.suffix in {'.mtsignal', '.mtproj', '.csv'} and '.data' not in ''.join(file.parts):
             rel = file.relative_to(OUT).as_posix()
             document += f'<a href="{esc(rel)}">{esc(rel)}</a>'
-    document += '''</div></section><footer>所有截图来自 0.79.2 的实际 WPF 页面。练习数据为解析生成，非实测；未调用硬件。</footer></main><dialog id="viewer"><div class="zoom-bar"><button id="actual">原尺寸 / 适合窗口</button><button id="close">关闭 ×</button></div><div class="zoom-body"><img alt="放大的步骤截图"></div></dialog><script>
+    document += '''</div></section><footer>所有截图来自 0.79.3 的实际 WPF 页面。练习数据为解析生成，非实测；未调用硬件。</footer></main><dialog id="viewer"><div class="zoom-bar"><button id="actual">原尺寸 / 适合窗口</button><button id="close">关闭 ×</button></div><div class="zoom-body"><img alt="放大的步骤截图"></div></dialog><script>
     const viewer=document.querySelector('#viewer'), zoom=viewer.querySelector('.zoom-body');
     document.querySelectorAll('[data-image]').forEach(b=>b.addEventListener('click',()=>{zoom.classList.remove('original');viewer.querySelector('img').src=b.dataset.image;viewer.querySelector('img').alt=b.getAttribute('aria-label');viewer.showModal();}));
     document.querySelector('#close').onclick=()=>viewer.close(); document.querySelector('#actual').onclick=()=>zoom.classList.toggle('original');
@@ -209,7 +209,7 @@ def main():
     pdf = write_pdf()
     write_html()
     (OUT / '先读我.txt').write_text(
-        '适用软件版本：0.79.2\n\n'
+        '适用软件版本：0.79.3\n\n'
         '1. 将整个压缩包解压到本地文件夹，不要在 ZIP 内直接运行示例。\n'
         '2. 双击“开始阅读.html”，按顺序完成练习；截图可点击放大。\n'
         '3. 启动已安装的 ModalTesting.Desktop.exe。软件不包含在这个资料包内。\n'
@@ -225,9 +225,9 @@ def main():
         shutil.copy2(ROOT / notice, OUT / notice)
     (OUT / 'SOURCE.txt').write_text(
         'GPL-3.0-only\nSource repository: https://github.com/xiangcaizi/modal-testing\n'
-        'Manual version: 0.79.2 (2026-12-12)\n'
-        'Application source: https://github.com/xiangcaizi/modal-testing/tree/v0.79.2\n'
-        'Manual generator: tools/manual/ and tools/validation/OfflineValidation/UserManual*.cs at tag v0.79.2.\n'
+        'Manual version: 0.79.3 (2026-12-12)\n'
+        'Application source: https://github.com/xiangcaizi/modal-testing/tree/v0.79.3\n'
+        'Manual generator: tools/manual/ and tools/validation/OfflineValidation/UserManual*.cs at tag v0.79.3.\n'
         'Screenshots: actual application pages with generated teaching data; no hardware calls.\n', encoding='utf-8')
     shutil.copy2(WORK / 'verification.json', OUT / '练习验证记录.json')
     (WORK / 'page-manifest.json').write_text(json.dumps(PAGES, ensure_ascii=False, indent=2), encoding='utf-8')

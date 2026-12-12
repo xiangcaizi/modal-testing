@@ -39,13 +39,16 @@ public sealed record LocalModalSearchSettings(IReadOnlyList<RealModalBounds> Bou
             {
                 if (b is null || b.PoleKey != (i + 1).ToString(CultureInfo.InvariantCulture)) throw new ArgumentException("模态序号不一致。");
                 b.Validate();
-                if (b.MinimumFrequencyHz < low || b.MaximumFrequencyHz > high || b.MinimumFrequencyHz >= b.MaximumFrequencyHz ||
-                    b.MinimumDampingRatio >= b.MaximumDampingRatio)
-                    throw new ArgumentException("搜索下限须小于上限，频率范围须位于实际拟合频点范围内。");
+                if (b.MinimumFrequencyHz < low || b.MaximumFrequencyHz > high)
+                    throw new ArgumentException($"频率范围须位于实际拟合频点 {low:G8}—{high:G8} Hz 内。");
+                if (b.MinimumFrequencyHz >= b.MaximumFrequencyHz)
+                    throw new ArgumentException("初次拟合的频率下限须小于上限。");
+                if (b.MinimumDampingRatio >= b.MaximumDampingRatio)
+                    throw new ArgumentException("初次拟合的阻尼下限须小于上限。");
                 if (seeds is not null && (seeds[i] <= b.MinimumFrequencyHz || seeds[i] >= b.MaximumFrequencyHz))
-                    throw new ArgumentException("初始频率须位于本阶频率搜索范围内部。");
+                    throw new ArgumentException($"初始频率 {seeds[i]:G8} Hz 须位于本阶频率搜索范围内部。");
                 if (i > 0 && b.MinimumFrequencyHz < Bounds[i - 1].MaximumFrequencyHz)
-                    throw new ArgumentException("相邻模态的频率搜索范围不能重叠；请调整分界以保持模态对应关系。");
+                    throw new ArgumentException($"频率下限须不小于第 {i} 阶频率上限 {Bounds[i - 1].MaximumFrequencyHz:G8} Hz，避免范围重叠。");
             }
             catch (ArgumentException e) { throw new ArgumentException($"第 {i + 1} 阶：{e.Message}"); }
         }

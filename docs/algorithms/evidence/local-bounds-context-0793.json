@@ -1,0 +1,62 @@
+{
+  "status": "passed",
+  "version": "0.79.3",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Core": 208,
+    "Acquisition": 115,
+    "Numerics": 371,
+    "Storage": 406,
+    "Integration": 1186
+  },
+  "totalTests": 2286,
+  "addedRegressionCases": 7,
+  "fieldValidationBugReproducedBeforeFix": true,
+  "coverage": [
+    "local frequency band and seed context mapped to actual fields",
+    "neighbor overlap refresh and correction",
+    "strict initial bounds versus valid fixed refinement parameters",
+    "single/common original and available refinement switching, removal, save/reopen and CSV export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/initial-identification-0793/report.json",
+      "sha256": "d4eee0e546866de731ec2067fc15c3a711425b213e06f1302cea552283cdd4f4",
+      "screenshots": 24,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-060113/report.json",
+      "sha256": "3be1ae9e66beb0a5eff4f74ec1ee83e7c793cc413f1c08a8b1e55ffb071ec99b",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-060113/report.json",
+      "sha256": "0eb9ae596a978fecffe66b6fc0c90ece17758f271c5dca9f4fb2519f7960304a",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 62,
+    "screenshots": 58,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      23
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "527537eededd01e0bcebec483173a1c6c6f62e5093bfc32d6d93ffe740148728",
+    "zipSha256": "c6108ea4ec6bc32fe4dd21c527a5409d02b56d305006f07cda00c8685699558a"
+  },
+  "limitations": [
+    "No live hardware or user measurement files were used",
+    "No change to acceptance rules, modal solvers, units, normalization or project format"
+  ]
+}
