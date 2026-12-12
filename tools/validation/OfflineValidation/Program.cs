@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--signal-axis-precision"))
+                { await ValidateSignalAxisPrecision(); app.Shutdown(0); return; }
                 if (args.Contains("--transfer-empty"))
                 { await ValidateTransferEmpty(); app.Shutdown(0); return; }
                 if (args.Contains("--impact-readout"))

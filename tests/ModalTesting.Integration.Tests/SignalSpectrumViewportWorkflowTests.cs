@@ -61,7 +61,7 @@ public sealed partial class SignalWorkflowTests
                 var minimumY = plot.Axes[1].ActualMinimum; var maximumY = plot.Axes[1].ActualMaximum;
                 plot.Axes[1].Reset(); ((IPlotModel)plot).Update(true);
                 Assert.Equal(minimumY, plot.Axes[1].ActualMinimum); Assert.Equal(maximumY, plot.Axes[1].ActualMaximum);
-                var line = Assert.IsType<LineSeries>(Assert.Single(plot.Series));
+                var line = Assert.IsAssignableFrom<LineSeries>(Assert.Single(plot.Series));
                 Assert.Equal(result.Spectrum.Select(b => b.FrequencyHz), line.Points.Select(p => p.X));
                 Assert.Equal(result.Spectrum.Select(b => kind == 0 ? b.FftPeakAmplitude : kind == 1 ? b.PowerSpectrum : b.PowerDensity), line.Points.Select(p => p.Y));
                 Assert.Contains(vm.SignalSpectrumUnit, plot.Axes[1].Title);

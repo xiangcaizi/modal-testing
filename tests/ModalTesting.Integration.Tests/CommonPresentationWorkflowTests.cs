@@ -23,16 +23,16 @@ public sealed partial class CommonCurrentWorkflowTests
         foreach (var card in gallery.Cards)
         {
             var channel = vm.CommonChannels.Single(c => c.Definition.Id == card.Channel.Definition.Id);
-            var magnitude = Assert.IsType<LineSeries>(card.Primary.Series[1]);
+            var magnitude = Assert.IsAssignableFrom<LineSeries>(card.Primary.Series[1]);
             Assert.Equal(channel.Samples.Select(s => s.Magnitude), magnitude.Points.Select(p => p.Y));
-            Assert.Equal(channel.Samples.Select(s => s.Value.Phase * 180 / Math.PI), Assert.IsType<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
+            Assert.Equal(channel.Samples.Select(s => s.Value.Phase * 180 / Math.PI), Assert.IsAssignableFrom<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
             Assert.Equal(channel.Response + " ← " + channel.Excitation, card.Title);
         }
         vm.CommonMode = vm.CommonModes.Last();
         foreach (var plot in gallery.Cards.SelectMany(c => new[] { c.Primary, c.Phase! }).Append(vm.CommonFitPlot!))
             Assert.Equal(vm.CommonMode.FrequencyHz, Assert.Single(plot.Annotations.OfType<LineAnnotation>()).X);
         gallery.Presentation = "虚部";
-        Assert.All(gallery.Cards, c => { Assert.Null(c.Phase); Assert.Equal(c.Channel.Samples.Select(s => s.Value.Imaginary), Assert.IsType<LineSeries>(c.Primary.Series[1]).Points.Select(p => p.Y)); });
+        Assert.All(gallery.Cards, c => { Assert.Null(c.Phase); Assert.Equal(c.Channel.Samples.Select(s => s.Value.Imaginary), Assert.IsAssignableFrom<LineSeries>(c.Primary.Series[1]).Points.Select(p => p.Y)); });
     }
 
     [Theory][InlineData(false)][InlineData(true)]

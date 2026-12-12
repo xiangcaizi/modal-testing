@@ -52,7 +52,7 @@ public sealed partial class CommonCurrentWorkflowTests : IDisposable
             foreach (var curve in vm.PolyCurveChoices)
             {
                 vm.CommonCurve = curve;
-                var series = Assert.IsType<OxyPlot.Series.LineSeries>(vm.CommonFitPlot!.Series[1]);
+                var series = Assert.IsAssignableFrom<OxyPlot.Series.LineSeries>(vm.CommonFitPlot!.Series[1]);
                 var expected = curve switch { "相位" => channel.Samples[10].Value.Phase * 180 / Math.PI, "实部" => channel.Samples[10].Value.Real, "虚部" => channel.Samples[10].Value.Imaginary, _ => channel.Samples[10].Magnitude };
                 Assert.Equal(expected, series.Points[10].Y);
             }

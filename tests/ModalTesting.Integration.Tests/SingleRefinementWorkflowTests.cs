@@ -29,7 +29,7 @@ public sealed class SingleRefinementWorkflowTests : IDisposable
         var result=vm.AdvancedModal!;Assert.NotNull(result.Refinement);
         vm.ExportAnalysisCommand.Execute(null);Assert.Equal(ExportContent.DynamicsParameters,vm.SelectedExportContent.Kind);Assert.Equal(original.Samples,result.Samples);Assert.True(vm.HasSingleRefinement);
         vm.ShowSingleRefinementComparison=true;
-        var curve=Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="复数精修"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
+        var curve=Assert.IsAssignableFrom<LineSeries>(vm.AnalysisResultPlot!.Series.Single(s=>s.Title=="复数精修"));Assert.Equal(result.Refinement.Samples[0].Select(s=>s.Magnitude),curve.Points.Select(p=>p.Y));
         vm.ExportSingleRefinementCommand.Execute(null);Assert.Equal(DynamicsResultSelection.Refinement,vm.SelectedDynamicsResult.Kind);
         vm.ShowExportDiagnostics=true;vm.SelectedExportContent=vm.ExportContents.Single(c=>c.Kind==ExportContent.RefinementParameters);
         var exportPath=Path.Combine(directory,"parameters.csv");Assert.True(await vm.ExportResultsAsync(exportPath),vm.ErrorMessage);

@@ -42,7 +42,7 @@ public sealed partial class SignalWorkflowTests
             await model.OpenSignalAsync(await files.Record()); await model.AnalyzeSignalAsync(); var result = model.SignalResult;
             await model.RefreshSignalViewportAsync(.5, .51, 500);
             Assert.Same(result, model.SignalResult); Assert.True(model.CanExportSignal); Assert.Contains("原始样本", model.SignalWaveformDetail);
-            var line = Assert.IsType<LineSeries>(Assert.Single(model.SignalTimePlot!.Series)); Assert.InRange(line.Points.Count, 41, 45);
+            var line = Assert.IsAssignableFrom<LineSeries>(Assert.Single(model.SignalTimePlot!.Series)); Assert.InRange(line.Points.Count, 41, 45);
             Assert.False(line.CanTrackerInterpolatePoints);
             foreach (var point in line.Points) Assert.Equal(.25 + Math.Sin(2 * Math.PI * 128 * point.X) + .4 * Math.Sin(2 * Math.PI * 320 * point.X), point.Y, 9);
             model.UseVisibleSignalRangeCommand.Execute(null);

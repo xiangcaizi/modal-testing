@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.argv[2] || 'playwright');
-const base = path.resolve('artifacts/user-manual/0.79.11-release');
-const guide = path.join(base, 'ModalTesting-0.79.11-操作手册与练习', '开始阅读.html');
+const base = path.resolve('artifacts/user-manual/0.79.12-release');
+const guide = path.join(base, 'ModalTesting-0.79.12-操作手册与练习', '开始阅读.html');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {

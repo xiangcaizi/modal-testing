@@ -46,9 +46,9 @@ public sealed partial class UnifiedAnalysisWorkflowTests
             vm.AnalysisCurve = curve; viewer.Presentation = curve.Label;
             Assert.Same(rows, vm.AnalysisRows);
             Assert.Equal(snapshot.Channels[0].Samples.Select(s => ModalResultPlots.Component(s.Value, curve.Label)),
-                Assert.IsType<LineSeries>(viewer.Cards[0].Primary.Series[1]).Points.Select(p => p.Y));
+                Assert.IsAssignableFrom<LineSeries>(viewer.Cards[0].Primary.Series[1]).Points.Select(p => p.Y));
             Assert.Equal(snapshot.Channels[0].Samples.Select(s => ModalResultPlots.Component(s.Value, curve.Label)),
-                Assert.IsType<LineSeries>(vm.AnalysisResultPlot!.Series[1]).Points.Select(p => p.Y));
+                Assert.IsAssignableFrom<LineSeries>(vm.AnalysisResultPlot!.Series[1]).Points.Select(p => p.Y));
             CheckRange(viewer.Cards[0].Primary, 110, 140); CheckRange(vm.AnalysisResultPlot, 105, 142); CheckRange(vm.AnalysisResidualPlot!, 105, 142);
         }
         Assert.True(await vm.SaveProjectAsync(ProjectPath), vm.ErrorMessage);

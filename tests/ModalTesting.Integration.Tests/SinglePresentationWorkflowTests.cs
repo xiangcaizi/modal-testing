@@ -27,8 +27,8 @@ public sealed partial class RealModalWorkflowTests
         {
             viewer.Presentation = form; var card = Assert.Single(viewer.Cards);
             Assert.Equal(current.Select(s => form switch { "相位" => s.Value.Phase * 180 / Math.PI, "实部" => s.Value.Real, "虚部" => s.Value.Imaginary, _ => s.Magnitude }),
-                Assert.IsType<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
-            if (form == "幅值 + 相位") Assert.Equal(current.Select(s => s.Value.Phase * 180 / Math.PI), Assert.IsType<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
+                Assert.IsAssignableFrom<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
+            if (form == "幅值 + 相位") Assert.Equal(current.Select(s => s.Value.Phase * 180 / Math.PI), Assert.IsAssignableFrom<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
             else Assert.Null(card.Phase);
         }
         viewer.CompareOriginal = true;

@@ -52,7 +52,7 @@ public sealed class SingleRefinementAdoptionTests : IDisposable
         Assert.True(vm.SetSingleRefinementAdoption(true), vm.ErrorMessage);
         Assert.True(vm.SingleCandidatePolicyPending); Assert.True(vm.SingleCandidateNoiseConfirmed); Assert.False(vm.SingleNoiseConfirmed);
         Assert.True(vm.IsDirty); Assert.True(vm.UseSingleReconstructionCommand.CanExecute(null));
-        var primary = Assert.IsType<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "复数精修"));
+        var primary = Assert.IsAssignableFrom<LineSeries>(vm.AnalysisResultPlot.Series.Single(s => s.Title == "复数精修"));
         Assert.Equal(refined.Samples[0].Select(s => s.Magnitude), primary.Points.Select(p => p.Y));
         vm.ExportAnalysisCommand.Execute(null); Assert.Equal(ExportContent.DynamicsParameters, vm.SelectedExportContent.Kind);
         var csv = Path.Combine(directory, "adopted.csv"); Assert.True(await vm.ExportResultsAsync(csv), vm.ErrorMessage);

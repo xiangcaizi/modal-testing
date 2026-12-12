@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.79.12：H1／相干、信号时域与频谱、敲击预览的线性坐标复用 `ModalPlotAxis`；保留信号统计图原有至少 5 位有效数字。`ViewportLineSeries` 仅裁剪绘制坐标，避免 WPF 在深度放大后漏画大坐标路径，同步覆盖 `ModalResultPlots` 的单条／共同结果图；不改源点、缺口、游标、数据、指纹、选择范围和导出。`SignalAxisPrecisionWorkflowTests` 新增 13 项回归，其中 11 项修改前复现；`ViewportRenderingWorkflowTests` 另加 10 项像素与几何检查。既有图线断言允许 `LineSeries` 派生类，点数与数值断言保留。完整验证：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07912 -p:UseSharedCompilation=false`；界面运行 `OfflineValidation --signal-axis-precision`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/signal-axis-07912.json`。全部使用隔离生成数据，不操作用户窗口、硬件或剪贴板。
+
 0.79.11：`SignalQuality.TriggersH1RangeScreen` 共用于质量统计、连续 H1、实时／记录敲击复核，保留原有 0.999 比较。质量结果另存筛查计数和首末位置，原 `OverloadCount` 仍表示达到 100%。CSV 仅追加四行筛查元数据，工程格式、H1 指纹及旧字段语义不变。定位使用首个筛查点，兼容没有新统计的旧内存结果。
 
 新增 `SignalRangeMarginTests` 8 项和 `SignalRangeMarginWorkflowTests` 4 项；旧版隔离检出 4 项提示缺失。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07911 -p:UseSharedCompilation=false`；界面入口 `OfflineValidation --signal-plot-navigation` 检查 9.995 V 的宽窄布局与实际定位，另运行 `--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/range-margin-07911.json`。全部使用隔离生成数据，不操作真实设备、用户窗口、实测文件或系统剪贴板。

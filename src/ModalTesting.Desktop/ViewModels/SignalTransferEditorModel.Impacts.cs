@@ -112,16 +112,16 @@ public sealed partial class SignalTransferEditorModel
     public void PublishImpactWaveform(double[][] raw, IReadOnlyList<int> channels)
     {
         var plot = new PlotModel { Title = "敲击波形 · 相对触发时间", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "相对触发时间 (s)" });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "力 (N)", Key = "force", ClipTitle = false });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Right, Title = "响应 (m/s²)", Key = "response", ClipTitle = false });
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "相对触发时间 (s)" });
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = "力 (N)", Key = "force", ClipTitle = false });
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Right, Title = "响应 (m/s²)", Key = "response", ClipTitle = false });
         plot.Legends.Add(new OxyPlot.Legends.Legend { LegendPosition = OxyPlot.Legends.LegendPosition.TopRight });
         // One response at a time keeps the axes readable; all responses remain in the quality calculation.
         for (var c = 0; c < Math.Min(2, channels.Count); c++)
         {
             var calibration = Options.Calibrations!.ForChannel(channels[c]);
             if (calibration.Kind == SignalSensorKind.Acceleration) calibration = calibration with { OutputUnit = SignalOutputUnit.MetresPerSecondSquared };
-            var scale = calibration.ScalePerVolt(); var series = new LineSeries { Title = Header.Channels[channels[c]].Name, YAxisKey = c == 0 ? "force" : "response", Color = c == 0 ? OxyColor.Parse("#2458A6") : OxyColor.Parse("#28755B") };
+            var scale = calibration.ScalePerVolt(); var series = new ViewportLineSeries { Title = Header.Channels[channels[c]].Name, YAxisKey = c == 0 ? "force" : "response", Color = c == 0 ? OxyColor.Parse("#2458A6") : OxyColor.Parse("#28755B") };
             SignalTimePlots.ConfigureTracker(series, c == 0 ? "N" : "m/s²", relativeToTrigger: true);
             var stride = Math.Max(1, raw[c].Length / 1000);
             for (var start = 0; start < raw[c].Length; start += stride)

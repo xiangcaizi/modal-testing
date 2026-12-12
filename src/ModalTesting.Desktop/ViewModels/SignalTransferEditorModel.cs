@@ -111,7 +111,7 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         {
             H1Plot = Plot("H1 · " + Curves[Math.Clamp(Curve, 0, 3)], Curve == 1 ? "相位 (°)" : "加速度/力 (m/s²/N)");
             CoherencePlot = Plot("相干", "γ²"); CoherencePlot.Axes[1].Minimum = -.05; CoherencePlot.Axes[1].Maximum = 1.05;
-            var h = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5 }; var c = new LineSeries { Color = OxyColor.Parse("#28755B"), StrokeThickness = 1.5 };
+            var h = new ViewportLineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5 }; var c = new ViewportLineSeries { Color = OxyColor.Parse("#28755B"), StrokeThickness = 1.5 };
             ModalResultPlots.ConfigureTracker(h, Curves[Math.Clamp(Curve, 0, 3)], "m/s²/N");
             ModalResultPlots.ConfigureTracker(c, "相干", "无量纲");
             foreach (var b in result.Bins)
@@ -121,8 +121,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             ResponseSpectrumPlot = Plot("响应自功率谱密度", "PSD ((m/s²)²/Hz)");
             foreach (var plot in new[] { ForceSpectrumPlot, ResponseSpectrumPlot })
             { var title=plot.Axes[1].Title; plot.Axes.RemoveAt(1); plot.Axes.Add(new LogarithmicAxis { Position=AxisPosition.Left,Title=title,ClipTitle=false,StringFormat="G3" }); }
-            var force = new LineSeries { Color=OxyColor.Parse("#B76816"), StrokeThickness=1.5 };
-            var response = new LineSeries { Color=OxyColor.Parse("#2458A6"), StrokeThickness=1.5 };
+            var force = new ViewportLineSeries { Color=OxyColor.Parse("#B76816"), StrokeThickness=1.5 };
+            var response = new ViewportLineSeries { Color=OxyColor.Parse("#2458A6"), StrokeThickness=1.5 };
             ModalResultPlots.ConfigureTracker(force, "力 PSD", "N²/Hz");
             ModalResultPlots.ConfigureTracker(response, "响应 PSD", "(m/s²)²/Hz");
             foreach(var b in result.Bins) { force.Points.Add(new(b.FrequencyHz,b.Density.Force>0?b.Density.Force:double.NaN)); response.Points.Add(new(b.FrequencyHz,b.Density.Response>0?b.Density.Response:double.NaN)); }
@@ -143,8 +143,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
     private static PlotModel Plot(string title, string y)
     {
         var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = y, ClipTitle = false, StringFormat = "G4" }); return plot;
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = y, ClipTitle = false, StringFormat = "G4" }); return plot;
     }
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Notify([CallerMemberName] string? name = null)

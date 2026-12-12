@@ -27,8 +27,8 @@ public sealed partial class SharedModalWorkflowTests
         foreach (var card in gallery.Cards)
         {
             var index = result.Input.Channels.ToList().FindIndex(c => c.Definition.Id == card.Channel.Definition.Id);
-            Assert.Equal(result.Channels[index].Samples.Select(p => p.Magnitude), Assert.IsType<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
-            Assert.Equal(result.Channels[index].Samples.Select(p => p.Value.Phase * 180 / Math.PI), Assert.IsType<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
+            Assert.Equal(result.Channels[index].Samples.Select(p => p.Magnitude), Assert.IsAssignableFrom<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
+            Assert.Equal(result.Channels[index].Samples.Select(p => p.Value.Phase * 180 / Math.PI), Assert.IsAssignableFrom<LineSeries>(card.Phase!.Series[1]).Points.Select(p => p.Y));
         }
         Assert.True(gallery.PrepareExport()); Assert.Equal(ExportSource.SharedModes, vm.SelectedExportSource!.Kind);
         Assert.Equal(ExportContent.Parameters, vm.SelectedExportContent.Kind);
@@ -45,7 +45,7 @@ public sealed partial class SharedModalWorkflowTests
             gallery.Presentation = curve; vm.SharedLocalCurve = curve;
             foreach (var card in gallery.Cards)
             {
-                Assert.Equal(card.Channel.Samples.Select(s => ModalResultPlots.Component(s.Value, curve)), Assert.IsType<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
+                Assert.Equal(card.Channel.Samples.Select(s => ModalResultPlots.Component(s.Value, curve)), Assert.IsAssignableFrom<LineSeries>(card.Primary.Series[1]).Points.Select(p => p.Y));
                 ((IPlotModel)card.Primary).Update(true);
                 Assert.Equal(110, card.Primary.Axes[0].ActualMinimum); Assert.Equal(190, card.Primary.Axes[0].ActualMaximum);
             }
@@ -57,7 +57,7 @@ public sealed partial class SharedModalWorkflowTests
         Assert.Same(rows, vm.SharedShapeRows);
         foreach (var plot in new[] { vm.SharedFitPlot!, vm.SharedResidualPlot! })
         { ((IPlotModel)plot).Update(true); Assert.Equal(115, plot.Axes[0].ActualMinimum); Assert.Equal(185, plot.Axes[0].ActualMaximum); }
-        Assert.Equal(result.Channels.Last().Residuals.Select(p => p.Magnitude), Assert.IsType<LineSeries>(vm.SharedResidualPlot!.Series[0]).Points.Select(p => p.Y));
+        Assert.Equal(result.Channels.Last().Residuals.Select(p => p.Magnitude), Assert.IsAssignableFrom<LineSeries>(vm.SharedResidualPlot!.Series[0]).Points.Select(p => p.Y));
         Assert.True(await vm.SaveProjectAsync(PathFor("saved.mtproj")), vm.ErrorMessage);
         Assert.True(await vm.OpenProjectAsync(PathFor("saved.mtproj")), vm.ErrorMessage);
         Assert.True(gallery.PrepareExport()); Assert.True(await vm.ExportResultsAsync(PathFor("after.csv")), vm.ErrorMessage);

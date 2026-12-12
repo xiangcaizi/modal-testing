@@ -295,7 +295,7 @@ public sealed partial class MainWindowViewModel
             SignalTimePlot.Legends.Add(new Legend());
             for (var c = 0; c < signalReader.Header.Channels.Count; c++)
             {
-                var line = new LineSeries { Title = signalReader.Header.Channels[c].Name, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1 };
+                var line = new ViewportLineSeries { Title = signalReader.Header.Channels[c].Name, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1 };
                 line.Points.AddRange(signalReader.Overview(c).Select(p => new DataPoint(p.Seconds, p.Value))); SignalTimePlot.Series.Add(line);
             }
         }
@@ -436,14 +436,14 @@ public sealed partial class MainWindowViewModel
     {
         var p = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11,
             TextColor = OxyColor.Parse("#526278"), TitleColor = OxyColor.Parse("#172B42"), PlotAreaBorderColor = OxyColor.Parse("#DCE3EC"), Background = OxyColors.White, Culture = CultureInfo.InvariantCulture };
-        foreach (var axis in new[] { new LinearAxis { Position = AxisPosition.Bottom, Title = x }, new LinearAxis { Position = AxisPosition.Left, Title = y, StringFormat = "G5" } })
+        foreach (var axis in new[] { new ModalPlotAxis { Position = AxisPosition.Bottom, Title = x }, new ModalPlotAxis { Position = AxisPosition.Left, Title = y, MinimumSignificantDigits = 5 } })
         { axis.MajorGridlineStyle = LineStyle.Solid; axis.MajorGridlineColor = OxyColor.Parse("#EDF0F5"); p.Axes.Add(axis); }
         return p;
     }
     private static PlotModel TimeSignalPlot(IEnumerable<SignalTimePoint> points, string title, string unit)
     {
         var plot = NewSignalPlot(title, "记录时间 (s)", $"幅值 ({unit})");
-        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2 };
+        var line = new ViewportLineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2 };
         SignalTimePlots.ConfigureTracker(line, unit);
         line.Points.AddRange(points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line); return plot;
     }
@@ -460,11 +460,11 @@ public sealed partial class MainWindowViewModel
         {
             var c = first + slot;
             var title = signalLiveChannelNames.ElementAtOrDefault(c) ?? $"通道 {c + 1}";
-            var line = new LineSeries { Title = title, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
+            var line = new ViewportLineSeries { Title = title, Color = SignalChannelColor(c), LineStyle = c % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2 };
             if (SplitSignalChannels)
             {
                 line.YAxisKey = "channel-" + c;
-                plot.Axes.Add(new LinearAxis { Key = line.YAxisKey, Position = AxisPosition.Left, Title = title + " (V)",
+                plot.Axes.Add(new ModalPlotAxis { Key = line.YAxisKey, Position = AxisPosition.Left, Title = title + " (V)",
                     StartPosition = (channels - slot - 1d) / channels + (slot == channels - 1 ? 0 : .1 / channels), EndPosition = (channels - slot) / (double)channels - (slot == 0 ? 0 : .1 / channels), StringFormat = "G4",
                     MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF0F5") });
             }
@@ -483,7 +483,7 @@ public sealed partial class MainWindowViewModel
         var calibration = result.Options.CalibrationForChannel();
         var unit = signalCurve.Kind == 0 ? calibration.UnitLabel() : signalCurve.Kind == 1 ? calibration.PowerUnitLabel() : calibration.PowerUnitLabel() + "/Hz";
         var p = NewSignalPlot(signalCurve.Label + " / " + unit, "频率 (Hz)", (signalCurve.Kind == 0 ? "峰值幅值" : signalCurve.Kind == 1 ? "功率谱" : "PSD") + $" ({unit})");
-        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5, CanTrackerInterpolatePoints = false, TrackerFormatString = "频率 {2:G9} Hz\n数值 {4:G9} " + unit };
+        var line = new ViewportLineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5, CanTrackerInterpolatePoints = false, TrackerFormatString = "频率 {2:G9} Hz\n数值 {4:G9} " + unit };
         line.Points.AddRange(result.Spectrum.Select(b => new DataPoint(b.FrequencyHz, signalCurve.Kind == 0 ? b.FftPeakAmplitude : signalCurve.Kind == 1 ? b.PowerSpectrum : b.PowerDensity)));
         p.Series.Add(line); signalSpectrumViewport.Attach(result, [p]); SignalSpectrumPlot = p; Changed(nameof(SignalSpectrumPlot));
     }

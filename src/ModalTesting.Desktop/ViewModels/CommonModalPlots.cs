@@ -45,7 +45,7 @@ internal static class ModalResultPlots
         plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight, LegendFontSize = 10 });
         void Add(string name, IEnumerable<FrfSample> samples, OxyColor color, LineStyle style)
         {
-            var series = new LineSeries { Title = name, Color = color, LineStyle = style };
+            var series = new ViewportLineSeries { Title = name, Color = color, LineStyle = style };
             ConfigureTracker(series, residual ? "残差幅值" : curve);
             foreach (var s in samples) series.Points.Add(new(s.FrequencyHz, residual ? s.Magnitude : Component(s.Value, curve)));
             plot.Series.Add(series);

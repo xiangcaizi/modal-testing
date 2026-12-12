@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "version": "0.79.12",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1247,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2378,
+  "addedRegressionCases": 23,
+  "reproducedBeforeFix": {
+    "cases": 11,
+    "baselineCommit": "7358b8703c2557acd37cbf8a99f1cb76c14a5237",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07912.trx",
+    "sha256": "fb24d71de70961f6d629bdd963844531fe3cbf56d83507396c76172b606bc84f",
+    "problem": "Distinct narrow-range H1, coherence and signal ticks were formatted as the same label"
+  },
+  "displayRegression": {
+    "problem": "WPF omitted visible portions of paths with very large offscreen coordinates under deep zoom",
+    "beforeUi": "artifacts/validation/signal-axis-precision/20261212-101744",
+    "afterUi": "artifacts/validation/signal-axis-precision/20261212-102407",
+    "rasterRegressionCases": 6,
+    "geometryRegressionCases": 4
+  },
+  "coverage": [
+    "Adaptive precision for H1 magnitude/phase/real/imaginary, coherence, signal time and FFT/power/PSD linear axes, and dual impact preview axes",
+    "Zoom, reset, form switching, save/reopen and CSV consistency; raw file bytes and H1 fingerprints unchanged",
+    "ViewportLineSeries clips screen geometry, preserving source points, gaps, trackers and physical units",
+    "Six WPF raster regressions check visible curve pixels for Welch/impact phase and coherence, single/common phase; four geometry cases check intersections and invalid/exterior segments",
+    "Existing single/common original/refined result switching, removal, save/reopen, current tables and export"
+  ],
+  "validationNotes": [
+    "Initial UI review found missing curves even though axis checks passed. Reproduced with valid in-range points and SVG geometry; clipping screen paths restored WPF rendering. Added actual raster checks instead of relying only on series data.",
+    "An intermediate full run had 22 exact LineSeries type assertion failures after introducing its renderer subclass and was interrupted before completion. Updated only those type assumptions to accept LineSeries subclasses while retaining point/value assertions; reran the full solution successfully. The partial log remains in artifacts/full-tests-before-subtype-assertions-07912.log.",
+    "The first manual rebuild used the system Python without Pillow and failed before generation; regenerated and verified using the bundled document runtime."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/signal-axis-precision/20261212-102407/report.json",
+      "sha256": "2ffb5fc060543b7b313a83205efbc0b1d3a542c35b289162fb70b973e11b0b56",
+      "images": 20,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-102659/report.json",
+      "sha256": "534200d8760353407e7104d42251ca8570eda9f0f3a4725ace72f4b2c0cc0f9e",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-102709/report.json",
+      "sha256": "3182a0613ae75aabdfd2389a96b6a05b02ffa8423c9a566a3557ef564ff0c38f",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 69,
+    "screenshots": 65,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      22
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "5759955b8399edc2b79ea4102777d30ef3ef72d49d71ee89046bee0f4f0902f1",
+    "zipSha256": "0d18361089105cd9a2a1b9cab6939ef4f05194a8944eba13a5f632d339ccde0d"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, calibration, H1 numeric/fingerprint, project format or export numeric changes",
+    "Clipping changes only rendered screen paths in the shared result plots and current H1/signal/impact views; it is not data filtering or interpolation"
+  ]
+}

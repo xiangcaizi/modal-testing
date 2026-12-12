@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.79.11-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.79.11-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.12-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.12-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -128,6 +128,12 @@ internal static partial class Program
             ((OxyPlot.IPlotView)trackerView).HideTracker(); transfer.Curve = 0;
             ((TabControl)transferView.FindName("ChartTabs")).SelectedIndex = 1;
             await Shot("14-coherence");
+            transfer.CoherencePlot!.Axes[0].Zoom(20, 220);
+            transfer.CoherencePlot.Axes[1].Zoom(.99997, 1.00001);
+            transfer.CoherencePlot.InvalidatePlot(false);
+            await Shot("14d-coherence-zoom");
+            CheckAxisLabels(transfer.CoherencePlot, 1);
+            transfer.ResetFrequencyZoom();
             transfer.TabIndex = 3;
             Require(transfer.BandEvidence.Contains("最小 1 / 中位 1"), "Teaching coherence summary differs from expected values");
             await Shot("14b-band-evidence");
@@ -366,7 +372,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.11", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.12", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -426,7 +432,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.11-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.12-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.
