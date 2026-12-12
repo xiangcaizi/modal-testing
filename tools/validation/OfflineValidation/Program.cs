@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--h1-band-statistics"))
+                { await ValidateH1BandStatistics(); app.Shutdown(0); return; }
                 if (args.Contains("--h1-tracker"))
                 { await ValidateH1Tracker(); app.Shutdown(0); return; }
                 if (args.Contains("--h1-processing"))

@@ -37,11 +37,8 @@ public sealed partial class SignalTransferEditorModel
             if (!TryBand(out var low,out var high) || !HasResults) return "填写有效起止频率后显示当前选段依据。";
             return string.Join("\n", Results.Select(r=>
             {
-                var bins=r.Bins.Where(b=>b.FrequencyHz>=low&&b.FrequencyHz<=high).ToArray();
-                var valid=bins.Where(b=>b.Coherence is not null).Select(b=>b.Coherence!.Value).Order().ToArray();
                 var source=r.Source; var name=source.Header.Channels[source.ResponseChannel].Name;
-                return $"{name}：{bins.Length} 点，H1 缺口 {bins.Count(b=>b.H1 is null)}，相干可用 {valid.Length}/{bins.Length}" +
-                    (valid.Length>0 ? $"，最小 {valid[0]:G4} / 中位 {valid[valid.Length/2]:G4}" : "（不可用，未补零）") +
+                return $"{name}：{r.StatisticsForBand(low, high).Describe()}" +
                     $"；疑似过载：力 {source.ReferenceOverloads} 点 / 响应 {source.ResponseOverloads} 点。";
             }));
         }

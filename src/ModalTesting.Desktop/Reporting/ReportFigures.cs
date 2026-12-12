@@ -18,16 +18,7 @@ internal static class ReportFigures
         foreach (var chart in report.Charts)
         {
             token.ThrowIfCancellationRequested();
-            var model = Model(chart.Title, report);
-            model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", StringFormat = "G6" });
-            model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = chart.Unit, StringFormat = "G5", Minimum = chart.Unit.StartsWith("相干") ? -.02 : 0, Maximum = chart.Unit.StartsWith("相干") ? 1.02 : double.NaN });
-            for (var i = 0; i < chart.Traces.Count; i++)
-            {
-                var trace = chart.Traces[i]; var line = new LineSeries { Title = trace.Label, Color = i == 0 ? OxyColor.Parse("#245E91") : OxyColor.Parse("#D57B20"), StrokeThickness = 2, LineStyle = i == 0 ? LineStyle.Solid : LineStyle.Dash };
-                // Undefined rows break lines rather than join over missing H1 or coherence.
-                for (var j = 0; j < chart.Frequencies.Count; j++) line.Points.Add(trace.Values[j] is { } value ? new(chart.Frequencies[j], value) : DataPoint.Undefined);
-                model.Series.Add(line);
-            }
+            var model = ChartModel(chart, report);
             figures.Add(Render(model, chart.Title + "；" + chart.Unit + "。线段缺口表示不可用数值；质量提示见报告。", figures.Count));
         }
         if (report.Source == ExportSource.SharedModes)
@@ -62,6 +53,32 @@ internal static class ReportFigures
             }
         }
         return (figures.AsReadOnly(), notes.Distinct().ToList().AsReadOnly());
+    }
+    internal static PlotModel ChartModel(ReportChart chart, AnalysisReport report)
+    {
+        var model = Model(chart.Title, report);
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", StringFormat = "G6" });
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = chart.Unit, StringFormat = "G5", Minimum = chart.Unit.StartsWith("相干") ? -.02 : 0, Maximum = chart.Unit.StartsWith("相干") ? 1.02 : double.NaN });
+        if (chart.Frequencies.Count > 1 && chart.Traces.All(t => t.Values.All(v => v is null)))
+        {
+            // Empty traces have no autoscale extent. Retain the recorded frequency domain, as in the live view.
+            var axis = model.Axes[0]; axis.Minimum = chart.Frequencies[0]; axis.Maximum = chart.Frequencies[^1];
+            axis.MinimumPadding = axis.MaximumPadding = 0;
+            if (chart.Unit.StartsWith("相干")) model.Annotations.Add(new TextAnnotation
+            {
+                Text = "相干不可用；原因见报告质量说明", TextPosition = new((axis.Minimum + axis.Maximum) / 2, .5),
+                Stroke = OxyColors.Transparent, TextColor = OxyColor.Parse("#566278"), FontSize = 18,
+                TextHorizontalAlignment = HorizontalAlignment.Center
+            });
+        }
+        for (var i = 0; i < chart.Traces.Count; i++)
+        {
+            var trace = chart.Traces[i]; var line = new LineSeries { Title = trace.Label, Color = i == 0 ? OxyColor.Parse("#245E91") : OxyColor.Parse("#D57B20"), StrokeThickness = 2, LineStyle = i == 0 ? LineStyle.Solid : LineStyle.Dash };
+            // Undefined rows break lines rather than join over missing H1 or coherence.
+            for (var j = 0; j < chart.Frequencies.Count; j++) line.Points.Add(trace.Values[j] is { } value ? new(chart.Frequencies[j], value) : DataPoint.Undefined);
+            model.Series.Add(line);
+        }
+        return model;
     }
     internal static PlotModel Model(string title, AnalysisReport report)
     {

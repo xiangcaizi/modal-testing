@@ -1,0 +1,78 @@
+{
+  "status": "passed",
+  "version": "0.79.8",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1204,
+    "Numerics": 386,
+    "Storage": 408
+  },
+  "totalTests": 2327,
+  "addedRegressionCases": 12,
+  "reproducedBeforeFix": [
+    "Impact and Welch band summaries used the upper middle coherence value: [0, 0.2, 0.8, 1] displayed 0.8 instead of 0.5",
+    "Actual empty-coherence report plots for both impact and Welch sources used the default 0..100 Hz axis instead of the stored 0..512 Hz domain"
+  ],
+  "coverage": [
+    "Even available-bin counts average the two central values; odd counts use the middle value; missing coherence is excluded and valid zeros are retained",
+    "H1 detail and report reuse one band-statistics implementation; report labels the archived H1 band explicitly",
+    "Empty report traces retain original frequency extent, explain unavailable coherence and do not replace gaps with zeros",
+    "H1 source fingerprint and raw CSV remain identical after save/reopen",
+    "Single/common original and available refinements: switching, removal, save/reopen, current tables and export",
+    "Actual WPF band summaries remain visible at 1200/760 widths for impact/Welch, valid/missing/saved states"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/h1-band-statistics-0798/20261212-082940-172/report.json",
+      "sha256": "ecebbbb56c6f1cb67b54e6c4a21d576b56a0812ea2b073e593cdf78393348db2",
+      "images": 14,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-082940/report.json",
+      "sha256": "99095a0bd209ff1cac22cb7d5b32ee5d63ba62f2014d5cd68819bf25269ebfd7",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-082940/report.json",
+      "sha256": "90f8d4f54d69ab9fe4945832ae5b826ff9e8c566db3e6a390eb8d9fde4d4c711",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "reportVisualReview": {
+    "generatedPdfs": 2,
+    "renderedPages": 6,
+    "allPagesVisuallyReviewed": true,
+    "emptyCoherenceDomainHz": [
+      0,
+      512
+    ]
+  },
+  "manual": {
+    "pages": 66,
+    "screenshots": 62,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      19,
+      21
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "235ee0d0d7b70d614864b3fdc1521a18705b52602b1fc0d4bf73daa69ae05d8e",
+    "zipSha256": "46e77b7c1ce103bef8429ec04e15c357ef74e143fa39ebf172e0ae404ba44921"
+  },
+  "limitations": [
+    "No live hardware, user measurement files or system clipboard were used",
+    "Changes correct descriptive statistics and report display; H1 and modal solver formulas, source fingerprints, project format and existing CSV values/columns are unchanged",
+    "Band coherence statistics describe available points and do not certify the whole band as suitable for modal identification"
+  ]
+}

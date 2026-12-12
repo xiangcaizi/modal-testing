@@ -90,6 +90,12 @@ public sealed class SignalTransferSpectrum
     public IReadOnlyList<string> Warnings { get; }
     public string Fingerprint { get; }
     public SignalTransferQuality Quality { get; }
+    public SignalTransferBandStatistics StatisticsForBand(double minimumHz, double maximumHz)
+    {
+        if (!double.IsFinite(minimumHz) || !double.IsFinite(maximumHz) || minimumHz < 0 || minimumHz >= maximumHz)
+            throw new ArgumentException("统计频段须为非负、有限且递增的区间。");
+        return SignalTransferBandStatistics.Calculate(Bins.Where(b => b.FrequencyHz >= minimumHz && b.FrequencyHz <= maximumHz));
+    }
 }
 
 /// <summary>An explicitly selected, gap-free positive-frequency band converted to receptance.</summary>

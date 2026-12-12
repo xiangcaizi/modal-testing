@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.8 将 H1 频段统计集中到 `SignalTransferBandStatistics`，`SignalTransferSpectrum.StatisticsForBand` 返回实际频点数量、缺口、可用相干数、最小值与中位数。偶数有效点取中间两值均值；缺失排除而有效零值保留。详情与 `AnalysisReport` 共用统计，报告明确标作“归档 H1 频段统计”，不冒充后续拟合频段；未增加源数据序列化字段、改变 H1 指纹或求解参数。
+
+`ReportFigures.ChartModel` 保留原图构建行为，并对全部不可用的曲线按实际频率数组设置横轴，避免默认 0～100 Hz；相干空图增加不可用说明。回归先复现偶数中位数偏大和报告 0～512 Hz 被误画成 0～100 Hz。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0798 -p:UseSharedCompilation=false`；界面验证 `OfflineValidation --h1-band-statistics`、`--single-frf`、`--common-current`、`--user-manual`。覆盖敲击/连续 Welch、有效零/缺失/奇偶/空区间、保存重开、原始与位移/力报告及不变 CSV；所有验证均用隔离生成数据，不调用设备、实测文件或系统剪贴板。证据见 `docs/algorithms/evidence/h1-band-statistics-0798.json`。
+
 0.79.7 修正 `SignalTransferEditorModel` 四类频谱游标仍在线段中插值的问题，复用 `ModalResultPlots.ConfigureTracker`，与单条/共同模态读取真实频点的行为一致。相位折返用 +179°/−179° 的生成案例复现，修复前会虚构中间 0°。H1 四种形式、相干、力/响应 PSD 均显示具体量与单位；数值计算、指纹、保存格式和导出内容不变。
 
 运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0797 -p:UseSharedCompilation=false`；新增四项回归分别覆盖敲击/连续 Welch 的折返读数，以及保存重开、CSV 实虚部等四种形式和谱密度数值对照。界面检查为 `OfflineValidation --h1-tracker`、`--single-frf`、`--common-current`、`--user-manual`。前者使用隔离生成的已归档 H1 工程，在 1200/760 宽度实际渲染 28 张游标截图，并检查文字、单位与裁切。证据见 `docs/algorithms/evidence/h1-tracker-0797.json`。不访问硬件、实测文件或系统剪贴板。

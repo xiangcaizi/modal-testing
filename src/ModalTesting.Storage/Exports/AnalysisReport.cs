@@ -125,6 +125,8 @@ public sealed class AnalysisReport
                 { var calibration = o.Calibrations!.ForChannel(index); fields.Add(new(prefix + " / " + s.Header.Channels[index].Name, $"{s.Header.Channels[index].PhysicalChannel}；{calibration.Sensitivity:G9} {calibration.SensitivityLabel()}；传感器 {s.Setup(index)?.Sensor?.Name ?? "未记录"}")); }
                 fields.Add(new(prefix + " / 转换", source == ExportSource.SignalH1 ? "原始加速度/力 H1；未转换为位移/力。" : "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));
                 fields.Add(new(prefix + " / H1 质量", string.Join("\n", transfer.Spectrum.Warnings)));
+                fields.Add(new(prefix + " / 归档 H1 频段统计", $"{transfer.MinimumHz:G9}—{transfer.MaximumHz:G9} Hz；" +
+                    transfer.Spectrum.StatisticsForBand(transfer.MinimumHz, transfer.MaximumHz).Describe()));
                 if (s.Impacts is { } review)
                 {
                     fields.Add(new(prefix + " / 敲击识别", $"{transfer.Spectrum.AlgorithmId}；阈值 {review.Settings.TriggerNewtons:G6} N；预触发 {review.Settings.PreTriggerSamples} 点；尾部上限 {review.Settings.TailRatioLimit:G6}；触发前上限 {review.Settings.PreTriggerRatioLimit:G6}"));
