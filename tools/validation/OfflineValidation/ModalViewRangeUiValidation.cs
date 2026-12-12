@@ -40,8 +40,14 @@ internal static partial class Program
             Check(frequency - .5, frequency + .5); await Shot("located", 720, 540);
             minimum.Text = "bad"; await Idle();
             Require(!apply.IsEnabled && error.IsVisible && error.Text.Contains("起始频率"), "Invalid range did not show inline feedback");
+            CheckFields(true, false);
             await Shot("invalid", 720, 540);
+            minimum.Text = "31"; maximum.Text = "26"; await Idle(); CheckFields(true, true);
+            Require(!apply.IsEnabled, "Reversed range enabled apply"); await Shot("reversed", 720, 540);
+            minimum.Text = "26"; maximum.Text = "1000000"; await Idle(); CheckFields(false, true);
+            Require(!apply.IsEnabled, "Out-of-band range enabled apply"); await Shot("upper-outside", 1280, 900);
             minimum.Text = "26.1234567890123"; maximum.Text = "31.1234567890123"; await Idle();
+            CheckFields(false, false);
             var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(viewer), 0, Key.Enter)
                 { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             maximum.RaiseEvent(enter); await Idle(); Require(enter.Handled, "Enter was not handled by the range editor");
@@ -52,8 +58,24 @@ internal static partial class Program
             Require(!vm.IsDirty, "Viewing a frequency range changed the saved project");
             viewer.Hide(); viewer.ShowForReview(); await Idle(); Check(27, 30);
             vm.NewProject(); await Idle();
+            CheckFields(false, false);
             Require(!minimum.IsEnabled && !maximum.IsEnabled && !apply.IsEnabled && !locate.IsEnabled && !error.IsVisible,
                 "Empty result kept frequency controls active");
+
+            void CheckFields(bool lowerError, bool upperError)
+            {
+                foreach (var (field, expected) in new[] { (minimum, lowerError), (maximum, upperError) })
+                {
+                    Require(Validation.GetHasError(field) == expected, "Incorrect field error ownership");
+                    if (expected)
+                    {
+                        var message = (string)Validation.GetErrors(field)[0].ErrorContent;
+                        Require(Equals(field.ToolTip, message) && System.Windows.Automation.AutomationProperties.GetHelpText(field) == message, "Field tooltip/accessibility error missing");
+                        Require(field.BorderBrush.ToString() == ((System.Windows.Media.Brush)viewer.FindResource("ErrorInkBrush")).ToString(), "Field error outline missing");
+                    }
+                    else Require(System.Windows.Automation.AutomationProperties.GetHelpText(field).Length == 0, "Corrected field retains stale help");
+                }
+            }
 
             void Check(double low, double high)
             {

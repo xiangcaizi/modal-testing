@@ -1,0 +1,89 @@
+{
+  "status": "passed",
+  "version": "0.79.19",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1303,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2434,
+  "addedRegressionCases": 10,
+  "testReports": [
+    {
+      "path": "tests/ModalTesting.Acquisition.Tests/TestResults/release-07919.trx",
+      "sha256": "29e3ba877eabdefe7ee3a42e679930a0198821a47d085276c6ec011cd2440c7c"
+    },
+    {
+      "path": "tests/ModalTesting.Core.Tests/TestResults/release-07919.trx",
+      "sha256": "c0df25bd8bf9a9fb94e7348d7a6bd24cb359ca9b198d0a686e29286f92fc4c03"
+    },
+    {
+      "path": "tests/ModalTesting.Integration.Tests/TestResults/release-07919.trx",
+      "sha256": "2ca5629ee358a39f6723517f1250475580c6758626c40fb82d17677b7b200262"
+    },
+    {
+      "path": "tests/ModalTesting.Numerics.Tests/TestResults/release-07919.trx",
+      "sha256": "18560ef5a41d5e079e9b853af64d8139e3abb502bcf384739a6cd8d86b8d45b5"
+    },
+    {
+      "path": "tests/ModalTesting.Storage.Tests/TestResults/release-07919.trx",
+      "sha256": "4109eda82ffabfd9b71350a27b30f13945750f0fcd0c65c0a6f829f89cdfe869"
+    }
+  ],
+  "reproducedBeforeFix": {
+    "assertionFailures": 10,
+    "timeouts": 0,
+    "baselineCommit": "3514caa60ccca8501210e13ba4320b705de43fdc",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07919.trx",
+    "sha256": "c8f35f437456a80ef0c426f60af5581ea74ed662e975888a7ed2e66ed7e1a2a5",
+    "baselineDesktopSha256": "fa48f26d0e14789799204b7751c59d5dcd454a0dd63b2f83d9a89ccf49796805",
+    "problem": "Viewing range errors had a summary and disabled Apply but no field validation or field-specific error style, unlike the scan/refinement controls"
+  },
+  "coverage": [
+    "Actual WPF bound fields validate empty, malformed, nonfinite, out-of-domain, equal and reversed endpoints; only the responsible fields are marked",
+    "Tooltips and automation help identify errors and clear when repaired; valid fields are not marked for malformed partners",
+    "Single and common local fitting, advanced original and available complex/real/matrix refinement result adapters use the shared viewer",
+    "Changing presentation, busy read-only viewing, reset, save/reopen, refinement removal and clearing results update feedback without changing computed data",
+    "Exports before/after viewing and saved-project reopen are identical; full suite retains independent H1, FFT/Welch, calibration, band-power, fitting and storage regressions",
+    "Real offscreen WPF single/common workflows check compact/wide layouts and reversed/out-of-range field markers"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/single-frf/20261212-152636/report.json",
+      "sha256": "4f92a834da59d1d98d5c4f44e46f15694fcb19f69bc68dcebc43e328b7a19f52",
+      "images": 139,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-152636/report.json",
+      "sha256": "07c5f95f58d3e9f0346702eac52378e75a8c6862e409fbfe9ff0381ac184cb03",
+      "images": 246,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 77,
+    "screenshots": 73,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      49
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "f3f604b31796ee6a1c45ee16521ad0cd3efd002a94c7e2b2aead0b7581cefa65",
+    "zipSha256": "47f987a6df873b51d476d41db988ed3c4a14ba074d5fa1a7c10850b48f4c3871"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured files or system clipboard were used",
+    "No solver, normalization, project format, numerical result or export changes",
+    "Existing aggregate validation already blocked invalid ranges; this fixes inconsistent per-field feedback, not an invalid calculation being accepted",
+    "This audit does not establish that all possible numerical or hardware defects have been excluded"
+  ]
+}

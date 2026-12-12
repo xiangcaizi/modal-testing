@@ -129,6 +129,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.16.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.17.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.18.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.19.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/view-range-feedback-07919.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/chain-trend-07918.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/region-spectrum-07917.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/stability-readouts-07916.json') -Destination $evidencePath

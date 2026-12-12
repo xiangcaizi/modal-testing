@@ -23,9 +23,9 @@
    </WrapPanel>
    <WrapPanel IsEnabled="{Binding HasViewRange}" ToolTip="查看频段只改变图窗显示，不改变识别频段或导出数据。">
     <TextBlock Text="查看频段 (Hz)" VerticalAlignment="Center" Margin="0,0,8,8"/>
-    <TextBox x:Name="ViewMinimum" Text="{Binding ViewMinimum,UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,6,8" ToolTip="{Binding ViewMinimum}" AutomationProperties.Name="查看起始频率" PreviewKeyDown="ViewRangeKeyDown"/>
+    <TextBox x:Name="ViewMinimum" Text="{Binding ViewMinimum,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}" Style="{StaticResource ValidatedNumericInput}" Width="100" Margin="0,0,6,8" AutomationProperties.Name="查看起始频率" PreviewKeyDown="ViewRangeKeyDown"/>
     <TextBlock Text="—" VerticalAlignment="Center" Margin="0,0,6,8"/>
-    <TextBox x:Name="ViewMaximum" Text="{Binding ViewMaximum,UpdateSourceTrigger=PropertyChanged}" Width="100" Margin="0,0,8,8" ToolTip="{Binding ViewMaximum}" AutomationProperties.Name="查看结束频率" PreviewKeyDown="ViewRangeKeyDown"/>
+    <TextBox x:Name="ViewMaximum" Text="{Binding ViewMaximum,UpdateSourceTrigger=PropertyChanged,ValidatesOnNotifyDataErrors=True}" Style="{StaticResource ValidatedNumericInput}" Width="100" Margin="0,0,8,8" AutomationProperties.Name="查看结束频率" PreviewKeyDown="ViewRangeKeyDown"/>
     <Button x:Name="ApplyViewRange" Content="应用" Command="{Binding ApplyViewRangeCommand}" Margin="0,0,8,8" ToolTip="应用查看频段（Enter）。"/>
     <Button x:Name="LocateMode" Content="定位模态" Command="{Binding LocateModeCommand}" Margin="0,0,8,8" ToolTip="保留当前频段宽度，将所选模态移到图中；接近边界时自动贴边。"/>
     <Button x:Name="PreviousView" Content="上一频段" Command="{Binding PreviousViewCommand}" Margin="0,0,8,8" ToolTip="返回上一个查看频段（Alt+←），保留纵轴缩放。"/>

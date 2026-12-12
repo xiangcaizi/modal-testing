@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Collections;
+using System.ComponentModel;
 
 namespace ModalTesting.Desktop.ViewModels;
 
-public abstract partial class ModalComparisonModel
+public abstract partial class ModalComparisonModel : INotifyDataErrorInfo
 {
     private string viewMinimum = "", viewMaximum = "";
     private readonly ModalViewHistory viewHistory = new();
@@ -14,13 +16,33 @@ public abstract partial class ModalComparisonModel
     public RelayCommand ApplyViewRangeCommand { get; }
     public RelayCommand LocateModeCommand { get; }
     public RelayCommand PreviousViewCommand { get; }
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+    public bool HasErrors => ViewRangeError.Length > 0;
+    public IEnumerable GetErrors(string? propertyName) => FieldError(propertyName) is { } error ? new[] { error } : Array.Empty<string>();
+
+    private string? FieldError(string? property)
+    {
+        if (!HasViewRange || snapshot is not { } input || property is not (nameof(ViewMinimum) or nameof(ViewMaximum))) return null;
+        var lower = property == nameof(ViewMinimum);
+        var text = lower ? viewMinimum : viewMaximum;
+        var label = lower ? "起始频率" : "结束频率";
+        if (!ReadFrequency(text, out var value)) return label + "请输入有限数值。";
+        if (value < input.MinimumHz || value > input.MaximumHz)
+            return $"{label}须在 {input.MinimumHz:R}—{input.MaximumHz:R} Hz 内。";
+        // Do not mark a valid endpoint for its partner's malformed or out-of-band value.
+        if (ReadFrequency(lower ? viewMaximum : viewMinimum, out var other) && other >= input.MinimumHz && other <= input.MaximumHz &&
+            (lower ? value >= other : value <= other)) return "结束频率须大于起始频率。";
+        return null;
+    }
+    private static bool ReadFrequency(string text, out double value) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
 
     private string ValidateViewRange(out double minimum, out double maximum)
     {
         minimum = maximum = 0;
-        if (!double.TryParse(viewMinimum, NumberStyles.Float, CultureInfo.InvariantCulture, out minimum) || !double.IsFinite(minimum))
+        if (!ReadFrequency(viewMinimum, out minimum))
             return "起始频率请输入有限数值。";
-        if (!double.TryParse(viewMaximum, NumberStyles.Float, CultureInfo.InvariantCulture, out maximum) || !double.IsFinite(maximum))
+        if (!ReadFrequency(viewMaximum, out maximum))
             return "结束频率请输入有限数值。";
         if (minimum >= maximum) return "结束频率须大于起始频率。";
         if (snapshot is { } s && (minimum < s.MinimumHz || maximum > s.MaximumHz))
@@ -64,6 +86,9 @@ public abstract partial class ModalComparisonModel
     private void RefreshViewRange()
     {
         Notify(nameof(HasViewRange)); Notify(nameof(ViewRangeError));
+        ErrorsChanged?.Invoke(this, new(nameof(ViewMinimum)));
+        ErrorsChanged?.Invoke(this, new(nameof(ViewMaximum)));
+        Notify(nameof(HasErrors));
         ApplyViewRangeCommand.Refresh(); LocateModeCommand.Refresh(); PreviousViewCommand.Refresh();
     }
     private void ReleaseLinkedPlots()

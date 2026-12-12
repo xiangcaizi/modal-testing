@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.19：`ModalComparisonModel.ViewRange` 实现字段级 `INotifyDataErrorInfo`，与原查看范围解析共享有限数值规则；`ModalComparisonWindow` 复用 `ValidatedNumericInput`。只标记错误的端点，合法端点之间的顺序错误同时标记；重置、换输入或清空时同步更新。输入文本、求解器、当前结果、数值导出与工程格式不变。
+
+`ModalViewRangeFeedbackWorkflowTests` 十项覆盖单条／共同局部结果、高级原重构、复数／实模态精修与矩阵结果，检查实际 WPF 字段、工具提示和辅助说明、忙碌状态、结果切换、保存重开、移除精修和不变 CSV。全套命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07919-final -p:UseSharedCompilation=false`；离屏界面入口 `--single-frf`、`--common-current`、`--user-manual`。只用隔离生成工程，不操作真实设备、用户窗口、实测数据或系统剪贴板。
+
 0.79.18：候选跨阶窗口的频率／阻尼图使用 `ModalCandidateSelection.ConfigureOrderTrendTracker`，LSCF 与 VF 共用实际候选读数，主稳定图与共同模态仍沿用同一类中的原读数规则。参数纵轴复用 `ModalPlotAxis`，曲线复用 `ViewportLineSeries`；局部曲线和跨阶变化各提供仅作用于当前图的重置。不修改求解、候选配对、勾选、重构、精修或导出数值。
 
 新增 `ChainTrendReadoutWorkflowTests` 八项，旧版复现未扫描阶次插值、当前候选缺少量与单位、窄范围刻度重复和缺少重置入口。覆盖 LSCF/VF、实际候选值、两张图重置、忙碌只读状态、保存重开和参数／稳定图 CSV 不变。完整命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07918-final -p:UseSharedCompilation=false`。离屏入口 `--chain-trend`、`--single-frf`、`--common-current`、`--user-manual`。仅使用隔离生成工程、硬件替身与离屏窗口，不操作真实设备、用户窗口、实测数据或剪贴板。
