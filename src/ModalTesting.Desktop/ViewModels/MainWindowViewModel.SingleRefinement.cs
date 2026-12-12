@@ -3,9 +3,6 @@ using ModalTesting.Core.Models;
 using ModalTesting.Numerics.ModalFitting;
 using ModalTesting.Storage.Exports;
 using OxyPlot;
-using OxyPlot.Axes;
-using OxyPlot.Legends;
-using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel
@@ -152,21 +149,7 @@ public sealed partial class MainWindowViewModel
                 $"频率变化 {p.FrequencyChangePercent:G5}%；阻尼变化 {p.DampingChangePoints:G5} 个百分点。共同窗口 {p.MinimumHz:G6}—{p.MaximumHz:G6} Hz，{p.Rows} 点。\n" +
                 $"模态/噪声 {N(c.BeforeModalToNoise)} → {N(c.AfterModalToNoise)}；估计有效平均 {N(noise.EffectiveAverages)}，标准差下限 {N(noise.Floor)} m/N，扫描段 {noise.ClampedPoints} 点受限。\n" +
                 "门槛：整段误差 ≤5%，局部残差/噪声 ≤2.5，单响应模态/噪声 ≥5，至少 9 点且带宽 ≥2 个频率间隔；局部误差增加仍提示。仅同批数据拟合复核，不是独立验证或参数置信区间。";
-            var plot = new PlotModel { Title = "单响应 · 局部残差（对数纵轴）", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
-            plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = p.MinimumHz, Maximum = p.MaximumHz });
-            plot.Axes.Add(new LogarithmicAxis { Position = AxisPosition.Left, Title = "m/N", StringFormat = "G3" });
-            plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 10 });
-            void Add(string title, string color, LineStyle style, Func<int, double?> value)
-            {
-                var series = new LineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style };
-                for (var k = 0; k < baseline.Band.Count; k++) if (baseline.Band[k].FrequencyHz >= p.MinimumHz && baseline.Band[k].FrequencyHz <= p.MaximumHz)
-                { var v = value(k); series.Points.Add(v is >0 && double.IsFinite(v.Value) ? new(baseline.Band[k].FrequencyHz, v.Value) : DataPoint.Undefined); }
-                plot.Series.Add(series);
-            }
-            Add("原残差", "#B76816", LineStyle.Dash, k => baseline.ResidualSamples[k].Magnitude);
-            Add("精修残差", "#2458A6", LineStyle.Solid, k => (baseline.Band[k].Value-r.Samples[0][k].Value).Magnitude);
-            if (noise.Values is { } std) Add("估计噪声", "#276B48", LineStyle.Dot, k => std[k]);
-            SingleReviewPlot = plot;
+            SingleReviewPlot = ModalResultPlots.RefinementReview("单响应 · 精修前后局部残差", baseline, r.Samples[0], p, noise.Values);
         }
         Changed(nameof(SingleReviewSummary)); Changed(nameof(SingleReviewDetail)); Changed(nameof(SingleReviewPlot));
     }

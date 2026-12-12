@@ -13,9 +13,9 @@ using OxyPlot.Series;
 
 internal static partial class Program
 {
-    private static async Task ShowDiagnosticTracker(Window window, OxyPlot.Wpf.PlotView view)
+    private static async Task ShowDiagnosticTracker(Window window, OxyPlot.Wpf.PlotView view, int seriesIndex = 0)
     {
-        var line = (LineSeries)view.Model.Series[0];
+        var line = (LineSeries)view.Model.Series[seriesIndex];
         var points = line.Points.Where(p => double.IsFinite(p.X) && double.IsFinite(p.Y)).ToArray();
         var a = points[points.Length / 2 - 1]; var b = points[points.Length / 2];
         var hit = line.GetNearestPoint(line.Transform(new DataPoint((a.X + b.X) / 2, (a.Y + b.Y) / 2)), true)

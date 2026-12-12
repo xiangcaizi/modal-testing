@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.14：单条与共同精修局部复核共用 `ModalResultPlots.RefinementReview`，统一 `ViewportLineSeries`、`ModalPlotAxis`、真实频点游标和曲线名称。残差仍是复数频响之差的幅值；零值保留对数绘图缺口，缺失噪声不补零，不改变计算与导出。
+
+`RefinementReviewPlotWorkflowTests` 新增 4 项回归，修改前均复现插值读数；覆盖单条／共同、有／无噪声依据、全部模态和响应，独立计算局部相对误差与残差／噪声 RMS，核对绘图逐点值、保存重开、CSV 与移除精修。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07914 -p:UseSharedCompilation=false`。界面入口 `OfflineValidation --single-refinement-ui`、`--shared-refinement-ui`、`--single-frf`、`--common-current`、`--user-manual`；局部复核在真实页面中展开，并检查宽窄布局下每条线的游标可见性。证据见 `docs/algorithms/evidence/refinement-readouts-07914.json`。全部使用隔离生成数据，不调用真实设备、用户窗口、实测文件或系统剪贴板。
+
 0.79.13：`SignalInspection` 可见区间刷新和 `AnalysisInputPlot` 复用 `ViewportLineSeries`，修复刷新后退回旧绘制方式的问题。单条／共同候选局部曲线、单条残差／噪声及同链副本使用 `ModalResultPlots.ConfigureTracker`；副本保留线宽、游标格式与真实频点策略，线性轴复用 `ModalPlotAxis`。对数轴、判据、计算、源点和导出语义保持不变。
 
 `DiagnosticPlotReadoutWorkflowTests` 新增 8 项回归，检查深度缩放的实际像素、真实频点、单位、刻度、保存重开和 CSV 一致。修改前 7 项直接复现断言失败，另 1 项超时；修复后 8 项通过。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07913 -p:UseSharedCompilation=false`；界面检查 `OfflineValidation --diagnostic-readouts`、`--single-candidates-ui`、`--shared-candidate-review-ui`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/diagnostic-readouts-07913.json`。仅使用隔离生成数据、离屏窗口和硬件替身，不操作用户窗口、实测文件、设备或系统剪贴板。

@@ -43,7 +43,21 @@ internal static partial class Program
             vm.ShowSingleRefinementComparison=true;
             await Render("current-parameters-small",760,600,(FrameworkElement)view.FindName("CurrentParametersPanel"));
             ((FrameworkElement)view.FindName("SingleRefinementParameters")).BringIntoView();await Render("parameters-wide",1200,820);
-            ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Render("review-small",760,600,(FrameworkElement)view.FindName("SingleReviewPlotView"));
+            ((Button)view.FindName("ToggleAnalysisSettings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ((Expander)view.FindName("ComplexReviewDetails")).IsExpanded=true;
+            var reviewView=(OxyPlot.Wpf.PlotView)view.FindName("SingleReviewPlotView");
+            await Render("review-small",760,600,reviewView);
+            foreach(var width in new[]{1200,760})
+            {
+                await Render($"review-layout-{width}",width,width==760?600:820,reviewView);
+                Require(reviewView.IsVisible,"Single refinement review is not visible");
+                for(var i=0;i<reviewView.Model.Series.Count;i++)
+                {
+                    await ShowDiagnosticTracker(window,reviewView,i);
+                    await Render($"review-tracker-{width}-{i}",width,width==760?600:820,reviewView);
+                    ((OxyPlot.IPlotView)reviewView).HideTracker();
+                }
+            }
             vm.AnalysisCurve=vm.Curves.Single(c=>c.Kind==CurveKind.Phase);((FrameworkElement)view.FindName("ResultPlot")).BringIntoView();await Render("phase-small",760,600);
             Require(await vm.SaveProjectAsync(project),vm.ErrorMessage);Require(await vm.OpenProjectAsync(project),vm.ErrorMessage);Require(vm.HasSingleRefinement && vm.AdvancedModal!.CurrentResult==SingleModalResultKind.ComplexRefinement,"Single refinement adoption did not reopen");
             Require(vm.SetSingleRefinementAdoption(false), vm.ErrorMessage);

@@ -46,6 +46,18 @@ internal static partial class Program
             await Render("quality-wide",1200,820,(FrameworkElement)view.FindName("RefinementReviewTable"));
             await Render("quality-small",760,600,(FrameworkElement)view.FindName("RefinementReviewTable"));
             await Render("local-review-small",760,600,(FrameworkElement)view.FindName("RefinementReviewPlotView"));
+            var reviewView=(OxyPlot.Wpf.PlotView)view.FindName("RefinementReviewPlotView");
+            foreach(var width in new[]{1200,760})
+            {
+                await Render($"review-layout-{width}",width,width==760?600:820,reviewView);
+                Require(reviewView.IsVisible,"Shared refinement review is not visible");
+                for(var i=0;i<reviewView.Model.Series.Count;i++)
+                {
+                    await ShowDiagnosticTracker(window,reviewView,i);
+                    await Render($"review-tracker-{width}-{i}",width,width==760?600:820,reviewView);
+                    ((OxyPlot.IPlotView)reviewView).HideTracker();
+                }
+            }
             var current=Descendants(root).OfType<CommonCurrentPanel>().Single(); ((System.Windows.Controls.TabControl)current.FindName("ResultTabs")).SelectedIndex=1; vm.CommonCurve="相位"; await Render("refined-phase-small",760,600,(FrameworkElement)current.FindName("FitPlot"));
             vm.AnalysisVersionName = "噪声加权精修"; Require(vm.SaveAnalysisVersion(), vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(path), vm.ErrorMessage); Require(await vm.OpenProjectAsync(path), vm.ErrorMessage);

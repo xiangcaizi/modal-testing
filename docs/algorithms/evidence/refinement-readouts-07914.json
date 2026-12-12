@@ -1,0 +1,86 @@
+{
+  "status": "passed",
+  "version": "0.79.14",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1259,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2390,
+  "addedRegressionCases": 4,
+  "reproducedBeforeFix": {
+    "assertionFailures": 4,
+    "timeouts": 0,
+    "baselineCommit": "f43932d14a16f5ac4e819bab23b0508876240cc9",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07914.trx",
+    "sha256": "d37ff60c26077367eab2eb087506da237d09ce158f727d552dcccdf5e9f82d0c",
+    "problems": [
+      "Single and shared complex refinement local-review trackers returned interpolated points instead of stored frequency bins"
+    ]
+  },
+  "coverage": [
+    "Single/shared local refinement residual and noise plots use stored bins, physical units, viewport clipping and precise frequency-axis labels",
+    "Independent complex subtraction and sums verify plotted residuals, local relative errors and residual-to-noise RMS for all modes/responses with and without noise evidence",
+    "Viewing plots preserves refinement results, evidence and comparison CSV; saving/reopening preserves parameter and comparison CSV; removing refinement clears the local plot",
+    "Full solution includes existing numerical-oracle, calibration, H1, solver and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports",
+    "Real WPF review panels at 1200 and 760 pixels: each residual/noise tracker is visible, reads a stored bin with Hz and m/N, and stays inside the window"
+  ],
+  "validationNotes": [
+    "All four new cases reproduced an interpolated tracker assertion before the fix and passed after the fix.",
+    "The older single-refinement UI runner attempted to scroll to a plot inside a collapsed expander. Updated the runner to expand the panel first and reran the full scenario successfully.",
+    "An intermediate validation-tool rebuild waited for an isolated validation process to release its DLL; the final build completed with zero warnings and errors."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/single-refinement-ui/20261212-111313/report.json",
+      "sha256": "93757241bcb8e4f0d905a69238fb73ef7e88bf74084b57dec2e6088f015c2149",
+      "images": 30,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/shared-refinement-ui/20261212-111115/report.json",
+      "sha256": "88e50cdf49d4f04ee06731ff4ed6dfa075c87b671e665f4d8816f9d440314af0",
+      "images": 17,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-111120/report.json",
+      "sha256": "2a1924f3b3c7f2eeb5026cb819b5bbf7381d75e4374de357d6f3da66628e19f4",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-111130/report.json",
+      "sha256": "5cb18af602eb1d0b27a977e1c4d6c6b6f52f700a2ac643b42fb22913b42831a6",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 71,
+    "screenshots": 67,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      40
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "b6e9f292d509491cc9fb740526906ef03d41142e18bd67d12c230a1c6bb7be48",
+    "zipSha256": "58c02cf3c07cae6d68928c0e051461e75a081061d49d683bb9f0f6fe0c1f5e78"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, calibration, H1 numeric/fingerprint, project format or export numeric changes",
+    "This change covers the named complex refinement review paths; it is not a claim of exhaustively auditing every historical graph"
+  ]
+}

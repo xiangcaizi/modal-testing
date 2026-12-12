@@ -22,6 +22,32 @@ internal static class CommonModalPlots
 
 internal static class ModalResultPlots
 {
+    internal static PlotModel RefinementReview(string title, AdvancedModalResult baseline,
+        IReadOnlyList<FrfSample> refined, RefinementPoleReview mode, IReadOnlyList<double?>? noise)
+    {
+        var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
+        plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = mode.MinimumHz, Maximum = mode.MaximumHz });
+        plot.Axes.Add(new LogarithmicAxis { Position = AxisPosition.Left, Title = "残差幅值 (m/N，对数)", StringFormat = "G3" });
+        plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 10 });
+        void Add(string name, string quantity, string color, LineStyle style, Func<int, double?> value)
+        {
+            var line = new ViewportLineSeries { Title = name, Color = OxyColor.Parse(color), LineStyle = style };
+            ConfigureTracker(line, quantity);
+            for (var k = 0; k < baseline.Band.Count; k++)
+                if (baseline.Band[k].FrequencyHz >= mode.MinimumHz && baseline.Band[k].FrequencyHz <= mode.MaximumHz)
+                {
+                    var y = value(k);
+                    // A logarithmic axis cannot display zero. Preserve a gap, never invent a positive floor.
+                    line.Points.Add(y is > 0 && double.IsFinite(y.Value) ? new(baseline.Band[k].FrequencyHz, y.Value) : DataPoint.Undefined);
+                }
+            plot.Series.Add(line);
+        }
+        Add("原重构残差", "残差幅值", "#B76816", LineStyle.Dash, k => baseline.ResidualSamples[k].Magnitude);
+        Add("精修残差", "残差幅值", "#2458A6", LineStyle.Solid, k => (baseline.Band[k].Value - refined[k].Value).Magnitude);
+        if (noise is not null) Add("估计噪声标准差", "噪声标准差", "#276B48", LineStyle.Dot, k => noise[k]);
+        return plot;
+    }
+
     internal static void ConfigureTracker(LineSeries series, string curve, string unit = "m/N")
     {
         // Read stored frequency bins; interpolating wrapped phase can invent a 0-degree crossing.

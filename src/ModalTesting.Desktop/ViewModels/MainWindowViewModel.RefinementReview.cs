@@ -1,8 +1,5 @@
 using ModalTesting.Core.Models;
 using OxyPlot;
-using OxyPlot.Axes;
-using OxyPlot.Legends;
-using OxyPlot.Series;
 
 namespace ModalTesting.Desktop.ViewModels;
 public sealed record RefinementReviewRow(RefinementPoleReview Evidence)
@@ -66,21 +63,8 @@ public sealed partial class MainWindowViewModel
         if(AdvancedSharedModal is {Refinement:{ } refined} result && refinementReviewPole is {Evidence:{ } p} && refinementReviewChannel is {Evidence:{ } c})
         {
             var index=result.Input.Channels.ToList().FindIndex(ch=>ch.Definition.Id==c.MeasurementId);var baseline=result.Channels[index];
-            var plot=new PlotModel{Title=$"{c.Name} · {p.AfterHz:G6} Hz · 精修前后局部残差",TitleFontSize=13,DefaultFont="Microsoft YaHei UI",Background=OxyColors.White};
-            plot.Axes.Add(new LinearAxis{Position=AxisPosition.Bottom,Title="频率 (Hz)",Minimum=p.MinimumHz,Maximum=p.MaximumHz});
-            plot.Axes.Add(new LogarithmicAxis{Position=AxisPosition.Left,Title="残差幅值 (m/N，对数)",StringFormat="G3"});
-            plot.Legends.Add(new Legend{LegendPosition=LegendPosition.TopCenter,LegendPlacement=LegendPlacement.Outside,LegendOrientation=LegendOrientation.Horizontal,LegendFontSize=11});
-            void Add(string title,string color,LineStyle style,Func<int,double?> value)
-            {
-                var series=new LineSeries{Title=title,Color=OxyColor.Parse(color),LineStyle=style};
-                for(var k=0;k<baseline.Band.Count;k++)if(baseline.Band[k].FrequencyHz>=p.MinimumHz && baseline.Band[k].FrequencyHz<=p.MaximumHz)
-                {var y=value(k);series.Points.Add(y is >0 && double.IsFinite(y.Value) ? new(baseline.Band[k].FrequencyHz,y.Value) : DataPoint.Undefined);}
-                plot.Series.Add(series);
-            }
-            Add("原重构残差","#B76816",LineStyle.Dash,k=>baseline.ResidualSamples[k].Magnitude);
-            Add("精修残差","#2458A6",LineStyle.Solid,k=>(baseline.Band[k].Value-refined.Samples[index][k].Value).Magnitude);
-            if(refined.Review.NoiseProfiles[index].Values is { } std)Add("估计噪声标准差","#276B48",LineStyle.Dot,k=>std[k]);
-            RefinementReviewPlot=plot;
+            RefinementReviewPlot=ModalResultPlots.RefinementReview($"{c.Name} · {p.AfterHz:G6} Hz · 精修前后局部残差",
+                baseline,refined.Samples[index],p,refined.Review.NoiseProfiles[index].Values);
         }
         Changed(nameof(RefinementReviewPlot));Changed(nameof(RefinementReviewChannelDetail));
     }
