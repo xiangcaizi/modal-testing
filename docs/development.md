@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.16：`ModalCandidateSelection.ConfigureTracker` 共用于 LSCF/VF、共享极点、矩阵 pLSCF 的基础候选、已选入标记、推荐标记与稳定链。链禁用插值，pLSCF 保留“多项式次数”，重复组显示“组中心频率”。横轴复用 `ModalPlotAxis`。不改扫描算法、极点配对、选择与重构判据、工程格式或导出字段。
+
+`StabilityReadoutWorkflowTests` 新增 10 项回归：5 条链的未扫描阶次与 5 种标记的读数标注先在旧代码失败；修复后检查实际候选与组中心、窄频段刻度、只读状态、参数/扫描 CSV 与保存重开。完整检查：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07916 -p:UseSharedCompilation=false`；离屏入口 `--stability-readouts`、`--modal-selection-ui`、`--single-frf`、`--common-current`、`--user-manual`。单条与共同原重构/精修/移除等流程继续覆盖，全部使用隔离生成工程、硬件替身和离屏窗口。证据见 `docs/algorithms/evidence/stability-readouts-07916.json`。
+
 0.79.15：CMIF 单参考／多参考共用已有 `ModalPlotAxis`、`ViewportLineSeries` 和 `ModalResultPlots.ConfigureTracker`。横轴绑定已计算频率行首末值，新增纯查看操作 `ResetCmifZoomCommand` 和全段不可绘制说明，不修改 SVD、指纹、格式或导出。说明见 `docs/user-guide/cmif.md`。
 
 `CmifReadoutWorkflowTests` 新增 6 项回归：修改前 2 项真实频点断言、4 项空／部分零频段断言失败；独立核对矩阵 Frobenius 范数与奇异值平方和及 CSV，覆盖保存重开、待重算和忙碌状态下重置、清除结果。完整检查 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07915 -p:UseSharedCompilation=false`。离屏入口 `OfflineValidation --cmif`、`--single-frf`、`--common-current`、`--user-manual`；CMIF 在真实面板展开后检查宽窄布局、每条曲线的读数及空图说明。证据见 `docs/algorithms/evidence/cmif-readouts-07915.json`。不使用真实设备、用户窗口、实测数据或剪贴板。

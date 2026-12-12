@@ -1,0 +1,90 @@
+{
+  "status": "passed",
+  "version": "0.79.16",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1275,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2406,
+  "addedRegressionCases": 10,
+  "reproducedBeforeFix": {
+    "assertionFailures": 10,
+    "timeouts": 0,
+    "baselineCommit": "b710d21027604f9a282aa6b15cb0b99d79b5d15a",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07916.trx",
+    "sha256": "8a1273688dd66b874fa6a2c9ba9f6fb840a3b50c197c09877130505939576c27",
+    "problems": [
+      "Five chain readouts invent unscanned frequency/order pairs between stored candidates or group centers",
+      "Five marker cases lack consistent actual-frequency, order/degree or series labels"
+    ]
+  },
+  "coverage": [
+    "Actual LSCF, VF, shared-pole and matrix pLSCF scan fixtures, including repeated groups",
+    "All chain points checked against stored scan poles or group centers; intermediate mouse positions return only those points",
+    "All populated scatter layers, selected markers and shared recommendation markers have explicit labels and Hz units",
+    "Deep frequency zoom retains distinguishable tick labels without changing any pole",
+    "Viewing leaves committed result identity and dirty state unchanged; parameter and complete stability CSV remain identical before/after save and reopen",
+    "Full solution retains existing independent H1, calibration, numeric-oracle, solver, normalization and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports",
+    "Real WPF wide/compact windows, chart and checkbox selection, row inspection, drag protection, tracker viewport bounds"
+  ],
+  "validationNotes": [
+    "The first UI validation build used an unsupported DataPoint equality operator; corrected the check to Equals. Final build has zero warnings/errors.",
+    "Focused validation found a shared recommendation overlay still using default text; it was added to the common tracker configuration before full tests.",
+    "Initial compact screenshots requested a tracker before scrolling the target fully into view. Final UI validation mimics scrolling the target into view and checks ancestor scroll-viewport bounds; the manual describes compact-window scrolling."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/stability-readouts/20261212-125649/report.json",
+      "sha256": "e6eae53eae5c0f102c17cf421b3e2ca6b0e7d40ede60cac8619c9adf012919bc",
+      "images": 20,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/modal-selection-interaction/20261212-125345/verification.json",
+      "sha256": "980ffcf12f2c3131b4c09147c67a40328dcfd618af1aa280891c820a8975c81c",
+      "images": 16,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-125407/report.json",
+      "sha256": "3ff1895d844c4d589b0a3ca856211421cc1e5b0a864d5c39025df26c9c8f32df",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-125407/report.json",
+      "sha256": "5fd4768bdc0686626435733b16ac6aee2ec94e2bc7c6433058abf18a46cae009",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 73,
+    "screenshots": 69,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      36
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "9c1aeb1548139fb3786fa9c3c183311e14b282562356d455daa3c63c69144607",
+    "zipSha256": "d5f5382bab2408933800c4198ea94f65720d2819b671b070b1917c252ad4f7e8"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, pairing, recommendation, normalization, project format or export numeric changes",
+    "Compact plots remain scrollable: reading a target near a viewport edge may require scrolling it toward the center",
+    "This change covers stability readout consistency and related regressions, not every possible algorithm or hardware defect"
+  ]
+}

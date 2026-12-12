@@ -287,26 +287,29 @@ public sealed partial class MainWindowViewModel
             plot.Series.Clear();
             if (plot.Axes.Count == 0)
             {
-            plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = result.Scan.Input.MinimumHz, Maximum = result.Scan.Input.MaximumHz });
+            plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = result.Scan.Input.MinimumHz, Maximum = result.Scan.Input.MaximumHz });
             plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "多项式次数", Minimum = result.Scan.Options.MinimumDegree - 1, Maximum = result.Scan.Options.MaximumDegree + 1, MajorStep = 2 });
             }
             foreach (var group in PolyCandidates.GroupBy(r => r.Group?.Recommended == true ? 3 : r.Pole.RepeatedCluster ? 2 : r.Pole.StableTransitions >= result.Scan.Options.StableTransitions ? 1 : 0))
             {
                 var series = new ScatterSeries { Title = group.Key == 3 ? "组稳定候选" : group.Key == 2 ? "重复组待复核" : group.Key == 1 ? "稳定候选" : "待复核", MarkerType = group.Key >= 2 ? MarkerType.Diamond : group.Key == 1 ? MarkerType.Circle : MarkerType.Cross, MarkerSize = 4, MarkerFill = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue,
                     MarkerStroke = group.Key is 1 or 3 ? OxyColors.SeaGreen : OxyColors.SteelBlue, MarkerStrokeThickness = 1.2 };
+                ModalCandidateSelection.ConfigureTracker(series, polynomial: true);
                 foreach (var r in group) series.Points.Add(new(r.Pole.FrequencyHz, r.Pole.Degree)); plot.Series.Add(series);
             }
-            plot.Series.Add(ModalCandidateSelection.SelectedSeries(PolyCandidates.Where(r => r.Included).Select(r => (r.Pole.FrequencyHz, (double)r.Pole.Degree))));
+            plot.Series.Add(ModalCandidateSelection.SelectedSeries(PolyCandidates.Where(r => r.Included).Select(r => (r.Pole.FrequencyHz, (double)r.Pole.Degree)), polynomial: true));
             if (PolyCandidate?.Group is { } selectedGroup)
             {
                 var members = GroupChainMembers(selectedGroup);
                 var line = new LineSeries { Title = ModalCandidateSelection.InspectedChainTitle, Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), MarkerType = MarkerType.Diamond, MarkerSize = 5 };
+                ModalCandidateSelection.ConfigureTracker(line, polynomial: true, groupCenter: true);
                 foreach (var g in PolyGroups.Where(g => g.Members.Any(members.Contains)).OrderBy(g => g.Degree)) line.Points.Add(new(g.FrequencyHz, g.Degree));
                 plot.Series.Add(line);
             }
             else if (PolyCandidate is { } selected)
             {
                 var chain = new LineSeries { Title = ModalCandidateSelection.InspectedChainTitle, Tag = "candidate-chain", Color = OxyColor.Parse("#7549AC"), StrokeThickness = 2, MarkerType = MarkerType.Circle, MarkerSize = 5 };
+                ModalCandidateSelection.ConfigureTracker(chain, polynomial: true);
                 var map = result.Scan.Poles.ToDictionary(p => p.Key); var p = selected.Pole; var values = new List<PolyreferencePole> { p };
                 while (p.PreviousIndex is { } i && map.TryGetValue($"{p.Degree - 2}:{i}", out p!)) values.Add(p);
                 p = selected.Pole;

@@ -73,6 +73,7 @@ public sealed partial class MainWindowViewModel
         {
             var passed=consistency.Review is { } review ? review.Evidence.Where(e=>e.Status==SharedCandidateStatus.Recommended).Select(e=>e.PoleKey).ToHashSet() : consistency.Evidence.Where(e=>e.Passed).Select(e=>e.PoleKey).ToHashSet();
             var series=new ScatterSeries{Title=consistency.Review is null ? "旧规则通过" : "满足推荐",MarkerType=MarkerType.Diamond,MarkerSize=5,MarkerFill=OxyColors.Transparent,MarkerStroke=OxyColor.Parse("#145E84"),MarkerStrokeThickness=2};
+            ModalCandidateSelection.ConfigureTracker(series);
             foreach(var p in AdvancedSharedModal.Scan.Poles.Where(p=>passed.Contains(p.Key)))series.Points.Add(new(p.FrequencyHz,p.Order));
             plot.Series.Add(series);
         }

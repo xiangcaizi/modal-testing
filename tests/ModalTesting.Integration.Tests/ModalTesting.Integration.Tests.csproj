@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../Shared/StabilityReadoutFixture.cs" Link="TestSupport/StabilityReadoutFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/H1BandFixture.cs" Link="TestSupport/H1BandFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/H1ReadoutFixture.cs" Link="TestSupport/H1ReadoutFixture.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/CmpTableFixture.cs" Link="TestSupport/CmpTableFixture.cs" /></ItemGroup>

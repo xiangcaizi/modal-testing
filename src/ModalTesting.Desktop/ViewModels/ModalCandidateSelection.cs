@@ -45,10 +45,19 @@ internal static class ModalCandidateSelection
             (selected.SetEquals(result) ? "" : " · 选择有修改，待计算");
     }
 
-    internal static ScatterSeries SelectedSeries(IEnumerable<(double Frequency, double Order)> points)
+    internal static void ConfigureTracker(XYAxisSeries series, bool polynomial = false, bool groupCenter = false)
+    {
+        // Scan chains link discrete model orders, not an interpolated family of identified poles.
+        if (series is LineSeries line) line.CanTrackerInterpolatePoints = false;
+        series.TrackerFormatString = "{0}\n" + (groupCenter ? "组中心频率" : "频率") + ": {2:G12} Hz\n" +
+            (polynomial ? "多项式次数" : "模型阶次") + ": {4:0}";
+    }
+
+    internal static ScatterSeries SelectedSeries(IEnumerable<(double Frequency, double Order)> points, bool polynomial = false)
     {
         var series = new ScatterSeries { Title = "已选入计算", Tag = "included-poles", MarkerType = MarkerType.Square,
             MarkerSize = 6, MarkerFill = OxyColors.Transparent, MarkerStroke = OxyColor.Parse("#2458A6"), MarkerStrokeThickness = 2 };
+        ConfigureTracker(series, polynomial);
         foreach (var point in points) series.Points.Add(new(point.Frequency, point.Order));
         return series;
     }
