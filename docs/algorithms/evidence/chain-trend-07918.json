@@ -1,0 +1,109 @@
+{
+  "status": "passed",
+  "version": "0.79.18",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1293,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2424,
+  "addedRegressionCases": 8,
+  "testReports": [
+    {
+      "path": "tests/ModalTesting.Acquisition.Tests/TestResults/release-07918.trx",
+      "sha256": "497002c9a60e36dd1080ce634ba3d990a762cc02c5b9f314c3ddfc5e3565bff3"
+    },
+    {
+      "path": "tests/ModalTesting.Core.Tests/TestResults/release-07918.trx",
+      "sha256": "b5add634f2487a8be3e8dcd73b0b0ffa776d9a1fd76141ababf34fea7d591363"
+    },
+    {
+      "path": "tests/ModalTesting.Integration.Tests/TestResults/release-07918.trx",
+      "sha256": "023336375938e4d87c03186505ccbe3cc6bc91e920986be0a8716705ac30283f"
+    },
+    {
+      "path": "tests/ModalTesting.Numerics.Tests/TestResults/release-07918.trx",
+      "sha256": "3d2b8542d705c191273131c2c27262249a2f1a88ba956f17a5665e15b6e7fced"
+    },
+    {
+      "path": "tests/ModalTesting.Storage.Tests/TestResults/release-07918.trx",
+      "sha256": "952cb4e44873b68d741b0e74bf2f1a167e9dfb7b3079518242f3b4890490eb4c"
+    }
+  ],
+  "reproducedBeforeFix": {
+    "assertionFailures": 8,
+    "timeouts": 0,
+    "baselineCommit": "0ce5f8d4f885644ba31d421c9eed538e65be8db2",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07918-final.trx",
+    "sha256": "001b8bea3b832c2337337f7b15ee405c336f2eb9762ca529df7564eb95fd7afe",
+    "baselineDesktopSha256": "5e605d44bfa3e280205588ec2799189eac1b057382bcf742080a54e5e3823f2c",
+    "problems": [
+      "LSCF and VF cross-order lines interpolate non-scanned orders and modal parameters",
+      "Current-candidate markers lack explicit current-object, order, quantity and unit labels",
+      "Frequency/damping ticks show duplicate labels under close zoom",
+      "Local and trend pages lack reset controls"
+    ]
+  },
+  "coverage": [
+    "Real LSCF/VF scan fixtures; each trend point equals the stored candidate frequency or damping at its actual model order",
+    "Midpoint mouse positions return stored candidates only; focused markers follow every selected row",
+    "Adaptive frequency/damping tick precision keeps neighboring labels distinct",
+    "Actual local/trend reset buttons restore axes while busy, disable when results clear, and preserve all points, inclusion keys and committed result identity",
+    "Parameter and complete stability CSV remain identical after viewing and project save/reopen",
+    "Full solution retains independent H1, FFT/Welch, calibration, band-power, solver, normalization and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports",
+    "Wide/compact real WPF candidate windows check visible readouts, controls and linked row focus without invoking hardware"
+  ],
+  "validationNotes": [
+    "Initial reset fixtures lacked candidate review/local curves; assessed candidates before saving and reopening the fixtures. Those setup failures are not included as product reproductions.",
+    "The final baseline rerun rebuilt only the integration tests with BuildProjectReferences=false and used the unchanged original Desktop binary; all eight assertions then reproduced the stated defects.",
+    "Reset event tests now show their own offscreen window and wait for tab bindings before clicking, matching real use.",
+    "Final validation build has zero warnings/errors; no product code changed after the full solution run."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/chain-trend/20261212-144609/report.json",
+      "sha256": "05d9b43fa20b335885b6a62157c7156ae008e334098d94b53d88089726569ac9",
+      "images": 20,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-144609/report.json",
+      "sha256": "140787c441945d6733dda70d027496de5f9808985b5662798d1a53938e9656fa",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-144609/report.json",
+      "sha256": "863f01a7c83ed4953d401095cc50166f5a3ed9dc2150a9d3c2a27ead62b07b2a",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 76,
+    "screenshots": 72,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      40
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "fdce517f9e50ec4475be94d515a573d89caa3cb961463038ca13f00e866f9bec",
+    "zipSha256": "051253322b1e08d0f8cdac663711c464f38442343694eb4cea7045896628954e"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, candidate matching, normalization, project format or export numeric changes",
+    "The cross-order window belongs to single-FRF LSCF/VF; common identification retains its existing stability diagrams and does not receive an invented duplicate workflow",
+    "Order-dependent variation is not a statistical confidence interval; this audit does not exclude every possible algorithm or hardware defect"
+  ]
+}

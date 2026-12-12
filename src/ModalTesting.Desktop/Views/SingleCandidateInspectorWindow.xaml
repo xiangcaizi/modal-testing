@@ -1,6 +1,8 @@
 <Window x:Class="ModalTesting.Desktop.Views.SingleCandidateInspectorWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf"
  Title="候选跨阶对照" Width="1060" Height="760" MinWidth="760" MinHeight="600" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13" Background="#F3F5F8" Foreground="#19324D" UseLayoutRounding="True">
- <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
+ <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ModalTesting.Desktop;component/Themes/Workbench.xaml"/></ResourceDictionary.MergedDictionaries>
+  <Style x:Key="PlotReset" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style>
+ </ResourceDictionary></Window.Resources>
  <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel Margin="0,0,0,10">
    <Button Content="对照两种判据…" Click="ComparePolicies" IsEnabled="{Binding CanImport}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
@@ -17,10 +19,10 @@
     <Button Grid.Row="2" Content="本链仅勾选当前阶次" Command="{Binding SelectOnlyCurrentChainPoleCommand}"/>
    </Grid>
    <TabControl x:Name="InspectorTabs" Grid.Column="2" Style="{StaticResource WorkspaceTabs}">
-    <TabItem Header="局部曲线"><Grid><oxy:PlotView x:Name="LocalPlot" Model="{Binding SingleChainLocalPlot}" Margin="0,10,0,0" AutomationProperties.Name="当前阶次局部重构与噪声"/>
+    <TabItem Header="局部曲线"><DockPanel><Button x:Name="ResetLocalZoom" DockPanel.Dock="Top" Content="重置缩放" Click="ResetPlot" Tag="{Binding SingleChainLocalPlot}" Style="{StaticResource PlotReset}" HorizontalAlignment="Right" Margin="0,6,0,0"/><Grid><oxy:PlotView x:Name="LocalPlot" Model="{Binding SingleChainLocalPlot}" Margin="0,10,0,0" AutomationProperties.Name="当前阶次局部重构与噪声"/>
      <TextBlock Text="本阶暂无可用的局部曲线。请在“完整依据”查看原因；旧扫描可先重新评估候选。" TextWrapping="Wrap" Margin="16" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding SingleChainLocalPlot}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-    </Grid></TabItem>
-    <TabItem Header="跨阶变化"><oxy:PlotView x:Name="TrendPlot" Model="{Binding SingleChainTrendPlot}" Margin="0,10,0,0" AutomationProperties.Name="候选链频率与阻尼变化"/></TabItem>
+    </Grid></DockPanel></TabItem>
+    <TabItem Header="跨阶变化"><DockPanel><Button x:Name="ResetTrendZoom" DockPanel.Dock="Top" Content="重置缩放" Click="ResetPlot" Tag="{Binding SingleChainTrendPlot}" Style="{StaticResource PlotReset}" HorizontalAlignment="Right" Margin="0,6,0,0"/><oxy:PlotView x:Name="TrendPlot" Model="{Binding SingleChainTrendPlot}" Margin="0,10,0,0" AutomationProperties.Name="候选链频率与阻尼变化"/></DockPanel></TabItem>
     <TabItem Header="完整依据"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12"><TextBlock Text="{Binding AdvancedCandidateDetail}" TextWrapping="Wrap" Margin="0,0,0,10"/><TextBlock Text="{Binding SingleCandidateDetail}" TextWrapping="Wrap"/></StackPanel></ScrollViewer></TabItem>
     <TabItem Header="可选策略"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="12">
      <TextBlock Text="默认仍按连续稳定次数、阶次优先选择。下面的替代策略只在已满足推荐的候选中选取代表，不降低质量门槛。" TextWrapping="Wrap" Margin="0,0,0,12"/>

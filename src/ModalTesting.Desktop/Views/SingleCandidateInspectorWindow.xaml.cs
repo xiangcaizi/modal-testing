@@ -13,6 +13,11 @@ public partial class SingleCandidateInspectorWindow : Window
         Closed += (_, _) => { LocalPlot.Model = null; TrendPlot.Model = null; DataContext = null; };
     }
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    private void ResetPlot(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button { Tag: OxyPlot.PlotModel plot })
+        { plot.ResetAllAxes(); plot.InvalidatePlot(false); }
+    }
     private void ComparePolicies(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainWindowViewModel { IsBusy: false, AdvancedModal: { } scan, AdvancedCandidate: { } candidate })

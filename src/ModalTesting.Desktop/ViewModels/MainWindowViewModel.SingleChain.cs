@@ -67,14 +67,18 @@ public sealed partial class MainWindowViewModel
         {
             var plot = new PlotModel { Title = "同一匹配链 · 跨阶参数", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
             plot.Axes.Add(new LinearAxis { Key = "order", Position = AxisPosition.Bottom, Title = "模型阶次", Minimum = SingleChainRows[0].Pole.Order - 1, Maximum = SingleChainRows[^1].Pole.Order + 1, MajorStep = 2 });
-            plot.Axes.Add(new LinearAxis { Key = "frequency", Position = AxisPosition.Left, Title = "频率 Hz", StartPosition = .56, EndPosition = 1, StringFormat = "G5" });
-            plot.Axes.Add(new LinearAxis { Key = "damping", Position = AxisPosition.Left, Title = "阻尼 %", StartPosition = 0, EndPosition = .42, StringFormat = "G4" });
+            plot.Axes.Add(new ModalPlotAxis { Key = "frequency", Position = AxisPosition.Left, Title = "频率 (Hz)", StartPosition = .56, EndPosition = 1, StringFormat = "G5", MinimumSignificantDigits = 5 });
+            plot.Axes.Add(new ModalPlotAxis { Key = "damping", Position = AxisPosition.Left, Title = "阻尼 (%)", StartPosition = 0, EndPosition = .42, StringFormat = "G4" });
             foreach (var (key, color) in new[] { ("frequency", OxyColor.Parse("#2458A6")), ("damping", OxyColor.Parse("#B76816")) })
             {
                 double Value(AdvancedPoleRow r) => key == "frequency" ? r.Pole.FrequencyHz : r.Pole.DampingPercent;
-                var line = new LineSeries { XAxisKey = "order", YAxisKey = key, Color = color, MarkerType = MarkerType.Circle, MarkerSize = 3 };
+                var line = new ViewportLineSeries { Title = key == "frequency" ? "链内候选 · 频率" : "链内候选 · 阻尼",
+                    XAxisKey = "order", YAxisKey = key, Color = color, MarkerType = MarkerType.Circle, MarkerSize = 3,
+                    LineStyle = key == "frequency" ? LineStyle.Solid : LineStyle.Dash };
+                ModalCandidateSelection.ConfigureOrderTrendTracker(line, key == "damping");
                 line.Points.AddRange(SingleChainRows.Select(r => new DataPoint(r.Pole.Order, Value(r)))); plot.Series.Add(line);
-                var focus = new ScatterSeries { XAxisKey = "order", YAxisKey = key, MarkerType = MarkerType.Diamond, MarkerFill = OxyColors.DarkRed, MarkerSize = 6 };
+                var focus = new ScatterSeries { Title = "当前查看", XAxisKey = "order", YAxisKey = key, MarkerType = MarkerType.Diamond, MarkerFill = OxyColors.DarkRed, MarkerSize = 6 };
+                ModalCandidateSelection.ConfigureOrderTrendTracker(focus, key == "damping");
                 focus.Points.Add(new(selected.Pole.Order, Value(selected))); plot.Series.Add(focus);
             }
             SingleChainTrendPlot = plot;

@@ -53,6 +53,12 @@ internal static class ModalCandidateSelection
             (polynomial ? "多项式次数" : "模型阶次") + ": {4:0}";
     }
 
+    internal static void ConfigureOrderTrendTracker(XYAxisSeries series, bool damping)
+    {
+        if (series is LineSeries line) line.CanTrackerInterpolatePoints = false;
+        series.TrackerFormatString = "{0}\n模型阶次: {2:0}\n" + (damping ? "阻尼: {4:G12} %" : "频率: {4:G12} Hz");
+    }
+
     internal static ScatterSeries SelectedSeries(IEnumerable<(double Frequency, double Order)> points, bool polynomial = false)
     {
         var series = new ScatterSeries { Title = "已选入计算", Tag = "included-poles", MarkerType = MarkerType.Square,

@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.18：候选跨阶窗口的频率／阻尼图使用 `ModalCandidateSelection.ConfigureOrderTrendTracker`，LSCF 与 VF 共用实际候选读数，主稳定图与共同模态仍沿用同一类中的原读数规则。参数纵轴复用 `ModalPlotAxis`，曲线复用 `ViewportLineSeries`；局部曲线和跨阶变化各提供仅作用于当前图的重置。不修改求解、候选配对、勾选、重构、精修或导出数值。
+
+新增 `ChainTrendReadoutWorkflowTests` 八项，旧版复现未扫描阶次插值、当前候选缺少量与单位、窄范围刻度重复和缺少重置入口。覆盖 LSCF/VF、实际候选值、两张图重置、忙碌只读状态、保存重开和参数／稳定图 CSV 不变。完整命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07918-final -p:UseSharedCompilation=false`。离屏入口 `--chain-trend`、`--single-frf`、`--common-current`、`--user-manual`。仅使用隔离生成工程、硬件替身与离屏窗口，不操作真实设备、用户窗口、实测数据或剪贴板。
+
 0.79.17：区段频谱复用 `FrequencyPlotViewport` 和 `ViewportLineSeries`。缓存结果身份相同时，仅切换谱型保留频率范围；重新计算、换勾选项或清空时重新建立视野。独立窗口复制当前横纵轴范围和游标格式，重置保持窗口独立。关闭记录时解除旧坐标事件。所有操作均不改 FFT、Welch、PSD 积分或导出数值。
 
 `RegionSpectrumViewWorkflowTests` 新增 10 项：旧版 6 项视野保持断言失败，另一次极深缩放绘制出现超时并取消；修复后检查三种谱型、两处曲线像素、实际频点与单位、重置、忙碌只读状态、缓存身份、集合重开、CSV 和原始文件哈希。全套命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07917-final -p:UseSharedCompilation=false`。离屏入口 `--region-spectrum`、`--single-frf`、`--common-current`、`--user-manual`；全部使用隔离生成数据、硬件替身和离屏窗口，不操作实机、用户窗口、实测文件或系统剪贴板。

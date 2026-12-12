@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--chain-trend"))
+                { await ValidateChainTrendReadouts(); app.Shutdown(0); return; }
                 if (args.Contains("--region-spectrum"))
                 { await ValidateRegionSpectrumView(); app.Shutdown(0); return; }
                 if (args.Contains("--stability-readouts"))
