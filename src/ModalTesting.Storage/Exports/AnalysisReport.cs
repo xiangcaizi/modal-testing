@@ -120,7 +120,7 @@ public sealed class AnalysisReport
                 fields.Add(new(prefix + " / 数据来源", (s.Header.Origin == Core.Signals.SignalOrigin.Simulation ? "模拟" : "硬件") + (s.Impacts is null ? "连续记录 H1" : "敲击分段 H1")));
                 fields.Add(new(prefix + " / 记录身份", s.Header.Id.ToString("D")));
                 fields.Add(new(prefix + " / H1 指纹", transfer.Spectrum.Fingerprint));
-                fields.Add(new(prefix + " / 采样与处理", $"{s.Header.ActualRateHz:G9} Hz；选段 [{o.StartSample}, {o.StartSample + o.SampleCount})；{o.SegmentLength} 点；{o.Window}；重叠 {o.OverlapPercent}%；去均值 {o.RemoveMean}；{s.AverageCount} 段平均"));
+                fields.Add(new(prefix + " / 采样与处理", $"{s.Header.ActualRateHz:G9} Hz；选段 [{o.StartSample}, {o.StartSample + o.SampleCount})；{o.SegmentLength} 点；{s.DescribeProcessing()}；{s.DescribeAverages()}"));
                 foreach (var index in new[] { o.Channel, s.ResponseChannel })
                 { var calibration = o.Calibrations!.ForChannel(index); fields.Add(new(prefix + " / " + s.Header.Channels[index].Name, $"{s.Header.Channels[index].PhysicalChannel}；{calibration.Sensitivity:G9} {calibration.SensitivityLabel()}；传感器 {s.Setup(index)?.Sensor?.Name ?? "未记录"}")); }
                 fields.Add(new(prefix + " / 转换", source == ExportSource.SignalH1 ? "原始加速度/力 H1；未转换为位移/力。" : "加速度/力除以 −(2πf)² 得到位移/力；未补零或插值。"));

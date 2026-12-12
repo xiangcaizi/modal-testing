@@ -1,0 +1,71 @@
+{
+  "status": "passed",
+  "version": "0.79.6",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1194,
+    "Numerics": 386,
+    "Storage": 408
+  },
+  "totalTests": 2311,
+  "addedRegressionCases": 6,
+  "reproducedBeforeFix": [
+    "Two report/export regression cases reproduced the wrong advice to increase record length when only one impact was accepted"
+  ],
+  "coverage": [
+    "Signed, delayed time-domain impulses independently verify complex H1, pre-trigger DC removal, coherence and single-sided PSD at DC/interior/Nyquist bins",
+    "One accepted impact and one Welch segment provide different actionable advice; two accepted impacts restore available coherence",
+    "Coherence without finite points retains actual recording frequency bounds instead of the chart default 0-100 Hz",
+    "Window, overlap, pre-trigger mean and actual averages are described consistently in reports, result details and quality summaries",
+    "Original H1 and receptance CSV preserve exact values and new advice through save/reopen",
+    "Single/common original and available refinements: switching, removal, save/reopen, current tables and export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/h1-processing-0796/20261212-073456-200/report.json",
+      "sha256": "7bf3c9925e6cb27a76956c728f086d663cdeab27943fdf7682f785abd5bf19a9",
+      "screenshots": 6,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-072747/report.json",
+      "sha256": "2bf3b2fc56aec7cd20736dc47435c0518f6786e824d56a91b3d698e952f48dcb",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-072747/report.json",
+      "sha256": "96625243731288dc90695c7b22d79d573f2074f1e60b99c0a9005e849982b9df",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 64,
+    "screenshots": 60,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      4,
+      20,
+      42,
+      43,
+      44
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "110bbf5111c31e5cf99d17e42aa7abdfabb53867a29215a1b733e6b7f9914042",
+    "zipSha256": "80f9b697a14f60e103668b522cc1271b37f59243568add3f767a14e0cf5f93cb"
+  },
+  "limitations": [
+    "No live hardware, user measurement files or system clipboard were used",
+    "No numerical solver formula change; existing impact computation already enforced rectangular windows, zero overlap and pre-trigger mean removal",
+    "Coherence availability is not a guarantee of measurement accuracy"
+  ]
+}

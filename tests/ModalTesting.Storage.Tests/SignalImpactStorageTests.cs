@@ -22,6 +22,30 @@ public sealed class SignalImpactStorageTests : IDisposable
         var measurement = new Measurement(MeasurementDefinition.Unspecified(), new(input.Response, view: new(90, 150, CurveKind.Magnitude), signalTransfer: input));
         return new([measurement], measurement.Definition.Id);
     }
+    [Theory]
+    [InlineData(ExportSource.ImportedFrf)]
+    [InlineData(ExportSource.SignalH1)]
+    public async Task SingleImpactAdviceAndProcessingStayConsistentInReportsAndSavedExports(ExportSource source)
+    {
+        var project = Project(); var spectrum = project.SelectedMeasurement.Data.SignalTransfer!.Spectrum;
+        Assert.Contains(spectrum.Warnings, w => w.Contains("只有一次已接受敲击") && w.Contains("独立敲击"));
+        Assert.DoesNotContain(spectrum.Warnings, w => w.Contains("增加记录长度") || w.Contains("重叠分段"));
+        Assert.All(spectrum.Bins, b => Assert.Null(b.Coherence));
+        var path = Path.Combine(directory, "one-impact.mtproj"); var store = new ProjectStore();
+        await store.SaveFileAsync(path, project); var reopened = await store.ReadFileAsync(path);
+        Assert.Equal(spectrum.Fingerprint, reopened.SelectedMeasurement.Data.SignalTransfer!.Spectrum.Fingerprint);
+        var report = AnalysisReport.Prepare(reopened, source, "test", "saved", "test");
+        var processing = Assert.Single(report.Fields, f => f.Name.EndsWith(" / 采样与处理")).Value;
+        Assert.Contains("矩形窗", processing); Assert.Contains("预触发", processing);
+        Assert.Contains("1 次敲击平均", processing); Assert.DoesNotContain("True", processing);
+        Assert.Contains(report.Warnings, w => w.Contains("独立敲击"));
+        foreach (var (value, name) in new[] { (project, "before.csv"), (reopened, "after.csv") })
+            await new ResultExportWriter().WriteFileAsync(Path.Combine(directory, name),
+                ResultExport.Prepare(value, new(source, ExportContent.Curve, ExportFormat.Csv)));
+        var csv = await File.ReadAllTextAsync(Path.Combine(directory, "after.csv"));
+        Assert.Equal(await File.ReadAllTextAsync(Path.Combine(directory, "before.csv")), csv);
+        Assert.Contains("独立敲击", csv); Assert.DoesNotContain("增加记录长度", csv);
+    }
     [Fact] public async Task DecisionsAndProvenanceRoundTripAndExportsIdentifyImpactMode()
     {
         var store = new ProjectStore(); var path = Path.Combine(directory, "review.mtproj"); var project = Project();

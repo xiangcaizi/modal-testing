@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.6 修正单次敲击与单段 Welch 的相干不可用建议，并在相干图旁显示原因；`SignalTransferSource` 的说明方法共用于界面、报告与质量摘要，不增加序列化字段，不改变 H1 指纹和算法编号。H1 处理入口仍强制敲击为矩形窗、无重叠、预触发去均值；本轮未发现该处误用 Hann 的计算问题。
+
+回归包含正负延迟脉冲的复数 H1、直流偏置与单边功率谱；真实 WPF 流程覆盖单次/多次敲击、Welch、保存重开和导出。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0796 -p:UseSharedCompilation=false`，界面检查为 `OfflineValidation --h1-processing`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/h1-processing-0796.json`。全部使用隔离生成案例，不访问硬件、实测数据或系统剪贴板。
+
 0.79.5 的 `CandidateDampingRange` 实现 `INotifyDataErrorInfo`，以原百分比解析规则和 `ModalDampingRange.Validate` 检查输入；任一端改变后通知两端，不改写文本。格式/单端数值错误只归属该字段，顺序错误归属两端。`ValidatedNumericInput` 共用于候选范围和 `ModalBoundsEditor`，保留局部与精修各自的相等边界语义。四个入口的实际 WPF 回归先在旧实现复现缺少字段标记，再验证修正、恢复、保存重开及扫描 CSV 一致。
 
 `InitialIdentificationRangeTests.AllScansKeepTheKnownModeInsideBothDampingLimits` 用独立质量—弹簧解析模型验证 LSCF/VF、共享极点、矩阵 pLSCF 的候选阻尼筛选及正负频响方向，共 8 项。未更改求解公式。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0795 -p:UseSharedCompilation=false`；`OfflineValidation --initial-identification` 检查四种扫描的两种字段错误和宽窄布局，另运行 `--single-frf`、`--common-current`、`--user-manual`。仅使用隔离生成案例、硬件替身和离屏窗口。证据见 `docs/algorithms/evidence/candidate-range-feedback-0795.json`。

@@ -51,7 +51,7 @@ public sealed partial class SignalTransferEditorModel
             $"Welch 平均 {r.Source.AverageCount} 段，重叠 {r.Source.Options.OverlapPercent}%（不等于独立敲击次数）") +
         $"；Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz。\n力谱计算下限 = {r.Bins.Max(b=>b.Density.Force)*SignalTransferSpectrum.RelativeForceFloor:G6} N²/Hz（全谱峰值 −80 dB，仅防止除以近零）。\n" +
         (r.Source.Footer.Completion==SignalCompletion.Interrupted ? "来源记录中断；此结果仅包含已保存的连续数据。" : "来源记录正常结束。") +
-        (r.Source.AverageCount<2 ? " 只有一个平均分段，无法提供有意义的相干估计。" : " 相干还要求力谱高于计算下限且响应自谱大于零。") +
+        (r.Source.AverageCount<2 ? " " + r.Source.SingleAverageAdvice() : " 相干还要求力谱高于计算下限且响应自谱大于零。") +
         " 相干缺失不显示为 0；高相干也不能单独保证准确。";
     private bool TryBand(out double low,out double high)
     {

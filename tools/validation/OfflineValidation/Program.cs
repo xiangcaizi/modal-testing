@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--h1-processing"))
+                { await ValidateH1Processing(); app.Shutdown(0); return; }
                 if (args.Contains("--modal-selection-ui"))
                 { await ValidateModalSelectionInteractions(); app.Shutdown(0); return; }
                 if (args.Contains("--identification-feedback"))

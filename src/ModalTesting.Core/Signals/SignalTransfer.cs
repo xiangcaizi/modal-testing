@@ -15,6 +15,14 @@ public sealed record SignalTransferSource(SignalHeader Header, SignalFooter Foot
 {
     public long AverageCount => Impacts?.AcceptedCount ?? 1 + (Options.SampleCount - Options.SegmentLength) / (Options.SegmentLength * (100 - Options.OverlapPercent) / 100);
     public long UnusedTailSamples => Impacts is null ? Options.SampleCount - (Options.SegmentLength + (AverageCount - 1) * Options.SegmentLength * (100 - Options.OverlapPercent) / 100) : 0;
+    // Methods keep display text out of serialized source metadata and its existing fingerprint.
+    public string DescribeAverages() => Impacts is null ? $"{AverageCount} 段 Welch 平均" : $"{AverageCount} 次敲击平均";
+    public string DescribeProcessing() => Impacts is null
+        ? $"{(Options.Window == SignalWindow.Hann ? "Hann 窗" : "矩形窗")}；重叠 {Options.OverlapPercent}%；{(Options.RemoveMean ? "逐段去均值" : "保留均值")}"
+        : $"矩形窗；无重叠；逐次扣除预触发 {Impacts.Settings.PreTriggerSamples} 点均值";
+    public string SingleAverageAdvice() => Impacts is null
+        ? "只有一个 Welch 分段，相干不可用；增加选段长度或减少分段点数后重算（减少点数会降低频率分辨率）。"
+        : "只有一次已接受敲击，相干不可用；需复核并接受更多独立敲击后重算，仅延长静置记录不会增加敲击次数。";
     public void Validate()
     {
         if (Header is null || Footer is null || Options is null) throw new ArgumentException("H1 来源不完整。");
@@ -62,8 +70,8 @@ public sealed class SignalTransferSpectrum
             return new SpectralBin(k * source.Header.ActualRateHz / n, d, h, coherence);
         }).ToArray());
         var warnings = new List<string>();
-        if (source.AverageCount == 1) warnings.Add("只有一个分段，相干不可用；增加记录长度后重算。");
-        if (source.Options.OverlapPercent > 0) warnings.Add("重叠分段并非独立试验次数，相干高不等于测量准确。");
+        if (source.AverageCount == 1) warnings.Add(source.SingleAverageAdvice());
+        if (source.Impacts is null && source.Options.OverlapPercent > 0) warnings.Add("重叠分段并非独立试验次数，相干高不等于测量准确。");
         if (source.Header.Origin == SignalOrigin.Simulation) warnings.Add("模拟数据，不能作为实测精度证据。");
         if (source.Footer.Completion == SignalCompletion.Interrupted) warnings.Add("中断记录：只使用已保存且校验通过的连续部分。");
         if (source.ReferenceOverloads + source.ResponseOverloads > 0) warnings.Add("选段存在疑似过载，禁止将此结果用于模态拟合。");

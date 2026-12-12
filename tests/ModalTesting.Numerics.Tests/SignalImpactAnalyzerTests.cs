@@ -8,6 +8,31 @@ namespace ModalTesting.Numerics.Tests;
 
 public sealed class SignalImpactAnalyzerTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public async Task PreTriggerOffsetsAndDelayedResponsePreserveComplexH1AndOneSidedPower(int sign)
+    {
+        var reader = new SignalImpactFixture.Reader(); var options = SignalImpactFixture.Options(reader);
+        const int delay = 7; const double gain = 2;
+        // Independent time-domain impulses: the expected transfer is gain * exp(-j*w*delay).
+        for (var i = 0; i < reader.Values[0].Length; i++) reader.Values[0][i] = .003;
+        foreach (var trigger in new[] { 16384, 18000, 20000 })
+            reader.Values[0][trigger + delay] += sign * gain * reader.Values[2][trigger] / .02 * .1 / SignalCalibration.StandardGravity;
+        for (var i = 0; i < reader.Values[2].Length; i++) reader.Values[2][i] += .004;
+        var analyzer = new SignalImpactAnalyzer();
+        var review = Accept(await analyzer.DetectAsync(reader, options, [0], new(10, 64)));
+        Assert.Equal(3, review.AcceptedCount);
+        var result = Assert.Single(await analyzer.AnalyzeAsync(reader, options, review));
+        foreach (var k in new[] { 0, 1, 100, 511, 512 })
+        {
+            var expected = sign * gain * System.Numerics.Complex.FromPolarCoordinates(1, -2 * Math.PI * k * delay / 1024);
+            Assert.InRange((result.Bins[k].H1!.Value - expected).Magnitude, 0, 1e-12);
+            var expectedForce = (40d * 40 + 25d * 25 + 40d * 40) / 3 / (1024d * 1024) * (k is 0 or 512 ? 1 : 2);
+            Assert.Equal(expectedForce, result.Bins[k].Density.Force, 12);
+            Assert.InRange(result.Bins[k].Coherence!.Value, .999999999, 1);
+        }
+    }
     private static SignalImpactReview Accept(SignalImpactReview review) => new(review.Settings, review.Responses,
         review.Candidates.Select(c => c.CanAccept ? c with { Decision = ImpactDecision.Accepted } : c).ToArray());
     [Fact] public async Task BlockBoundaryDetectionAndSignedSiEnsembleUseOnlyAcceptedImpacts()

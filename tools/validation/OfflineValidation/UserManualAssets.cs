@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.79.5-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.79.5-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.6-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.6-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -106,6 +106,16 @@ internal static partial class Program
             await Shot("13-h1");
             ((TabControl)transferView.FindName("ChartTabs")).SelectedIndex = 1;
             await Shot("14-coherence");
+            var threeImpactReview = transfer.ImpactReview!;
+            var threeImpactFingerprints = transfer.Results.Select(r => r.Fingerprint).ToArray();
+            foreach (var index in new[] { 1, 2 }) { transfer.ImpactIndex = index; transfer.RejectReason = "单次相干教学对照"; transfer.DecideImpact(false); }
+            await vm.ComputeSignalTransferAsync(transfer);
+            transfer.TabIndex = 2; transfer.ChartTabIndex = 1;
+            Require(transfer.CoherenceNotice.Contains("独立敲击"), "Single impact advice missing");
+            await Shot("14a-single-coherence", (FrameworkElement)transferView.FindName("CoherenceNotice"));
+            transfer.RestoreImpacts(threeImpactReview); await vm.ComputeSignalTransferAsync(transfer);
+            Require(threeImpactFingerprints.SequenceEqual(transfer.Results.Select(r => r.Fingerprint)) && transfer.CoherenceNotice.Length == 0, "Reaccepting impacts changed H1");
+            transfer.MinimumHz = "20"; transfer.MaximumHz = "220"; transfer.ResultIndex = 2;
             vm.EnterModalFromFrequency(); Require(vm.CurrentSignalTransfer is not null, vm.ErrorMessage);
             Require(await vm.SaveProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Joint);
@@ -324,7 +334,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.5", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.6", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -384,7 +394,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.5-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.6-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

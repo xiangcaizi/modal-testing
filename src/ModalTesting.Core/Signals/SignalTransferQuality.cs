@@ -3,11 +3,13 @@ namespace ModalTesting.Core.Signals;
 /// <summary>Approximate output-noise H1 uncertainty, not measurement accuracy or a confidence interval.</summary>
 public sealed class SignalTransferQuality
 {
+    private readonly string averagesDescription;
     public const string Algorithm = "h1-output-noise-window-effective-averages-v1";
     public const int MinimumAverages = 4;
     public SignalTransferQuality(SignalTransferSpectrum spectrum)
     {
         var source = spectrum.Source;
+        averagesDescription = source.DescribeAverages();
         Segments = source.AverageCount;
         EffectiveAverages = EffectiveCount(source);
         UnavailableReason = source.ReferenceOverloads + source.ResponseOverloads > 0 ? "存在疑似过载" :
@@ -29,7 +31,7 @@ public sealed class SignalTransferQuality
     public IReadOnlyList<double?> Variances { get; }
     public string UnavailableReason { get; }
     public string Assumptions { get; }
-    public string Summary => $"实际平均 {Segments} 段/次；估计有效平均数 {EffectiveAverages:G6}。" +
+    public string Summary => $"{averagesDescription}；估计有效平均数 {EffectiveAverages:G6}。" +
         (UnavailableReason.Length > 0 ? "\n" + UnavailableReason + "。" : "\n可估计频点噪声方差；这不是频率、阻尼的置信区间。") + "\n" + Assumptions;
 
     private static double EffectiveCount(SignalTransferSource source)
