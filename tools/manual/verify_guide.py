@@ -10,8 +10,8 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.14-release'
-bundle = root / 'ModalTesting-0.79.14-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.15-release'
+bundle = root / 'ModalTesting-0.79.15-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
 assert len(verification['RelocatedProjects']) == 6
@@ -67,6 +67,17 @@ for index, filename, masses, components in [
         assert row['振型类型'] == '实振型' and '已测自由度' in row['坐标约定']
 assert report[3]['ReferenceCount'] == report[3]['ResponseCount'] == report[3]['Records'] == 2
 assert report[3]['HitsPerRecord'] == 3
+cmif_saved = json.loads((bundle / '参考结果/04-双参考实模态完成.mtproj').read_text(encoding='utf-8-sig'))['cmif']
+cmif_rows = list(csv.DictReader((bundle / '参考结果/04-CMIF奇异值.csv').read_text(encoding='utf-8-sig').splitlines()))
+assert len(cmif_rows) == 1602 and len(cmif_saved['singularValues']) == 801
+for k, values in enumerate(cmif_saved['singularValues']):
+    for j, sigma in enumerate(values):
+        row = cmif_rows[k * 2 + j]
+        assert row['input_fingerprint'] == cmif_saved['inputFingerprint']
+        assert float(row['frequency_hz']) == 20 + .25 * k
+        assert int(row['singular_index']) == j + 1
+        assert float(row['sigma_m_per_n']) == sigma
+        assert float(row['sigma_squared_m2_per_n2']) == sigma * sigma
 for project in bundle.rglob('*.mtproj'):
     data = json.loads(project.read_text(encoding='utf-8-sig'))
     def check_paths(node):
@@ -88,7 +99,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.79.14' in text
+    assert '完成检查' in text and '0.79.15' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:

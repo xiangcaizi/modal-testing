@@ -39,6 +39,18 @@ internal static partial class Program
         foreach (var selection in vm.SharedSelections) selection.IsSelected = true;
         vm.MatrixConditionsConfirmed = true; vm.PolyLowDegree = "2"; vm.PolyHighDegree = "10"; vm.CommonWorkflowStep = 0;
         await shot("33-matrix-input", null);
+        await vm.CalculateCmifAsync(); Require(vm.HasCmif,vm.ErrorMessage);
+        var matrixPanel=Descendants((FrameworkElement)window.Content).OfType<FrfMatrixPanel>().Single();
+        ((Expander)matrixPanel.FindName("CmifSection")).IsExpanded=true;
+        var cmifPlot=(OxyPlot.Wpf.PlotView)matrixPanel.FindName("MatrixPlot");
+        await shot("33a-matrix-cmif",cmifPlot);
+        await ShowDiagnosticTracker(window,cmifPlot);
+        await shot("33a-matrix-cmif",cmifPlot);
+        ((OxyPlot.IPlotView)cmifPlot).HideTracker();
+        vm.ExportCmifCommand.Execute(null);
+        Require(await vm.ExportResultsAsync(Path.Combine(answers,"04-CMIF奇异值.csv"),overwrite:true),vm.ErrorMessage);
+        vm.SelectedTab=7; vm.CommonWorkflowStep=0;
+        ((Expander)matrixPanel.FindName("CmifSection")).IsExpanded=false;
         await vm.ScanPolyreferenceAsync(); Require(vm.Polyreference is not null, vm.ErrorMessage);
         var panel = Descendants((FrameworkElement)window.Content).OfType<PolyreferencePanel>().Single();
         await shot("34-matrix-stability", Descendants(panel).OfType<OxyPlot.Wpf.PlotView>().First());

@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.15：CMIF 单参考／多参考共用已有 `ModalPlotAxis`、`ViewportLineSeries` 和 `ModalResultPlots.ConfigureTracker`。横轴绑定已计算频率行首末值，新增纯查看操作 `ResetCmifZoomCommand` 和全段不可绘制说明，不修改 SVD、指纹、格式或导出。说明见 `docs/user-guide/cmif.md`。
+
+`CmifReadoutWorkflowTests` 新增 6 项回归：修改前 2 项真实频点断言、4 项空／部分零频段断言失败；独立核对矩阵 Frobenius 范数与奇异值平方和及 CSV，覆盖保存重开、待重算和忙碌状态下重置、清除结果。完整检查 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07915 -p:UseSharedCompilation=false`。离屏入口 `OfflineValidation --cmif`、`--single-frf`、`--common-current`、`--user-manual`；CMIF 在真实面板展开后检查宽窄布局、每条曲线的读数及空图说明。证据见 `docs/algorithms/evidence/cmif-readouts-07915.json`。不使用真实设备、用户窗口、实测数据或剪贴板。
+
 0.79.14：单条与共同精修局部复核共用 `ModalResultPlots.RefinementReview`，统一 `ViewportLineSeries`、`ModalPlotAxis`、真实频点游标和曲线名称。残差仍是复数频响之差的幅值；零值保留对数绘图缺口，缺失噪声不补零，不改变计算与导出。
 
 `RefinementReviewPlotWorkflowTests` 新增 4 项回归，修改前均复现插值读数；覆盖单条／共同、有／无噪声依据、全部模态和响应，独立计算局部相对误差与残差／噪声 RMS，核对绘图逐点值、保存重开、CSV 与移除精修。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07914 -p:UseSharedCompilation=false`。界面入口 `OfflineValidation --single-refinement-ui`、`--shared-refinement-ui`、`--single-frf`、`--common-current`、`--user-manual`；局部复核在真实页面中展开，并检查宽窄布局下每条线的游标可见性。证据见 `docs/algorithms/evidence/refinement-readouts-07914.json`。全部使用隔离生成数据，不调用真实设备、用户窗口、实测文件或系统剪贴板。

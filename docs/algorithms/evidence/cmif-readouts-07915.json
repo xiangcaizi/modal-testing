@@ -1,0 +1,83 @@
+{
+  "status": "passed",
+  "version": "0.79.15",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1265,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2396,
+  "addedRegressionCases": 6,
+  "reproducedBeforeFix": {
+    "assertionFailures": 6,
+    "timeouts": 0,
+    "baselineCommit": "524e3c77d43a455f02ea34e932b758e4425f9c66",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07915.trx",
+    "sha256": "59071c70dbef01298fb5a45adc1115236192e133aeae1da2e715b8a481484673",
+    "problems": [
+      "Two CMIF tracker cases read interpolated points instead of stored bins",
+      "Four all-zero/partly-zero, single-reference/multiple-reference cases lost the calculated frequency range"
+    ]
+  },
+  "coverage": [
+    "Single-reference rectangular and multi-reference square complex matrices: sum of squared singular values equals squared Frobenius norm independently computed from real/imaginary components",
+    "CMIF CSV frequency, singular value and square agree with calculation at every frequency; zeros and undefined ratios retain their export meanings",
+    "Stored-bin tracker, physical units, frequency-axis precision and existing viewport clipping used for CMIF",
+    "Reset restores calculated frequency range without applying pending settings, works while busy, and does not replace the result",
+    "All-zero and partly-zero regions, save/reopen, unchanged CSV and clearing-result command state",
+    "Full solution includes existing calibration, H1, numerical-oracle, solver and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports",
+    "Real WPF CMIF panel at 1200 and 760 pixels: stored-bin unit trackers stay inside window; reset is bound; all-zero notice remains inside viewport"
+  ],
+  "validationNotes": [
+    "The first added test source used two unsupported setters; corrected the test setup before counting reproducible failures.",
+    "Initial screenshots revealed that a notice above the plot scrolled out of view. Moved the notice into the plot, hid meaningless empty vertical ticks, added bounds checks and reran UI/manual/full-suite validation.",
+    "Final validation-tool build completed with zero warnings and errors."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/cmif/20261212-112935/report.json",
+      "sha256": "35edaf4cf54e81960429ed41bcfec0c86e5daad29fa3e7ebbae5735fb91ca631",
+      "images": 17,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-112650/report.json",
+      "sha256": "1325d7558481edea5dc6173ed3cceee6d9c3d677f7f1bbc10a6c8d52c2578c45",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-112650/report.json",
+      "sha256": "a7a9de647711db0b570d0c6fb4e8f5fc716ad60ff8211eadc879b93ff5d3ceff",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 72,
+    "screenshots": 68,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      58
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "cmifCsvMatchesSavedResult": true,
+    "pdfSha256": "953857798c02bb2f3e42c41bfcbaeb4c0e492763899962818e1310d1fb59c525",
+    "zipSha256": "b79468584be001ed9fcb2e9c5bc4fd617e0bf813a6e21e6616f035f6f5086d4a"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, calibration, H1/CMIF fingerprint, project format or export numeric changes",
+    "This change covers CMIF display/navigation and related numerical checks; it is not a claim that every possible defect has been excluded"
+  ]
+}

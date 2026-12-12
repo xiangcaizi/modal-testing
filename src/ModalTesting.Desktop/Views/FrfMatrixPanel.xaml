@@ -10,7 +10,7 @@
    <CheckBox IsChecked="{Binding MatrixConditionsConfirmed}" IsEnabled="{Binding CanImport}" Margin="0,0,0,10">
     <TextBlock Text="已确认：结构状态、标定、相位与方向约定一致；每条频响来自单独激励或已正确分离的输入。" TextWrapping="Wrap" />
    </CheckBox>
-   <Expander Header="CMIF 辅助观察" Margin="0,10,0,0">
+   <Expander x:Name="CmifSection" Header="CMIF 辅助观察" Margin="0,10,0,0">
     <StackPanel Margin="8">
      <TextBlock Text="{Binding CmifInputError}" TextWrapping="Wrap" Foreground="#A52A2A" Margin="0,0,0,8" AutomationProperties.Name="CMIF 输入错误">
       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding CmifInputError}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
@@ -19,11 +19,17 @@
       <Button Content="计算 CMIF" Command="{Binding CalculateCmifCommand}" Margin="0,0,10,8" />
       <Button Content="导出 CMIF…" Command="{Binding ExportCmifCommand}" Margin="0,0,10,8" />
       <Button Content="清除 CMIF" Command="{Binding ClearCmifCommand}" Margin="0,0,0,8" />
+      <Button x:Name="CmifResetZoom" Content="重置缩放" Command="{Binding ResetCmifZoomCommand}" Margin="10,0,0,8" />
      </WrapPanel>
      <TextBlock x:Name="MatrixResultState" Text="{Binding CmifSettingsStatus}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,10" />
      <TextBlock Text="{Binding CmifSummary}" TextWrapping="Wrap" Margin="0,0,0,10" />
      <TextBlock Text="{Binding ProjectState, StringFormat=工程状态：{0}}" Margin="0,0,0,10" />
-     <oxy:PlotView x:Name="MatrixPlot" Model="{Binding CmifPlot}" Height="300" Visibility="{Binding HasCmif, Converter={StaticResource BoolVisibility}}" />
+     <Grid Visibility="{Binding HasCmif, Converter={StaticResource BoolVisibility}}">
+      <oxy:PlotView x:Name="MatrixPlot" Model="{Binding CmifPlot}" Height="300" />
+      <TextBlock x:Name="CmifPlotNotice" Text="{Binding CmifPlotNotice}" TextWrapping="Wrap" TextAlignment="Center" Margin="24" Padding="12" MaxWidth="440" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" Foreground="#805211" IsHitTestVisible="False">
+       <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding CmifPlotNotice}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+      </TextBlock>
+     </Grid>
     </StackPanel>
    </Expander>
   </StackPanel>

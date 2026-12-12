@@ -19,6 +19,7 @@ public sealed partial class MainWindowViewModel
     public DataView? MatrixPreview { get; private set; }
     public string MatrixInspection { get; private set; } = "请选择频响项。";
     public PlotModel? CmifPlot { get; private set; }
+    public string CmifPlotNotice { get; private set; } = "";
     private IReadOnlyList<string> CmifDraftChanges
     {
         get
@@ -52,11 +53,13 @@ public sealed partial class MainWindowViewModel
     public RelayCommand CalculateCmifCommand { get; private set; } = null!;
     public RelayCommand ExportCmifCommand { get; private set; } = null!;
     public RelayCommand ClearCmifCommand { get; private set; } = null!;
+    public RelayCommand ResetCmifZoomCommand { get; private set; } = null!;
     private void InitializeCmif()
     {
         CalculateCmifCommand = new(() => _ = CalculateCmifAsync(),() => !IsBusy && CmifInputError.Length == 0);
         ExportCmifCommand = new(() => { SelectedExportSource = ExportSources.Single(s => s.Kind == ExportSource.Cmif); SelectedTab = 6; },() => !IsBusy && HasCmif);
         ClearCmifCommand = new(() => { RestoreCmif(null); MarkProjectChanged(); },() => !IsBusy && HasCmif);
+        ResetCmifZoomCommand = new(() => { CmifPlot?.ResetAllAxes(); CmifPlot?.InvalidatePlot(false); }, () => HasCmif);
         RefreshMatrixPreview();
     }
     private void RefreshMatrixPreview()
@@ -96,22 +99,30 @@ public sealed partial class MainWindowViewModel
     }
     private void RestoreCmif(CmifResult? result)
     {
-        Cmif = result; CmifPlot = null;
+        Cmif = result; CmifPlot = null; CmifPlotNotice = "";
         if (result is not null)
         {
             var plot = new PlotModel { Title = "CMIF · 奇异值平方", TitleFontSize = 14, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
-            plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)" });
+            plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)",
+                Minimum = result.Input.Frequencies[0], Maximum = result.Input.Frequencies[^1] });
             plot.Axes.Add(new LogarithmicAxis { Position = AxisPosition.Left, Title = "σ² ((m/N)²)", StringFormat = "0.##E+0" });
             plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
             for (var j = 0; j < result.SingularValues[0].Count; j++)
             {
-                var series = new LineSeries { Title = "σ"+(j+1)+"²", TrackerFormatString = "{0}\n{2:G8} Hz\n{4:G6} (m/N)²" };
+                var series = new ViewportLineSeries { Title = "σ"+(j+1)+"²" };
+                ModalResultPlots.ConfigureTracker(series, "奇异值平方", "(m/N)²");
                 for (var k = 0; k < result.Input.Frequencies.Count; k++) { var s = result.SingularValues[k][j]; series.Points.Add(s > 0 && s*s > 0 ? new(result.Input.Frequencies[k],s*s) : DataPoint.Undefined); }
                 plot.Series.Add(series);
             }
             CmifPlot = plot;
+            if (!plot.Series.Cast<LineSeries>().Any(s => s.Points.Any(p => double.IsFinite(p.Y) && p.Y > 0)))
+            {
+                CmifPlotNotice = "当前计算频段没有可在对数轴显示的正值。请核对输入频响；零值仍保留在 CMIF 导出数据中。";
+                plot.Axes[1].IsAxisVisible = false;
+            }
         }
-        foreach (var n in new[] {nameof(Cmif),nameof(HasCmif),nameof(MatrixSectionExpanded),nameof(CmifPlot),nameof(CmifSummary)}) Changed(n);
+        foreach (var n in new[] {nameof(Cmif),nameof(HasCmif),nameof(MatrixSectionExpanded),nameof(CmifPlot),nameof(CmifSummary),nameof(CmifPlotNotice)}) Changed(n);
+        ResetCmifZoomCommand?.Refresh();
         RefreshExportState(); RefreshMatrixPreview();
     }
     private void InvalidateCmifIfChanged()
