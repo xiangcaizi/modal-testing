@@ -443,7 +443,8 @@ public sealed partial class MainWindowViewModel
     private static PlotModel TimeSignalPlot(IEnumerable<SignalTimePoint> points, string title, string unit)
     {
         var plot = NewSignalPlot(title, "记录时间 (s)", $"幅值 ({unit})");
-        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2, CanTrackerInterpolatePoints = false, TrackerFormatString = "时间 {2:G9} s\n幅值 {4:G9} " + unit };
+        var line = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.2 };
+        SignalTimePlots.ConfigureTracker(line, unit);
         line.Points.AddRange(points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line); return plot;
     }
     private PlotModel LiveSignalPlot(SignalCaptureProgress progress)

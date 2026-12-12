@@ -193,9 +193,9 @@ public sealed partial class MainWindowViewModel
             for (var i = 0; i < channels.Length; i++)
             {
                 var line = new LineSeries { Title = reader.Header.Channels[channels[i]].Name, Color = SignalChannelColor(channels[i]),
-                    LineStyle = channels[i] % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2, CanTrackerInterpolatePoints = false,
-                    MarkerType = waves[i].IsRaw && waves[i].SampleCount <= 128 ? MarkerType.Circle : MarkerType.None, MarkerSize = 2,
-                    TrackerFormatString = "{0}\n时间 {2:G12} s\n幅值 {4:G12} " + unit };
+                    LineStyle = channels[i] % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2,
+                    MarkerType = waves[i].IsRaw && waves[i].SampleCount <= 128 ? MarkerType.Circle : MarkerType.None, MarkerSize = 2 };
+                SignalTimePlots.ConfigureTracker(line, unit);
                 line.Points.AddRange(waves[i].Points.Select(p => new DataPoint(p.Seconds, p.Value))); plot.Series.Add(line);
             }
             plot.Title = waves[0].IsRaw ? "可见区间 · 原始样本逐点显示" : "可见区间 · 均匀时间分区极值概览";

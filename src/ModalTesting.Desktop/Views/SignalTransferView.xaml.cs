@@ -143,6 +143,7 @@ public partial class SignalTransferView : UserControl
     private void RejectImpact_Click(object sender, RoutedEventArgs e) => Editor?.DecideImpact(false);
     private async void PreviewImpact_Click(object sender, RoutedEventArgs e)
     { if (Editor is { } editor && await editor.Owner.PreviewSignalImpactAsync(editor) && ReferenceEquals(Editor, editor)) editor.ImpactTabIndex = 2; }
+    private void ResetImpactZoom_Click(object sender, RoutedEventArgs e) => Editor?.ResetImpactZoom();
     private void PlotViewChanged(object sender, System.Windows.Input.MouseEventArgs e)
     { var editor = Editor; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => editor?.NotifyPlotViewChanged())); }
     private void Cancel_Click(object sender, RoutedEventArgs e) => Editor?.Owner.StopSignalOperation();

@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "version": "0.79.9",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1212,
+    "Numerics": 386,
+    "Storage": 408
+  },
+  "totalTests": 2335,
+  "addedRegressionCases": 8,
+  "reproducedBeforeFix": [
+    "Four 1024/8192-point positive/negative response cases: impact tracker invented a 20 N value between stored 0 N and 40 N samples",
+    "Four draft/archived and idle/busy cases: impact waveform had no reset-zoom button"
+  ],
+  "coverage": [
+    "Stored sample positions and calibrated amplitude agree with raw data; relative trigger time is distinct from record time",
+    "Known positive/negative transfer gains remain 2 and -0.6 after pretrigger mean subtraction despite a response offset",
+    "Original-point and min/max-envelope previews retain correct extrema and units; raw offset remains in preview",
+    "Reset restores time and both amplitude axes without rereading, changing review decisions or recomputing H1",
+    "Saved/reopened draft and archived results retain raw hashes and identical H1 CSV; waveform remains explicitly read on demand",
+    "Actual WPF readout and reset controls remain visible at 1200/760 widths for both responses and draft/archived sources",
+    "Single/common original and available refinements: switching, removal, save/reopen, current tables and export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/impact-readout-0799/20261212-090157-889/report.json",
+      "sha256": "acbc4159b30c48461c22075ed248c12db50db3c5d3a6b770357b3756e60eac35",
+      "images": 16,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-090157/report.json",
+      "sha256": "b71cf9cd37fa29941ab9a2d6f4c74e14890bd56ea828d29b703e379f70399503",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-090157/report.json",
+      "sha256": "d9252495c098320bc035c4ffb06b75b169187934b6c1d2b60cdacb836cae67af",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 67,
+    "screenshots": 63,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      17,
+      18
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "a6ccfaa451d542ee43ea49baf99b686a4cc52345e7c72ef4e270a968e66bba34",
+    "zipSha256": "5be14f983609c05fa04ab272d060d1e07a39b781ce7727b30e29384466818715"
+  },
+  "limitations": [
+    "No live hardware, user windows, measurement files or system clipboard were used",
+    "Changes affect plot readout and view reset; no H1 or modal solver formulas, quality thresholds, source fingerprints, project format or CSV data were changed",
+    "Long impact previews retain interval extrema; tracker reads retained points and does not claim that every original sample is drawn"
+  ]
+}

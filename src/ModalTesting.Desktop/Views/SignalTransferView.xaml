@@ -47,7 +47,7 @@
      <TabItem Header="所选波形" Style="{StaticResource WorkspaceTabItem}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <StackPanel>
        <TextBlock x:Name="ImpactWaveformContextText" Text="{Binding ImpactWaveformContext}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8"/>
-       <WrapPanel Margin="0,0,0,8"><TextBlock Text="响应通道" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Width="160" ItemsSource="{Binding ImpactResponseChoices}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ImpactResponseIndex}" IsEnabled="{Binding CanInspectImpacts}" AutomationProperties.Name="敲击波形响应通道"/><Button x:Name="ReadImpactWaveform" Content="读取波形" Click="PreviewImpact_Click" IsEnabled="{Binding CanPreviewImpact}" Margin="8,0,0,0"/></WrapPanel>
+       <WrapPanel Margin="0,0,0,8"><TextBlock Text="响应通道" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Width="160" ItemsSource="{Binding ImpactResponseChoices}" DisplayMemberPath="Label" SelectedValuePath="Index" SelectedValue="{Binding ImpactResponseIndex}" IsEnabled="{Binding CanInspectImpacts}" AutomationProperties.Name="敲击波形响应通道"/><Button x:Name="ReadImpactWaveform" Content="读取波形" Click="PreviewImpact_Click" IsEnabled="{Binding CanPreviewImpact}" Margin="8,0,0,0"/><Button x:Name="ResetImpactZoom" Content="重置缩放" Click="ResetImpactZoom_Click" IsEnabled="{Binding HasImpactWaveform}" ToolTip="恢复本次敲击的完整片段及力、响应纵轴；不重新读取或计算。" Margin="8,0,0,0"/></WrapPanel>
       </StackPanel>
       <oxy:PlotView x:Name="ImpactWaveformPlot" Grid.Row="1" Model="{Binding ImpactPlot}"/>
       <Border x:Name="ImpactWaveformPlaceholder" Grid.Row="1" Background="{StaticResource SurfaceBrush}" Padding="16">

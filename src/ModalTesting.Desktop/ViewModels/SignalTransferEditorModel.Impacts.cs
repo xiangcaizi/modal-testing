@@ -52,6 +52,11 @@ public sealed partial class SignalTransferEditorModel
         (IsSaved ? "\n当前显示已保存的复核快照。" : "");
     public PlotModel? ImpactPlot { get; private set; }
     public bool HasImpactWaveform => ImpactPlot is not null;
+    public void ResetImpactZoom()
+    {
+        if (ImpactPlot is not { } plot) return;
+        plot.ResetAllAxes(); plot.InvalidatePlot(false);
+    }
     public string ImpactWaveformContext => SelectedImpact is null ? "尚未选择敲击" :
         ImpactRows[impactIndex].Label + (ImpactReview is { } review && impactResponseIndex < review.Responses.Count
             ? " · 响应：" + Label(review.Responses[impactResponseIndex]) : "");
@@ -107,7 +112,7 @@ public sealed partial class SignalTransferEditorModel
     public void PublishImpactWaveform(double[][] raw, IReadOnlyList<int> channels)
     {
         var plot = new PlotModel { Title = "敲击波形 · 相对触发时间", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 11, Background = OxyColors.White };
-        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "时间 (s)" });
+        plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "相对触发时间 (s)" });
         plot.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "力 (N)", Key = "force", ClipTitle = false });
         plot.Axes.Add(new LinearAxis { Position = AxisPosition.Right, Title = "响应 (m/s²)", Key = "response", ClipTitle = false });
         plot.Legends.Add(new OxyPlot.Legends.Legend { LegendPosition = OxyPlot.Legends.LegendPosition.TopRight });
@@ -117,6 +122,7 @@ public sealed partial class SignalTransferEditorModel
             var calibration = Options.Calibrations!.ForChannel(channels[c]);
             if (calibration.Kind == SignalSensorKind.Acceleration) calibration = calibration with { OutputUnit = SignalOutputUnit.MetresPerSecondSquared };
             var scale = calibration.ScalePerVolt(); var series = new LineSeries { Title = Header.Channels[channels[c]].Name, YAxisKey = c == 0 ? "force" : "response", Color = c == 0 ? OxyColor.Parse("#2458A6") : OxyColor.Parse("#28755B") };
+            SignalTimePlots.ConfigureTracker(series, c == 0 ? "N" : "m/s²", relativeToTrigger: true);
             var stride = Math.Max(1, raw[c].Length / 1000);
             for (var start = 0; start < raw[c].Length; start += stride)
             {

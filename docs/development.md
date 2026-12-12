@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.9 的 `SignalTimePlots.ConfigureTracker` 共用于后处理概览、可见区间波形和敲击预览；游标只读取保留的真实样本，明确记录时间或相对触发时间及单位。`ResetImpactZoom` 仅恢复当前波形的时间和双纵轴，不重新读取、计算、保存或改变复核。按钮绑定已有 `HasImpactWaveform`，在已归档和忙碌状态下仍可调整已有图的视野。
+
+`ImpactWaveformReadoutWorkflowTests` 先复现 4 种插值读数和 4 种缺少重置入口，再覆盖 1024/8192 点、正负增益、响应偏置、单位换算、完整极值、草稿/归档、忙碌、保存重开、CSV 与原始哈希。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0799 -p:UseSharedCompilation=false`；界面入口 `OfflineValidation --impact-readout`、`--single-frf`、`--common-current`、`--user-manual`。仅隔离生成数据，无真实设备、用户窗口、实测文件或系统剪贴板；证据见 `docs/algorithms/evidence/impact-readout-0799.json`。
+
 0.79.8 将 H1 频段统计集中到 `SignalTransferBandStatistics`，`SignalTransferSpectrum.StatisticsForBand` 返回实际频点数量、缺口、可用相干数、最小值与中位数。偶数有效点取中间两值均值；缺失排除而有效零值保留。详情与 `AnalysisReport` 共用统计，报告明确标作“归档 H1 频段统计”，不冒充后续拟合频段；未增加源数据序列化字段、改变 H1 指纹或求解参数。
 
 `ReportFigures.ChartModel` 保留原图构建行为，并对全部不可用的曲线按实际频率数组设置横轴，避免默认 0～100 Hz；相干空图增加不可用说明。回归先复现偶数中位数偏大和报告 0～512 Hz 被误画成 0～100 Hz。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0798 -p:UseSharedCompilation=false`；界面验证 `OfflineValidation --h1-band-statistics`、`--single-frf`、`--common-current`、`--user-manual`。覆盖敲击/连续 Welch、有效零/缺失/奇偶/空区间、保存重开、原始与位移/力报告及不变 CSV；所有验证均用隔离生成数据，不调用设备、实测文件或系统剪贴板。证据见 `docs/algorithms/evidence/h1-band-statistics-0798.json`。
