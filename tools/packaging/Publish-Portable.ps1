@@ -119,6 +119,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.47.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.78.48.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.0.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.1.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/local-fit-draft-0791.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/initial-identification-0790.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-plot-navigation-20261211.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-peak-navigation-20261211.json') -Destination $evidencePath

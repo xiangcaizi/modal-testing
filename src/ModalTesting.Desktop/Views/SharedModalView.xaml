@@ -73,6 +73,7 @@
      </TextBlock>
     </StackPanel>
     <StackPanel Visibility="{Binding UseSharedLocal, Converter={StaticResource BoolVisibility}}">
+     <local:FitDraftNotice x:Name="LocalFitPendingNotice" Message="{Binding SharedLocalFitNotice}" RestoreCommand="{Binding RestoreSharedLocalSettingsCommand}"/>
      <StackPanel Visibility="{Binding ShowCommonIdentification, Converter={StaticResource BoolVisibility}}">
      <WrapPanel>
       <Button Content="共同拟合" Command="{Binding FitSharedCommand}" Padding="18,8" Margin="0,0,10,10" />

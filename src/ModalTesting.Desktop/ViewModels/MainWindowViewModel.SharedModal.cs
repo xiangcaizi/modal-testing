@@ -170,6 +170,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshSharedCommands()
     {
         if (!sharedInitialized) return;
+        RefreshLocalFitDraftState();
         Changed(nameof(CanFitShared)); Changed(nameof(SharedSelectionSummary));
         FitSharedCommand.Refresh(); ClearSharedCommand.Refresh(); ExportSharedCommand.Refresh(); ExportSharedShapesCommand.Refresh(); SelectAllSharedCommand.Refresh(); RefreshSharedAdvancedCommands(); RefreshMatrixPreview();
     }

@@ -37,6 +37,7 @@ public sealed partial class MainWindowViewModel
 
     private void RefreshSharedLocalInput()
     {
+        RefreshLocalFitDraftState();
         // Local H1 conversion is only needed while this method is being edited.
         if (!sharedInitialized || !UseSharedLocal) return;
         try { _ = CreateSharedLocalInput(measurements); SharedLocalInputError = ""; }

@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.79.1：`LocalFitDraft` 为单模态、多模态联合及局部共同拟合比较已算输入与草稿，`FitDraftNotice` 共用提示和恢复入口。恢复只改输入，不重载结果、联动图或模态焦点，不代替测量条件确认。范围编辑器将等同默认的设置归一为空覆盖项，避免禁用自动推荐；模态数变化保留原范围并明确恢复步骤。`LocalFitDraftWorkflowTests` 覆盖两类 FRF 来源、默认语义、通知、恢复、保存重开和 CSV 一致。`--initial-identification` 增加三个局部入口的宽窄窗口与实际恢复按钮验证；`--user-manual` 生成 61 页、57 张截图。
+
 0.79.0：`LocalModalSearchSettings` 统一局部三入口逐阶范围；`ModalDampingRange` 与稳定变化容差分离；`PoleAssignment` 进行全局一对一分配。`InitialIdentificationRangeTests` 覆盖高/低阻尼、三种局部拟合、四种扫描、近邻分配及矩阵 v2 兼容；`InitialIdentificationWorkflowTests` 覆盖校验、草稿恢复、保存重开、v42 拒绝新设置和 CSV 一致性。`OfflineValidation --initial-identification` 检查三种扫描入口和 1/2/4 阶范围编辑器、宽窄窗口、实际输入框与计算禁用。`--user-manual` 重新生成 60 页手册的实际截图与六个可搬移工程。全程使用生成数据，不操作实机或用户文件。
 
 0.78.48 的 `SignalAnalysisView.RevealSignalPlot` 共用于峰值和削顶定位，等待目标页布局后滚动到实际图表，并在页面、布局或结果已切换时放弃过期滚动。`LocateSignalOverloadAsync` 同时重置纵轴以显示异常点。`SignalPlotNavigationWorkflowTests` 复现窄窗口旧滚动位置和纵轴缩放遮挡，检查宽窄页面、已有结果与 B 游标保留、保存重开及 CSV／原始文件一致。`OfflineValidation --signal-plot-navigation` 在实际主窗口点击按钮，直接断言目标位于视口内再截图，不由截图助手滚动目标；使用生成记录和隔离窗口，不访问实机、实测文件或系统剪贴板。

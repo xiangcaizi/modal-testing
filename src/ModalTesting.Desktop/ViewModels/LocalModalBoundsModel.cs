@@ -17,8 +17,17 @@ public sealed class LocalModalBoundsModel : INotifyPropertyChanged
     public IReadOnlyList<RealModalBoundRow> Rows { get; private set; } = [];
     public bool CanApply => Error.Length == 0;
     public string Error { get { try { Read(); return ""; } catch (ArgumentException e) { return e.Message; } } }
+    public LocalModalSearchSettings? ReadOverride()
+    {
+        var result = Read();
+        return Equivalent(result, LocalModalSearchSettings.Default(low, high, seeds)) ? null : result;
+    }
+    internal static bool Equivalent(LocalModalSearchSettings left, LocalModalSearchSettings right) =>
+        left.Bounds.SequenceEqual(right.Bounds);
     public LocalModalSearchSettings Read()
     {
+        if (Rows.Count != (seeds?.Count ?? 1))
+            throw new ArgumentException($"模态数已改为 {seeds?.Count ?? 1} 阶，当前范围仍为 {Rows.Count} 阶。请点击“恢复默认范围”，再逐阶调整。");
         var result = new LocalModalSearchSettings(Rows.Select(r => r.Read()).ToArray());
         result.Validate(low, high, seeds); return result.Snapshot();
     }

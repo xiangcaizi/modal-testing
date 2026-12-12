@@ -17,7 +17,7 @@ internal static partial class Program
     private static async Task ValidateInitialIdentification()
     {
         static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        var output=Path.GetFullPath("artifacts/validation/initial-identification-0790");Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0791");Directory.CreateDirectory(output);
         var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
         var hardware=new UnifiedNoHardware();var images=new List<string>();
@@ -57,6 +57,38 @@ internal static partial class Program
                     high.SetCurrentValue(TextBox.TextProperty,"40");high.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
                     Require(model.CanApply && ((Button)dialog.FindName("ApplyBounds")).IsEnabled,"Corrected local bounds remain disabled");
                 } finally {dialog.DataContext=null;dialog.Close();}
+            }
+            for (var kind=0; kind<3; kind++)
+            {
+                var common=kind==2;var items=SharedModalFixture.Create(modes:kind==0?1:2);
+                var file=Path.Combine(output,$"local-pending-{kind}.mtproj");
+                await new ProjectStore().SaveFileAsync(file,new(items,items[0].Definition.Id,
+                    sharedModal:common?SharedModalFixture.Exact(items):null));
+                var vm=new MainWindowViewModel(hardware);var window=new MainWindow(vm);PrepareOffscreen(window);
+                try
+                {
+                    Require(await vm.OpenProjectAsync(file),vm.ErrorMessage);window.Show();
+                    if(common){vm.SelectedTab=7;vm.CommonWorkflowStep=2;vm.SharedSeeds="invalid";}
+                    else
+                    {
+                        vm.AnalysisMethod=vm.AnalysisMethods[kind];vm.AnalysisMinimum="95";vm.AnalysisMaximum=kind==0?"145":"205";vm.AnalysisSeeds="120,175";
+                        await vm.RunAnalysisAsync();Require(!vm.HasError,vm.ErrorMessage);vm.SelectedTab=2;vm.AnalysisMinimum="invalid";
+                    }
+                    await Idle();
+                    var notice=Descendants(window).OfType<FitDraftNotice>().Single(n=>n.IsVisible);
+                    var restore=(Button)notice.FindName("RestoreSettings");Require(restore.IsEnabled,"Recovery disabled");
+                    foreach(var width in new[]{1200,760})
+                    {
+                        window.Width=width;window.Height=width==760?600:820;await Idle();notice.BringIntoView();await Idle();
+                        var r=restore.TransformToAncestor(window).TransformBounds(new Rect(restore.RenderSize));
+                        Require(r.Left>=0&&r.Right<=window.ActualWidth&&r.Top>=0&&r.Bottom<=window.ActualHeight,"Recovery button clipped");
+                        var shot=Path.Combine(output,$"pending-{kind}-{width}.png");await RenderVersionWindow(window,shot,width,(int)window.Height);images.Add(shot);
+                    }
+                    ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(restore)
+                        .GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!).Invoke();await Idle();
+                    Require(!notice.IsVisible&&!(common?vm.SharedLocalFitPending:vm.LocalFitPending),"Recovery notice remains visible");
+                }
+                finally{window.DataContext=null;vm.DisposeSignals();window.Close();}
             }
             Require(errors.Messages.Count==0 && hardware.Calls==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new{Status="passed",HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Images=images},new JsonSerializerOptions{WriteIndented=true}));

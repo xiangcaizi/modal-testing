@@ -1,0 +1,65 @@
+{
+  "status": "passed",
+  "version": "0.79.1",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1166,
+    "Numerics": 371,
+    "Storage": 406
+  },
+  "totalTests": 2266,
+  "addedRegressionCases": 9,
+  "coverage": [
+    "single and joint fit; imported FRF and impact H1",
+    "common local fit; imported FRF and impact H1",
+    "unchanged computed results and CSV during input editing and recovery",
+    "save/reopen restores applied inputs",
+    "restore never reasserts measurement conditions",
+    "dialog default normalization preserves automatic recommendation",
+    "mode count changes preserve custom values until explicit reset",
+    "advanced original/complex/real result views, switching, removal and linked plots"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/initial-identification-0791/report.json",
+      "sha256": "09cf149e56c79509854b61492876802d3241c41b59d7c480970d421e512b2e27",
+      "screenshots": 18,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-050450/report.json",
+      "sha256": "2509f59513c96ad19a29b126492628999ef6b9e2acc6668ce659591618acea68",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-050450/report.json",
+      "sha256": "211784e47d4b526df7a3e07e3c5143d063b4b66bb24cd49a8bb8597efca95e98",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 61,
+    "screenshots": 57,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      22,
+      24
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed"
+  },
+  "limitations": [
+    "No live hardware or user measurement files were used",
+    "Uncomputed initial fit edits remain session-only; save and export use computed results",
+    "Numerical solvers and physical normalization semantics are unchanged"
+  ]
+}

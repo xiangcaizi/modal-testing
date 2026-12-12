@@ -6,7 +6,8 @@ public sealed partial class MainWindowViewModel
 {
     private LocalModalSearchSettings? sharedLocalSearch;
     public bool IsLocalAnalysis => !IsAdvancedAnalysis;
-    public string LocalBoundsSummary => CurrentAnalysisDraft.SearchSettings is null ? "默认范围 · 可逐阶调整" : "已自定义范围";
+    public string LocalBoundsSummary => CurrentAnalysisDraft.SearchSettings is null ? "默认范围 · 可逐阶调整" :
+        IsJointAnalysis ? "已自定义范围；请使用初值拟合。恢复默认范围后可自动推荐。" : "已自定义范围";
     public string SharedLocalBoundsSummary => sharedLocalSearch is null ? "默认范围 · 可逐阶调整" : "已自定义范围";
     public string LocalAnalysisInputError { get; private set; } = "";
     public bool CanAutoAnalysis => !IsBusy && IsJointAnalysis && HasAnalysisInput && CurrentAnalysisDraft.SearchSettings is null && LocalInputError(automatic: true).Length == 0;
@@ -44,6 +45,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshLocalInitialInput()
     {
         LocalAnalysisInputError = LocalInputError();
+        RefreshLocalFitDraftState();
         foreach (var n in new[] { nameof(IsLocalAnalysis), nameof(LocalAnalysisInputError), nameof(CanAutoAnalysis), nameof(LocalBoundsSummary), nameof(SharedLocalBoundsSummary) }) Changed(n);
     }
     public LocalModalBoundsModel? CreateLocalBoundsEditor(bool common)
@@ -65,8 +67,8 @@ public sealed partial class MainWindowViewModel
     public void ApplyLocalBounds(LocalModalBoundsModel editor, bool common)
     {
         if (IsBusy) return;
-        if (common) { sharedLocalSearch = editor.Read(); RefreshSharedLocalInput(); Changed(nameof(SharedLocalBoundsSummary)); }
-        else { CurrentAnalysisDraft.SearchSettings = editor.Read(); RefreshAnalysisCommands(); }
+        if (common) { sharedLocalSearch = editor.ReadOverride(); RefreshSharedLocalInput(); Changed(nameof(SharedLocalBoundsSummary)); }
+        else { CurrentAnalysisDraft.SearchSettings = editor.ReadOverride(); RefreshAnalysisCommands(); }
     }
     public void ResetLocalBounds(bool common)
     {
