@@ -117,12 +117,13 @@ public sealed partial class MainWindowViewModel
             var fit = new AdvancedModalResult(result.Input.Channels[i].Response, result.Input.Options, result.Scan.Orders, estimate.Residues, estimate.UpperResidual, estimate.LowerResidual);
             var residue = estimate.Residues.Single(r => r.PoleKey == row.Pole.Key); var r = new Complex(residue.Real, residue.Imaginary);
             var plot = new PlotModel { Title = $"{channel.Name} · 阶次 {row.Pole.Order} · {row.Pole.FrequencyHz:G6} Hz 候选", TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", Background = OxyColors.White };
-            plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = evidence.MinimumHz, Maximum = evidence.MaximumHz });
+            plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = evidence.MinimumHz, Maximum = evidence.MaximumHz });
             plot.Axes.Add(new LogarithmicAxis { Position = AxisPosition.Left, Title = "幅值 (m/N，对数)", StringFormat = "G3" });
             plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 11 });
             void Add(string title, string color, Func<int, double?> value, LineStyle style = LineStyle.Solid)
             {
-                var series = new LineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style };
+                var series = new ViewportLineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style };
+                ModalResultPlots.ConfigureTracker(series, "幅值");
                 for (var k = 0; k < fit.Band.Count; k++)
                     if (fit.Band[k].FrequencyHz >= evidence.MinimumHz && fit.Band[k].FrequencyHz <= evidence.MaximumHz)
                     { var y = value(k); series.Points.Add(y is > 0 && double.IsFinite(y.Value) ? new(fit.Band[k].FrequencyHz, y.Value) : DataPoint.Undefined); }

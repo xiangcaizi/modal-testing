@@ -192,7 +192,7 @@ public sealed partial class MainWindowViewModel
             plot.Series.Clear();
             for (var i = 0; i < channels.Length; i++)
             {
-                var line = new LineSeries { Title = reader.Header.Channels[channels[i]].Name, Color = SignalChannelColor(channels[i]),
+                var line = new ViewportLineSeries { Title = reader.Header.Channels[channels[i]].Name, Color = SignalChannelColor(channels[i]),
                     LineStyle = channels[i] % 2 == 0 ? LineStyle.Solid : LineStyle.Dash, StrokeThickness = 1.2,
                     MarkerType = waves[i].IsRaw && waves[i].SampleCount <= 128 ? MarkerType.Circle : MarkerType.None, MarkerSize = 2 };
                 SignalTimePlots.ConfigureTracker(line, unit);

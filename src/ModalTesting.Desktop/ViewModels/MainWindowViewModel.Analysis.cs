@@ -368,7 +368,7 @@ public sealed partial class MainWindowViewModel
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
         model.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Left, Title = phase ? "相位 (°)" : $"{AnalysisCurve.Label} ({unit})",
             MajorGridlineStyle = LineStyle.Solid, MajorGridlineColor = OxyColor.Parse("#EDF1F7") });
-        var line = new LineSeries { Title = "输入", Color = OxyColor.Parse("#2458A6"), LineStyle = LineStyle.Solid, StrokeThickness = 1.7 };
+        var line = new ViewportLineSeries { Title = "输入", Color = OxyColor.Parse("#2458A6"), LineStyle = LineStyle.Solid, StrokeThickness = 1.7 };
         ModalResultPlots.ConfigureTracker(line, AnalysisCurve.Label, unit);
         foreach (var row in input)
         {

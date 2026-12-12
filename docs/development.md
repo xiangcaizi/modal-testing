@@ -1,5 +1,11 @@
 # 开发环境与工作方式
 
+0.79.13：`SignalInspection` 可见区间刷新和 `AnalysisInputPlot` 复用 `ViewportLineSeries`，修复刷新后退回旧绘制方式的问题。单条／共同候选局部曲线、单条残差／噪声及同链副本使用 `ModalResultPlots.ConfigureTracker`；副本保留线宽、游标格式与真实频点策略，线性轴复用 `ModalPlotAxis`。对数轴、判据、计算、源点和导出语义保持不变。
+
+`DiagnosticPlotReadoutWorkflowTests` 新增 8 项回归，检查深度缩放的实际像素、真实频点、单位、刻度、保存重开和 CSV 一致。修改前 7 项直接复现断言失败，另 1 项超时；修复后 8 项通过。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07913 -p:UseSharedCompilation=false`；界面检查 `OfflineValidation --diagnostic-readouts`、`--single-candidates-ui`、`--shared-candidate-review-ui`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/diagnostic-readouts-07913.json`。仅使用隔离生成数据、离屏窗口和硬件替身，不操作用户窗口、实测文件、设备或系统剪贴板。
+
+`SingleCandidateUiValidation` 同步适配现有的极点命中重载和模板复选框；仍实际命中稳定图、编辑表格并验证勾选与保存。该脚本此前在反射查找和直接类型转换处中断，不是用户界面的闪退。
+
 0.79.12：H1／相干、信号时域与频谱、敲击预览的线性坐标复用 `ModalPlotAxis`；保留信号统计图原有至少 5 位有效数字。`ViewportLineSeries` 仅裁剪绘制坐标，避免 WPF 在深度放大后漏画大坐标路径，同步覆盖 `ModalResultPlots` 的单条／共同结果图；不改源点、缺口、游标、数据、指纹、选择范围和导出。`SignalAxisPrecisionWorkflowTests` 新增 13 项回归，其中 11 项修改前复现；`ViewportRenderingWorkflowTests` 另加 10 项像素与几何检查。既有图线断言允许 `LineSeries` 派生类，点数与数值断言保留。完整验证：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07912 -p:UseSharedCompilation=false`；界面运行 `OfflineValidation --signal-axis-precision`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/signal-axis-07912.json`。全部使用隔离生成数据，不操作用户窗口、硬件或剪贴板。
 
 0.79.11：`SignalQuality.TriggersH1RangeScreen` 共用于质量统计、连续 H1、实时／记录敲击复核，保留原有 0.999 比较。质量结果另存筛查计数和首末位置，原 `OverloadCount` 仍表示达到 100%。CSV 仅追加四行筛查元数据，工程格式、H1 指纹及旧字段语义不变。定位使用首个筛查点，兼容没有新统计的旧内存结果。

@@ -125,7 +125,7 @@ public sealed partial class UnifiedAnalysisWorkflowTests : IDisposable
         var vm = await Open(AnalyticSpectrum.CreateProject(gap: 121, secondMode: true));
         Assert.Null(vm.AnalysisInputRows.Single(p => p.FrequencyHz == 121).Value);
         vm.AnalysisMinimum = "100"; vm.AnalysisMaximum = "180"; Assert.True(vm.PreviewAnalysisRange());
-        var preview = Assert.IsType<LineSeries>(vm.AnalysisInputPlot!.Series[0]);
+        var preview = Assert.IsAssignableFrom<LineSeries>(vm.AnalysisInputPlot!.Series[0]);
         Assert.True(double.IsNaN(preview.Points.Single(p => p.X == 121).Y));
         foreach (var method in vm.AnalysisMethods.Where(m => m.Kind != AnalysisFitKind.Advanced))
         {

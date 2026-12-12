@@ -87,12 +87,16 @@ public sealed partial class MainWindowViewModel
         var copy = new PlotModel { Title = source.Title, TitleFontSize = 13, DefaultFont = source.DefaultFont, Background = OxyColors.White };
         foreach (var axis in source.Axes)
         {
-            Axis a = axis is LogarithmicAxis ? new LogarithmicAxis() : new LinearAxis();
+            Axis a = axis is LogarithmicAxis ? new LogarithmicAxis() : new ModalPlotAxis();
             a.Position = axis.Position; a.Title = axis.Title; a.Minimum = axis.Minimum; a.Maximum = axis.Maximum; a.StringFormat = axis.StringFormat; copy.Axes.Add(a);
         }
         copy.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 10 });
         foreach (var line in source.Series.OfType<LineSeries>())
-        { var clone = new LineSeries { Title = line.Title, Color = line.Color, LineStyle = line.LineStyle }; clone.Points.AddRange(line.Points); copy.Series.Add(clone); }
+        {
+            var clone = new ViewportLineSeries { Title = line.Title, Color = line.Color, LineStyle = line.LineStyle,
+                StrokeThickness = line.StrokeThickness, CanTrackerInterpolatePoints = line.CanTrackerInterpolatePoints, TrackerFormatString = line.TrackerFormatString };
+            clone.Points.AddRange(line.Points); copy.Series.Add(clone);
+        }
         return copy;
     }
 }

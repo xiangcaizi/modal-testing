@@ -124,6 +124,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.3.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.4.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.11.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.13.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/diagnostic-readouts-07913.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.12.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/signal-axis-07912.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/range-margin-07911.json') -Destination $evidencePath

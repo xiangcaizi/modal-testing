@@ -74,15 +74,16 @@ public sealed partial class MainWindowViewModel
                 PlotModel Plot(string title, bool logarithmic, string unit)
                 {
                     var plot = new PlotModel { Title = title, TitleFontSize = 13, DefaultFont = "Microsoft YaHei UI", DefaultFontSize = 12, Background = OxyColors.White };
-                    plot.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = e.MinimumHz, Maximum = e.MaximumHz });
-                    Axis axis = logarithmic ? new LogarithmicAxis() : new LinearAxis();
+                    plot.Axes.Add(new ModalPlotAxis { Position = AxisPosition.Bottom, Title = "频率 (Hz)", Minimum = e.MinimumHz, Maximum = e.MaximumHz });
+                    Axis axis = logarithmic ? new LogarithmicAxis() : new ModalPlotAxis();
                     axis.Position = AxisPosition.Left; axis.Title = unit; axis.StringFormat = "G4"; plot.Axes.Add(axis);
                     plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopCenter, LegendPlacement = LegendPlacement.Outside, LegendOrientation = LegendOrientation.Horizontal, LegendFontSize = 10 });
                     return plot;
                 }
                 void Add(PlotModel plot, string title, string color, LineStyle style, Func<int, double?> value, bool positive)
                 {
-                    var line = new LineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style, StrokeThickness = 1.6 };
+                    var line = new ViewportLineSeries { Title = title, Color = OxyColor.Parse(color), LineStyle = style, StrokeThickness = 1.6 };
+                    ModalResultPlots.ConfigureTracker(line, positive ? "幅值" : CandidateCurve.Label);
                     for (var k = 0; k < scan.Band.Count; k++) if (scan.Band[k].FrequencyHz >= e.MinimumHz && scan.Band[k].FrequencyHz <= e.MaximumHz)
                     { var v = value(k); line.Points.Add(v is { } n && double.IsFinite(n) && (!positive || n > 0) ? new(scan.Band[k].FrequencyHz, n) : DataPoint.Undefined); }
                     plot.Series.Add(line);

@@ -44,6 +44,8 @@ internal static partial class Program
                 { await ValidateIdentificationFeedback(); app.Shutdown(0); return; }
                 if (args.Contains("--initial-identification"))
                 { await ValidateInitialIdentification(); app.Shutdown(0); return; }
+                if (args.Contains("--diagnostic-readouts"))
+                { await ValidateDiagnosticReadouts(); app.Shutdown(0); return; }
                 if (args.Contains("--user-manual"))
                 { await BuildUserManualAssets(); app.Shutdown(0); return; }
                 if (args.Contains("--modal-defaults-feedback"))

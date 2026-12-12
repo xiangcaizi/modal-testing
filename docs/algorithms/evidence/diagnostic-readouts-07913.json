@@ -1,0 +1,95 @@
+{
+  "status": "passed",
+  "version": "0.79.13",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1255,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2386,
+  "addedRegressionCases": 8,
+  "reproducedBeforeFix": {
+    "assertionFailures": 7,
+    "timeouts": 1,
+    "baselineCommit": "173b7b84336c07b9f29d49fa71cae7a03ab3d813",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07913.trx",
+    "sha256": "3d8abc4cc91f2fe9950bffa2038205da7e7d1fa8d1cfb337f55fea684a9cfb08",
+    "problems": [
+      "Candidate local and copied chain trackers returned interpolated points instead of stored bins",
+      "Input FRF and refreshed waveform paths disappeared under deep viewport zoom"
+    ]
+  },
+  "coverage": [
+    "Waveform refresh before/after analysis uses clipped renderer; raster pixels, raw bytes, points and analysis instance are checked",
+    "Input FRF phase preview retains visible curve under deep zoom",
+    "Single candidate magnitude, phase, real and imaginary plots, residual/noise plots and copied chain plots read stored frequency bins with physical units",
+    "Shared candidate response plots use the same tracker and linear-axis precision behavior",
+    "Candidate evidence and stability CSV remain unchanged across viewing, saving and reopening",
+    "Full solution includes existing numerical-oracle, calibration, H1, solver and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports"
+  ],
+  "validationNotes": [
+    "All eight new cases passed after fixing the rendering and readout paths. The pre-fix raw-waveform case timed out; it is not counted as an assertion reproduction.",
+    "The legacy single-candidate UI runner initially failed at ambiguous reflection and a direct checkbox cast. Updated it to select the existing overload and find the checkbox inside its template, then reran successfully.",
+    "The final manual annotation pass rejected a hidden navigation anchor. Switched to the visible candidate-details button text and rebuilt/verified the complete manual."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/diagnostic-readouts/20261212-104929-653/report.json",
+      "sha256": "2998a25b0647b264dc49f79b63512dcdf6cc3ac337cb10eef72feb20d05b6884",
+      "images": 26,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-104929/report.json",
+      "sha256": "1615d8cdacfaaa6877a0d2d1d12158222fb98c37992e4e176ecd21b3fc48ebc3",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-104929/report.json",
+      "sha256": "ba69560b5649225dae3cb5e5cbc1bb7d25f37492d0dba03a3e6daee819a1b639",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-candidates-ui/20261212-105259/report.json",
+      "sha256": "5cce42142cf854820a680883d7d3125edad62ac6bdd89177b8d32cb6f07669a7",
+      "images": 19,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/shared-candidate-review-ui/20261212-104949/report.json",
+      "sha256": "8259b5bd1604a32382e1045e9e3413332db432313b72f08e502549ba3efac7da",
+      "images": 8,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 70,
+    "screenshots": 66,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      36
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "230daf7e5ed17ecf49a2b88a418c2b328d541d3d733d0c1be1d8a50f4563f7e1",
+    "zipSha256": "8d32f146b3d5056dbf288a4b69f682daa7cf2e0265adc30694c29606f4317a16"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, calibration, H1 numeric/fingerprint, project format or export numeric changes",
+    "This change covers the named candidate/input/waveform paths; it is not a claim of exhaustively auditing every historical graph"
+  ]
+}

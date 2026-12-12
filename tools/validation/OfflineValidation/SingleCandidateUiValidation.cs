@@ -33,7 +33,8 @@ internal static partial class Program
             var pole = vm.AdvancedRows.First(r => r.Included).Pole;
             var px = plotView.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Bottom).Transform(pole.FrequencyHz);
             var py = plotView.Model.Axes.First(a => a.Position == OxyPlot.Axes.AxisPosition.Left).Transform(pole.Order);
-            var hit = typeof(ModalAnalysisView).Assembly.GetType("ModalTesting.Desktop.Views.PolePlotInteraction")!.GetMethod("Hit",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+            var hit = typeof(ModalAnalysisView).Assembly.GetType("ModalTesting.Desktop.Views.PolePlotInteraction")!.GetMethod("Hit",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic,
+                [typeof(OxyPlot.Wpf.PlotView), typeof(Point), typeof(IEnumerable<AdvancedPoleRow>)])!;
             var key = (string?)hit.Invoke(null, [plotView, new Point(px, py), vm.AdvancedRows]);
             Require(key == pole.Key, "Rendered stabilization point cannot be selected");
             vm.ToggleSinglePole(key!); Require(!vm.AdvancedRows.Single(r => r.Pole.Key == key).Included, "Graph did not deselect pole");
@@ -60,7 +61,8 @@ internal static partial class Program
             var manual=vm.FilteredSingleCandidateRows.First(r=>!r.Included);
             grid.SelectedItem=manual;grid.CurrentCell=new DataGridCellInfo(manual,grid.Columns[0]);grid.ScrollIntoView(manual);grid.UpdateLayout();
             Require(grid.BeginEdit(),"Could not edit candidate checkbox");grid.UpdateLayout();
-            var checkbox=(CheckBox)grid.Columns[0].GetCellContent(manual);checkbox.SetCurrentValue(CheckBox.IsCheckedProperty,true);
+            var cellContent=grid.Columns[0].GetCellContent(manual);
+            var checkbox=cellContent as CheckBox ?? Descendants(cellContent).OfType<CheckBox>().Single();checkbox.SetCurrentValue(CheckBox.IsCheckedProperty,true);
             checkbox.GetBindingExpression(CheckBox.IsCheckedProperty)!.UpdateSource();grid.CommitEdit(DataGridEditingUnit.Row,true);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);Require(manual.Included && vm.FilteredSingleCandidateRows.Contains(manual),"Checkbox edit lost selected candidate");manual.Included=false;
             var checkedKeys=vm.AdvancedRows.Where(r=>r.Included).Select(r=>r.Pole.Key).ToArray();vm.SingleCandidateFilter="不推荐";
