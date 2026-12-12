@@ -45,7 +45,7 @@ public sealed class SignalTransferAnalyzer
                 {
                     var voltage = blocks[c][i]; var value = voltage * scales[c];
                     if (!double.IsFinite(value)) throw new ArgumentException("信号或换算超出有限数值范围。");
-                    if (Math.Abs(voltage) >= reader.Header.Channels[channels[c]].RangeVolts * .999) overloads[c]++;
+                    if (SignalQuality.TriggersH1RangeScreen(voltage, reader.Header.Channels[channels[c]].RangeVolts)) overloads[c]++;
                     System.Buffers.Binary.BinaryPrimitives.WriteDoubleLittleEndian(hashBytes.AsSpan(c == 0 ? 0 : 8, 8), voltage);
                     if (c > 0) hashes.Items[c - 1].AppendData(hashBytes);
                     segments[c][cursor] = value;

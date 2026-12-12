@@ -69,8 +69,9 @@ public sealed partial class MainWindowViewModel
         {
             if (SignalResult is not { Quality: { } q } r) return "计算后检查所选通道与区段的原始电压。文件校验通过不代表信号质量合格。";
             var notes = new List<string>();
-            if (q.OverloadCount > 0) notes.Add($"疑似削顶：{q.OverloadCount:N0} 点达到或超过 ±{q.RangeVolts:G6} V；检查输入量程、信号源和接线，可定位首个点复核。");
-            else if (q.NearLimitCount > 0) notes.Add($"接近量程：{q.NearLimitCount:N0} 点达到量程的 98%；建议检查输入余量。");
+            if (q.OverloadCount > 0) notes.Add($"疑似削顶：{q.OverloadCount:N0} 点达到或超过 ±{q.RangeVolts:G6} V；检查输入量程、信号源和接线。各门槛的首末位置见下方。");
+            else if (q.NearLimitCount > 0 && q.H1RangeScreenCount == 0) notes.Add($"接近量程：{q.NearLimitCount:N0} 点达到量程的 98%；建议检查输入余量。");
+            if (q.H1RangeScreenCount > 0) notes.Add($"H1 保守筛查：{q.H1RangeScreenCount:N0} 点达到量程的 99.9%（±{q.RangeVolts * SignalQuality.H1RangeScreenFraction:G6} V）。敲击复核和 H1 使用此门槛；请减小激励或使用设备支持的更大量程后重测。这不等于已确认削顶。");
             if (q.IsConstant) notes.Add("选段内所有样本相同；检查所选区段、信号源与连接，不能据此断定传感器断开。");
             if (q.HasDominantOffset) notes.Add("均值幅值不小于交流 RMS，存在较明显的直流分量；结合耦合方式和信号用途复核，软件不自动修正。");
             if (notes.Count == 0) notes.Add("未触发本页的量程、恒定值或直流占优提示；不代表已通过传感器标定或全部质量检查。");
@@ -80,11 +81,13 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<SignalStatisticRow> SignalQualityRows => SignalResult?.Quality is not { } q ? [] :
     [new("原始电压绝对峰值", q.AbsolutePeakVolts, "V"), new("量程占用", q.RangeUsagePercent, "%", "G6"),
      new("原始电压均值", q.MeanVolts, "V"), new("交流 RMS（去直流）", q.AcRmsVolts, "V"),
-     new("接近量程点数（≥98%）", q.NearLimitCount, "点", "N0"), new("疑似削顶点数（≥100%）", q.OverloadCount, "点", "N0")];
+     new("接近量程点数（≥98%）", q.NearLimitCount, "点", "N0"), new("达到量程点数（≥100%）", q.OverloadCount, "点", "N0"),
+     new("H1 保守筛查点数（≥99.9%）", q.H1RangeScreenCount, "点", "N0")];
     public string SignalQualityLocations => SignalResult is not { Quality: { } q } r ? "" :
         $"绝对峰值首次位置：{q.PeakSample / r.Header.ActualRateHz:G9} s（样本 {q.PeakSample}）" +
-        (q.FirstOverloadSample is { } a && q.LastOverloadSample is { } b ? $"\n疑似削顶首 / 末位置：{a / r.Header.ActualRateHz:G9} / {b / r.Header.ActualRateHz:G9} s。" : "");
-    public bool CanLocateSignalOverload => CanReadSignal && SignalResult?.Quality?.FirstOverloadSample is not null;
+        (q.FirstOverloadSample is { } a && q.LastOverloadSample is { } b ? $"\n达到量程首 / 末位置：{a / r.Header.ActualRateHz:G9} / {b / r.Header.ActualRateHz:G9} s。" : "") +
+        (q.FirstH1RangeScreenSample is { } c && q.LastH1RangeScreenSample is { } d ? $"\nH1 保守筛查首 / 末位置：{c / r.Header.ActualRateHz:G9} / {d / r.Header.ActualRateHz:G9} s。" : "");
+    public bool CanLocateSignalOverload => CanReadSignal && (SignalResult?.Quality?.FirstH1RangeScreenSample ?? SignalResult?.Quality?.FirstOverloadSample) is not null;
     public RelayCommand LocateSignalOverloadCommand { get; private set; } = null!;
 
     public string SignalTimeReadout => SignalResult is not { } r ? "时域 A / B：计算后可固定原始样本读数。" :
@@ -184,7 +187,7 @@ public sealed partial class MainWindowViewModel
     }
     public async Task LocateSignalOverloadAsync()
     {
-        if (!CanLocateSignalOverload || SignalResult is not { Quality.FirstOverloadSample: { } sample } r) return;
+        if (!CanLocateSignalOverload || SignalResult is not { Quality: { } q } r || (q.FirstH1RangeScreenSample ?? q.FirstOverloadSample) is not { } sample) return;
         var time = sample / r.Header.ActualRateHz;
         await PinSignalTimeAsync(time, 1);
         if (!ReferenceEquals(r, SignalResult) || !CanReadSignal || SignalTimePlot is not { } plot) return;

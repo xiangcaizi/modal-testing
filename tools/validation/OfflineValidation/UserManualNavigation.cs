@@ -32,7 +32,7 @@ internal static partial class Program
         {
             for (var start = 0; start < 8192; start += 2048)
                 await writer.AppendAsync(new RawVoltageBlock(start, Enumerable.Range(start, 2048).Select(i =>
-                    new RawVoltageSample(i is >= 4096 and <= 4098 ? 10 : .1 * Math.Sin(2 * Math.PI * 80 * i / 2048), 0))));
+                    new RawVoltageSample(i == 3072 ? 9.995 : i is >= 4096 and <= 4098 ? 10 : .1 * Math.Sin(2 * Math.PI * 80 * i / 2048), 0))));
             await writer.CompleteAsync(new(8192, header.StartedUtc.AddSeconds(4), SignalCompletion.Stopped, "教学数据：2 s 处连续三个样本达到量程"));
         }
         var hash = SHA256.HashData(await File.ReadAllBytesAsync(path));
@@ -46,12 +46,12 @@ internal static partial class Program
         ((Button)view.FindName("LocateOverload")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         for (var i = 0; (vm.SignalTimeA is null || !vm.SignalTimePlot.Title.Contains("原始样本")) && i < 200; i++)
         { await Task.Delay(10); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        Require(vm.SignalTimeA?.Sample == 4096 && vm.SignalTimePlot.Title.Contains("原始样本"), "Overload navigation did not finish");
-        Require(vm.SignalTimePlot.Axes[1].ActualMinimum <= 10 && vm.SignalTimePlot.Axes[1].ActualMaximum >= 10, "Overload outside view");
+        Require(vm.SignalTimeA?.Sample == 3072 && vm.SignalTimePlot.Title.Contains("原始样本"), "Overload navigation did not finish");
+        Require(vm.SignalTimePlot.Axes[1].ActualMinimum <= 9.995 && vm.SignalTimePlot.Axes[1].ActualMaximum >= 9.995, "Overload outside view");
         await shot("07c-overload-located", (FrameworkElement)view.FindName("TimePlot"));
         Require(ReferenceEquals(result, vm.SignalResult) && vm.SignalStartSeconds == "0" && vm.SignalEndSeconds == "4", "Navigation changed analysis");
         await vm.SaveSignalOutputAsync(Path.Combine(answers, "05-质量检查与频谱.csv"), "spectrum"); Require(!vm.HasError, vm.ErrorMessage);
         var afterHash = SHA256.HashData(await File.ReadAllBytesAsync(path)); Require(hash.SequenceEqual(afterHash), "Teaching record changed");
-        return new { PeakHz = 120, OverloadCount = 3, FirstOverloadSample = 4096, FirstOverloadSeconds = 2, Volts = 10, RawUnchanged = true };
+        return new { PeakHz = 120, OverloadCount = 3, FirstOverloadSample = 4096, FirstOverloadSeconds = 2, Volts = 10, H1RangeScreenCount = 4, FirstH1RangeScreenSample = 3072, LocatedVolts = 9.995, RawUnchanged = true };
     }
 }

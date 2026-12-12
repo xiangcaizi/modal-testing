@@ -10,18 +10,20 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.10-release'
-bundle = root / 'ModalTesting-0.79.10-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.11-release'
+bundle = root / 'ModalTesting-0.79.11-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
 assert len(verification['RelocatedProjects']) == 6
 assert verification['RawUnchanged'] and not verification['BindingErrors']
 assert verification['Navigation'] == {'PeakHz': 120, 'OverloadCount': 3, 'FirstOverloadSample': 4096,
-                                      'FirstOverloadSeconds': 2, 'Volts': 10, 'RawUnchanged': True}
+                                      'FirstOverloadSeconds': 2, 'Volts': 10, 'H1RangeScreenCount': 4, 'FirstH1RangeScreenSample': 3072, 'LocatedVolts': 9.995, 'RawUnchanged': True}
 quality_rows = list(csv.DictReader((bundle / '参考结果/05-质量检查与频谱.csv').read_text(encoding='utf-8-sig').splitlines()))
 quality = {r['name']: r['value'] for r in quality_rows if r['kind'] == 'quality_raw_voltage'}
 assert quality['at_or_above_range_count'] == '3' and quality['first_at_or_above_range_sample'] == '4096'
 assert float(quality['absolute_peak']) == 10
+assert quality['h1_range_screen_count'] == '4' and quality['first_h1_range_screen_sample'] == '3072'
+assert float(quality['h1_range_screen_fraction']) == .999
 assert (bundle / '练习数据/05-削顶定位练习.mtsignal').is_file()
 report = verification['Reports']
 assert report[0]['AverageCount'] == 7
@@ -86,7 +88,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.79.10' in text
+    assert '完成检查' in text and '0.79.11' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:

@@ -35,7 +35,7 @@ internal static partial class Program
             {
                 for (var block = 0; block < 8; block++)
                     await writer.AppendAsync(new RawVoltageBlock(block * 4096L, Enumerable.Range(block * 4096, 4096).Select(i =>
-                        new RawVoltageSample(i == 24577 ? 11.5 : Math.Sin(2 * Math.PI * 128 * i / 4096), 0))));
+                        new RawVoltageSample(i == 24577 ? 9.995 : Math.Sin(2 * Math.PI * 128 * i / 4096), 0))));
                 await writer.CompleteAsync(new(32768, DateTimeOffset.UtcNow, SignalCompletion.Stopped, "Generated navigation fixture"));
             }
             var beforeHash = SHA256.HashData(await File.ReadAllBytesAsync(path));
@@ -44,6 +44,8 @@ internal static partial class Program
             var view = Descendants(window).OfType<SignalAnalysisView>().Single();
             var scroll = (ScrollViewer)view.FindName("SignalContentScroll"); var layout = (ComboBox)view.FindName("PlotLayoutSelector");
             var result = vm.SignalResult!;
+            Require(result.Quality is { OverloadCount: 0, H1RangeScreenCount: 1, FirstH1RangeScreenSample: 24577 }
+                && vm.SignalQualitySummary.Contains("99.9%"), "H1 range margin missing from quality view");
             await vm.SaveSignalOutputAsync(Path.Combine(output, "before.csv"), "spectrum"); Require(!vm.HasError, vm.ErrorMessage);
             ((Button)view.FindName("ReadoutsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             foreach (var width in new[] { 1200, 760 })
@@ -61,6 +63,12 @@ internal static partial class Program
                     else { vm.SignalTimePlot!.Axes[1].Zoom(100, 200); vm.SignalTimePlot.InvalidatePlot(false); }
                     var button = (Button)view.FindName(target == "peak" ? "LocateSignalPeakButton" : "LocateOverload");
                     button.BringIntoView(); await Idle(); Require(button.IsEnabled && button.IsVisible, "Navigation button unavailable");
+                    if (target == "overload")
+                    {
+                        var table = (DataGrid)view.FindName("QualityTable");
+                        Require(table.Items.Count == 7 && Descendants(table).OfType<ScrollViewer>().All(s => s.ScrollableHeight < 1), "Quality rows need nested scrolling");
+                        await Capture("range-quality-" + width);
+                    }
                     ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
                     if (target == "overload")
                     {

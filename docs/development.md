@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.11：`SignalQuality.TriggersH1RangeScreen` 共用于质量统计、连续 H1、实时／记录敲击复核，保留原有 0.999 比较。质量结果另存筛查计数和首末位置，原 `OverloadCount` 仍表示达到 100%。CSV 仅追加四行筛查元数据，工程格式、H1 指纹及旧字段语义不变。定位使用首个筛查点，兼容没有新统计的旧内存结果。
+
+新增 `SignalRangeMarginTests` 8 项和 `SignalRangeMarginWorkflowTests` 4 项；旧版隔离检出 4 项提示缺失。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07911 -p:UseSharedCompilation=false`；界面入口 `OfflineValidation --signal-plot-navigation` 检查 9.995 V 的宽窄布局与实际定位，另运行 `--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/range-margin-07911.json`。全部使用隔离生成数据，不操作真实设备、用户窗口、实测文件或系统剪贴板。
+
 0.79.10 的 `SignalTransferEditorModel.Draw` 按实际谱首末频率统一四张图的初始横轴，避免全 NaN 回到默认 0—100 Hz、部分有效点缩短 H1 视野。既有 `FrequencyPlotViewport` 继续负责缩放同步、切换保留与重置。新增 H1／零功率图旁提示；有限零幅值、零相干和缺失值仍按原规则区分，不修改求解、指纹或 CSV。
 
 `TransferEmptyPlotWorkflowTests` 先复现连续／敲击的全零力谱、全零响应谱、全零互谱及部分有效频点八种范围错误，再覆盖四种 H1 形式、定位／重置、草稿恢复、归档／忙碌显示及提示恢复。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07910 -p:UseSharedCompilation=false`；界面验证：`OfflineValidation --transfer-empty`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/transfer-empty-07910.json`。全部为隔离生成数据，不操作设备、用户窗口、实测文件或系统剪贴板。

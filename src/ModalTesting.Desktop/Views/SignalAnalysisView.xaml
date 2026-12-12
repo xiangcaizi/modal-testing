@@ -157,12 +157,12 @@
                         <StackPanel Margin="0,8,0,0">
                         <TextBlock x:Name="QualitySummary" Text="{Binding SignalQualitySummary}" Style="{StaticResource Description}" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,12" />
                         <WrapPanel Margin="0,0,0,8"><Button Content="复制选区" Command="Copy" CommandTarget="{Binding ElementName=QualityTable}" ToolTip="Ctrl+C 也可复制；包含所选列表头和完整精度数值。需要单位时一起选中单位列。"/><TextBlock x:Name="QualityCopyStatus" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource Description}"/></WrapPanel>
-                        <DataGrid x:Name="QualityTable" ItemsSource="{Binding SignalQualityRows, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" Height="235" AutomationProperties.Name="信号质量指标，可选择单元格复制">
+                        <DataGrid x:Name="QualityTable" ItemsSource="{Binding SignalQualityRows, NotifyOnTargetUpdated=True}" SelectionUnit="Cell" SelectionMode="Extended" FrozenColumnCount="1" ColumnHeaderStyle="{StaticResource SortableResultHeader}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" AutomationProperties.Name="信号质量指标，可选择单元格复制">
                             <DataGrid.Columns><DataGridTextColumn Header="指标" Binding="{Binding Name}" Width="*" MinWidth="165" /><DataGridTextColumn Header="数值" Binding="{Binding Value}" ClipboardContentBinding="{Binding RawValue}" SortMemberPath="SortValue" Width="*" MinWidth="90" /><DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="55" /></DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="{Binding SignalQualityLocations}" Style="{StaticResource Description}" Margin="0,12,0,10" />
-                        <Button x:Name="LocateOverload" Content="定位首个疑似削顶点" Click="LocateOverload_Click" IsEnabled="{Binding CanLocateSignalOverload}" HorizontalAlignment="Left" Margin="0,0,0,12" />
-                        <Expander Header="检查方法"><TextBlock Text="本页检查未换算、未加窗、未去均值的原始电压。接近量程阈值为 98%；达到或超过量程记为疑似削顶。恒定值指所有样本完全相同；直流占优提示采用 |均值| ≥ max(交流 RMS, 量程 × 10⁻⁹)。提示不自动剔除数据或改变分析参数。" Style="{StaticResource Description}" /></Expander>
+                        <Button x:Name="LocateOverload" Content="定位首个量程风险点" Click="LocateOverload_Click" IsEnabled="{Binding CanLocateSignalOverload}" HorizontalAlignment="Left" Margin="0,0,0,12" />
+                        <Expander Header="检查方法"><TextBlock Text="本页检查未换算、未加窗、未去均值的原始电压。接近量程阈值为 98%；H1 保守筛查为 99.9%，与连续 H1 和实时／记录敲击复核一致；达到或超过 100% 另行计数。定位按钮查看最早达到 99.9% 的样本。上述规则不能单独证明硬件削顶。恒定值指所有样本完全相同；直流占优提示采用 |均值| ≥ max(交流 RMS, 量程 × 10⁻⁹)。提示不自动剔除数据或改变分析参数。" Style="{StaticResource Description}" /></Expander>
                         </StackPanel>
                     </StackPanel></ScrollViewer></TabItem>
                     <TabItem x:Name="SignalPeaksTab" Header="频谱峰值"><ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Margin="16">

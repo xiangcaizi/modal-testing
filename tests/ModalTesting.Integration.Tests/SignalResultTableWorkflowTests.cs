@@ -28,7 +28,7 @@ public sealed partial class SignalWorkflowTests
             await vm.AnalyzeSignalAsync(); Assert.False(vm.HasError, vm.ErrorMessage);
             var result = vm.SignalResult!;
             var expected = quality ? new[] { result.Quality!.AbsolutePeakVolts, result.Quality.RangeUsagePercent, result.Quality.MeanVolts,
-                result.Quality.AcRmsVolts, result.Quality.NearLimitCount, result.Quality.OverloadCount } :
+                result.Quality.AcRmsVolts, result.Quality.NearLimitCount, result.Quality.OverloadCount, result.Quality.H1RangeScreenCount } :
                 new[] { result.Statistics.Mean, result.Statistics.Minimum, result.Statistics.Maximum, result.Statistics.PeakToPeak, result.Statistics.Rms, result.Statistics.StandardDeviation };
             await vm.SaveSignalOutputAsync(files.Path("before.csv"), "spectrum");
             window.Show(); ((TabControl)view.FindName("ResultTabs")).SelectedIndex = quality ? 2 : 1; await Idle();
@@ -53,10 +53,10 @@ public sealed partial class SignalWorkflowTests
             Assert.Equal(await File.ReadAllTextAsync(files.Path("before.csv")), await File.ReadAllTextAsync(files.Path("after.csv")));
             vm.SelectedSignalChannel = 1; await Idle();
             Assert.Empty(table.Items); Assert.Empty(table.SelectedCells); Assert.False(ApplicationCommands.Copy.CanExecute(null, table));
-            await vm.AnalyzeSignalAsync(); await Idle(); Assert.Equal(6, table.Items.Count); Assert.Empty(table.SelectedCells);
+            await vm.AnalyzeSignalAsync(); await Idle(); Assert.Equal(quality ? 7 : 6, table.Items.Count); Assert.Empty(table.SelectedCells);
             Assert.True(await vm.SaveProjectAsync(files.Path("saved.mtproj")), vm.ErrorMessage);
             Assert.True(await vm.OpenProjectAsync(files.Path("saved.mtproj")), vm.ErrorMessage); await vm.AnalyzeSignalAsync(); await Idle();
-            Assert.Equal(6, table.Items.Count); Assert.Empty(table.SelectedCells);
+            Assert.Equal(quality ? 7 : 6, table.Items.Count); Assert.Empty(table.SelectedCells);
             vm.NewProject(); await Idle(); Assert.Empty(table.Items); Assert.Equal(0, hardware.OpenCalls);
         }
         finally { view.DataContext = null; window.Close(); vm.DisposeSignals(); }

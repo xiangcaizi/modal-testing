@@ -130,6 +130,10 @@ public static partial class SignalAnalysisFiles
             yield return ["quality_raw_voltage", "near_limit_fraction", Number(SignalQuality.NearLimitFraction), ""];
             yield return ["quality_raw_voltage", "near_limit_count", q.NearLimitCount.ToString(CultureInfo.InvariantCulture), "sample"];
             yield return ["quality_raw_voltage", "at_or_above_range_count", q.OverloadCount.ToString(CultureInfo.InvariantCulture), "sample"];
+            yield return ["quality_raw_voltage", "h1_range_screen_fraction", Number(SignalQuality.H1RangeScreenFraction), ""];
+            yield return ["quality_raw_voltage", "h1_range_screen_count", q.H1RangeScreenCount.ToString(CultureInfo.InvariantCulture), "sample"];
+            yield return ["quality_raw_voltage", "first_h1_range_screen_sample", q.FirstH1RangeScreenSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];
+            yield return ["quality_raw_voltage", "last_h1_range_screen_sample", q.LastH1RangeScreenSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];
             yield return ["quality_raw_voltage", "absolute_peak_sample", q.PeakSample.ToString(CultureInfo.InvariantCulture), "sample"];
             yield return ["quality_raw_voltage", "first_at_or_above_range_sample", q.FirstOverloadSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];
             yield return ["quality_raw_voltage", "last_at_or_above_range_sample", q.LastOverloadSample?.ToString(CultureInfo.InvariantCulture) ?? "", "sample"];

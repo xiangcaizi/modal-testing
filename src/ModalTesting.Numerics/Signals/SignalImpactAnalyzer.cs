@@ -75,7 +75,7 @@ public sealed class SignalImpactAnalyzer
             hash = Hash(values);
             for (var c = 0; c < channels.Count; c++)
             {
-                if (values[c].Any(v => Math.Abs(v) >= header.Channels[channels[c]].RangeVolts * .999)) flags |= SignalImpactFlags.Overload;
+                if (values[c].Any(v => SignalQuality.TriggersH1RangeScreen(v, header.Channels[channels[c]].RangeVolts))) flags |= SignalImpactFlags.Overload;
                 var mean = values[c].Take(settings.PreTriggerSamples).Average();
                 var peak = values[c].Max(v => Math.Abs(v - mean));
                 var tailLength = Math.Max(8, values[c].Length / 10);

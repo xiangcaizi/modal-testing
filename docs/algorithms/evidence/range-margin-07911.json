@@ -1,0 +1,75 @@
+{
+  "status": "passed",
+  "version": "0.79.11",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1224,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2355,
+  "addedRegressionCases": 12,
+  "reproducedBeforeFix": {
+    "cases": 4,
+    "baselineCommit": "4fccfce5d693be5f28a4a99cb1fcb312a0fa2b6d",
+    "report": "artifacts/baseline-07911/tests/ModalTesting.Integration.Tests/TestResults/before-07911.trx",
+    "sha256": "db07b5d64f4eb34bf14e2dd9ff34d9dc6d3e9e1bb47fc7db78492230a6759f42",
+    "problem": "Positive and negative 99.95% samples at 5 V and 10 V ranges had no H1 margin explanation or navigation in the quality view"
+  },
+  "coverage": [
+    "The unchanged 99.9% raw-voltage comparison is shared by quality, Welch H1 and recorded/live impact review",
+    "Eight signed boundary cases compare quality statistics, Welch source counts and impact rejection; independent two-pulse H1 and force PSD match analytical values",
+    "Quality counts are independent of calibration, window and mean removal; original 100% counts keep their meaning",
+    "Four integration cases locate the exact sample, retain the analysis region, save/reopen identical CSV and leave raw file hashes unchanged",
+    "Quality table supports all seven rows without nested vertical scrolling, complete precision copy and numerical sorting",
+    "Existing single/common original/refined result switching, removal, save/reopen, current tables and export"
+  ],
+  "validationNotes": [
+    "Initial fixture exceeded the recording block size; corrected the fixture and reproduced the actual missing hint on an isolated unchanged 0.79.10 checkout. Updated the existing table row-count expectation for the added diagnostic; no production validation was relaxed."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/signal-plot-navigation/20261212-095258/report.json",
+      "sha256": "6614d978befcb700923b0d02f075ca3a3974a959362cc1d00d85710ade51ff4f",
+      "images": 8,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-094550/report.json",
+      "sha256": "3678b6447c1676e6be4425cd0d401b829b60b2118c42b451c070376c41705760",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-094551/report.json",
+      "sha256": "9d64adfc66b16ba08b7a72544e64871770a97236bb06f59afa5490226cb9e734",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 68,
+    "screenshots": 64,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      11,
+      12
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "b25b917391f47fc7c3fc30162978adefa2e88a0e3e2c70cb0c8d0118f1ba29a5",
+    "zipSha256": "2bbe6bd43532857de29ee6cf939a68955d4fa34b373b23a2b6faf79295a7ce8d"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No change to H1 screening threshold, solver formulas, source fingerprints or project format; CSV adds four diagnostic metadata rows while preserving existing field meanings",
+    "A range-screen flag is not proof of hardware clipping; the current recorded/live signal workflow is covered, legacy two-channel acquisition keeps its previous 100% check"
+  ]
+}

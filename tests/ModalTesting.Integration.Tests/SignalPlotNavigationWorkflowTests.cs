@@ -36,7 +36,7 @@ public sealed partial class SignalWorkflowTests
             ((TabItem)view.FindName(target == "peak" ? "SignalPeaksTab" : "SignalQualityTab")).IsSelected = true; await Idle();
             if (target == "peak") vm.SelectedSignalPeak = vm.SignalPeaks.OrderBy(p => Math.Abs(p.FrequencyHz - 128)).First();
             var button = target == "peak" ? (Button)view.FindName("LocateSignalPeakButton")
-                : SortChildren(view).OfType<Button>().Single(b => Equals(b.Content, "定位首个疑似削顶点"));
+                : SortChildren(view).OfType<Button>().Single(b => Equals(b.Content, "定位首个量程风险点"));
             Assert.True(button.IsEnabled); button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (target == "overload")
                 for (var i = 0; vm.SignalTimeA is null && i < 200; i++) { await Task.Delay(10); await Idle(); }

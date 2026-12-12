@@ -26,7 +26,7 @@ public sealed class SignalRegionItem(SignalRegion definition, double rate, Func<
     public double? Rms => Result?.Statistics.Rms;
     public double? PeakToPeak => Result?.Statistics.PeakToPeak;
     public double? PeakHz { get; private set; }
-    public string Quality => Result?.Quality is not { } q ? "待计算" : q.OverloadCount > 0 ? "疑似削顶" : q.IsConstant ? "恒定值"
+    public string Quality => Result?.Quality is not { } q ? "待计算" : q.OverloadCount > 0 ? "疑似削顶" : q.H1RangeScreenCount > 0 ? "H1 量程余量不足" : q.IsConstant ? "恒定值"
         : q.NearLimitCount > 0 ? "接近量程" : q.HasDominantOffset ? "直流偏置突出" : "未触发质量提示";
     public bool Compare
     {

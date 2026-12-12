@@ -6,6 +6,8 @@ internal sealed class SignalQualityAccumulator(double rangeVolts)
 {
     private long count, near, overload, peakSample;
     private long? firstOverload, lastOverload;
+    private long h1Screen;
+    private long? firstH1Screen, lastH1Screen;
     private double minimum = double.PositiveInfinity, maximum = double.NegativeInfinity, peak, mean, m2;
     public void Add(double volts, long sample)
     {
@@ -14,13 +16,15 @@ internal sealed class SignalQualityAccumulator(double rangeVolts)
         minimum = Math.Min(minimum, volts); maximum = Math.Max(maximum, volts);
         count++; var delta = volts - mean; mean += delta / count; m2 += delta * (volts - mean);
         if (Math.Abs(volts) >= rangeVolts * SignalQuality.NearLimitFraction) near++;
+        if (SignalQuality.TriggersH1RangeScreen(volts, rangeVolts)) { h1Screen++; firstH1Screen ??= sample; lastH1Screen = sample; }
         if (Math.Abs(volts) >= rangeVolts) { overload++; firstOverload ??= sample; lastOverload = sample; }
     }
     public SignalQuality Finish()
     {
         if (count == 0 || !double.IsFinite(mean) || !double.IsFinite(m2)) throw new ArgumentException("原始电压超出质量统计范围。");
         return new(count, rangeVolts, minimum, maximum, mean, Math.Sqrt(Math.Max(0, m2 / count)), peak, peakSample,
-            near, overload, firstOverload, lastOverload);
+            near, overload, firstOverload, lastOverload)
+        { H1RangeScreenCount = h1Screen, FirstH1RangeScreenSample = firstH1Screen, LastH1RangeScreenSample = lastH1Screen };
     }
 }
 
