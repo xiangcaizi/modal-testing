@@ -24,9 +24,7 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="12">
                         <StackPanel IsEnabled="{Binding CanImport}">
-                            <TextBlock x:Name="ScanInputError" Text="{Binding SingleScanInputError}" TextWrapping="Wrap" Foreground="{StaticResource WarningInkBrush}" Margin="0,0,0,8" AutomationProperties.Name="扫描输入错误">
-                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding SingleScanInputError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                            </TextBlock>
+                            <local:IdentificationInputFeedback x:Name="InputFeedback" Message="{Binding AnalysisInputFeedback}" IsBlocking="{Binding AnalysisInputFeedbackIsBlocking}" Margin="0,0,0,8"/>
                             <Button x:Name="AutoAnalyzeButton" Click="Fit_Click" Content="自动推荐并拟合" Command="{Binding AutoAnalysisCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" Visibility="{Binding IsJointAnalysis, Converter={StaticResource VisibleWhen}}" />
                         <Button x:Name="RunFitButton" Click="Fit_Click" Command="{Binding RunAnalysisCommand}" Margin="0,0,0,8">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -71,7 +69,6 @@
                         <StackPanel Visibility="{Binding IsLocalAnalysis, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,12">
                             <WrapPanel><Button x:Name="LocalBoundsButton" Content="参数范围…" Click="LocalBounds_Click" Margin="0,0,8,6"/><Button Content="恢复默认范围" Click="ResetLocalBounds_Click" Margin="0,0,0,6"/></WrapPanel>
                             <TextBlock Text="{Binding LocalBoundsSummary}" Style="{StaticResource Description}" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding LocalAnalysisInputError}" Foreground="{StaticResource ErrorInkBrush}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="初次拟合输入错误"/>
                         </StackPanel>
                         <StackPanel Visibility="{Binding IsAdvancedAnalysis, Converter={StaticResource VisibleWhen}}" Margin="0,0,0,14">
                             <TextBlock Text="识别算法" Style="{StaticResource FieldLabel}" />

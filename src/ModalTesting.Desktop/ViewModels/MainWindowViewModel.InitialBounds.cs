@@ -10,7 +10,13 @@ public sealed partial class MainWindowViewModel
         IsJointAnalysis ? "已自定义范围；请使用初值拟合。恢复默认范围后可自动推荐。" : "已自定义范围";
     public string SharedLocalBoundsSummary => sharedLocalSearch is null ? "默认范围 · 可逐阶调整" : "已自定义范围";
     public string LocalAnalysisInputError { get; private set; } = "";
-    public bool CanAutoAnalysis => !IsBusy && IsJointAnalysis && HasAnalysisInput && CurrentAnalysisDraft.SearchSettings is null && LocalInputError(automatic: true).Length == 0;
+    private bool HasAutomaticLocalInput => IsJointAnalysis && HasAnalysisInput && CurrentAnalysisDraft.SearchSettings is null && LocalInputError(automatic: true).Length == 0;
+    public bool CanAutoAnalysis => !IsBusy && HasAutomaticLocalInput;
+    public string AnalysisInputFeedback => IsAdvancedAnalysis ? SingleScanInputError : LocalAnalysisInputError.Length == 0 ? "" :
+        HasAutomaticLocalInput ? $"使用初值拟合：{LocalAnalysisInputError} 也可直接自动推荐。" : LocalAnalysisInputError;
+    public bool AnalysisInputFeedbackIsBlocking => AnalysisInputFeedback.Length > 0 && (IsAdvancedAnalysis || !HasAutomaticLocalInput);
+    private void RefreshAnalysisInputFeedback()
+    { Changed(nameof(AnalysisInputFeedback)); Changed(nameof(AnalysisInputFeedbackIsBlocking)); }
 
     private (double Low, double High, double[]? Seeds) ReadLocalInputs(bool automatic = false)
     {
@@ -45,6 +51,7 @@ public sealed partial class MainWindowViewModel
     private void RefreshLocalInitialInput()
     {
         LocalAnalysisInputError = LocalInputError();
+        RefreshAnalysisInputFeedback();
         RefreshLocalFitDraftState();
         foreach (var n in new[] { nameof(IsLocalAnalysis), nameof(LocalAnalysisInputError), nameof(CanAutoAnalysis), nameof(LocalBoundsSummary), nameof(SharedLocalBoundsSummary) }) Changed(n);
     }

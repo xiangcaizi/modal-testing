@@ -65,7 +65,7 @@ public sealed partial class MainWindowViewModel
             var ids = SharedModal!.Input.Channels.Select(c => c.Definition.Id).ToHashSet();
             foreach (var row in SharedSelections) row.IsSelected = ids.Contains(row.Id);
             // Restoring inputs must not assert the user's physical measurement conditions.
-            foreach (var name in new[] { nameof(SharedSource), nameof(SharedMinimum), nameof(SharedMaximum), nameof(SharedSeeds) }) Changed(name);
+            foreach (var name in new[] { nameof(SharedSource), nameof(SharedMinimum), nameof(SharedMaximum), nameof(SharedSeeds), nameof(SharedLocalBoundsSummary) }) Changed(name);
             RefreshSharedCommands();
         }
         else

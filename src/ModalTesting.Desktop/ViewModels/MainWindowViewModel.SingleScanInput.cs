@@ -36,6 +36,7 @@ public sealed partial class MainWindowViewModel
             catch (ArgumentException e) { error = e.Message; }
         }
         if (SingleScanInputError != error) { SingleScanInputError = error; Changed(nameof(SingleScanInputError)); }
+        RefreshAnalysisInputFeedback();
         Changed(nameof(CanRunAnalysis)); RunAnalysisCommand?.Refresh();
     }
 }

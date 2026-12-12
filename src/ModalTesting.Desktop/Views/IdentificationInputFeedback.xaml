@@ -1,0 +1,15 @@
+<UserControl x:Class="ModalTesting.Desktop.Views.IdentificationInputFeedback" x:Name="Feedback"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Style><Style TargetType="UserControl"><Style.Triggers>
+  <DataTrigger Binding="{Binding Message, ElementName=Feedback}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+ </Style.Triggers></Style></UserControl.Style>
+ <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <TextBlock x:Name="MessageText" Text="{Binding Message, ElementName=Feedback}" TextWrapping="Wrap"
+    AutomationProperties.Name="识别输入检查" AutomationProperties.HelpText="{Binding Message, ElementName=Feedback}" AutomationProperties.LiveSetting="Polite">
+   <TextBlock.Style><Style TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorInkBrush}"/>
+    <Style.Triggers><DataTrigger Binding="{Binding IsBlocking, ElementName=Feedback}" Value="False"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger></Style.Triggers>
+   </Style></TextBlock.Style>
+  </TextBlock>
+ </ScrollViewer>
+</UserControl>

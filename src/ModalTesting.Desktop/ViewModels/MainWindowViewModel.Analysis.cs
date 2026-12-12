@@ -159,6 +159,8 @@ public sealed partial class MainWindowViewModel
     public async Task RunAnalysisAsync(CancellationToken token = default, bool automatic = false)
     {
         if (IsBusy) return;
+        if (automatic && IsJointAnalysis && CurrentAnalysisDraft.SearchSettings is not null)
+        { ErrorMessage = "已自定义参数范围。请使用初值拟合，或恢复默认范围后自动推荐。"; return; }
         if (automatic ? !CanAutoAnalysis : !CanRunAnalysis) { ErrorMessage = !IsAdvancedAnalysis && LocalAnalysisInputError.Length > 0 ? "无法拟合：" + LocalAnalysisInputError : IsAdvancedAnalysis && SingleScanInputError.Length > 0 ? "无法扫描：" + SingleScanInputError
             : "请先准备当前来源的有效频响数据；导入 FRF 拟合仅支持位移/力。"; return; }
         if (automatic && !IsJointAnalysis) { ErrorMessage = "自动推荐当前用于 2—4 阶联合拟合，请先选择多模态。"; return; }

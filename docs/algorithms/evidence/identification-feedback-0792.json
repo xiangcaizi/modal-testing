@@ -1,0 +1,71 @@
+{
+  "status": "passed",
+  "version": "0.79.2",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1179,
+    "Numerics": 371,
+    "Storage": 406
+  },
+  "totalTests": 2279,
+  "addedRegressionCases": 13,
+  "rangeSummaryBugReproducedBeforeFix": true,
+  "coverage": [
+    "fixed action-area feedback for local and advanced single-FRF fitting",
+    "optional manual seeds versus automatic recommendation, including busy state",
+    "local common, shared-pole and matrix input checks with the shared feedback control",
+    "range summary notification after restoring custom or default common settings",
+    "current method changes, input corrections, saved results and identical CSV exports",
+    "original/complex/real result switching, removal and linked plots"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/identification-feedback-0792/report.json",
+      "sha256": "a04a9668596c996e680a7a472889e1328f8ad456d24d10068626d2678f024f8d",
+      "screenshots": 15,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/initial-identification-0792/report.json",
+      "sha256": "044f2dfc98df7d85769b4aae0c5b927efc1352e88ed64dc51c5676afcab4b2b8",
+      "screenshots": 18,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-052052/report.json",
+      "sha256": "ef7c897f64cc48fba4790bc70163a5d3d39213cf968dfdc3ce21d7ce83e75bae",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-052343/report.json",
+      "sha256": "86aa2bc80a4f500dffad661d7eaf59d70226879e164db7095dd00fbe9c27d8cb",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 62,
+    "screenshots": 58,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      25,
+      27
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed"
+  },
+  "limitations": [
+    "No live hardware or user measurement files were used",
+    "No change to modal solvers, physical units, normalization or project format",
+    "Screen-reader metadata is present; speech output was not tested with an external screen reader"
+  ]
+}

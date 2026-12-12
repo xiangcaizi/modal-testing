@@ -30,13 +30,13 @@ internal static partial class Program
         var original = input.Text;
         var command = common ? matrix ? vm.ScanPolyCommand : vm.ScanSharedAdvancedCommand : vm.RunAnalysisCommand;
         var button = Descendants(window).OfType<Button>().Single(b => b.IsVisible && ReferenceEquals(b.Command, command));
-        var errorProperty = common ? matrix ? nameof(vm.PolyInputError) : nameof(vm.SharedInputError) : nameof(vm.SingleScanInputError);
-        var error = Descendants(window).OfType<TextBlock>().Single(t => t.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path.Path == errorProperty);
+        var errorProperty = common ? matrix ? nameof(vm.PolyInputError) : nameof(vm.SharedInputError) : nameof(vm.AnalysisInputFeedback);
+        var error = Descendants(window).OfType<IdentificationInputFeedback>().Single(t => t.GetBindingExpression(IdentificationInputFeedback.MessageProperty)?.ParentBinding.Path.Path == errorProperty);
         input.BringIntoView(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Require(button.IsEnabled, "Valid scan input disabled the start button");
         input.Text = "bad"; input.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        Require(!button.IsEnabled && error.IsVisible && error.Text.Contains(matrix ? "最高次数" : "最高模型阶次"), "Invalid scan text was not explained before submission");
+        Require(!button.IsEnabled && error.IsVisible && error.Message.Contains(matrix ? "最高次数" : "最高模型阶次"), "Invalid scan text was not explained before submission");
         var shot = Path.Combine(output, prefix + "-scan-input-invalid.png");
         await RenderVersionWindow(window, shot, 760, 600); images.Add(shot);
         Require(error.IsVisible && error.TranslatePoint(new Point(0, 0), window).Y >= 0 &&
@@ -44,7 +44,7 @@ internal static partial class Program
             "Scan error is outside the compact viewport");
         input.Text = original; input.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        Require(button.IsEnabled && error.Text.Length == 0, "Correcting input did not restore start or clear the error");
+        Require(button.IsEnabled && error.Message.Length == 0, "Correcting input did not restore start or clear the error");
         Require(error.Visibility == Visibility.Collapsed, "Valid scan retains an empty warning area");
         Require(!vm.IsDirty, "Editing scan input modified the calculated project");
         shot = Path.Combine(output, prefix + "-scan-input-corrected.png");

@@ -17,7 +17,7 @@ internal static partial class Program
     private static async Task ValidateInitialIdentification()
     {
         static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        var output=Path.GetFullPath("artifacts/validation/initial-identification-0791");Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0792");Directory.CreateDirectory(output);
         var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
         var hardware=new UnifiedNoHardware();var images=new List<string>();

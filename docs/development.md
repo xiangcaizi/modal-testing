@@ -1,5 +1,7 @@
 # 开发环境与工作方式
 
+0.79.2：`IdentificationInputFeedback` 共用于单条和共同各识别入口，空消息折叠、长消息限高滚动、读屏提示和阻断颜色一致。单条局部错误移到固定操作区；`AnalysisInputFeedback` 区分手动初值无效与仍可自动推荐，忙碌状态不改变提示含义。共同范围恢复补发 `SharedLocalBoundsSummary` 通知。`IdentificationFeedbackWorkflowTests` 覆盖 13 项输入纠正、状态通知、方法切换、自动推荐与 CSV／重开保持；其中通知问题先复现失败再修复。`--identification-feedback` 验证七种方法变体的实际输入、禁用状态、宽窄窗口和滚动可见性；`--single-frf`／`--common-current` 同步复查既有结果流程。`--user-manual` 生成 62 页、58 张截图。
+
 0.79.1：`LocalFitDraft` 为单模态、多模态联合及局部共同拟合比较已算输入与草稿，`FitDraftNotice` 共用提示和恢复入口。恢复只改输入，不重载结果、联动图或模态焦点，不代替测量条件确认。范围编辑器将等同默认的设置归一为空覆盖项，避免禁用自动推荐；模态数变化保留原范围并明确恢复步骤。`LocalFitDraftWorkflowTests` 覆盖两类 FRF 来源、默认语义、通知、恢复、保存重开和 CSV 一致。`--initial-identification` 增加三个局部入口的宽窄窗口与实际恢复按钮验证；`--user-manual` 生成 61 页、57 张截图。
 
 0.79.0：`LocalModalSearchSettings` 统一局部三入口逐阶范围；`ModalDampingRange` 与稳定变化容差分离；`PoleAssignment` 进行全局一对一分配。`InitialIdentificationRangeTests` 覆盖高/低阻尼、三种局部拟合、四种扫描、近邻分配及矩阵 v2 兼容；`InitialIdentificationWorkflowTests` 覆盖校验、草稿恢复、保存重开、v42 拒绝新设置和 CSV 一致性。`OfflineValidation --initial-identification` 检查三种扫描入口和 1/2/4 阶范围编辑器、宽窄窗口、实际输入框与计算禁用。`--user-manual` 重新生成 60 页手册的实际截图与六个可搬移工程。全程使用生成数据，不操作实机或用户文件。

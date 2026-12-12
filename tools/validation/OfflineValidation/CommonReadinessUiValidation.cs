@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using ModalTesting.Core.Models;
 using ModalTesting.Desktop.ViewModels;
+using ModalTesting.Desktop.Views;
 using ModalTesting.Storage.Projects;
 using ModalTesting.TestSupport;
 
@@ -28,9 +29,9 @@ internal static partial class Program
             var command = method == 0 ? vm.FitSharedCommand : method == 1 ? vm.ScanSharedAdvancedCommand : vm.ScanPolyCommand;
             var start = Descendants(window).OfType<Button>().Single(b => b.IsVisible && ReferenceEquals(b.Command, command));
             var field = method == 0 ? nameof(vm.SharedLocalInputError) : method == 1 ? nameof(vm.SharedInputError) : nameof(vm.PolyInputError);
-            var error = Descendants(window).OfType<TextBlock>().Single(t => t.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path.Path == field);
+            var error = Descendants(window).OfType<IdentificationInputFeedback>().Single(t => t.GetBindingExpression(IdentificationInputFeedback.MessageProperty)?.ParentBinding.Path.Path == field);
             var back = Descendants(window).OfType<Button>().Single(b => b.IsVisible && ReferenceEquals(b.Command, vm.CommonInputsCommand));
-            Require(!start.IsEnabled && error.Text.Contains("确认") && back.IsEnabled, "Missing declaration has no visible recovery path");
+            Require(!start.IsEnabled && error.Message.Contains("确认") && back.IsEnabled, "Missing declaration has no visible recovery path");
             var shot = Path.Combine(output, name + "-unconfirmed.png"); await RenderVersionWindow(window, shot, 760, 600); images.Add(shot);
             Require(back.ActualHeight >= 30, "Recovery button lost the application control style");
             Require(error.TranslatePoint(new Point(0, error.ActualHeight), window).Y <= window.ActualHeight, "Declaration error outside compact window");
