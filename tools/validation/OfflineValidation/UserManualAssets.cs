@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.79.9-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.79.9-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.10-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.10-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -131,6 +131,13 @@ internal static partial class Program
             transfer.TabIndex = 3;
             Require(transfer.BandEvidence.Contains("最小 1 / 中位 1"), "Teaching coherence summary differs from expected values");
             await Shot("14b-band-evidence");
+            var completeResults = transfer.Results;
+            var emptySpectrum = new ModalTesting.Core.Signals.SignalTransferSpectrum(completeResults[0].Source,
+                completeResults[0].Bins.Select(b => new ModalTesting.Core.Acquisition.SpectralDensity(0, 1, System.Numerics.Complex.Zero)));
+            transfer.Publish([emptySpectrum]); transfer.TabIndex = 2; transfer.ChartTabIndex = 2;
+            Require(transfer.ForceSpectrumNotice.Length > 0, "Missing zero spectrum explanation");
+            await Shot("14c-empty-spectrum", (FrameworkElement)transferView.FindName("ForceSpectrumNotice"));
+            transfer.Publish(completeResults); transfer.ResultIndex = 2;
             var threeImpactReview = transfer.ImpactReview!;
             var threeImpactFingerprints = transfer.Results.Select(r => r.Fingerprint).ToArray();
             foreach (var index in new[] { 1, 2 }) { transfer.ImpactIndex = index; transfer.RejectReason = "单次相干教学对照"; transfer.DecideImpact(false); }
@@ -359,7 +366,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.9", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.10", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -419,7 +426,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.9-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.10-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

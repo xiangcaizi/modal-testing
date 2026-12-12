@@ -78,6 +78,14 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
         $"{r.Source.DescribeAverages()} · Δf = {Header.ActualRateHz / Options.SegmentLength:G6} Hz · 有效 {r.Bins.Count(b => b.H1 is not null)}/{r.Bins.Count} 点" + (r.Source.Impacts is null ? $" · 尾部 {r.Source.UnusedTailSamples} 点未参与谱平均\n" : "\n") + r.Quality.Summary + "\n" + string.Join("\n", r.Warnings);
     public PlotModel? H1Plot { get; private set; }
     public PlotModel? CoherencePlot { get; private set; }
+    public string H1Notice => SelectedResult is not { } r ? "" : r.Bins.All(b => b.H1 is null)
+        ? "H1 不可用：力谱未达到计算下限。请核对参考通道、灵敏度和所选记录是否包含有效激励。"
+        : Curve == 1 && r.Bins.All(b => b.PhaseDegrees is null)
+        ? "相位不可用：H1 幅值为零或缺失。可切换到幅值、力谱和响应谱检查。" : "";
+    public string ForceSpectrumNotice => SelectedResult is { } r && r.Bins.All(b => b.Density.Force == 0)
+        ? "力谱全部为零，对数轴无法显示零值。请核对参考通道及分析区段；零值仍保留在结果中。" : "";
+    public string ResponseSpectrumNotice => SelectedResult is { } r && r.Bins.All(b => b.Density.Response == 0)
+        ? "响应谱全部为零，对数轴无法显示零值。请核对响应通道及分析区段；零值仍保留在结果中。" : "";
     public string CoherenceNotice => SelectedResult is not { } r ? "" : r.Source.AverageCount == 1
         ? r.Source.SingleAverageAdvice()
         : r.Bins.All(b => b.Coherence is null) ? "相干不可用：当前响应没有同时满足力谱下限和响应功率条件的频点，请检查力谱与响应谱。" : "";
@@ -109,12 +117,6 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             foreach (var b in result.Bins)
             { h.Points.Add(new(b.FrequencyHz, (Curve switch { 1 => b.PhaseDegrees, 2 => b.Real, 3 => b.Imaginary, _ => b.Magnitude }) ?? double.NaN)); c.Points.Add(new(b.FrequencyHz, b.Coherence ?? double.NaN)); }
             H1Plot.Series.Add(h); CoherencePlot.Series.Add(c);
-            if (result.Bins.All(b => b.Coherence is null))
-            {
-                // NaN-only series have no autoscale extent; retain this recording's frequency domain.
-                CoherencePlot.Axes[0].Minimum = result.Bins[0].FrequencyHz;
-                CoherencePlot.Axes[0].Maximum = result.Bins[^1].FrequencyHz;
-            }
             ForceSpectrumPlot = Plot("力自功率谱密度", "PSD (N²/Hz)");
             ResponseSpectrumPlot = Plot("响应自功率谱密度", "PSD ((m/s²)²/Hz)");
             foreach (var plot in new[] { ForceSpectrumPlot, ResponseSpectrumPlot })
@@ -127,9 +129,16 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             ForceSpectrumPlot.Series.Add(force); ResponseSpectrumPlot.Series.Add(response);
             var floor=result.Bins.Max(b=>b.Density.Force)*SignalTransferSpectrum.RelativeForceFloor;
             if(floor>0) ForceSpectrumPlot.Annotations.Add(new OxyPlot.Annotations.LineAnnotation { Type=OxyPlot.Annotations.LineAnnotationType.Horizontal,Y=floor,Color=OxyColors.DarkRed,LineStyle=LineStyle.Dash,Text="H1 计算下限",TextVerticalAlignment=VerticalAlignment.Bottom });
+            // All four charts describe the same sampled domain, including missing bins and zero PSD.
+            foreach (var plot in FrequencyPlots)
+            {
+                plot.Axes[0].Minimum = result.Bins[0].FrequencyHz;
+                plot.Axes[0].Maximum = result.Bins[^1].FrequencyHz;
+                plot.Axes[0].MinimumPadding = plot.Axes[0].MaximumPadding = 0;
+            }
         }
         LinkFrequencyAxes();
-        Notify(nameof(H1Plot)); Notify(nameof(CoherencePlot)); Notify(nameof(CoherenceNotice)); Notify(nameof(ForceSpectrumPlot)); Notify(nameof(ResponseSpectrumPlot)); Notify(nameof(ResultSummary)); UpdateBandVisuals();
+        Notify(nameof(H1Plot)); Notify(nameof(CoherencePlot)); Notify(nameof(CoherenceNotice)); Notify(nameof(H1Notice)); Notify(nameof(ForceSpectrumNotice)); Notify(nameof(ResponseSpectrumNotice)); Notify(nameof(ForceSpectrumPlot)); Notify(nameof(ResponseSpectrumPlot)); Notify(nameof(ResultSummary)); UpdateBandVisuals();
     }
     private static PlotModel Plot(string title, string y)
     {

@@ -7,6 +7,18 @@ namespace ModalTesting.TestSupport;
 
 public static class H1BandFixture
 {
+    public static SignalTransferSpectrum EmptyPlotSpectrum(bool impact, string state)
+    {
+        var source = H1ReadoutFixture.Spectrum(impact).Source;
+        return new(source, Enumerable.Range(0, 513).Select(k => state switch
+        {
+            "force" => new SpectralDensity(0, 1, Complex.Zero),
+            "response" => new SpectralDensity(1, 0, Complex.Zero),
+            "phase" => new SpectralDensity(1, 1, Complex.Zero),
+            "partial" => k is >= 100 and <= 140 ? new SpectralDensity(1, 4, new Complex(2, 0)) : new SpectralDensity(0, 0, Complex.Zero),
+            _ => throw new ArgumentException("Unknown generated spectrum state")
+        }));
+    }
     public static SignalTransferSpectrum Spectrum(bool impact = false, bool singleAverage = false)
     {
         var source = H1ReadoutFixture.Spectrum(impact).Source;

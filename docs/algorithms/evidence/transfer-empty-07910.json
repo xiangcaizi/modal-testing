@@ -1,0 +1,71 @@
+{
+  "status": "passed",
+  "version": "0.79.10",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1220,
+    "Numerics": 386,
+    "Storage": 408
+  },
+  "totalTests": 2343,
+  "addedRegressionCases": 8,
+  "reproducedBeforeFix": [
+    "Six Welch/impact cases with zero force, response or cross spectrum showed an empty chart ending at 100 Hz instead of 512 Hz",
+    "Two partial-valid H1 cases showed only the valid subrange instead of the complete sampled domain"
+  ],
+  "coverage": [
+    "Four H1 forms and four synchronized charts: initial range, focus and reset",
+    "Zero H1 magnitude remains zero; undefined zero-magnitude phase remains missing; valid zero coherence remains zero",
+    "Known H1 gain remains 2 in valid bins; source fingerprints unchanged",
+    "Draft capture/restore, read-only archive and busy display retain the domain and notices",
+    "Notices follow curve type and disappear on healthy results",
+    "Existing single/common original/refined result switching, refinement removal, save/reopen, current tables and export"
+  ],
+  "validationNotes": [
+    "Initial full run exposed a new test fixture setup mismatch in selected responses; corrected the test to match the published spectrum and restored impact review, then reran the full integration suite. Production draft validation was not relaxed."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/transfer-empty-07910/20261212-092312-623/report.json",
+      "sha256": "52d418aa2bfbfb69a98753aebc26da8e9cf8a21aec41f2884e76eeb760299947",
+      "images": 16,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-092312/report.json",
+      "sha256": "c163e235d4c5b903fc5a78bb353212896f171fa3dabb4262fa6909321a0260d8",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-092312/report.json",
+      "sha256": "8e0a233552382482131d648e23fc886929235253084ca83dea5aabd8ca177dda",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 68,
+    "screenshots": 64,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      24
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "c023568f2e30dedb2fc385b0f84a8b53cbf84cf8de4f54a28d483351a0af26ab",
+    "zipSha256": "8d95865eac926f060119f0b5966ead4e11de5814dad93dd99f64177e44b5ae50"
+  },
+  "limitations": [
+    "No live hardware, user windows, measurement files or system clipboard were used",
+    "Changes affect chart extents and empty-state explanation; no solver formulas, quality thresholds, fingerprints, project format or CSV values were changed",
+    "Empty chart explanation is not a hardware fault diagnosis"
+  ]
+}

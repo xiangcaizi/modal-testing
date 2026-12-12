@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--transfer-empty"))
+                { await ValidateTransferEmpty(); app.Shutdown(0); return; }
                 if (args.Contains("--impact-readout"))
                 { await ValidateImpactReadout(); app.Shutdown(0); return; }
                 if (args.Contains("--h1-band-statistics"))

@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.10 的 `SignalTransferEditorModel.Draw` 按实际谱首末频率统一四张图的初始横轴，避免全 NaN 回到默认 0—100 Hz、部分有效点缩短 H1 视野。既有 `FrequencyPlotViewport` 继续负责缩放同步、切换保留与重置。新增 H1／零功率图旁提示；有限零幅值、零相干和缺失值仍按原规则区分，不修改求解、指纹或 CSV。
+
+`TransferEmptyPlotWorkflowTests` 先复现连续／敲击的全零力谱、全零响应谱、全零互谱及部分有效频点八种范围错误，再覆盖四种 H1 形式、定位／重置、草稿恢复、归档／忙碌显示及提示恢复。完整回归：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07910 -p:UseSharedCompilation=false`；界面验证：`OfflineValidation --transfer-empty`、`--single-frf`、`--common-current`、`--user-manual`。证据见 `docs/algorithms/evidence/transfer-empty-07910.json`。全部为隔离生成数据，不操作设备、用户窗口、实测文件或系统剪贴板。
+
 0.79.9 的 `SignalTimePlots.ConfigureTracker` 共用于后处理概览、可见区间波形和敲击预览；游标只读取保留的真实样本，明确记录时间或相对触发时间及单位。`ResetImpactZoom` 仅恢复当前波形的时间和双纵轴，不重新读取、计算、保存或改变复核。按钮绑定已有 `HasImpactWaveform`，在已归档和忙碌状态下仍可调整已有图的视野。
 
 `ImpactWaveformReadoutWorkflowTests` 先复现 4 种插值读数和 4 种缺少重置入口，再覆盖 1024/8192 点、正负增益、响应偏置、单位换算、完整极值、草稿/归档、忙碌、保存重开、CSV 与原始哈希。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0799 -p:UseSharedCompilation=false`；界面入口 `OfflineValidation --impact-readout`、`--single-frf`、`--common-current`、`--user-manual`。仅隔离生成数据，无真实设备、用户窗口、实测文件或系统剪贴板；证据见 `docs/algorithms/evidence/impact-readout-0799.json`。
