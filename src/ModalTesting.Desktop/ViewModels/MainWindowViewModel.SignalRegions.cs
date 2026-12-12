@@ -207,10 +207,12 @@ public sealed partial class MainWindowViewModel
     private void RefreshSignalComparison()
     {
         SignalComparisonPlot = null; SignalComparisonRows = [];
+        SignalAnalysisResult[] inputs = [];
         SignalComparisonStatus = RegionSelectionError(true);
         if (SignalComparisonStatus.Length == 0)
         {
             var rows = ComparedRegions(); SignalRegionComparison.Validate(rows);
+            inputs = rows.Select(r => r.Result).ToArray();
             SignalComparisonRows = SignalRegions.Where(r => r.Compare).ToArray();
             var options = rows[0].Result.Options; var c = options.CalibrationForChannel(); var kind = signalComparisonCurve.Kind;
             var unit = kind == 0 ? c.UnitLabel() : kind == 1 ? c.PowerUnitLabel() : c.PowerUnitLabel() + "/Hz";
@@ -220,13 +222,18 @@ public sealed partial class MainWindowViewModel
             LineStyle[] styles = [LineStyle.Solid, LineStyle.Dash, LineStyle.Dot, LineStyle.DashDot];
             for (var i = 0; i < rows.Length; i++)
             {
-                var line = new LineSeries { Title = rows[i].Region.Name, Color = OxyColor.Parse(colors[i]), LineStyle = styles[i], StrokeThickness = 1.5, CanTrackerInterpolatePoints = false };
+                var line = new ViewportLineSeries { Title = rows[i].Region.Name, Color = OxyColor.Parse(colors[i]), LineStyle = styles[i], StrokeThickness = 1.5 };
+                ModalResultPlots.ConfigureTracker(line, kind == 0 ? "FFT 幅值" : kind == 1 ? "功率谱" : "功率谱密度", unit);
                 line.Points.AddRange(rows[i].Result.Spectrum.Select(p => new DataPoint(p.FrequencyHz, SignalReadings.SpectrumValue(p, kind)))); plot.Series.Add(line);
             }
             SignalComparisonPlot = plot;
             SignalComparisonStatus = $"同一通道 · {c.UnitLabel()} · {options.SegmentLength} 点 · {options.Window} · 重叠 {options.OverlapPercent}% · Δf = {rows[0].Result.Header.ActualRateHz / options.SegmentLength:G7} Hz。" +
                 "统计量覆盖各完整区段；PSD/功率谱平均完整分段，FFT 仅为起始一段。PSD 主峰不是模态频率。";
         }
+        if (!signalComparisonInputs.SequenceEqual(inputs, ReferenceEqualityComparer.Instance))
+        { signalComparisonInputs = inputs; signalComparisonIdentity = new object(); }
+        signalComparisonViewport.Attach(inputs.Length == 0 ? null : signalComparisonIdentity,
+            SignalComparisonPlot is { } comparison ? [comparison] : []);
         RefreshSignalBand();
         Changed(nameof(SignalComparisonPlot)); Changed(nameof(SignalComparisonRows)); Changed(nameof(SignalComparisonStatus)); NotifyRegionEditing();
     }

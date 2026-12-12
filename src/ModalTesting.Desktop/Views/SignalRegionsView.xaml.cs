@@ -17,6 +17,8 @@ public partial class SignalRegionsView : UserControl
     { if (DataContext is MainWindowViewModel m) { await m.ComputeSignalRegionsAsync(); if (m.SignalBandComparison is not null) RegionPageSelector.SelectedIndex = 1; } }
     private void Sync_Click(object sender, RoutedEventArgs e) { if (DataContext is MainWindowViewModel m) m.SyncSignalSpectrum(); }
     private void Band_Click(object sender, RoutedEventArgs e) => RegionPageSelector.SelectedIndex = 1;
+    private void ResetComparison_Click(object sender, RoutedEventArgs e)
+    { if (DataContext is MainWindowViewModel model) model.ResetSignalComparisonZoom(); }
     private void Expand_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainWindowViewModel { CanExpandSignalComparison: true } model)

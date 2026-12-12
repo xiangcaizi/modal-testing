@@ -19,9 +19,13 @@ public sealed class SignalComparisonWindow : Window
         var description = new TextBlock { Text = model.SignalRecordTitle + "\n" + model.SignalIntegrity + "\n" + model.SignalComparisonStatus + "\n" +
             (model.SignalBandError.Length > 0 ? model.SignalBandError : model.SignalBandStatus), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
         DockPanel.SetDock(description, Dock.Top); root.Children.Add(description);
-        var close = new Button { Content = "关闭图表", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
-        close.Click += (_, _) => Close(); DockPanel.SetDock(close, Dock.Bottom); root.Children.Add(close);
-        var plot = new PlotView { Model = model.CreateSignalComparisonDetailPlot() };
+        var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var reset = new Button { Name = "ResetComparisonZoom", Content = "重置缩放", Margin = new Thickness(0, 0, 8, 0) };
+        var close = new Button { Content = "关闭图表" };
+        actions.Children.Add(reset); actions.Children.Add(close);
+        close.Click += (_, _) => Close(); DockPanel.SetDock(actions, Dock.Bottom); root.Children.Add(actions);
+        var plot = new PlotView { Name = "ComparisonSpectrumPlot", Model = model.CreateSignalComparisonDetailPlot() };
+        reset.Click += (_, _) => { plot.Model.ResetAllAxes(); plot.Model.InvalidatePlot(false); };
         System.Windows.Automation.AutomationProperties.SetName(plot, "区段频谱快照"); root.Children.Add(plot); Content = root;
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }

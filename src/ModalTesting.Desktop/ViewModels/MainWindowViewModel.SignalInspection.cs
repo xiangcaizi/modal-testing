@@ -221,6 +221,7 @@ public sealed partial class MainWindowViewModel
     {
         RememberSignalPlots();
         signalSpectrumViewport.Attach(null, []);
+        signalComparisonViewport.Attach(null, []); signalComparisonInputs = [];
         CancelSignalViewport(); CancelSignalReading();
         var old = signalReader; signalReader = null;
         ResetFrequencyDraft();

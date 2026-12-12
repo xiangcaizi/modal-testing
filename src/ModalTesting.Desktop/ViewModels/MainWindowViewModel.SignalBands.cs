@@ -25,6 +25,10 @@ public sealed partial class MainWindowViewModel
     private Guid? signalBandReference;
     private SignalFrequencyBand? savedSignalBand;
     private bool refreshingSignalBand;
+    private readonly FrequencyPlotViewport signalComparisonViewport = new();
+    private SignalAnalysisResult[] signalComparisonInputs = [];
+    private object signalComparisonIdentity = new();
+    public void ResetSignalComparisonZoom() => signalComparisonViewport.Reset();
     public string SignalBandMinimum { get => signalBandMinimum; set { if (!IsBusy && value is not null && Set(ref signalBandMinimum, value)) SignalBandEdited(); } }
     public string SignalBandMaximum { get => signalBandMaximum; set { if (!IsBusy && value is not null && Set(ref signalBandMaximum, value)) SignalBandEdited(); } }
     public IReadOnlyList<SignalRegionItem> SignalBandReferences => SignalRegions.Where(r => r.Compare).ToArray();
@@ -40,7 +44,7 @@ public sealed partial class MainWindowViewModel
     public string SignalBandStatus { get; private set; } = "先计算勾选区段，再查看频段指标。";
     public SignalBandComparison? SignalBandComparison { get; private set; }
     public IReadOnlyList<SignalBandRow> SignalBandRows { get; private set; } = [];
-    public bool CanExpandSignalComparison => !IsBusy && SignalComparisonPlot is not null;
+    public bool CanExpandSignalComparison => SignalComparisonPlot is not null;
     public PlotModel CreateSignalComparisonDetailPlot()
     {
         if (SignalComparisonPlot is not { } source) throw new InvalidOperationException("先计算可比较的区段。");
@@ -48,8 +52,16 @@ public sealed partial class MainWindowViewModel
         plot.Legends.Add(new Legend { LegendPosition = LegendPosition.TopRight });
         foreach (var original in source.Series.OfType<LineSeries>())
         {
-            var line = new LineSeries { Title = original.Title, Color = original.Color, LineStyle = original.LineStyle, StrokeThickness = original.StrokeThickness, CanTrackerInterpolatePoints = false };
+            var line = new ViewportLineSeries { Title = original.Title, Color = original.Color, LineStyle = original.LineStyle,
+                StrokeThickness = original.StrokeThickness, CanTrackerInterpolatePoints = original.CanTrackerInterpolatePoints,
+                TrackerFormatString = original.TrackerFormatString };
             line.Points.AddRange(original.Points); plot.Series.Add(line);
+        }
+        for (var i = 0; i < source.Axes.Count; i++)
+        {
+            var axis = source.Axes[i];
+            if (double.IsFinite(axis.ActualMinimum) && double.IsFinite(axis.ActualMaximum) && axis.ActualMinimum < axis.ActualMaximum)
+                plot.Axes[i].Zoom(axis.ActualMinimum, axis.ActualMaximum);
         }
         foreach (var original in source.Annotations)
         {

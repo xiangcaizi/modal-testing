@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.17：区段频谱复用 `FrequencyPlotViewport` 和 `ViewportLineSeries`。缓存结果身份相同时，仅切换谱型保留频率范围；重新计算、换勾选项或清空时重新建立视野。独立窗口复制当前横纵轴范围和游标格式，重置保持窗口独立。关闭记录时解除旧坐标事件。所有操作均不改 FFT、Welch、PSD 积分或导出数值。
+
+`RegionSpectrumViewWorkflowTests` 新增 10 项：旧版 6 项视野保持断言失败，另一次极深缩放绘制出现超时并取消；修复后检查三种谱型、两处曲线像素、实际频点与单位、重置、忙碌只读状态、缓存身份、集合重开、CSV 和原始文件哈希。全套命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07917-final -p:UseSharedCompilation=false`。离屏入口 `--region-spectrum`、`--single-frf`、`--common-current`、`--user-manual`；全部使用隔离生成数据、硬件替身和离屏窗口，不操作实机、用户窗口、实测文件或系统剪贴板。
+
 0.79.16：`ModalCandidateSelection.ConfigureTracker` 共用于 LSCF/VF、共享极点、矩阵 pLSCF 的基础候选、已选入标记、推荐标记与稳定链。链禁用插值，pLSCF 保留“多项式次数”，重复组显示“组中心频率”。横轴复用 `ModalPlotAxis`。不改扫描算法、极点配对、选择与重构判据、工程格式或导出字段。
 
 `StabilityReadoutWorkflowTests` 新增 10 项回归：5 条链的未扫描阶次与 5 种标记的读数标注先在旧代码失败；修复后检查实际候选与组中心、窄频段刻度、只读状态、参数/扫描 CSV 与保存重开。完整检查：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07916 -p:UseSharedCompilation=false`；离屏入口 `--stability-readouts`、`--modal-selection-ui`、`--single-frf`、`--common-current`、`--user-manual`。单条与共同原重构/精修/移除等流程继续覆盖，全部使用隔离生成工程、硬件替身和离屏窗口。证据见 `docs/algorithms/evidence/stability-readouts-07916.json`。

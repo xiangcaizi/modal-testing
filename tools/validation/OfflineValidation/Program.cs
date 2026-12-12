@@ -26,6 +26,8 @@ internal static partial class Program
         {
             try
             {
+                if (args.Contains("--region-spectrum"))
+                { await ValidateRegionSpectrumView(); app.Shutdown(0); return; }
                 if (args.Contains("--stability-readouts"))
                 { await ValidateStabilityReadouts(); app.Shutdown(0); return; }
                 if (args.Contains("--signal-axis-precision"))

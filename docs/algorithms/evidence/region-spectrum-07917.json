@@ -1,0 +1,109 @@
+{
+  "status": "passed",
+  "version": "0.79.17",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1285,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2416,
+  "addedRegressionCases": 10,
+  "testReports": [
+    {
+      "path": "tests/ModalTesting.Acquisition.Tests/TestResults/release-07917.trx",
+      "sha256": "afd9f96eb9e584f429ae49da9b7e258ddfede2a3aa37080f1c28a45ecf5f403c"
+    },
+    {
+      "path": "tests/ModalTesting.Core.Tests/TestResults/release-07917.trx",
+      "sha256": "02a9d1a2880a441b1aa13d3351b0257204d5fee58199147c89d70c7302d40a9e"
+    },
+    {
+      "path": "tests/ModalTesting.Integration.Tests/TestResults/release-07917.trx",
+      "sha256": "744882a6e241060a750d0fe86c837aac428612b007cc7712865a2cb2767f734a"
+    },
+    {
+      "path": "tests/ModalTesting.Numerics.Tests/TestResults/release-07917.trx",
+      "sha256": "c13ab76bd75bdc9b6f58d89149170807cb8713158f1e256ac417d8ea1830d411"
+    },
+    {
+      "path": "tests/ModalTesting.Storage.Tests/TestResults/release-07917.trx",
+      "sha256": "71f388fefe15a95fd02fdaba4cec4540f794ac81455847628a2f6fc8d59df835"
+    }
+  ],
+  "reproducedBeforeFix": {
+    "assertionFailures": 6,
+    "baselineCommit": "9f5c7ae0f3c9556146cf741d6306b8d1e08100bf",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07917.trx",
+    "sha256": "45b47f8199284860cd142c3f614e61fa32ea29757890991db9679977af55e19f",
+    "problems": [
+      "Three spectrum quantities lose the frequency viewport on refresh or label change",
+      "Three expanded spectrum snapshots fail to retain the source horizontal and vertical view"
+    ],
+    "separateRenderRun": "Baseline deep-zoom rendering stalled and was cancelled after bounded test timeouts; not included in the six assertion reproductions."
+  },
+  "coverage": [
+    "FFT, power and PSD share actual-bin trackers with region, quantity and unit labels",
+    "Same cached results preserve frequency view through quantity switches or renaming; changed computations or selection reset the view; switching quantities resets the ordinate",
+    "Expanded snapshots copy opening-time horizontal/vertical views and remain independent; actual reset buttons restore full spectra without changing band metrics or original data",
+    "Three deep-zoom cases render visible WPF curves in primary and expanded plots without changing points",
+    "Independent band mean-square expectations are 0.5 and 2 V^2 in regression fixtures, 0.02 and 0.025 V^2 in manual/UI practice data",
+    "Band CSV remains identical after viewing and collection save/reopen; raw recording hashes remain unchanged",
+    "Full solution retains independent calibration, H1, FFT/Welch, solver, normalization and storage regressions",
+    "Single/common original and available refinement switching, removal, save/reopen, current tables and exports",
+    "Three spectrum types in wide/compact WPF views; actual tracker content and visible bounds; independent snapshot and primary resets"
+  ],
+  "validationNotes": [
+    "Tests use public axis ActualMinimum/ActualMaximum after layout; protected ViewMinimum is not accessed.",
+    "Actual-bin tracker assertions try interpolation then nearest-point fallback, matching disabled interpolation behavior.",
+    "Pixel checks allow antialiased thin-line colors and exclude background/other curves; require more than 20 visible target-colored pixels.",
+    "The UI helper gained a missing local hash function and a dispatcher yield after lazy tab selection. Final validation build has zero warnings/errors.",
+    "Final full solution passes all 2416 cases. No product code changed after the full suite."
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/region-spectrum/20261212-132149/report.json",
+      "sha256": "aafbbd7bb203d14673ff61688b1e2f213d449dbf9fcd1051dd822edc926a3638",
+      "images": 12,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-132031/report.json",
+      "sha256": "28243635981de02fc6d1e8efeba778261dd0b4a9e532baf6134df9c244510896",
+      "images": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-132031/report.json",
+      "sha256": "d3aec47ebd3b571487fcbe3a7ce634c835abb19be21d8b3a0000f15a0aa09a91",
+      "images": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 75,
+    "screenshots": 71,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      11,
+      12
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "957e749610a592afc7dcad5c0f2fc5280491db15d4d1781d0480df13eb908b18",
+    "zipSha256": "e51a403f65ba4a9338daa5e6a4903b38f757b44b93c6d5442adba848a80ba953"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured data or system clipboard were used",
+    "No solver, calibration, normalization, project format or export numeric changes",
+    "Region spectrum view is session-only and is not saved in the region collection; expanded plots are independent opening-time snapshots",
+    "This change covers region-spectrum view consistency and related regressions, not every possible algorithm or hardware defect"
+  ]
+}
