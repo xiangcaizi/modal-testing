@@ -104,6 +104,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             H1Plot = Plot("H1 · " + Curves[Math.Clamp(Curve, 0, 3)], Curve == 1 ? "相位 (°)" : "加速度/力 (m/s²/N)");
             CoherencePlot = Plot("相干", "γ²"); CoherencePlot.Axes[1].Minimum = -.05; CoherencePlot.Axes[1].Maximum = 1.05;
             var h = new LineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5 }; var c = new LineSeries { Color = OxyColor.Parse("#28755B"), StrokeThickness = 1.5 };
+            ModalResultPlots.ConfigureTracker(h, Curves[Math.Clamp(Curve, 0, 3)], "m/s²/N");
+            ModalResultPlots.ConfigureTracker(c, "相干", "无量纲");
             foreach (var b in result.Bins)
             { h.Points.Add(new(b.FrequencyHz, (Curve switch { 1 => b.PhaseDegrees, 2 => b.Real, 3 => b.Imaginary, _ => b.Magnitude }) ?? double.NaN)); c.Points.Add(new(b.FrequencyHz, b.Coherence ?? double.NaN)); }
             H1Plot.Series.Add(h); CoherencePlot.Series.Add(c);
@@ -119,6 +121,8 @@ public sealed partial class SignalTransferEditorModel : INotifyPropertyChanged
             { var title=plot.Axes[1].Title; plot.Axes.RemoveAt(1); plot.Axes.Add(new LogarithmicAxis { Position=AxisPosition.Left,Title=title,ClipTitle=false,StringFormat="G3" }); }
             var force = new LineSeries { Color=OxyColor.Parse("#B76816"), StrokeThickness=1.5 };
             var response = new LineSeries { Color=OxyColor.Parse("#2458A6"), StrokeThickness=1.5 };
+            ModalResultPlots.ConfigureTracker(force, "力 PSD", "N²/Hz");
+            ModalResultPlots.ConfigureTracker(response, "响应 PSD", "(m/s²)²/Hz");
             foreach(var b in result.Bins) { force.Points.Add(new(b.FrequencyHz,b.Density.Force>0?b.Density.Force:double.NaN)); response.Points.Add(new(b.FrequencyHz,b.Density.Response>0?b.Density.Response:double.NaN)); }
             ForceSpectrumPlot.Series.Add(force); ResponseSpectrumPlot.Series.Add(response);
             var floor=result.Bins.Max(b=>b.Density.Force)*SignalTransferSpectrum.RelativeForceFloor;

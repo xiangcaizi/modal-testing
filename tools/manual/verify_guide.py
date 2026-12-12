@@ -10,8 +10,8 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.6-release'
-bundle = root / 'ModalTesting-0.79.6-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.7-release'
+bundle = root / 'ModalTesting-0.79.7-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
 assert len(verification['RelocatedProjects']) == 6
@@ -86,7 +86,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.79.6' in text
+    assert '完成检查' in text and '0.79.7' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:

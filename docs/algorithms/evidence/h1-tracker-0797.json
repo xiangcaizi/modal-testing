@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "version": "0.79.7",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1198,
+    "Numerics": 386,
+    "Storage": 408
+  },
+  "totalTests": 2315,
+  "addedRegressionCases": 4,
+  "reproducedBeforeFix": [
+    "Impact and Welch phase trackers reported an invented 100.5 Hz, 0 degree point between stored +179 and -179 degree bins",
+    "Impact and Welch magnitude trackers reported interpolated values absent from exported frequency bins"
+  ],
+  "coverage": [
+    "H1 magnitude, phase, real and imaginary tracker values agree with raw H1 CSV after save/reopen",
+    "Coherence readout agrees with CSV; force and response PSD agree with stored spectral density bins",
+    "Invalid frequency points and zero-magnitude phase remain gaps",
+    "H1 plots reuse the modal result tracker helper, with frequency, quantity and unit explicitly displayed",
+    "Actual WPF tracker text remains visible and unclipped at 1200/760 widths across seven curve forms and both impact/Welch sources",
+    "Single/common original and available refinements: switching, removal, save/reopen, current tables and export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/h1-tracker-0797/20261212-075837-328/report.json",
+      "sha256": "f87a17a176a38805af0eeb6a17fff633714c95772b95671dafb24c6cd7502dde",
+      "screenshots": 28,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-075610/report.json",
+      "sha256": "c0230b9135955811e33575d642afe5d8870684d440f539b3f5f94c836982fb80",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-075610/report.json",
+      "sha256": "9a8721aca50820efcd7b448bf8a5c2773ee883d09f0d345602a0a429482561ef",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 65,
+    "screenshots": 61,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      19
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "8a6e95bcfcbcc28c998f11ed873e66901f4e85dd1d01bcaf689cd40b55f59ecc",
+    "zipSha256": "b90af5afca551fcd35cfae90d8f687b8fed95a2f53c948c5f8cf7603296cd43a"
+  },
+  "limitations": [
+    "No live hardware, user measurement files or system clipboard were used",
+    "This change corrects chart readout only; numerical solver formulas, H1 fingerprints and export data remain unchanged",
+    "Plot zoom and interpolation settings do not improve spectral frequency resolution"
+  ]
+}

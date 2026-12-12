@@ -123,6 +123,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.2.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.3.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.4.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.7.md') -Destination $releaseDocs
+    Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/h1-tracker-0797.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.6.md') -Destination $releaseDocs
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/algorithms/evidence/h1-processing-0796.json') -Destination $evidencePath
     Copy-Item -LiteralPath (Join-Path $repoPath 'docs/releases/0.79.5.md') -Destination $releaseDocs
