@@ -13,7 +13,7 @@ public sealed record MultiSourceOption(MultiModeSource Kind, string Label);
 public sealed record JointModeRow(int Number, FittedMode Mode);
 public sealed record JointCheckRow(string Label, JointTrialMetrics Metrics)
 {
-    public string Outcome => Metrics.Passed ? "通过" : "需复核";
+    public string Outcome => Metrics.Outcome;
 }
 
 public sealed partial class MainWindowViewModel
@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel
         ? "需复核：" + text : "已通过当前拟合质量检查。低残差不能证明模态数正确；扰动检查见下方。";
     public IReadOnlyList<JointModeRow> MultiRows => MultiMode is null ? Array.Empty<JointModeRow>() : MultiMode.Fit.Modes.Select((m, i) => new JointModeRow(i + 1, m)).ToArray();
     public string MultiAssessmentSummary => MultiMode?.Assessment is not { } a ? "尚未检查初值和频段敏感性。可点击“检查当前结果稳定性”。" :
-        $"{(a.AutomaticSeeds ? "初值由候选峰自动推荐" : "使用手动初值")} · {(a.IsStable ? "四次扰动检查通过" : "扰动检查需复核")}。此检查不确定真实阶数，也不替代数据质量检查。";
+        $"{(a.AutomaticSeeds ? "初值由候选峰自动推荐" : "使用手动初值")} · {a.Outcome}{(a.IncompleteCount > 0 ? "，原拟合结果已保留" : "")}。此检查不确定真实阶数，也不替代数据质量检查。";
     public IReadOnlyList<JointCheckRow> MultiChecks => MultiMode?.Assessment?.Metrics.Select(m => new JointCheckRow(m.Kind switch
     { JointTrialKind.LowerSeeds => "初值下移", JointTrialKind.HigherSeeds => "初值上移", JointTrialKind.TrimLow => "提高起始频率", _ => "降低截止频率" }, m)).ToArray() ?? [];
     public IReadOnlyList<string> MultiCheckNotes => MultiChecks.Where(c => !c.Metrics.Passed).Select(c => $"{c.Label}：{c.Metrics.Detail}").ToArray();
@@ -141,7 +141,7 @@ public sealed partial class MainWindowViewModel
             }
             RefreshMultiMode(); MarkProjectChanged();
             ShowAnalysisResult(MultiMode.Source, AnalysisFitKind.Joint, updateDraft: !assessOnly);
-            StatusText = assessment.IsStable ? "分析和扰动检查已完成，请查看结果及数据质量提示。" : "分析已完成，部分扰动检查需复核，详细原因已保留。";
+            StatusText = assessment.IncompleteCount > 0 ? $"{assessment.IncompleteCount} 次扰动检查未完成，原拟合结果已保留，请查看各项原因。" : assessment.IsStable ? "分析和扰动检查已完成，请查看结果及数据质量提示。" : "分析已完成，部分扰动检查需复核，详细原因已保留。";
         }
         catch (OperationCanceledException) { StatusText = "已取消自动分析或检查，已有有效结果保留。"; }
         catch (ArgumentException error) { ErrorMessage = "无法完成自动分析或检查：" + error.Message; StatusText = "已有有效结果保留。"; }

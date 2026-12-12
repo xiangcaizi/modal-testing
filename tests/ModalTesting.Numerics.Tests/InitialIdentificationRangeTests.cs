@@ -19,11 +19,27 @@ public class InitialIdentificationRangeTests
             }
             return new FrfSample(f,value);
         }), FrfUnit.MetresPerNewton, UnitOrigin.Derived, "Independent second-order oscillators");
-    private static Measurement[] Items() => Enumerable.Range(0,4).Select(c => new Measurement(
+    private static Measurement[] Items(double damping = .3) => Enumerable.Range(0,4).Select(c => new Measurement(
         new(Guid.NewGuid(),$"H{c}",new($"R{c/2}",MeasurementDirection.PositiveZ),new($"F{c%2}",MeasurementDirection.PositiveZ)),
-        new(Response(two:true,output:c/2,reference:c%2),view:new(20,260,CurveKind.Magnitude)))).ToArray();
+        new(Response(damping,two:true,output:c/2,reference:c%2),view:new(20,260,CurveKind.Magnitude)))).ToArray();
     private static LocalModalSearchSettings Bounds(bool two=false) => new(two ?
         [new("1",20,140,.00001,.6),new("2",140,260,.00001,.6)] : [new("1",20,260,.00001,.6)]);
+
+    [Fact]
+    public void SingleJointAndCommonCoverageDiagnosticsUseDataRatherThanParameterLimits()
+    {
+        var singleBounds = new LocalModalSearchSettings([new("1", 99, 101, .001, .1)]);
+        var jointBounds = new LocalModalSearchSettings([singleBounds.Bounds[0], new("2", 179, 181, .001, .1)]);
+        var single = new IsolatedModeFitter().Fit(Response(.02), 20, 260, searchSettings: singleBounds);
+        var joint = new JointModeFitter().Fit(Response(.02, two: true), 20, 260, [100, 180], searchSettings: jointBounds);
+        var shared = new SharedModeFitter().Fit(new(Items(.02).Where((_, i) => i % 2 == 0),
+            MultiModeSource.ImportedFrf, 20, 260, [100, 180], true, jointBounds));
+        foreach (var warnings in new[] { single.Warnings, joint.Warnings, shared.Warnings })
+            Assert.DoesNotContain(warnings, w => w.Contains("覆盖共振两侧"));
+        Assert.InRange(Math.Abs(single.DampingRatio - .02), 0, 1e-6);
+        Assert.All(joint.Modes, m => Assert.InRange(Math.Abs(m.DampingRatio - .02), 0, 1e-6));
+        Assert.All(shared.Modes, m => Assert.InRange(Math.Abs(m.DampingRatio - .02), 0, 1e-6));
+    }
     [Theory][InlineData(.3)][InlineData(.00005)]
     public void SingleFitRecoversOutsideFormerDampingBounds(double damping)
     {

@@ -23,7 +23,7 @@ public sealed class JointFitAssistant
             token.ThrowIfCancellationRequested(); var settings = JointFitAssessment.Settings(baseline, kind);
             try
             {
-                var points = baseline.Input.Samples.Where(s => s.FrequencyHz >= settings.Low && s.FrequencyHz <= settings.High).ToArray();
+                var points = MultiModeFitResult.SelectBand(baseline.Input, settings.Low, settings.High, settings.Seeds);
                 var search = baseline.SearchSettings?.ClipToBand(points[0].FrequencyHz, points[^1].FrequencyHz);
                 var fit = new JointModeFitter().Fit(baseline.Input, settings.Low, settings.High, settings.Seeds, token, search);
                 trials.Add(new(kind, fit, null));

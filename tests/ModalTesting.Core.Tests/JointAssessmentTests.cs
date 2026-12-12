@@ -15,6 +15,9 @@ public sealed class JointAssessmentTests
         Assert.True(stable.IsStable);
         var failed = AnalyticSpectrum.Assessment(fit, true); Assert.False(failed.IsStable); Assert.Null(failed.Metrics[2].DampingChangePercent);
         Assert.Equal("频段不足", failed.Metrics[2].Detail);
+        Assert.Equal(1, failed.IncompleteCount);
+        Assert.Equal("未完成", failed.Metrics[2].Outcome);
+        Assert.All(good.Metrics, m => Assert.Equal("通过", m.Outcome));
     }
     [Fact]
     public void SensitiveParametersAndSignChangesAreNotMarkedStable()
@@ -27,6 +30,8 @@ public sealed class JointAssessmentTests
             trials[0] = trials[0] with { Fit = new(original.Input, original.MinimumFrequencyHz, original.MaximumFrequencyHz, original.InitialFrequencies, modes, original.Background) };
             var result = new JointFitAssessment(fit, false, trials);
             Assert.False(result.IsStable); Assert.False(result.Metrics[0].Passed); Assert.True(result.Metrics[0].ComplianceChangePercent > 10);
+            Assert.Equal("需复核", result.Metrics[0].Outcome);
+            Assert.Equal(0, result.IncompleteCount);
         }
     }
     [Theory] [InlineData(true)] [InlineData(false)]

@@ -259,20 +259,20 @@
                         <TextBlock Text="{Binding AnalysisResultNote}" Style="{StaticResource Description}" />
                     </StackPanel>
                 </Expander>
-                <Expander Header="初值与频段扰动检查" IsExpanded="False" Visibility="{Binding IsJointAnalysis, Converter={StaticResource VisibleWhen}}">
+                <Expander x:Name="LocalAssessmentPanel" Header="初值与频段扰动检查" IsExpanded="False" Visibility="{Binding IsJointAnalysis, Converter={StaticResource VisibleWhen}}">
                     <StackPanel Margin="0,10,0,0">
                         <Button Content="检查当前结果稳定性" Command="{Binding AssessAnalysisCommand}" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,8" />
                         <TextBlock Text="{Binding AnalysisAssessmentSummary}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />
                         <DataGrid x:Name="ChecksTable" ItemsSource="{Binding AnalysisChecks}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                                  CanUserSortColumns="False" MaxHeight="230" ColumnHeaderHeight="56" HeadersVisibility="Column" Margin="0,0,0,8">
+                                  CanUserSortColumns="False" FrozenColumnCount="2" MaxHeight="230" ColumnHeaderHeight="56" HeadersVisibility="Column" Margin="0,0,0,8">
                             <DataGrid.RowStyle><Style TargetType="DataGridRow"><Setter Property="ToolTip" Value="{Binding Metrics.Detail}" /></Style></DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="108" Header="扰动" Binding="{Binding Label}" Width="*" />
+                                <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" Header="扰动" Binding="{Binding Label}" Width="125" MinWidth="125" />
+                                <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" Header="检查" Binding="{Binding Outcome}" Width="70" MinWidth="70" />
                                 <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="115" Header="频率变化 %" Binding="{Binding Metrics.FrequencyChangePercent, StringFormat=G3}" Width="*" />
                                 <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="115" Header="阻尼变化 %" Binding="{Binding Metrics.DampingChangePercent, StringFormat=G3}" Width="*" />
                                 <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="115" Header="柔度变化 %" Binding="{Binding Metrics.ComplianceChangePercent, StringFormat=G3}" Width="*" />
                                 <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" MinWidth="115" Header="原频段误差 %" Binding="{Binding Metrics.CommonBandErrorPercent, StringFormat=G3}" Width="*" />
-                                <DataGridTextColumn ElementStyle="{StaticResource NumericCellText}" Header="检查" Binding="{Binding Outcome}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Text="表中变化取各阶最大值。四次扰动检查用于辅助复核，不确定真实模态数。" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" />

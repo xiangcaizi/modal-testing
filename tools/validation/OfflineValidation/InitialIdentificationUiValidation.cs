@@ -17,7 +17,7 @@ internal static partial class Program
     private static async Task ValidateInitialIdentification()
     {
         static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        var output=Path.GetFullPath("artifacts/validation/initial-identification-0793");Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0794");Directory.CreateDirectory(output);
         var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
         var hardware=new UnifiedNoHardware();var images=new List<string>();
@@ -109,6 +109,48 @@ internal static partial class Program
                     Require(!notice.IsVisible&&!(common?vm.SharedLocalFitPending:vm.LocalFitPending),"Recovery notice remains visible");
                 }
                 finally{window.DataContext=null;vm.DisposeSignals();window.Close();}
+            }
+            foreach (var highCluster in new[] { false, true })
+            {
+                var fit = AnalyticSpectrum.GappedMultiFit(highCluster);
+                var file = Path.Combine(output, $"assessment-{highCluster}.mtproj");
+                await new ProjectStore().SaveFileAsync(file, new(fit.Input, null, null,
+                    new(fit.MinimumFrequencyHz, fit.MaximumFrequencyHz, CurveKind.Magnitude), null, multiMode: new(fit)));
+                var vm = new MainWindowViewModel(hardware); var window = new MainWindow(vm); PrepareOffscreen(window);
+                try
+                {
+                    Require(await vm.OpenProjectAsync(file), vm.ErrorMessage); window.Show();
+                    vm.AnalysisMethod = vm.AnalysisMethods[1]; vm.SelectedTab = 2;
+                    await vm.AssessMultiModeAsync(); Require(!vm.HasError, vm.ErrorMessage);
+                    var assessment = vm.MultiMode!.Assessment!;
+                    var trimmed = assessment.Trials.Single(t => t.Kind == (highCluster ? JointTrialKind.TrimHigh : JointTrialKind.TrimLow));
+                    Require(trimmed.Fit is null && trimmed.Failure!.Contains("频点") && assessment.Trials.Any(t => t.Fit is not null),
+                        "Unavailable band must preserve successful trials and identify missing frequency points");
+                    var incompleteCount = assessment.IncompleteCount;
+                    var view = Descendants(window).OfType<ModalAnalysisView>().Single();
+                    var panel = (Expander)view.FindName("LocalAssessmentPanel"); panel.IsExpanded = true;
+                    foreach (var width in new[] { 1200, 760 })
+                    {
+                        window.Width = width; window.Height = width == 760 ? 600 : 820; await Idle();
+                        var table = (DataGrid)view.FindName("ChecksTable"); table.BringIntoView(); await Idle();
+                        var scroll = Descendants(table).OfType<ScrollViewer>().First(); scroll.ScrollToRightEnd(); await Idle();
+                        Require(table.FrozenColumnCount == 2, "Trial identity and outcome must remain visible when scrolling");
+                        var outcome = Descendants(table).OfType<TextBlock>().First(t => t.Text == "未完成" && t.IsVisible);
+                        var rect = outcome.TransformToAncestor(window).TransformBounds(new Rect(outcome.RenderSize));
+                        var viewport = table.TransformToAncestor(window).TransformBounds(new Rect(table.RenderSize));
+                        Require(rect.Left >= viewport.Left && rect.Right <= viewport.Right && rect.Top >= viewport.Top &&
+                            rect.Bottom <= Math.Min(viewport.Bottom, window.ActualHeight), "Incomplete outcome is clipped in the table viewport");
+                        var shot = Path.Combine(output, $"assessment-{highCluster}-{width}.png");
+                        await RenderVersionWindow(window, shot, width, (int)window.Height); images.Add(shot);
+                        Require(table.Columns[0].ActualWidth >= 125 && table.Columns[1].ActualWidth >= 70,
+                            "Frozen identity/status columns collapsed under star-column pressure");
+                    }
+                    var modes = vm.MultiMode!.Fit.Modes;
+                    Require(await vm.SaveProjectAsync(file) && await vm.OpenProjectAsync(file), vm.ErrorMessage);
+                    Require(vm.MultiMode!.Fit.Modes.SequenceEqual(modes) && vm.MultiChecks.Count(r => r.Outcome == "未完成") == incompleteCount,
+                        "Reopening changed the fitted result or check outcome");
+                }
+                finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); }
             }
             Require(errors.Messages.Count==0 && hardware.Calls==0,string.Join("\n",errors.Messages));
             await File.WriteAllTextAsync(Path.Combine(output,"report.json"),JsonSerializer.Serialize(new{Status="passed",HardwareCalls=hardware.Calls,BindingErrors=errors.Messages,Images=images},new JsonSerializerOptions{WriteIndented=true}));

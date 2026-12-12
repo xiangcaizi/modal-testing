@@ -1,5 +1,10 @@
 # 开发环境与工作方式
 
+
+0.79.4 修复局部拟合诊断与检查恢复：`IsolatedModeFitter` 的共振覆盖使用实际频点边界，避免把自定义参数搜索范围误认为数据范围；`JointFitAssistant` 在裁剪／索引前调用既有 `SelectBand`，将无频点、频点不足或初值越界保留为该项失败原因。`JointTrialMetrics.Outcome` 与 `JointFitAssessment.Outcome` 统一界面、参数 CSV、检查 CSV 和报告状态；不修改主拟合参数，未完成指标保持空白。工程格式不变。
+
+独立质量—弹簧解析模型回归覆盖正负系数和单条／联合／共同诊断；非均匀带间隙输入覆盖两端裁剪为空，桌面回归覆盖原结果、待提交编辑、保存重开与导出一致。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0794 -p:UseSharedCompilation=false`；`OfflineValidation --initial-identification` 增加实际扰动表的宽窄窗口、横向滚动、未完成状态及重开检查，另运行 `--single-frf`、`--common-current` 和 `--user-manual`。不同构建应使用独立输出目录，避免验证进程锁定程序集。验证均使用隔离解析工程和硬件替身，不操作实测文件、系统剪贴板或真实设备。详见 `docs/algorithms/evidence/local-fit-diagnostics-0794.json`。
+
 0.79.3：`LocalModalBoundsModel` 向共用 `RealModalBoundRow` 提供初次拟合的上下文校验，补齐实际频段、初值位置、严格递增和相邻分界的字段反馈。编辑后刷新所有相邻行的 `ErrorsChanged`，避免只更新当前行；精修不传入此上下文，继续支持上下限相等的固定参数。Core 校验仅细化错误文字，不改变接受条件。`LocalBoundsContextWorkflowTests` 的 7 项用例先在旧实现复现失败；`--initial-identification` 增加 1/2/4 阶、宽窄窗口、越界/重叠及邻格修复检查。`--single-frf`／`--common-current` 复查结果切换、精修、保存重开和导出；`--user-manual` 更新范围重叠截图。
 
 0.79.2：`IdentificationInputFeedback` 共用于单条和共同各识别入口，空消息折叠、长消息限高滚动、读屏提示和阻断颜色一致。单条局部错误移到固定操作区；`AnalysisInputFeedback` 区分手动初值无效与仍可自动推荐，忙碌状态不改变提示含义。共同范围恢复补发 `SharedLocalBoundsSummary` 通知。`IdentificationFeedbackWorkflowTests` 覆盖 13 项输入纠正、状态通知、方法切换、自动推荐与 CSV／重开保持；其中通知问题先复现失败再修复。`--identification-feedback` 验证七种方法变体的实际输入、禁用状态、宽窄窗口和滚动可见性；`--single-frf`／`--common-current` 同步复查既有结果流程。`--user-manual` 生成 62 页、58 张截图。

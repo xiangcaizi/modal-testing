@@ -178,5 +178,41 @@ public sealed partial class UnifiedAnalysisWorkflowTests : IDisposable
         Assert.Equal(4, vm.AnalysisChecks.Count);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnavailablePerturbationPreservesResultDraftAndExportAfterReopening(bool highCluster)
+    {
+        var fit = AnalyticSpectrum.GappedMultiFit(highCluster);
+        var vm = await Open(new(fit.Input, null, null,
+            new(fit.MinimumFrequencyHz, fit.MaximumFrequencyHz, CurveKind.Magnitude), null, multiMode: new(fit)));
+        vm.AnalysisMethod = vm.AnalysisMethods[1];
+        vm.AnalysisMinimum = "pending"; vm.AnalysisSeeds = "draft";
+        var modes = vm.MultiMode!.Fit.Modes;
+        await vm.AssessMultiModeAsync();
+        Assert.False(vm.HasError, vm.ErrorMessage); Assert.False(vm.IsBusy);
+        Assert.Equal(modes, vm.MultiMode!.Fit.Modes);
+        Assert.Equal("pending", vm.AnalysisMinimum); Assert.Equal("draft", vm.AnalysisSeeds);
+        Assert.Contains("未完成", vm.AnalysisAssessmentSummary);
+        Assert.Contains(vm.AnalysisChecks, row => row.Outcome == "未完成");
+        Assert.Contains(vm.AnalysisCheckNotes, note => note.Contains("频点"));
+        var metrics = vm.MultiMode.Assessment!.Metrics;
+        var request = new ResultExportRequest(ExportSource.JointFit, ExportContent.Stability, ExportFormat.Csv);
+        var before = Path.Combine(directory, "before.csv"); var after = Path.Combine(directory, "after.csv");
+        await new ResultExportWriter().WriteFileAsync(before, ResultExport.Prepare(vm.CaptureProject(), request));
+        Assert.True(await vm.SaveProjectAsync(ProjectPath), vm.ErrorMessage);
+        Assert.True(await vm.OpenProjectAsync(ProjectPath), vm.ErrorMessage);
+        Assert.Equal(metrics, vm.MultiMode!.Assessment!.Metrics);
+        Assert.Equal(modes, vm.MultiMode.Fit.Modes);
+        await new ResultExportWriter().WriteFileAsync(after, ResultExport.Prepare(vm.CaptureProject(), request));
+        Assert.Equal(await File.ReadAllTextAsync(before), await File.ReadAllTextAsync(after));
+        Assert.Contains("未完成", await File.ReadAllTextAsync(after));
+        var report = AnalysisReport.Prepare(vm.CaptureProject(), ExportSource.JointFit, "检查恢复", "已保存", "0.79.4");
+        var table = Assert.Single(report.Tables, t => t.Title == "固定阶数扰动检查");
+        Assert.Contains("状态", table.Columns);
+        Assert.Contains(table.Rows, r => r.Contains("未完成"));
+        vm.DisposeSignals();
+    }
+
     public void Dispose() { foreach (var file in Directory.GetFiles(directory)) File.Delete(file); Directory.Delete(directory); }
 }

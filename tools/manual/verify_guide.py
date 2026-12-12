@@ -10,8 +10,8 @@ from urllib.parse import unquote
 import pdfplumber
 from guide_content import PAGES
 
-root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.3-release'
-bundle = root / 'ModalTesting-0.79.3-操作手册与练习'
+root = Path(__file__).resolve().parents[2] / 'artifacts/user-manual/0.79.4-release'
+bundle = root / 'ModalTesting-0.79.4-操作手册与练习'
 verification = json.loads((root / 'verification.json').read_text(encoding='utf-8'))
 assert verification['Status'] == 'passed' and verification['HardwareCalls'] == 0
 assert len(verification['RelocatedProjects']) == 6
@@ -29,6 +29,9 @@ assert abs(report[0]['Statistics']['Rms'] - 1.6093476939431082) < 1e-9
 assert all(abs(v['FrequencyHz'] - f) < .25 and abs(v['DampingRatio'] - z) < .001 for v, f, z in zip(report[1]['Modes'], [60, 150], [.02, .03]))
 assert all(abs(v['MassKg'] - m) / m < .01 for v, m in zip(report[1]['Equivalent'], [1.25, 1/.35]))
 csv_path = bundle / '参考结果/02-实模态参数.csv'
+checks = list(csv.DictReader((bundle / '参考结果/02-局部扰动检查.csv').read_text(encoding='utf-8-sig').splitlines()))
+assert [r['check_status'] for r in checks] == ['未完成', '未完成', '通过', '通过']
+assert all(r['frequency_change_percent'] == '' and r['detail'] for r in checks[:2])
 rows = list(csv.DictReader(csv_path.read_text(encoding='utf-8-sig').splitlines()))
 assert len(rows) == 2 and abs(float(rows[0]['等效质量 m (kg)']) - 1.25) < 1e-9
 assert abs(float(rows[1]['等效刚度 k (N/m)']) - 2537898.2745658) < 1e-3
@@ -83,7 +86,7 @@ assert len(pdf.pages) == len(PAGES)
 for i, (page, specification) in enumerate(zip(pdf.pages, PAGES), 1):
     text = page.extract_text()
     assert specification['title'] in text, (i, specification['title'])
-    assert '完成检查' in text and '0.79.3' in text
+    assert '完成检查' in text and '0.79.4' in text
     assert '\ufffd' not in text and '\x00' not in text
     assert len(text) > 250, i
     for char in page.chars:

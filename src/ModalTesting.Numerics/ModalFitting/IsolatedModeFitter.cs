@@ -106,7 +106,7 @@ public sealed class IsolatedModeFitter
         var warnings = new List<string>();
         if (errorRatio > 0.05 || variationError > 0.1)
             warnings.Add("单模态模型误差较大，可能存在相邻模态、噪声或相位约定差异。");
-        if (fn - lower < 2 * zeta * fn || upper - fn < 2 * zeta * fn)
+        if (fn - points[0].FrequencyHz < 2 * zeta * fn || points[^1].FrequencyHz - fn < 2 * zeta * fn)
             warnings.Add("频段没有充分覆盖共振两侧，请适当扩大频段后复核。");
         var near = points.Where(p => Math.Abs(p.FrequencyHz - fn) <= zeta * fn).ToArray();
         if (near.Length < 5 || near.Zip(near.Skip(1), (a, b) => b.FrequencyHz - a.FrequencyHz).DefaultIfEmpty(double.PositiveInfinity).Max() > zeta * fn / 2)

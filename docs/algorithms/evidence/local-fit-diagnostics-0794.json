@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "version": "0.79.4",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1188,
+    "Numerics": 376,
+    "Storage": 406
+  },
+  "totalTests": 2293,
+  "addedRegressionCases": 7,
+  "finalAffectedIntegrationTests": 62,
+  "reproducedBeforeFix": [
+    "False resonance coverage warnings with narrow custom frequency limits, for positive and negative compliance",
+    "IndexOutOfRangeException when a trim removes all fitting points with custom bounds"
+  ],
+  "coverage": [
+    "Independent dimensional oscillators and true truncated-band warning retained",
+    "Single, joint and shared fitting use actual data for resonance coverage",
+    "Low and high trimmed bands without samples preserve the baseline and continue remaining trials",
+    "Pending draft, saved/reopened result, parameter/check CSV and report status agree",
+    "Fixed minimum widths keep trial identity and status visible in compact windows",
+    "Single/common original and available refinement switching, removal, save/reopen and CSV export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/initial-identification-0794/report.json",
+      "sha256": "7bb6d81bb9b1f45015aed801e1f6756a9b426a577a3d352abbaf7441b4862510",
+      "screenshots": 28,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-062651/report.json",
+      "sha256": "89578f16fae63ed4b75103bb2cc4b88fa6b40b89fc4bdeedb9c0c2c24e86cef8",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-062651/report.json",
+      "sha256": "fedd5bb5a10a9d2b9e128ec4ed17b9d212dd3ff166ee3a2f31ca3ef9f2633a91",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 63,
+    "screenshots": 59,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      23,
+      26
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "592868f295215c1fdb5da696156636e83093bd1a364aadc30875679caee28c2b",
+    "zipSha256": "55bc8904027c92163fc1dc0017a1dac1de41de237207da65e2764184cd6f7964"
+  },
+  "limitations": [
+    "No live hardware or user measurement files were used",
+    "No change to the modal optimization models, signed coefficient semantics, normalization or project format",
+    "Perturbation checks keep custom bounds and can remain unavailable when those bounds exclude a trial"
+  ]
+}

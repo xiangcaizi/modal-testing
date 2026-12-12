@@ -93,7 +93,7 @@ public sealed partial class ResultExport
         var source = input?.Source ?? transfer?.Response.Source ?? $"敲击 H1：{spectrum!.Settings.Force.Point} {spectrum.Settings.Force.Direction} → {spectrum.Settings.Response.Point} {spectrum.Settings.Response.Direction}";
         var algorithm = single is not null ? SingleModeFitResult.Algorithm : joint is not null ? MultiModeFitResult.Algorithm : spectrum is not null ? SpectralAnalysis.Algorithm : transfer is not null ? transfer.Spectrum.AlgorithmId : "imported-frf";
         var warnings = (single?.Warnings ?? joint?.Fit.Warnings ?? []).Concat(spectrum?.Warnings ?? []).Concat(transfer?.Spectrum.Warnings ?? []).ToList();
-        if (joint?.Assessment is { IsStable: false }) warnings.Add("扰动检查需复核。");
+        if (joint?.Assessment is { IsStable: false } review) warnings.Add(review.Outcome + "。");
         var fingerprint = joint?.SourceFingerprint ?? (request.Source == ExportSource.SignalH1 ? transfer!.Spectrum.Fingerprint : request.Source == ExportSource.ImpactFit ? project.SpectralFit!.Input.SourceFingerprint : Fingerprint(input, spectrum));
         var measurement = project.SelectedMeasurement.Definition;
         var response = measurement.Response; var excitation = measurement.Excitation;
@@ -147,18 +147,18 @@ public sealed partial class ResultExport
             rows = () => modes.Select((m, i) => Row(i + 1, m.FrequencyHz, m.DampingRatio, m.DampingPercent, m.StaticCompliance,
                 joint?.Fit.InitialFrequencies[i], background.Real, background.Imaginary,
                 joint?.Fit.RelativeErrorPercent ?? single!.RelativeErrorPercent, 100 * (joint?.Fit.VariationError ?? single!.VariationError),
-                joint?.Assessment is not { } a ? "未检查" : a.IsStable ? "四次扰动通过" : "需复核"));
+                joint?.Assessment?.Outcome ?? "未检查"));
         }
         else
         {
             var assessment = joint!.Assessment!;
             headers = [.. common, "trial", "trial_minimum_hz", "trial_maximum_hz", "initial_frequencies_hz", "frequency_change_percent", "damping_change_percent",
-                "compliance_change_percent", "common_band_error_percent", "passed", "detail", "automatic_seeds"];
+                "compliance_change_percent", "common_band_error_percent", "passed", "detail", "automatic_seeds", "check_status"];
             rows = () => assessment.Metrics.Select(m =>
             {
                 var settings = JointFitAssessment.Settings(joint.Fit, m.Kind);
                 return Row(m.Kind.ToString(), settings.Low, settings.High, string.Join(";", settings.Seeds.Select(Number)),
-                    m.FrequencyChangePercent, m.DampingChangePercent, m.ComplianceChangePercent, m.CommonBandErrorPercent, m.Passed, m.Detail, assessment.AutomaticSeeds);
+                    m.FrequencyChangePercent, m.DampingChangePercent, m.ComplianceChangePercent, m.CommonBandErrorPercent, m.Passed, m.Detail, assessment.AutomaticSeeds, m.Outcome);
             });
         }
         if (request.Content == ExportContent.Parameters && (joint?.Fit.SearchSettings ?? single?.SearchSettings) is { } initialSettings)

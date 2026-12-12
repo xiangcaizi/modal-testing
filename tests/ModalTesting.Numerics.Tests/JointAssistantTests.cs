@@ -13,6 +13,24 @@ public sealed class JointAssistantTests(ITestOutputHelper output)
         (await new FrfReader().ReadFileAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", name))).ResolveUnit();
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EmptyTrimmedBandBecomesAFailedTrialWithoutLosingTheBaseline(bool highCluster)
+    {
+        var baseline = ModalTesting.TestSupport.AnalyticSpectrum.GappedMultiFit(highCluster);
+        var result = await new JointFitAssistant().AssessAsync(baseline);
+        Assert.Same(baseline, result.Baseline);
+        Assert.InRange(result.Baseline.RelativeError, 0, 1e-12);
+        Assert.Equal(4, result.Trials.Count);
+        var failedKind = highCluster ? JointTrialKind.TrimHigh : JointTrialKind.TrimLow;
+        var failed = Assert.Single(result.Trials, t => t.Kind == failedKind);
+        Assert.Null(failed.Fit);
+        Assert.Contains("频点", failed.Failure);
+        Assert.False(result.IsStable);
+        Assert.Contains(result.Trials, t => t.Fit is not null);
+    }
+
+    [Theory]
     [InlineData("overlapping-modes.frf", 2)] [InlineData("joint-noisy.frf", 2)] [InlineData("joint-four.frf", 4)]
     public async Task AutomaticallyFindsFitsAndChecksIndependentFixturesWithoutTruthSeeds(string file, int count)
     {

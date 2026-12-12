@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.79.3-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.79.3-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.4-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.4-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -145,6 +145,20 @@ internal static partial class Program
                 System.Windows.Input.CommandManager.InvalidateRequerySuggested(); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 await Capture(link.Window, "15b-local-linked");
             }
+            var checkBounds = vm.CreateLocalBoundsEditor(false)!;
+            checkBounds.Rows[0].MinimumHz = "59.9"; checkBounds.Rows[0].MaximumHz = "60.1";
+            checkBounds.Rows[1].MinimumHz = "149.9"; checkBounds.Rows[1].MaximumHz = "150.1";
+            vm.ApplyLocalBounds(checkBounds, false);
+            await vm.RunAnalysisAsync(); Require(!vm.HasError, vm.ErrorMessage);
+            var beforeAssessment = vm.MultiMode!.Fit;
+            await vm.AssessMultiModeAsync(); Require(!vm.HasError, vm.ErrorMessage);
+            Require(ReferenceEquals(beforeAssessment, vm.MultiMode!.Fit) && vm.MultiMode.Assessment!.IncompleteCount == 2,
+                "Tight-bound assessment must retain the fitted result and report unavailable seed perturbations");
+            var checks = (Expander)localView.FindName("LocalAssessmentPanel"); checks.IsExpanded = true;
+            await Shot("15h-local-checks", checks);
+            await new ResultExportWriter().WriteFileAsync(Path.Combine(answers, "02-局部扰动检查.csv"),
+                ResultExport.Prepare(vm.CaptureProject(), new(ExportSource.JointFit, ExportContent.Stability, ExportFormat.Csv)), true);
+            checks.IsExpanded = false;
             Require(await vm.OpenProjectAsync(Path.Combine(cases, "03-频响已准备.mtproj")), vm.ErrorMessage);
             vm.AnalysisMethod = vm.AnalysisMethods.Single(m => m.Kind == AnalysisFitKind.Advanced);
             vm.AdvancedIdentification = vm.ModalIdentificationMethods.Single(m => m.Method == ModalIdentificationMethod.Lscf);
@@ -310,7 +324,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.3", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.4", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -370,7 +384,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.3-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.4-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

@@ -93,7 +93,7 @@ public sealed class AnalysisReport
         }
         if (source == ExportSource.JointFit && project.MultiMode!.Assessment is not null)
             Table("固定阶数扰动检查", Read(ResultExport.Prepare(project, new(source, ExportContent.Stability, ExportFormat.Csv))),
-                ("trial", "检查"), ("passed", "通过"), ("detail", "说明"));
+                ("trial", "检查"), ("check_status", "状态"), ("detail", "说明"));
         void Chart(string title, string unit, IReadOnlyList<double> frequencies, params ReportTrace[] traces) =>
             charts.Add(new(title, unit, frequencies, Array.AsReadOnly(traces)));
         ReportTrace Trace(string name, IEnumerable<double?> values) => new(name, Array.AsReadOnly(values.ToArray()));

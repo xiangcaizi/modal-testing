@@ -6,6 +6,27 @@ namespace ModalTesting.TestSupport;
 
 internal static class AnalyticSpectrum
 {
+    public static MultiModeFitResult GappedMultiFit(bool highCluster = false)
+    {
+        double start = highCluster ? 999 : 10;
+        double[] seeds = [start + .3, start + .7];
+        // Independent dimensional oscillators on a valid, highly nonuniform input grid.
+        var frequencies = Enumerable.Range(0, 101).Select(i => start + i * .01)
+            .Concat(highCluster ? [.5d] : [2000d]).Order();
+        var input = new FrequencyResponse(frequencies.Select(f =>
+        {
+            var w = 2 * Math.PI * f;
+            var h = seeds.Select(fn => 1 / new Complex(Math.Pow(2 * Math.PI * fn, 2) - w * w,
+                2 * .00015 * 2 * Math.PI * fn * w)).Aggregate(Complex.Zero, (a, b) => a + b);
+            return new FrfSample(f, h);
+        }), ModalTesting.Core.Units.FrfUnit.MetresPerNewton, UnitOrigin.Derived, "independent-gapped-grid");
+        var search = new LocalModalSearchSettings([
+            new("1", start, start + .5, .00001, .1),
+            new("2", start + .5, start + 1, .00001, .1)]);
+        return new(input, highCluster ? 1 : 10, 1000, seeds,
+            seeds.Select(fn => new FittedMode(fn, .00015, 1 / Math.Pow(2 * Math.PI * fn, 2))), Complex.Zero, search);
+    }
+
     // Independent dimensional equation: H_aF = -w² / (k - m*w² + i*c*w).
     // The impulse record supplies valid provenance only; these densities are analytic, not its FFT.
     public static SpectralAnalysis Create(double frequency = 120, double damping = .02, double sign = 1, int? gap = null)

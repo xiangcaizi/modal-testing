@@ -3,7 +3,11 @@ namespace ModalTesting.Core.Models;
 public enum JointTrialKind { LowerSeeds, HigherSeeds, TrimLow, TrimHigh }
 public sealed record JointFitTrial(JointTrialKind Kind, MultiModeFitResult? Fit, string? Failure);
 public sealed record JointTrialMetrics(JointTrialKind Kind, double? FrequencyChangePercent,
-    double? DampingChangePercent, double? ComplianceChangePercent, double? CommonBandErrorPercent, bool Passed, string Detail);
+    double? DampingChangePercent, double? ComplianceChangePercent, double? CommonBandErrorPercent, bool Passed, string Detail)
+{
+    public bool Completed => FrequencyChangePercent.HasValue;
+    public string Outcome => !Completed ? "未完成" : Passed ? "通过" : "需复核";
+}
 
 /// <summary>Finite perturbation checks, not order identification or statistical confidence intervals.</summary>
 public sealed class JointFitAssessment
@@ -69,4 +73,6 @@ public sealed class JointFitAssessment
     public IReadOnlyList<JointFitTrial> Trials { get; }
     public IReadOnlyList<JointTrialMetrics> Metrics { get; }
     public bool IsStable => Metrics.All(m => m.Passed);
+    public int IncompleteCount => Metrics.Count(m => !m.Completed);
+    public string Outcome => IncompleteCount > 0 ? $"{IncompleteCount} 次扰动检查未完成" : IsStable ? "四次扰动检查通过" : "扰动检查需复核";
 }

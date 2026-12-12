@@ -96,6 +96,25 @@ public class IsolatedModeFitterTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void NarrowParameterBoundsDoNotTruncateTheMeasuredResonance(double sign)
+    {
+        var data = Spring(sign: sign);
+        var search = new LocalModalSearchSettings([new("1", 495, 505, .001, .1)]);
+        var fit = fitter.Fit(data, 300, 700, searchSettings: search);
+        Assert.InRange(Math.Abs(fit.FrequencyHz - 500), 0, 1e-4);
+        Assert.InRange(Math.Abs(fit.DampingRatio - .02), 0, 1e-6);
+        Assert.Equal(sign, Math.Sign(fit.StaticCompliance));
+        Assert.InRange(fit.RelativeError, 0, 1e-6);
+        Assert.DoesNotContain(fit.Warnings, w => w.Contains("覆盖共振两侧"));
+
+        var truncated = fitter.Fit(data, 495, 505,
+            searchSettings: new LocalModalSearchSettings([new("1", 496, 504, .001, .1)]));
+        Assert.Contains(truncated.Warnings, w => w.Contains("覆盖共振两侧"));
+    }
+
     [Fact]
     public void FlatZeroUnsupportedQuantityAndInvalidRangesAreRejected()
     {

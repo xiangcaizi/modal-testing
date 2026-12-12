@@ -70,14 +70,16 @@ public sealed class ResultExportTests : IDisposable
         Assert.Equal(spectral ? SpectralFitInput.Conversion : "", csv[0]["conversion"]);
         Assert.Equal(result.Fit.Samples[20].Value.Real / 1e-6, csv[20].Number("fitted_real"));
         Assert.Equal(result.Fit.ResidualSamples[20].Value.Imaginary / 1e-6, csv[20].Number("residual_imaginary"));
-        Assert.Contains("扰动检查需复核", csv[0]["warnings"]);
+        Assert.Contains("1 次扰动检查未完成", csv[0]["warnings"]);
         var parameters = await Csv(project, new(ExportSource.JointFit, ExportContent.Parameters, ExportFormat.Csv));
         Assert.Equal(2, parameters.Count); Assert.Equal(.02, parameters[0].Number("damping_ratio")); Assert.Equal(2, parameters[0].Number("damping_percent"));
+        Assert.Equal(result.Assessment!.Outcome, parameters[0]["assessment"]);
         Assert.Equal(result.Fit.Modes[1].StaticCompliance, parameters[1].Number("static_compliance_m_per_n"));
         Assert.False(parameters[0].ContainsKey("mass")); Assert.False(parameters[0].ContainsKey("stiffness"));
         var checks = await Csv(project, new(ExportSource.JointFit, ExportContent.Stability, ExportFormat.Csv));
         Assert.Equal(4, checks.Count); Assert.Equal("false", checks[2]["passed"]); Assert.Equal("", checks[2]["frequency_change_percent"]);
         Assert.Equal("频段不足", checks[2]["detail"]); Assert.Equal("true", checks[2]["automatic_seeds"]);
+        Assert.Equal("未完成", checks[2]["check_status"]); Assert.Equal("通过", checks[0]["check_status"]);
         await writer.WriteFileAsync(FilePath("fit.frf"), ResultExport.Prepare(project, new(ExportSource.JointFit, ExportContent.Curve, ExportFormat.Frf)));
         Assert.Equal(result.Fit.Samples, (await new FrfReader().ReadFileAsync(FilePath("fit.frf"))).ResolveUnit().Samples);
     }
