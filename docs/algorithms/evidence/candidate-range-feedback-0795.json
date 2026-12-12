@@ -1,0 +1,67 @@
+{
+  "status": "passed",
+  "version": "0.79.5",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 208,
+    "Integration": 1192,
+    "Numerics": 384,
+    "Storage": 406
+  },
+  "totalTests": 2305,
+  "addedRegressionCases": 12,
+  "reproducedBeforeFix": [
+    "Four real WPF scan entry tests fail because invalid candidate damping fields have no field validation markers"
+  ],
+  "coverage": [
+    "LSCF, VF, shared LSCF and matrix pLSCF identify invalid endpoints and both ends of an inverted or equal interval",
+    "Correcting a partner endpoint and restoring saved scan settings clear all stale markers without rewriting text or moving focus",
+    "Existing computed results and stability CSV remain identical while drafts are invalid, after restoration and after save/reopen",
+    "Eight independent two-oscillator cases verify the known 100 Hz / 3% mode is retained and the 180 Hz / 2% mode excluded for positive and negative FRFs across all four scans",
+    "Shared error style retains local strict bounds and refinement fixed-parameter semantics",
+    "Single/common original and available refinements: switching, removal, save/reopen, current tables and export"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/initial-identification-0795/report.json",
+      "sha256": "60132d16188cdc6ad648bc623c373a5150388830e8fe3df0254f76e44d39e6fe",
+      "screenshots": 38,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-070003/report.json",
+      "sha256": "5da713cbbc30fe6e4886cb9a61643982cafc8a606644687da5352e615cb0df32",
+      "screenshots": 137,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-070003/report.json",
+      "sha256": "908f53b1fcd052912ad02dbc6cc49fc36d9194a69b28c9e24a433ac810d251ca",
+      "screenshots": 242,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 63,
+    "screenshots": 59,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      28
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "b85f2bd0fa0d757ee6c0de2399c899a2387cd249d16c8a0070fbdb04ad9b7e13",
+    "zipSha256": "cfb115764ad3bccbe7f023401725dded813ff24643ad15636b1d8dcb1629cd02"
+  },
+  "limitations": [
+    "No live hardware, user measurement files or system clipboard were used",
+    "No modal solver formula change; this audit did not confirm a new calculation-formula defect",
+    "The candidate interval is a post-solve filter, not a constrained solver search interval or a stability tolerance"
+  ]
+}

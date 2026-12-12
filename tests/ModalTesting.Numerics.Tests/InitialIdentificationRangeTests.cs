@@ -94,6 +94,34 @@ public class InitialIdentificationRangeTests
         var matrix=(IReadOnlyList<PolyreferencePole>)matrixMethod.Invoke(null,[new[]{P(4,0,99.5),P(4,1,100.3)},new[]{P(2,0,100),P(2,1,101.2)},new PolyreferenceScanOptions()])!;
         Assert.All(matrix,p=>Assert.Equal(1,p.StableTransitions));
     }
+    [Theory]
+    [InlineData(0, false)][InlineData(0, true)][InlineData(1, false)][InlineData(1, true)]
+    [InlineData(2, false)][InlineData(2, true)][InlineData(3, false)][InlineData(3, true)]
+    public void AllScansKeepTheKnownModeInsideBothDampingLimits(int method, bool reversed)
+    {
+        FrequencyResponse Direction(FrequencyResponse input) => new(input.Samples.Select(s =>
+            new FrfSample(s.FrequencyHz, (reversed ? -1 : 1) * s.Value)), input.SourceUnit, input.UnitOrigin, input.Source);
+        // Independent dimensional oscillators: 100 Hz / 3% and 180 Hz / 2%.
+        // The damping interval must retain the first physical mode and exclude the second,
+        // even when the measured FRF has the opposite force/response sign convention.
+        var options = new ModalScanOptions(20, 260, 4, 12) { DampingRange = new(.025, .04) };
+        var items = Items(.03).Select(m => new Measurement(m.Definition,
+            new(Direction(m.Data.Frf!), view: m.Data.View))).ToArray();
+        (double F, double Z)[] poles;
+        if (method == 3)
+            poles = PolyreferenceModalIdentifier.Scan(new(items, 20, 260, true),
+                new(2, 8) { DampingRange = options.DampingRange }).Poles.Select(p => (p.FrequencyHz, p.DampingRatio)).ToArray();
+        else
+        {
+            var scan = method == 2 ? AdvancedModalIdentifier.ScanShared(new(items.Where((_, i) => i % 2 == 0), options, true)).Scan
+                : AdvancedModalIdentifier.Scan(Direction(Response(.03, two: true)), options with
+                    { Method = method == 0 ? ModalIdentificationMethod.Lscf : ModalIdentificationMethod.VectorFitting });
+            poles = scan.Poles.Select(p => (p.FrequencyHz, p.DampingRatio)).ToArray();
+        }
+        Assert.Contains(poles, p => Math.Abs(p.F - 100) < .1 && Math.Abs(p.Z - .03) < .001);
+        Assert.DoesNotContain(poles, p => Math.Abs(p.F - 180) < 1);
+        Assert.All(poles, p => Assert.True(p.Z > .025 && p.Z < .04));
+    }
     [Fact]
     public void MatrixBoundedV2RemainsReadableAndNewSolverUsesV3()
     {

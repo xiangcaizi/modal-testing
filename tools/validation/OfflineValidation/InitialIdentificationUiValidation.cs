@@ -17,29 +17,38 @@ internal static partial class Program
     private static async Task ValidateInitialIdentification()
     {
         static async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); }
-        var output=Path.GetFullPath("artifacts/validation/initial-identification-0794");Directory.CreateDirectory(output);
+        var output=Path.GetFullPath("artifacts/validation/initial-identification-0795");Directory.CreateDirectory(output);
         var errors=new BindingErrors();var old=PresentationTraceSources.DataBindingSource.Switch.Level;
         PresentationTraceSources.DataBindingSource.Listeners.Add(errors);PresentationTraceSources.DataBindingSource.Switch.Level=SourceLevels.Error;
         var hardware=new UnifiedNoHardware();var images=new List<string>();
         try {
-            for(int path=0;path<3;path++) {
+            for(int method=0;method<4;method++) {
+                var path=method<2?0:method-1;
                 var vm=new MainWindowViewModel(hardware);var window=new MainWindow(vm);PrepareOffscreen(window);
                 try {
                     var input=Path.Combine(output,$"input-{path}.mtproj");await new ProjectStore().SaveFileAsync(input,ModalPlotFixture.Create(path));
-                    Require(await vm.OpenProjectAsync(input),vm.ErrorMessage);vm.SelectedTab=path==0?2:7;vm.CommonWorkflowStep=1;window.Show();await Idle();
+                    Require(await vm.OpenProjectAsync(input),vm.ErrorMessage);vm.SelectedTab=path==0?2:7;vm.CommonWorkflowStep=1;
+                    if(method==1)vm.AdvancedIdentification=vm.ModalIdentificationMethods.Single(m=>m.Method==ModalIdentificationMethod.VectorFitting);
+                    window.Show();await Idle();
                     var range=Descendants(window).OfType<CandidateDampingRange>().Single(c=>c.IsVisible);
                     var maximum=Descendants(range).OfType<TextBox>().Single(b=>BindingOperations.GetBinding(b,TextBox.TextProperty)?.Path.Path=="MaximumText");
-                    maximum.SetCurrentValue(TextBox.TextProperty,"100");maximum.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
+                    var minimum=Descendants(range).OfType<TextBox>().Single(b=>BindingOperations.GetBinding(b,TextBox.TextProperty)?.Path.Path=="MinimumText");
                     var command=path==0?vm.RunAnalysisCommand:path==1?vm.ScanSharedAdvancedCommand:vm.ScanPolyCommand;
-                    Require(!command.CanExecute(null),"Invalid candidate damping range allowed");
-                    foreach(var width in new[]{1200,760}) {
-                        window.Width=width;window.Height=width==760?600:820;await Idle();range.BringIntoView();await Idle();
-                        var r=maximum.TransformToAncestor(window).TransformBounds(new Rect(maximum.RenderSize));
-                        Require(r.Left>=0 && r.Right<=window.ActualWidth && r.Top>=0 && r.Bottom<=window.ActualHeight,"Candidate range inaccessible");
-                        var file=Path.Combine(output,$"scan-{path}-{width}.png");await RenderVersionWindow(window,file,width,(int)window.Height);images.Add(file);
+                    void Edit(TextBox box,string value){box.SetCurrentValue(TextBox.TextProperty,value);box.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();}
+                    foreach(var reversed in new[]{false,true}) {
+                        Edit(minimum,reversed?"30":"0");Edit(maximum,reversed?"20":"100");await Idle();
+                        Require(!command.CanExecute(null),"Invalid candidate damping range allowed");
+                        Require(Validation.GetHasError(maximum) && Validation.GetHasError(minimum)==reversed,"Candidate errors did not identify the affected endpoints");
+                        Require(System.Windows.Automation.AutomationProperties.GetHelpText(maximum).Length>0,"Candidate error missing accessible explanation");
+                        foreach(var width in new[]{1200,760}) {
+                            window.Width=width;window.Height=width==760?600:820;await Idle();range.BringIntoView();await Idle();
+                            var r=maximum.TransformToAncestor(window).TransformBounds(new Rect(maximum.RenderSize));
+                            Require(r.Left>=0 && r.Right<=window.ActualWidth && r.Top>=0 && r.Bottom<=window.ActualHeight,"Candidate range inaccessible");
+                            var file=Path.Combine(output,$"scan-{method}-{reversed}-{width}.png");await RenderVersionWindow(window,file,width,(int)window.Height);images.Add(file);
+                        }
+                        Edit(maximum,"40");await Idle();
+                        Require(command.CanExecute(null) && !Validation.GetHasError(minimum) && !Validation.GetHasError(maximum),"Corrected candidate range retains stale errors");
                     }
-                    maximum.SetCurrentValue(TextBox.TextProperty,"40");maximum.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();await Idle();
-                    Require(command.CanExecute(null),"Corrected candidate range remains disabled");
                 } finally {window.DataContext=null;vm.DisposeSignals();window.Close();}
             }
             foreach(var count in new[]{1,2,4}) {

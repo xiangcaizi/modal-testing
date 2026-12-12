@@ -1,5 +1,10 @@
 # 开发环境与工作方式
 
+0.79.5 的 `CandidateDampingRange` 实现 `INotifyDataErrorInfo`，以原百分比解析规则和 `ModalDampingRange.Validate` 检查输入；任一端改变后通知两端，不改写文本。格式/单端数值错误只归属该字段，顺序错误归属两端。`ValidatedNumericInput` 共用于候选范围和 `ModalBoundsEditor`，保留局部与精修各自的相等边界语义。四个入口的实际 WPF 回归先在旧实现复现缺少字段标记，再验证修正、恢复、保存重开及扫描 CSV 一致。
+
+`InitialIdentificationRangeTests.AllScansKeepTheKnownModeInsideBothDampingLimits` 用独立质量—弹簧解析模型验证 LSCF/VF、共享极点、矩阵 pLSCF 的候选阻尼筛选及正负频响方向，共 8 项。未更改求解公式。运行 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-0795 -p:UseSharedCompilation=false`；`OfflineValidation --initial-identification` 检查四种扫描的两种字段错误和宽窄布局，另运行 `--single-frf`、`--common-current`、`--user-manual`。仅使用隔离生成案例、硬件替身和离屏窗口。证据见 `docs/algorithms/evidence/candidate-range-feedback-0795.json`。
+
+
 
 0.79.4 修复局部拟合诊断与检查恢复：`IsolatedModeFitter` 的共振覆盖使用实际频点边界，避免把自定义参数搜索范围误认为数据范围；`JointFitAssistant` 在裁剪／索引前调用既有 `SelectBand`，将无频点、频点不足或初值越界保留为该项失败原因。`JointTrialMetrics.Outcome` 与 `JointFitAssessment.Outcome` 统一界面、参数 CSV、检查 CSV 和报告状态；不修改主拟合参数，未完成指标保持空白。工程格式不变。
 
