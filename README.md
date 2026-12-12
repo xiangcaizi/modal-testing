@@ -4,12 +4,12 @@
 
 ## 开始使用
 
-普通使用者请在本仓库的 [0.79.19 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.79.19) 中下载以下两个附件。公开链接可直接访问和分享。
+普通使用者请在本仓库的 [0.79.20 发行版](https://github.com/xiangcaizi/modal-testing/releases/tag/v0.79.20) 中下载以下两个附件。公开链接可直接访问和分享。
 
 | 下载内容 | 用途 |
 | --- | --- |
-| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.19/ModalTesting-0.79.19-win-x64.zip) | 0.79.19 免安装软件，自带 .NET 运行时 |
-| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.19/ModalTesting-0.79.19-UserGuide-and-Examples.zip) | 0.79.19 图解手册：77 页说明、73 张框选截图、四组主要练习、削顶定位练习及六份工程 |
+| [Windows x64 软件包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.20/ModalTesting-0.79.20-win-x64.zip) | 0.79.20 免安装软件，自带 .NET 运行时 |
+| [图解手册与练习包](https://github.com/xiangcaizi/modal-testing/releases/download/v0.79.20/ModalTesting-0.79.20-UserGuide-and-Examples.zip) | 0.79.20 图解手册：78 页说明、74 张框选截图、四组主要练习、削顶定位练习及六份工程 |
 
 1. 完整解压软件包，双击 `ModalTesting.Desktop.exe`。不需要安装 VS Code 或 .NET SDK；不要仅复制 exe，也不要直接在压缩包中运行。
 2. 解压手册资料包，打开 `开始阅读.html`，按“双频信号后处理 → 三次敲击与单条模态 → 单参考共同模态 → 双参考矩阵”顺序练习。教学数据为非实测，离线练习无需采集卡。
@@ -18,11 +18,11 @@
 
 GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请下载上表的 Windows 软件包。软件目前不带自动更新，新版应完整解压到新目录，保留原有工程与记录。
 
-图解手册已按 0.79.19 重新截图、计算练习并验证；新增结果查看频段输入纠错与恢复步骤，保留完整的局部拟合、共同模态与导出练习。发行页提供对应软件源码及校验文件；新版手册使用 `SHA256SUMS-0.79.19.txt` 校验。
+图解手册已按 0.79.20 重新截图、计算练习并验证；新增固定频谱游标跨谱型读取步骤，保留完整的局部拟合、共同模态与导出练习。发行页提供对应软件源码及校验文件；新版手册使用 `SHA256SUMS-0.79.20.txt` 校验。
 
 分享链接、下载附件与后续更新方式见[GitHub 分享说明](docs/user-guide/github-sharing.md)。GitHub 上的手册压缩包使用英文文件名，包内仍是中文手册与练习。
 
-当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.79.19 发布说明](docs/releases/0.79.19.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
+当前操作入口见[图解手册说明](docs/user-guide/README.md)，本次交付内容见[0.79.20 发布说明](docs/releases/0.79.20.md)。希望查看或修改源码的使用者可继续阅读[开发说明](docs/development.md)；仓库已有 `.gitignore`，生成的软件包、手册和实测数据不会随源码上传。
 
 ## 开源许可
 
@@ -30,9 +30,9 @@ GitHub 自动生成的 **Source code (zip)** 是源码归档；运行软件请�
 
 公开历史已清除无明确分发授权的原参考样例，现用具有生成公式及参数的 [自建 FRF/CMP 案例](data/fixtures/interoperability/README.md)。相关提交编号有变化，原始历史另行私有备份。
 
-## 当前源码版本：0.79.19
+## 当前源码版本：0.79.20
 
-单条与共同结果联动窗口统一查看频段的字段错误提示；格式、超范围和上下限颠倒分别就近标明，纠正或重置后立即清除。求解器、输入指纹与导出数值保持不变，见[0.79.19 发行说明](docs/releases/0.79.19.md)。图解手册与软件同步更新。
+同一结果切换 FFT、功率谱与 PSD 时保留频谱游标 A／B，按新谱型同步更新读数、单位及标记；换输入与重算仍清空。求解器、输入指纹与导出数值保持不变，见[0.79.20 发行说明](docs/releases/0.79.20.md)。图解手册与软件同步更新。
 
 ## 0.78.12
 

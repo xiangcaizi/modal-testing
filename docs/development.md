@@ -1,5 +1,9 @@
 # 开发环境与工作方式
 
+0.79.20：`RebuildSignalSpectrum` 在同一 `SignalResult` 切换显示类型时保留固定频谱读数的实际频点编号，复用 `SignalReadings.SpectrumValue` 读取新谱值；新图建立后统一刷新 A／B 标记、单位和差值。发布新结果、输入失效和显式清除仍先清空读数。频率输入草稿、时域读数、横轴视野、计算结果与 CSV 不变；游标仍仅为会话状态，不增加保存格式字段。
+
+`SignalCursorSpectrumSwitchWorkflowTests` 新增六项实际 WPF 回归，覆盖三种起始谱型、电压／力标定、解析双频幅值与功率／PSD、空槽、DC／奈奎斯特、忙碌查看、重置、清除、重算、换通道、保存重开及原始文件／CSV 不变。旧版六项均复现游标被清空。两份既有回归由“切换清空”调整为核对新谱值。完整入口：`dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07920-final -p:UseSharedCompilation=false`；离屏入口 `--signal-spectrum-viewport`、`--single-frf`、`--common-current`、`--user-manual`。只用隔离生成记录，无真实硬件、用户窗口、实测数据或剪贴板。
+
 0.79.19：`ModalComparisonModel.ViewRange` 实现字段级 `INotifyDataErrorInfo`，与原查看范围解析共享有限数值规则；`ModalComparisonWindow` 复用 `ValidatedNumericInput`。只标记错误的端点，合法端点之间的顺序错误同时标记；重置、换输入或清空时同步更新。输入文本、求解器、当前结果、数值导出与工程格式不变。
 
 `ModalViewRangeFeedbackWorkflowTests` 十项覆盖单条／共同局部结果、高级原重构、复数／实模态精修与矩阵结果，检查实际 WPF 字段、工具提示和辅助说明、忙碌状态、结果切换、保存重开、移除精修和不变 CSV。全套命令 `dotnet test ModalTesting.sln -c Release --artifacts-path artifacts/audit-07919-final -p:UseSharedCompilation=false`；离屏界面入口 `--single-frf`、`--common-current`、`--user-manual`。只用隔离生成工程，不操作真实设备、用户窗口、实测数据或系统剪贴板。

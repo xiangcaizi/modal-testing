@@ -478,13 +478,28 @@ public sealed partial class MainWindowViewModel
     private static OxyColor SignalChannelColor(int channel) => OxyColor.Parse(new[] { "#2458A6", "#B66A12", "#287A55", "#8C4F9E", "#B44752", "#277D8E", "#6A6842", "#6252A8" }[channel % 8]);
     private void RebuildSignalSpectrum()
     {
-        SignalFrequencyA = SignalFrequencyB = null; RefreshSignalPeaks(); NotifySignalReadings();
-        if (SignalResult is not { } result) { signalSpectrumViewport.Attach(null, []); SignalSpectrumPlot = null; Changed(nameof(SignalSpectrumPlot)); return; }
+        RefreshSignalPeaks();
+        if (SignalResult is not { } result)
+        {
+            SignalFrequencyA = SignalFrequencyB = null;
+            signalSpectrumViewport.Attach(null, []); SignalSpectrumPlot = null;
+            Changed(nameof(SignalSpectrumPlot)); NotifySignalReadings(); return;
+        }
+        // A display change keeps the actual bins, but never reuses values from another spectrum kind.
+        // Publishing/invalidation clears readings before this method is called for a different result.
+        SignalFrequencyReading? RefreshReading(SignalFrequencyReading? reading)
+        {
+            if (reading is null) return null;
+            var point = result.Spectrum[reading.Bin];
+            return new(reading.Bin, point.FrequencyHz, SignalReadings.SpectrumValue(point, signalCurve.Kind));
+        }
+        SignalFrequencyA = RefreshReading(SignalFrequencyA); SignalFrequencyB = RefreshReading(SignalFrequencyB);
         var calibration = result.Options.CalibrationForChannel();
         var unit = signalCurve.Kind == 0 ? calibration.UnitLabel() : signalCurve.Kind == 1 ? calibration.PowerUnitLabel() : calibration.PowerUnitLabel() + "/Hz";
         var p = NewSignalPlot(signalCurve.Label + " / " + unit, "频率 (Hz)", (signalCurve.Kind == 0 ? "峰值幅值" : signalCurve.Kind == 1 ? "功率谱" : "PSD") + $" ({unit})");
         var line = new ViewportLineSeries { Color = OxyColor.Parse("#2458A6"), StrokeThickness = 1.5, CanTrackerInterpolatePoints = false, TrackerFormatString = "频率 {2:G9} Hz\n数值 {4:G9} " + unit };
         line.Points.AddRange(result.Spectrum.Select(b => new DataPoint(b.FrequencyHz, signalCurve.Kind == 0 ? b.FftPeakAmplitude : signalCurve.Kind == 1 ? b.PowerSpectrum : b.PowerDensity)));
         p.Series.Add(line); signalSpectrumViewport.Attach(result, [p]); SignalSpectrumPlot = p; Changed(nameof(SignalSpectrumPlot));
+        NotifySignalReadings(); // Attach A/B markers to the new plot, then refresh the values and units together.
     }
 }

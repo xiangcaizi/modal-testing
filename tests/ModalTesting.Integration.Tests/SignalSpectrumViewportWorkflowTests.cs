@@ -66,7 +66,9 @@ public sealed partial class SignalWorkflowTests
                 Assert.Equal(result.Spectrum.Select(b => kind == 0 ? b.FftPeakAmplitude : kind == 1 ? b.PowerSpectrum : b.PowerDensity), line.Points.Select(p => p.Y));
                 Assert.Contains(vm.SignalSpectrumUnit, plot.Axes[1].Title);
                 Assert.Same(result, vm.SignalResult); Assert.Same(time, vm.SignalTimePlot); CheckFrequencyRange(time, .1, .4);
-                Assert.NotNull(vm.SignalTimeA); Assert.Null(vm.SignalFrequencyA);
+                Assert.NotNull(vm.SignalTimeA); Assert.Equal(128, vm.SignalFrequencyA!.FrequencyHz);
+                var point = result.Spectrum[vm.SignalFrequencyA.Bin];
+                Assert.Equal(kind == 0 ? point.FftPeakAmplitude : kind == 1 ? point.PowerSpectrum : point.PowerDensity, vm.SignalFrequencyA.Value);
             }
             old.Axes[0].Zoom(1, 2); CheckFrequencyRange(vm.SignalSpectrumPlot!, 110, 350);
             vm.SelectedTab = 1; vm.SelectedTab = 10; CheckFrequencyRange(vm.SignalSpectrumPlot!, 110, 350);

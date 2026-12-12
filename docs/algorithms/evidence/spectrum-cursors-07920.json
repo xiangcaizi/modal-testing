@@ -1,0 +1,96 @@
+{
+  "status": "passed",
+  "version": "0.79.20",
+  "date": "2026-12-12",
+  "formatVersion": 43,
+  "fullSolutionTests": {
+    "Acquisition": 115,
+    "Core": 214,
+    "Integration": 1309,
+    "Numerics": 394,
+    "Storage": 408
+  },
+  "totalTests": 2440,
+  "addedRegressionCases": 6,
+  "testReports": [
+    {
+      "path": "tests/ModalTesting.Acquisition.Tests/TestResults/release-07920.trx",
+      "sha256": "69539ffc90b80c96df4f4a58cede05279b7636f87bdc7407d1b6355dcfe98339"
+    },
+    {
+      "path": "tests/ModalTesting.Core.Tests/TestResults/release-07920.trx",
+      "sha256": "10ffe0bf2667b5f60791e2767e596e31aeab5b284f7e8c16734f3fb5e8bee356"
+    },
+    {
+      "path": "tests/ModalTesting.Integration.Tests/TestResults/release-07920.trx",
+      "sha256": "0068a10ee37dd50866a0a5b585ab0aa58ce163f908676245f8c97f2a34fecf98"
+    },
+    {
+      "path": "tests/ModalTesting.Numerics.Tests/TestResults/release-07920.trx",
+      "sha256": "c07e0f164f09c46baf3fcdd66300411b76a32655aaee6bb9a78b71cbbcbdce5e"
+    },
+    {
+      "path": "tests/ModalTesting.Storage.Tests/TestResults/release-07920.trx",
+      "sha256": "50a3000dbed98df4357fdc1139a9acd53f5f816648701e9a57c7b0c12fe6072d"
+    }
+  ],
+  "reproducedBeforeChange": {
+    "assertionFailures": 6,
+    "timeouts": 0,
+    "baselineCommit": "571c270c6b8b2ba18c601aeb527f5a26c8820b07",
+    "report": "tests/ModalTesting.Integration.Tests/TestResults/before-07920.trx",
+    "sha256": "441b2d1d1a5b3073c00a57062ca6276106d441a17b1a84f534d70150fabc704f",
+    "baselineDesktopSha256": "a1b1f2b6db5baee92ddab5d9791d0ae0d103d8ed87dd5fc783f29b1896bd0d5e",
+    "problem": "Switching FFT/power/PSD for the same computed signal intentionally cleared pinned frequency cursors; the new workflow preserves their bins and refreshes values"
+  },
+  "coverage": [
+    "Actual WPF spectrum selectors cover all three initial display types, raw voltage and force calibration; A/B frequencies, current spectrum values, units and markers update together",
+    "Independent analytical sine-tone expectations verify FFT peak amplitudes and Hann power/PSD with and without sensitivity scaling",
+    "One absent cursor remains absent; DC/Nyquist, draft input, time cursors, frequency viewport, busy read-only viewing, reset and explicit clear are covered",
+    "Recalculation, parameter edits, channel changes, project reopen and new project clear session-only readings; raw recording hashes and full spectrum CSV remain unchanged",
+    "Two existing regressions now verify refreshed values instead of the deliberately replaced clear-on-display-switch behavior",
+    "Single/common modal workflows continue to cover original/refined result switching, refinement removal, save/reopen and export consistency"
+  ],
+  "ui": [
+    {
+      "report": "artifacts/validation/signal-spectrum-viewport/20261212-154511/report.json",
+      "sha256": "24261ec6e2e2debb1c43b382ff7d273984095cd97b096b01c7c8ab24d1f5b2fb",
+      "images": 12,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/single-frf/20261212-154511/report.json",
+      "sha256": "af000e2b0eaf30d2f522488b5b085532b18edf7fe083654953359b5fafc00ffd",
+      "images": 139,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    },
+    {
+      "report": "artifacts/validation/common-current/20261212-154511/report.json",
+      "sha256": "9c9c933697697d0f71fabb6343b4dc7da79c4429fef40bbb5681c7b859f4269b",
+      "images": 246,
+      "hardwareCalls": 0,
+      "bindingErrors": 0
+    }
+  ],
+  "manual": {
+    "pages": 78,
+    "screenshots": 74,
+    "portableProjects": 6,
+    "allRenderedPagesVisuallyReviewed": true,
+    "fullSizeReviewedPages": [
+      11
+    ],
+    "htmlImageViewerAndCompactLayout": "passed",
+    "numericExercisesPortableProjectsLinksPdfBoundsAndZipHashes": "passed",
+    "pdfSha256": "9aa08a5616b3ed95cb26550770492d2c53e903fdcd54766e3750fee645da0374",
+    "zipSha256": "0ea9880155ca8d63030ed97f8c2c0b70db11365373129b767c82d74e3d9a10f0"
+  },
+  "limitations": [
+    "No live hardware, user windows, measured files or system clipboard were used",
+    "This is a viewing-state usability change; no solver, spectral estimate, normalization, project format or numerical export changes",
+    "Frequency cursors remain session-only; the change does not add cursor persistence or automatic peak reselection",
+    "This audit does not establish that all possible numerical or hardware defects have been excluded"
+  ]
+}

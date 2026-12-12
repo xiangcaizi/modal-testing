@@ -26,8 +26,8 @@ internal static partial class Program
     // Reproducible teaching data, never an acquisition source and never labelled as measured.
     private static async Task BuildUserManualAssets()
     {
-        var output = Path.GetFullPath("artifacts/user-manual/0.79.19-release");
-        var bundle = Path.Combine(output, "ModalTesting-0.79.19-操作手册与练习");
+        var output = Path.GetFullPath("artifacts/user-manual/0.79.20-release");
+        var bundle = Path.Combine(output, "ModalTesting-0.79.20-操作手册与练习");
         var cases = Path.Combine(bundle, "练习数据"); var answers = Path.Combine(bundle, "参考结果");
         var shots = Path.Combine(output, "source-images");
         foreach (var dir in new[] { output, bundle, cases, answers, shots }) Directory.CreateDirectory(dir);
@@ -74,6 +74,18 @@ internal static partial class Program
                 Resolution = .5, result.AverageCount, result.Statistics, Peaks = peaks });
             ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 0;
             vm.SignalCurve = vm.SignalCurves.Last(); await Shot("06-psd");
+            vm.SignalCurve = vm.SignalCurves[0];
+            ((Button)analysis.FindName("ReadoutsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            vm.SignalFrequencyInput = "50"; await vm.PinSignalInputAsync(false, 1);
+            vm.SignalFrequencyInput = "120"; await vm.PinSignalInputAsync(false, 2);
+            vm.SignalCurve = vm.SignalCurves[2];
+            Require(vm.SignalFrequencyA?.FrequencyHz == 50 && vm.SignalFrequencyB?.FrequencyHz == 120 &&
+                Math.Abs(vm.SignalFrequencyA.Value - 8d / 3) < 1e-8 && Math.Abs(vm.SignalFrequencyB.Value - 2d / 3) < 1e-8,
+                "Manual spectrum switch lost cursor frequencies or retained old values");
+            ((ScrollViewer)analysis.FindName("PlotScroll")).ScrollToBottom();
+            await Shot("06c-spectrum-cursors", (FrameworkElement)analysis.FindName("FrequencyCursorReadout"));
+            vm.ClearSignalReadings();
+            ((Button)analysis.FindName("ReadoutsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             ((TabControl)analysis.FindName("ResultTabs")).SelectedIndex = 2; await Shot("07-signal-quality");
             var navigation = await BuildManualSignalNavigation(vm, analysis, cases, answers, Shot);
 
@@ -419,7 +431,7 @@ internal static partial class Program
             }
             finally { portable.DisposeSignals(); }
             Require(hardware.Calls == 0 && relocatedProjects.Count == 6, "Portability validation incomplete.");
-            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.19", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
+            await File.WriteAllTextAsync(Path.Combine(output, "verification.json"), JsonSerializer.Serialize(new { Version = "0.79.20", Status = "passed", HardwareCalls = hardware.Calls, BindingErrors = errors.Messages, RawUnchanged = true, RelocatedProjects = relocatedProjects, Reports = reports, Navigation = navigation }, ManualJson));
             Console.WriteLine("Manual assets verified: " + bundle);
         }
         finally { window.DataContext = null; vm.DisposeSignals(); window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(errors); PresentationTraceSources.DataBindingSource.Switch.Level = old; }
@@ -479,7 +491,7 @@ internal static partial class Program
         return new SignalHeader(ManualId($"record-{impacts}-{reference}"), new DateTimeOffset(2026, 12, 3, 0, 0, 0, TimeSpan.Zero), SignalOrigin.Simulation,
             "教学练习数据（解析生成，非实测）", "PRACTICE-0782", 2048, 2048, channels).WithSetup(setup);
     }
-    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.19-" + key)).AsSpan(0, 16));
+    private static Guid ManualId(string key) => new(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("manual-0.79.20-" + key)).AsSpan(0, 16));
     private static async Task<string> ManualSignal(string path, bool impacts, int? reference = null)
     {
         if (File.Exists(path)) File.Delete(path); // Only the fixed generated file, never user input.

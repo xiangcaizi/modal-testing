@@ -30,7 +30,8 @@ public sealed partial class SignalWorkflowTests
             model.PinSignalFrequency(127.7, 1); model.PinSignalFrequency(320, 2); Assert.Equal(128, model.SignalFrequencyA!.FrequencyHz);
             Assert.Equal(.4, model.SignalFrequencyB!.Value, 10); Assert.Contains("Δf = 192", model.SignalFrequencyReadout);
             Assert.Equal(2, model.SignalSpectrumPlot!.Annotations.OfType<LineAnnotation>().Count());
-            model.SignalCurve = model.SignalCurves[2]; Assert.Null(model.SignalFrequencyA); Assert.NotNull(model.SignalTimeA); Assert.Same(result, model.SignalResult);
+            model.SignalCurve = model.SignalCurves[2]; Assert.Equal(128, model.SignalFrequencyA!.FrequencyHz);
+            Assert.Equal(1d / 3, model.SignalFrequencyA.Value, 10); Assert.NotNull(model.SignalTimeA); Assert.Same(result, model.SignalResult);
             model.SelectSignalOnChart = true; Assert.Equal(0, model.SignalCursorMode.Slot);
             var calibration = model.SignalCalibration!; calibration.SensorType = calibration.SensorTypes.Single(s => s.Kind == SignalSensorKind.Force); calibration.SensitivityText = "10";
             Assert.Null(model.SignalResult); Assert.Null(model.SignalTimeA); Assert.Null(model.SignalFrequencyB); Assert.Empty(model.SignalPeaks);

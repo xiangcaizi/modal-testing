@@ -30,12 +30,23 @@ internal static partial class Program
             var reset = Descendants(view).OfType<Button>().Single(b => b.Command == vm.ResetSignalZoomCommand);
             var result = vm.SignalResult!; var start = vm.SignalStartSeconds; var end = vm.SignalEndSeconds;
             await vm.SaveSignalOutputAsync(Path.Combine(output, "before.csv"), "spectrum");
+            vm.PinSignalFrequency(50, 1); vm.PinSignalFrequency(120, 2);
+            ((Button)view.FindName("ReadoutsToggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ((ScrollViewer)view.FindName("PlotScroll")).ScrollToBottom(); await Idle();
             vm.SignalSpectrumPlot!.Axes[0].Zoom(35, 145); vm.SignalSpectrumPlot.InvalidatePlot(false);
             await Capture("fft");
             foreach (var kind in new[] { 1, 2, 0 })
             {
                 selector.SelectedIndex = kind; await Idle(); CheckRange();
                 Require(vm.SignalSpectrumPlot!.Axes[1].Title.Contains(vm.SignalSpectrumUnit), "Spectrum ordinate unit mismatch");
+                Require(vm.SignalFrequencyA?.FrequencyHz == 50 && vm.SignalFrequencyB?.FrequencyHz == 120, "Spectrum type selection lost pinned cursors");
+                foreach (var reading in new[] { vm.SignalFrequencyA!, vm.SignalFrequencyB! })
+                {
+                    var point = result.Spectrum[reading.Bin];
+                    Require(reading.Value == (kind == 0 ? point.FftPeakAmplitude : kind == 1 ? point.PowerSpectrum : point.PowerDensity), "Cursor retained stale spectrum value");
+                }
+                Require(((TextBlock)view.FindName("FrequencyCursorReadout")).Text.Contains(vm.SignalSpectrumUnit), "Cursor unit did not update");
+                Require(vm.SignalSpectrumPlot.Annotations.OfType<OxyPlot.Annotations.LineAnnotation>().Count() == 2, "Cursor markers missing");
                 if (kind != 0) await Capture(kind == 1 ? "power" : "psd");
             }
             Require(ReferenceEquals(result, vm.SignalResult) && vm.SignalStartSeconds == start && vm.SignalEndSeconds == end, "Viewing modified analysis input or results");
@@ -43,6 +54,7 @@ internal static partial class Program
             Require(await File.ReadAllTextAsync(Path.Combine(output, "before.csv")) == await File.ReadAllTextAsync(Path.Combine(output, "after.csv")), "Viewing modified CSV");
             var project = Path.Combine(output, "saved.mtproj");
             Require(await vm.SaveProjectAsync(project) && await vm.OpenProjectAsync(project), vm.ErrorMessage); await Idle(); CheckRange();
+            Require(vm.SignalFrequencyA is null && vm.SignalFrequencyB is null, "Session-only cursor survived project reopen");
             selector.SelectedIndex = 2; await Idle(); CheckRange();
             Require(reset.IsEnabled, "Spectrum reset disabled"); reset.Command.Execute(reset.CommandParameter); await Idle();
             selector.SelectedIndex = 0; await Idle();
